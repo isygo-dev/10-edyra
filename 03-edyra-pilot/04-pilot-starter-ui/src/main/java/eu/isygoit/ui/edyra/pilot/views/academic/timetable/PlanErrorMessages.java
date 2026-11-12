@@ -1,5 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -9,6 +11,7 @@ import java.util.regex.Pattern;
  */
 final class PlanErrorMessages {
 
+    private static final int MAX_DETAIL_LENGTH = 8000;
     private static final String BODY_MARKER = "]: [";
     private static final Pattern JSON_DETAIL =
             Pattern.compile("\"(?:message|detail)\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
@@ -37,7 +40,8 @@ final class PlanErrorMessages {
             }
             Matcher matcher = JSON_DETAIL.matcher(text);
             if (matcher.find()) {
-                String body = matcher.group(1).replace("\\n", " ").replace("\\r", " ").replace("\\\"", "\"").trim();
+                String body = matcher.group(1).replace("\\n", "\n").replace("\\r", "\r")
+                        .replace("\\\"", "\"").trim();
                 if (!body.isEmpty()) {
                     return Optional.of(limit(body));
                 }
@@ -53,7 +57,15 @@ final class PlanErrorMessages {
         return Optional.of(limit(message));
     }
 
+    static List<String> items(String detail) {
+        return Arrays.stream(detail.split("\\s*;\\s*|\\R+"))
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .toList();
+    }
+
     private static String limit(String detail) {
-        return detail.length() <= 500 ? detail : detail.substring(0, 497) + "...";
+        return detail.length() <= MAX_DETAIL_LENGTH
+                ? detail : detail.substring(0, MAX_DETAIL_LENGTH - 3) + "...";
     }
 }

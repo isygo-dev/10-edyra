@@ -8,6 +8,7 @@ import eu.isygoit.dto.request.ConstraintScope;
 import eu.isygoit.dto.request.Horizon;
 import eu.isygoit.dto.request.PlanningMeta;
 import eu.isygoit.dto.request.PlanningRequest;
+import eu.isygoit.dto.request.PrecedenceRef;
 import eu.isygoit.dto.request.RecurringWindow;
 import eu.isygoit.dto.request.Resource;
 import eu.isygoit.dto.request.ResourceRequirement;
@@ -15,7 +16,9 @@ import eu.isygoit.dto.request.ResourceSelector;
 import eu.isygoit.dto.request.Slot;
 import eu.isygoit.dto.request.SolverOptions;
 import eu.isygoit.dto.request.Task;
+import eu.isygoit.dto.request.params.PreferredWindowsParams;
 import eu.isygoit.enums.IEnumClassStatus;
+import eu.isygoit.enums.IEnumEnforcement;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
@@ -48,6 +51,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.DayOfWeek;
 import java.time.DateTimeException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -168,7 +172,6 @@ public class TimetablePlanRequestFactory {
         Map<String, TeacherPlanningProfile> profilesByTeacher = indexByCode(
                 profileRepository.findAllWithRulesByTenantAndSchoolYear(tenant, year.getCode()),
                 TeacherPlanningProfile::getTeacher);
-        validateSupportedPlanningRules(requirements, profilesByTeacher.values(), dayPlans.size());
         Map<String, Teacher> teachersByCode = indexByCode(
                 teacherRepository.findScheduleCandidatesByTenant(tenant), Teacher::getCode);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant).stream()
@@ -234,9 +237,9 @@ public class TimetablePlanRequestFactory {
         List<Constraint> constraints = new ArrayList<>();
         Set<String> scheduledClassCodes = new HashSet<>();
         for (TeacherPlanningProfile profile : profilesByTeacher.values()) {
-            if (profile.getMaxDailyMinutes() != null) {
-                String teacherId = TEACHER_RESOURCE + profile.getTeacher();
-                if (teacherCalendarIds.containsKey(normalize(profile.getTeacher()))) {
+            String teacherId = TEACHER_RESOURCE + profile.getTeacher();
+            if (teacherCalendarIds.containsKey(normalize(profile.getTeacher()))) {
+                if (profile.getMaxDailyMinutes() != null) {
                     constraints.add(new Constraint(
                             "daily-load-" + safeId(profile.getTeacher()),
                             "max_load_per_period",
@@ -249,15 +252,66 @@ public class TimetablePlanRequestFactory {
                             0,
                             null));
                 }
+                if (profile.getMaxDaysPerWeek() != null) {
+                    constraints.add(new Constraint(
+                            "max-days-" + safeId(profile.getTeacher()),
+                            "max_worked_periods",
+                            null,
+                            new ConstraintScope("resource", teacherId),
+                            Map.of("period", Map.of("unit", "DAY"), "max", profile.getMaxDaysPerWeek()),
+                            null,
+                            0,
+                            null));
+                }
+                if (profile.getMaxConsecutiveSessions() != null) {
+                    constraints.add(new Constraint(
+                            "max-adjacent-sessions-" + safeId(profile.getTeacher()),
+                            "max_adjacent_tasks",
+                            null,
+                            new ConstraintScope("resource", teacherId),
+                            Map.of("max", profile.getMaxConsecutiveSessions()),
+                            null,
+                            0,
+                            null));
+                }
+                addTeacherPreferredWindowConstraints(profile, teacherId, dayPlans, weekStartDate, zone, constraints);
             }
         }
 
         for (TeachingRequirement requirement : requirements) {
+            String requirementTag = "requirement-" + safeId(requirement.getCode());
+            if (requirement.getMaxSessionsPerDay() != null) {
+                constraints.add(new Constraint(
+                        "max-sessions-per-day-" + safeId(requirement.getCode()),
+                        "max_tasks_per_period",
+                        null,
+                        new ConstraintScope("tag", requirementTag),
+                        Map.of("period", Map.of("unit", "DAY"), "max", requirement.getMaxSessionsPerDay()),
+                        null,
+                        0,
+                        null));
+            }
+            if (requirement.getPreferredPeriod() != null) {
+                List<PreferredWindowsParams.Window> windows = preferredPeriodWindows(
+                        requirement.getPreferredPeriod(), configuration, dayPlans, weekStartDate, zone);
+                if (!windows.isEmpty()) {
+                    constraints.add(new Constraint(
+                            "preferred-period-" + safeId(requirement.getCode()),
+                            "preferred_windows",
+                            IEnumEnforcement.Types.SOFT,
+                            new ConstraintScope("tag", requirementTag),
+                            Map.of("windows", windowParams(windows)),
+                            null,
+                            1,
+                            0));
+                }
+            }
             List<SchoolClass> targetClasses = classes.stream()
                     .filter(schoolClass -> same(schoolClass.getSchoolLevel(), requirement.getSchoolLevel()))
                     .toList();
             if (targetClasses.isEmpty()) {
-                throw badRequest("requirement.noClass", new Object[]{requirement.getCode()},
+                throw badRequest("requirement.noClass",
+                        new Object[]{requirement.getCode(), requirement.getSchoolLevel(), year.getCode()},
                         "Teaching requirement " + requirement.getCode()
                                 + " does not target an active class at school level "
                                 + requirement.getSchoolLevel() + " in the selected year.");
@@ -268,27 +322,39 @@ public class TimetablePlanRequestFactory {
                 List<String> teacherIds = eligibleTeachers(requirement, List.of(targetClass), teachersByCode,
                         teacherCalendarIds);
                 if (teacherIds.isEmpty()) {
-                    throw badRequest("requirement.noTeacher", new Object[]{requirement.getCode()},
+                    throw badRequest("requirement.noTeacher",
+                            new Object[]{requirement.getCode(), teacherEligibilityDetails(
+                                    requirement, targetClass, teachersByCode, teacherCalendarIds)},
                             "No available qualified teacher matches teaching requirement "
                                     + requirement.getCode() + " for class " + targetClass.getCode() + ".");
                 }
                 List<String> roomIds = eligibleRooms(requirement, expectedHeadcount, rooms, roomCalendarIds,
                         equipmentCodesByRoom);
                 if (roomIds.isEmpty()) {
-                    throw badRequest("requirement.noRoom", new Object[]{requirement.getCode()},
+                    throw badRequest("requirement.noRoom",
+                            new Object[]{requirement.getCode(), targetClass.getCode(), roomEligibilityDetails(
+                                    requirement, targetClass, expectedHeadcount, rooms, roomCalendarIds,
+                                    equipmentCodesByRoom)},
                             "No available room matches teaching requirement " + requirement.getCode()
                                     + " for class " + targetClass.getCode() + ".");
                 }
                 for (int session = 1; session <= requirement.getSessionsPerWeek(); session++) {
                     String taskId = "requirement-" + requirement.getId() + "-session-" + session
                             + "-class-" + safeId(targetClass.getCode());
+                    List<PrecedenceRef> predecessors = consecutiveSessionPredecessors(
+                            requirement, session, targetClass.getCode());
                     int duration = requirement.getSessionDurationMinutes();
                     List<String> eligibleSlots = slotsByDay.values().stream().flatMap(Collection::stream)
                             .filter(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) >= duration * 60L)
                             .map(Slot::id)
                             .toList();
                     if (eligibleSlots.isEmpty()) {
-                        throw badRequest("requirement.noSlot", new Object[]{requirement.getCode()},
+                        long longestSlotMinutes = slotsByDay.values().stream().flatMap(Collection::stream)
+                                .mapToLong(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) / 60)
+                                .max().orElse(0);
+                        throw badRequest("requirement.noSlot",
+                                new Object[]{requirement.getCode(), targetClass.getCode(), duration,
+                                        longestSlotMinutes},
                                 "No school-day slot can fit the duration of teaching requirement "
                                         + requirement.getCode() + ".");
                     }
@@ -308,16 +374,19 @@ public class TimetablePlanRequestFactory {
                     attributes.put("expectedHeadcount", expectedHeadcount);
                     tasks.add(new Task(taskId, "lesson", requirement.getName(), duration, null,
                             1, 0, true, null, taskRequirements, null, null, null,
-                            eligibleSlots, null, List.of(), null, Set.of("school-lesson"),
+                            eligibleSlots, null, predecessors, null, Set.of("school-lesson", requirementTag),
                             List.of(), attributes));
                 }
             }
         }
-        List<String> missingClassCodes = classes.stream().map(SchoolClass::getCode)
-                .filter(code -> !scheduledClassCodes.contains(normalize(code))).toList();
-        if (!missingClassCodes.isEmpty()) {
-            throw badRequest("classes.uncovered", new Object[]{String.join(", ", missingClassCodes)}, "Every active class needs at least one teaching requirement before generation. "
-                    + "Missing: " + String.join(", ", missingClassCodes));
+        List<String> missingClasses = classes.stream()
+                .filter(schoolClass -> !scheduledClassCodes.contains(normalize(schoolClass.getCode())))
+                .map(schoolClass -> schoolClass.getCode() + " (schoolLevel="
+                        + Objects.toString(schoolClass.getSchoolLevel(), "missing") + ")")
+                .toList();
+        if (!missingClasses.isEmpty()) {
+            throw badRequest("classes.uncovered", new Object[]{String.join(", ", missingClasses)}, "Every active class needs at least one teaching requirement before generation. "
+                    + "Missing class codes and levels: " + String.join(", ", missingClasses));
         }
 
         PlanningMeta meta = new PlanningMeta(input.getClientRef().trim(), "2.0", "school-timetable", "en",
@@ -328,38 +397,185 @@ public class TimetablePlanRequestFactory {
                 constraints, List.of(), options, null);
     }
 
-    /**
-     * Refuses the planning rules the generated week cannot honor, naming the offenders so they can be fixed.
-     * Rules that cannot change the outcome are accepted: one consecutive slot, a daily limit that is not below the
-     * weekly session count, and a weekly day limit that covers every school day. The default suggestions use exactly
-     * those values.
-     */
-    private void validateSupportedPlanningRules(List<TeachingRequirement> requirements,
-                                                Collection<TeacherPlanningProfile> profiles,
-                                                int schoolDays) {
-        List<String> requirementCodes = requirements.stream()
-                .filter(requirement -> requirement.getConsecutiveSlots() != null && requirement.getConsecutiveSlots() > 1
-                        || requirement.getPreferredPeriod() != null
-                        || requirement.getMaxSessionsPerDay() != null && requirement.getSessionsPerWeek() != null
-                        && requirement.getMaxSessionsPerDay() < requirement.getSessionsPerWeek())
-                .map(TeachingRequirement::getCode)
-                .toList();
-        List<String> teacherCodes = profiles.stream()
-                .filter(profile -> profile.getMaxDaysPerWeek() != null && profile.getMaxDaysPerWeek() < schoolDays
-                        || profile.getMaxConsecutiveSessions() != null
-                        || profile.getWeeklyRules() != null
-                        && profile.getWeeklyRules().stream().anyMatch(rule -> rule != null
-                        && rule.getType() == TeacherWeeklyTimeRule.Type.PREFERRED))
-                .map(TeacherPlanningProfile::getTeacher)
-                .toList();
-        if (!requirementCodes.isEmpty() || !teacherCodes.isEmpty()) {
-            throw badRequest("rules.unsupported", new Object[]{requirementCodes.isEmpty() ? "-" : String.join(", ", requirementCodes), teacherCodes.isEmpty() ? "-" : String.join(", ", teacherCodes)}, "Plan generation cannot honor consecutive-session, preferred-period, daily-session, "
-                    + "max-days or preference rules; clear them before generating."
-                    + (requirementCodes.isEmpty() ? "" : " Teaching requirements: "
-                    + String.join(", ", requirementCodes) + ".")
-                    + (teacherCodes.isEmpty() ? "" : " Teacher planning profiles: "
-                    + String.join(", ", teacherCodes) + "."));
+    private void addTeacherPreferredWindowConstraints(TeacherPlanningProfile profile, String teacherId,
+                                                       Map<DayOfWeek, DayPlan> dayPlans,
+                                                       LocalDate weekStartDate, ZoneId zone,
+                                                       List<Constraint> constraints) {
+        if (profile.getWeeklyRules() == null) {
+            return;
         }
+
+        int ruleIndex = 0;
+        for (TeacherWeeklyTimeRule rule : profile.getWeeklyRules()) {
+            if (rule == null || rule.getType() != TeacherWeeklyTimeRule.Type.PREFERRED
+                    || !"DEFAULT".equalsIgnoreCase(defaultPattern(rule.getWeekPattern()))
+                    || rule.getDayOfWeek() == null || rule.getStartTime() == null || rule.getEndTime() == null
+                    || !workingDay(profile, rule.getDayOfWeek())
+                    || !dayPlans.containsKey(rule.getDayOfWeek())) {
+                ruleIndex++;
+                continue;
+            }
+            DayPlan dayPlan = dayPlans.get(rule.getDayOfWeek());
+            List<TimeRange> preference = intersect(dayPlan.windows(),
+                    List.of(new TimeRange(rule.getStartTime(), rule.getEndTime())));
+            List<PreferredWindowsParams.Window> windows = absoluteWindows(
+                    rule.getDayOfWeek(), preference, weekStartDate, zone);
+            if (!windows.isEmpty()) {
+                constraints.add(new Constraint(
+                        "teacher-preferred-" + safeId(profile.getTeacher()) + "-" + ruleIndex,
+                        "preferred_windows",
+                        IEnumEnforcement.Types.SOFT,
+                        ConstraintScope.all(),
+                        Map.of("windows", windowParams(windows), "resourceId", teacherId),
+                        null,
+                        rule.getWeight() == null ? 1 : rule.getWeight(),
+                        0));
+            }
+            ruleIndex++;
+        }
+    }
+
+    List<PrecedenceRef> consecutiveSessionPredecessors(TeachingRequirement requirement, int session,
+                                                       String classCode) {
+        if (requirement.getConsecutiveSlots() == null || session <= 1
+                || session > requirement.getConsecutiveSlots()) {
+            return List.of();
+        }
+        return List.of(new PrecedenceRef(
+                "requirement-" + requirement.getId() + "-session-" + (session - 1)
+                        + "-class-" + safeId(classCode),
+                PrecedenceRef.Type.FINISH_START, 0, 0, null));
+    }
+
+    private List<PreferredWindowsParams.Window> preferredPeriodWindows(
+            TeachingRequirement.PreferredPeriod preferredPeriod,
+            TimeTableConfigurationDto configuration, Map<DayOfWeek, DayPlan> dayPlans,
+            LocalDate weekStartDate, ZoneId zone) {
+        List<PreferredWindowsParams.Window> result = new ArrayList<>();
+        for (Map.Entry<DayOfWeek, DayPlan> entry : dayPlans.entrySet()) {
+            TimeTableConfigurationDto.DaySchedule schedule = configuration.getDaySchedules().stream()
+                    .filter(item -> Boolean.TRUE.equals(item.getActive())
+                            && item.getDayOfWeek() == entry.getKey()
+                            && "DEFAULT".equalsIgnoreCase(defaultPattern(item.getWeekPattern())))
+                    .findFirst().orElse(null);
+            if (schedule == null) {
+                continue;
+            }
+            TimeTableConfigurationDto.BreakPeriod lunch = schedule.getBreaks() == null ? null
+                    : schedule.getBreaks().stream().filter(Objects::nonNull)
+                    .filter(item -> item.getType() == TimeTableConfigurationDto.BreakType.LUNCH)
+                    .min(Comparator.comparing(TimeTableConfigurationDto.BreakPeriod::getStartTime))
+                    .orElse(null);
+            LocalTime boundary = lunch == null
+                    ? schedule.getStartTime().plus(Duration.between(schedule.getStartTime(),
+                    schedule.getEndTime()).dividedBy(2))
+                    : preferredPeriod == TeachingRequirement.PreferredPeriod.MORNING
+                    ? lunch.getStartTime() : lunch.getEndTime();
+            TimeRange preferred = preferredPeriod == TeachingRequirement.PreferredPeriod.MORNING
+                    ? new TimeRange(schedule.getStartTime(), boundary)
+                    : new TimeRange(boundary, schedule.getEndTime());
+            List<TimeRange> dailyWindows = intersect(entry.getValue().windows(), List.of(preferred));
+            result.addAll(absoluteWindows(entry.getKey(), dailyWindows, weekStartDate, zone));
+        }
+        return result;
+    }
+
+    private List<PreferredWindowsParams.Window> absoluteWindows(
+            DayOfWeek day, List<TimeRange> ranges, LocalDate weekStartDate, ZoneId zone) {
+        LocalDate date = weekStartDate.with(TemporalAdjusters.nextOrSame(day));
+        return ranges.stream().filter(range -> range.start().isBefore(range.end()))
+                .map(range -> new PreferredWindowsParams.Window(
+                        date.atTime(range.start()).atZone(zone).toInstant(),
+                        date.atTime(range.end()).atZone(zone).toInstant()))
+                .toList();
+    }
+
+    private List<Map<String, Object>> windowParams(List<PreferredWindowsParams.Window> windows) {
+        return windows.stream().map(window -> Map.<String, Object>of(
+                "start", window.start(), "end", window.end())).toList();
+    }
+
+    private String teacherEligibilityDetails(TeachingRequirement requirement, SchoolClass schoolClass,
+                                             Map<String, Teacher> teachersByCode,
+                                             Map<String, String> teacherCalendarIds) {
+        List<Teacher> teachers = new ArrayList<>(teachersByCode.values());
+        List<Teacher> active = teachers.stream().filter(this::teacherEligibleForPlanning).toList();
+        List<Teacher> subjectQualified = active.stream()
+                .filter(teacher -> canTeachSubject(teacher, requirement.getSubject())).toList();
+        List<Teacher> levelQualified = subjectQualified.stream()
+                .filter(teacher -> canTeachLevel(teacher, schoolClass.getSchoolLevel())).toList();
+        List<Teacher> candidateMatched = levelQualified.stream()
+                .filter(teacher -> requirement.getCandidateTeacherCodes() == null
+                        || requirement.getCandidateTeacherCodes().isEmpty()
+                        || requirement.getCandidateTeacherCodes().stream()
+                        .anyMatch(code -> same(code, teacher.getCode())))
+                .toList();
+        List<Teacher> available = candidateMatched.stream()
+                .filter(teacher -> teacherCalendarIds.containsKey(normalize(teacher.getCode())))
+                .toList();
+        return "class=" + schoolClass.getCode()
+                + ", subject=" + requirement.getSubject()
+                + ", schoolLevel=" + schoolClass.getSchoolLevel()
+                + ", candidateTeacherCodes=" + codeList(requirement.getCandidateTeacherCodes())
+                + ", tenantTeachers=" + teachers.size()
+                + ", activeAndStaffEligible=" + teacherCodes(active)
+                + ", subjectQualified=" + teacherCodes(subjectQualified)
+                + ", levelQualified=" + teacherCodes(levelQualified)
+                + ", candidateMatched=" + teacherCodes(candidateMatched)
+                + ", withWeeklyAvailability=" + teacherCodes(available);
+    }
+
+    private String roomEligibilityDetails(TeachingRequirement requirement, SchoolClass schoolClass,
+                                          Integer headcount, List<Room> rooms,
+                                          Map<String, String> roomCalendarIds,
+                                          Map<Long, Set<String>> equipmentCodesByRoom) {
+        List<Room> scheduled = rooms.stream()
+                .filter(room -> roomCalendarIds.containsKey(normalize(room.getCode()))).toList();
+        List<Room> capacityMatched = scheduled.stream()
+                .filter(room -> room.getCapacity() != null && headcount != null
+                        && room.getCapacity() >= headcount).toList();
+        List<Room> typeMatched = capacityMatched.stream()
+                .filter(room -> !StringUtils.hasText(requirement.getRequiredRoomType())
+                        || room.getType() != null
+                        && room.getType().name().equalsIgnoreCase(requirement.getRequiredRoomType())).toList();
+        List<Room> accessibilityMatched = typeMatched.stream()
+                .filter(room -> !Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
+                        || Boolean.TRUE.equals(room.getAccessible())).toList();
+        Set<String> requiredEquipment = requirement.getRequiredEquipmentCodes() == null
+                ? Set.of() : requirement.getRequiredEquipmentCodes().stream().filter(StringUtils::hasText)
+                .map(this::normalize).collect(java.util.stream.Collectors.toSet());
+        List<Room> equipmentMatched = accessibilityMatched.stream()
+                .filter(room -> equipmentCodesByRoom.getOrDefault(room.getId(), Set.of())
+                        .containsAll(requiredEquipment)).toList();
+        return "class=" + schoolClass.getCode()
+                + ", requiredHeadcount=" + Objects.toString(headcount, "unknown")
+                + ", requiredRoomType=" + Objects.toString(requirement.getRequiredRoomType(), "any")
+                + ", requiresAccessibleRoom=" + Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
+                + ", requiredEquipmentCodes=" + codeList(requirement.getRequiredEquipmentCodes())
+                + ", availableRoomsWithValidAvailability=" + rooms.size()
+                + ", roomsWithWeeklySchedule=" + roomCodes(scheduled)
+                + ", sufficientCapacity=" + roomCodes(capacityMatched)
+                + ", matchingRoomType=" + roomCodes(typeMatched)
+                + ", accessible=" + roomCodes(accessibilityMatched)
+                + ", withRequiredEquipment=" + roomCodes(equipmentMatched);
+    }
+
+    private static String codeList(List<String> codes) {
+        return codes == null || codes.isEmpty() ? "all qualified" : String.join(", ", codes);
+    }
+
+    private static String teacherCodes(List<Teacher> teachers) {
+        return teachers.isEmpty() ? "none" : teachers.stream()
+                .map(Teacher::getCode)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    private static String roomCodes(List<Room> rooms) {
+        return rooms.isEmpty() ? "none" : rooms.stream()
+                .map(Room::getCode)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     private Map<DayOfWeek, DayPlan> dayPlans(TimeTableConfigurationDto configuration) {

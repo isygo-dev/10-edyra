@@ -2,6 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -24,6 +26,21 @@ class PlanErrorMessagesTest {
     }
 
     @Test
+    void extractsJsonNewlinesAsSeparateListItems() {
+        String extracted = PlanErrorMessages.detail(new IllegalStateException(
+                "Response body: {\"message\":\"First issue\\nSecond issue\"}"))
+                .orElseThrow();
+
+        assertEquals(List.of("First issue", "Second issue"), PlanErrorMessages.items(extracted));
+    }
+
+    @Test
+    void separatesSemicolonDelimitedErrorDetailsIntoListItems() {
+        assertEquals(List.of("First issue", "Second issue"),
+                PlanErrorMessages.items("First issue ; Second issue"));
+    }
+
+    @Test
     void usesTheRootCauseWhenNoResponseDetailExists() {
         Throwable failure = new IllegalStateException("Request failed",
                 new IllegalArgumentException("Invalid teaching requirement"));
@@ -35,5 +52,21 @@ class PlanErrorMessagesTest {
     void doesNotExposeTransportUrls() {
         assertTrue(PlanErrorMessages.detail(new IllegalStateException(
                 "Request failed during [POST] https://internal.example/api/timetable")).isEmpty());
+    }
+
+    @Test
+    void preservesDetailedPlanningErrorsLongerThanNotificationMessages() {
+        String detail = "configuration details ".repeat(40).trim();
+
+        String extracted = PlanErrorMessages.detail(new IllegalStateException(detail)).orElseThrow();
+        assertEquals(detail.length(), extracted.length());
+        assertEquals(detail, extracted);
+    }
+
+    @Test
+    void boundsExceptionDetailsToProtectTheUi() {
+        String detail = "x".repeat(9000);
+
+        assertEquals(8000, PlanErrorMessages.detail(new IllegalStateException(detail)).orElseThrow().length());
     }
 }

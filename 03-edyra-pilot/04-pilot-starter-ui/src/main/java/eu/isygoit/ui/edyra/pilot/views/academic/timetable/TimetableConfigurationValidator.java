@@ -129,11 +129,11 @@ final class TimetableConfigurationValidator {
         if (zone.isEmpty()) {
             issues.add(error(GENERAL, "timezone.required"));
         } else if (!ZoneId.getAvailableZoneIds().contains(zone)) {
-            issues.add(error(GENERAL, "timezone.invalid"));
+            issues.add(error(GENERAL, "timezone.invalid", zone));
         }
         Integer slot = configuration.getSlotDurationMinutes();
         if (slot == null || slot < 1 || slot > 1440) {
-            issues.add(error(GENERAL, "slot.range"));
+            issues.add(error(GENERAL, "slot.range", value(slot)));
         }
     }
 
@@ -141,19 +141,28 @@ final class TimetableConfigurationValidator {
         String scope = dayScope(schedule.getDayOfWeek());
         String day = schedule.getDayOfWeek().name();
         if (schedule.getStartTime() == null || schedule.getEndTime() == null) {
-            issues.add(error(scope, "day.hours.required", day));
+            issues.add(error(scope, "day.hours.required", day,
+                    value(schedule.getStartTime()), value(schedule.getEndTime())));
             return DayStats.EMPTY;
         }
         if (!schedule.getStartTime().isBefore(schedule.getEndTime())) {
-            issues.add(error(scope, "day.hours.order", day));
+            issues.add(error(scope, "day.hours.order", day,
+                    value(schedule.getStartTime()), value(schedule.getEndTime())));
             return DayStats.EMPTY;
         }
         boolean breaksValid = true;
         LocalTime previousEnd = schedule.getStartTime();
-        for (BreakPeriod period : orderedBreaks(schedule)) {
-            String problem = breakProblem(period, schedule.getStartTime(), schedule.getEndTime(), previousEnd);
-            if (problem != null) {
-                issues.add(error(scope, problem, day));
+        List<BreakPeriod> breaks = orderedBreaks(schedule);
+        for (int index = 0; index < breaks.size(); index++) {
+            BreakPeriod period = breaks.get(index);
+            List<String> problems = breakProblems(
+                    period, schedule.getStartTime(), schedule.getEndTime(), previousEnd);
+            if (!problems.isEmpty()) {
+                for (String problem : problems) {
+                    issues.add(error(scope, problem, day, index + 1,
+                            value(period.getStartTime()), value(period.getEndTime()),
+                            value(previousEnd), value(schedule.getStartTime()), value(schedule.getEndTime())));
+                }
                 breaksValid = false;
                 continue;
             }
@@ -164,7 +173,8 @@ final class TimetableConfigurationValidator {
         }
         DayStats stats = dayStats(schedule, slotMinutes);
         if (slotMinutes != null && stats.longestWindowMinutes() < slotMinutes) {
-            issues.add(error(scope, "day.noSlot", day, slotMinutes));
+            issues.add(error(scope, "day.noSlot", day, slotMinutes, stats.longestWindowMinutes(),
+                    value(schedule.getStartTime()), value(schedule.getEndTime())));
         }
         return stats;
     }
@@ -180,30 +190,33 @@ final class TimetableConfigurationValidator {
     }
 
     private static boolean validBreak(BreakPeriod period, LocalTime dayStart, LocalTime dayEnd, LocalTime previousEnd) {
-        return breakProblem(period, dayStart, dayEnd, previousEnd) == null;
+        return breakProblems(period, dayStart, dayEnd, previousEnd).isEmpty();
     }
 
     /**
-     * First rule the break breaks, as an i18n key suffix, or null when it is valid.
+     * All applicable validation failures for a break, as i18n key suffixes.
      */
-    private static String breakProblem(BreakPeriod period, LocalTime dayStart, LocalTime dayEnd,
-                                       LocalTime previousEnd) {
+    private static List<String> breakProblems(BreakPeriod period, LocalTime dayStart, LocalTime dayEnd,
+                                              LocalTime previousEnd) {
+        List<String> problems = new ArrayList<>();
         if (period.getType() == null) {
-            return "break.type.required";
+            problems.add("break.type.required");
         }
         if (period.getStartTime() == null || period.getEndTime() == null) {
-            return "break.time.required";
+            problems.add("break.time.required");
+            return problems;
         }
         if (!period.getStartTime().isBefore(period.getEndTime())) {
-            return "break.order";
+            problems.add("break.order");
+            return problems;
         }
         if (period.getStartTime().isBefore(dayStart) || period.getEndTime().isAfter(dayEnd)) {
-            return "break.outside";
+            problems.add("break.outside");
         }
         if (period.getStartTime().isBefore(previousEnd)) {
-            return "break.overlap";
+            problems.add("break.overlap");
         }
-        return null;
+        return problems;
     }
 
     private static void validateExceptions(List<CalendarException> exceptions, LocalDate yearStart,
@@ -211,26 +224,34 @@ final class TimetableConfigurationValidator {
         if (exceptions == null || exceptions.isEmpty()) {
             return;
         }
-        Set<LocalDate> dates = new HashSet<>();
+        Map<LocalDate, Integer> dates = new HashMap<>();
         int notApplied = 0;
         int specialHours = 0;
+        List<String> notAppliedDates = new ArrayList<>();
+        List<String> specialHoursDates = new ArrayList<>();
         for (int index = 0; index < exceptions.size(); index++) {
             CalendarException exception = exceptions.get(index);
             String scope = exceptionScope(index);
             if (exception == null) {
                 continue;
             }
+            String exceptionNumber = Integer.toString(index + 1);
             LocalDate date = exception.getExceptionDate();
             if (date == null) {
-                issues.add(error(scope, "exception.date.required"));
-            } else if (!dates.add(date)) {
-                issues.add(error(scope, "exception.date.duplicate", date));
-            } else if (yearStart != null && yearEnd != null && (date.isBefore(yearStart) || date.isAfter(yearEnd))) {
-                issues.add(warning(scope, "exception.date.outsideYear", date));
+                issues.add(error(scope, "exception.date.required", exceptionNumber));
+            } else {
+                Integer previousIndex = dates.putIfAbsent(date, index + 1);
+                if (previousIndex != null) {
+                    issues.add(error(scope, "exception.date.duplicate", exceptionNumber, date, previousIndex));
+                } else if (yearStart != null && yearEnd != null
+                        && (date.isBefore(yearStart) || date.isAfter(yearEnd))) {
+                    issues.add(warning(scope, "exception.date.outsideYear",
+                            exceptionNumber, date, yearStart, yearEnd));
+                }
             }
             CalendarExceptionType type = exception.getType();
             if (type == null) {
-                issues.add(error(scope, "exception.type.required"));
+                issues.add(error(scope, "exception.type.required", exceptionNumber, value(date)));
                 continue;
             }
             boolean timed = type == CalendarExceptionType.SPECIAL_HOURS
@@ -238,25 +259,39 @@ final class TimetableConfigurationValidator {
             if (timed) {
                 if (exception.getStartTime() == null || exception.getEndTime() == null
                         || !exception.getStartTime().isBefore(exception.getEndTime())) {
-                    issues.add(error(scope, "exception.time.invalid"));
+                    issues.add(error(scope, "exception.time.invalid", exceptionNumber, value(date), type.name(),
+                            value(exception.getStartTime()), value(exception.getEndTime())));
                 }
             } else if (exception.getStartTime() != null || exception.getEndTime() != null) {
-                issues.add(error(scope, "exception.time.notAllowed"));
+                issues.add(error(scope, "exception.time.notAllowed", exceptionNumber, value(date), type.name(),
+                        value(exception.getStartTime()), value(exception.getEndTime())));
             }
             if (type == CalendarExceptionType.SPECIAL_HOURS) {
                 specialHours++;
+                specialHoursDates.add(exceptionDescription(index, date, type));
             } else {
                 notApplied++;
+                notAppliedDates.add(exceptionDescription(index, date, type));
             }
         }
         // The Plan request is built from the recurring DEFAULT week only: dated closures are stored and shown but
         // do not change the generated week, and one-off special hours make generation refuse the request.
         if (notApplied > 0) {
-            issues.add(warning(GENERAL, "exceptions.notApplied", notApplied));
+            issues.add(warning(GENERAL, "exceptions.notApplied", notApplied,
+                    String.join(", ", notAppliedDates)));
         }
         if (specialHours > 0) {
-            issues.add(warning(GENERAL, "exceptions.specialHours", specialHours));
+            issues.add(warning(GENERAL, "exceptions.specialHours", specialHours,
+                    String.join(", ", specialHoursDates)));
         }
+    }
+
+    private static String exceptionDescription(int index, LocalDate date, CalendarExceptionType type) {
+        return "#" + (index + 1) + " " + value(date) + " (" + type.name() + ")";
+    }
+
+    private static String value(Object value) {
+        return value == null ? "-" : value.toString();
     }
 
     private static boolean blank(String value) {

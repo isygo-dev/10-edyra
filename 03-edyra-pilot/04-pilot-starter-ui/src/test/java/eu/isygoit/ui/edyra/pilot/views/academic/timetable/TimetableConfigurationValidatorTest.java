@@ -39,6 +39,10 @@ class TimetableConfigurationValidatorTest {
         return result.issues().stream().anyMatch(issue -> issue.key().equals(key));
     }
 
+    private static TimetableConfigurationValidator.Issue issue(Result result, String key) {
+        return result.issues().stream().filter(item -> item.key().equals(key)).findFirst().orElseThrow();
+    }
+
     @Test
     void defaultWeekIsValidAndTotalsMatchThePlanSlotGrid() {
         // 08:30-10:00 (90 min -> 1 slot of 55), 10:15-11:45 (90 -> 1), 13:30-15:45 (135 -> 2) = 4 slots, 315 minutes
@@ -103,7 +107,34 @@ class TimetableConfigurationValidatorTest {
                 config(55, monday(LocalTime.of(8, 0), LocalTime.of(8, 45))), null, null);
 
         assertTrue(hasKey(result, "day.noSlot"));
+        assertEquals(List.of("MONDAY", 55, 45, "08:00", "08:45"),
+                issue(result, "day.noSlot").args());
         assertEquals(0, result.stats().weeklySlots());
+    }
+
+    @Test
+    void validationIssuesIncludeTheConfiguredValuesNeededToCorrectTheDraft() {
+        TimeTableConfigurationDto dto = config(0, monday(LocalTime.of(8, 0), LocalTime.of(16, 0),
+                new BreakPeriod(LocalTime.of(10, 0), LocalTime.of(11, 0), BreakType.RECESS),
+                new BreakPeriod(LocalTime.of(10, 30), LocalTime.of(12, 0), BreakType.LUNCH)));
+        dto.setTimeZone("Mars/Olympus");
+
+        Result result = TimetableConfigurationValidator.validate(dto, null, null);
+
+        assertEquals(List.of("Mars/Olympus"), issue(result, "timezone.invalid").args());
+        assertEquals(List.of("0"), issue(result, "slot.range").args());
+        assertEquals(List.of("MONDAY", 2, "10:30", "12:00", "11:00", "08:00", "16:00"),
+                issue(result, "break.overlap").args());
+    }
+
+    @Test
+    void reportsIndependentProblemsOnTheSameBreakTogether() {
+        Result result = TimetableConfigurationValidator.validate(
+                config(55, monday(LocalTime.of(8, 0), LocalTime.of(16, 0),
+                        new BreakPeriod(null, null, null))), null, null);
+
+        assertTrue(hasKey(result, "break.type.required"));
+        assertTrue(hasKey(result, "break.time.required"));
     }
 
     @Test
@@ -122,6 +153,9 @@ class TimetableConfigurationValidatorTest {
         assertTrue(hasKey(result, "exception.date.duplicate"));
         assertTrue(hasKey(result, "exception.time.invalid"));
         assertTrue(hasKey(result, "exception.time.notAllowed"));
+        assertEquals(List.of("2", date, 1), issue(result, "exception.date.duplicate").args());
+        assertEquals(List.of("3", "2026-11-02", "SPECIAL_HOURS", "09:00", "-"),
+                issue(result, "exception.time.invalid").args());
         assertTrue(result.issues().stream().anyMatch(issue ->
                 issue.scope().equals(TimetableConfigurationValidator.exceptionScope(1))));
     }
@@ -141,6 +175,10 @@ class TimetableConfigurationValidatorTest {
         assertTrue(hasKey(result, "exceptions.notApplied"));
         assertTrue(hasKey(result, "exceptions.specialHours"));
         assertTrue(hasKey(result, "exception.date.outsideYear"));
+        assertEquals(List.of(1, "#1 2026-10-12 (HOLIDAY)"),
+                issue(result, "exceptions.notApplied").args());
+        assertEquals(List.of(1, "#2 2027-07-01 (SPECIAL_HOURS)"),
+                issue(result, "exceptions.specialHours").args());
         assertEquals(3, result.warningCount());
         assertTrue(result.issues().stream().allMatch(issue -> issue.severity() == Severity.WARNING));
     }

@@ -10,7 +10,9 @@ import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.ListItem;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.UnorderedList;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -515,10 +517,23 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private void showPlanError(Throwable failure) {
-        // The service explains refusals with a code the bundle translates; anything else stays generic.
-        showError(PlanErrorMessages.detail(failure)
-                .map(detail -> I18n.t("timetable.planning.generation.error.detail", detail))
-                .orElseGet(() -> I18n.t("timetable.planning.generation.error")), failure);
+        String detail = PlanErrorMessages.detail(failure).orElse(null);
+        if (detail == null) {
+            showError(I18n.t("timetable.planning.generation.error"));
+            return;
+        }
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle(I18n.t("timetable.planning.generation.error.title"));
+        dialog.setWidth("min(900px, 90vw)");
+        UnorderedList errorItems = new UnorderedList();
+        PlanErrorMessages.items(detail).forEach(item -> errorItems.add(new ListItem(item)));
+        errorItems.getStyle()
+                .set("overflow-wrap", "anywhere")
+                .set("max-height", "60vh")
+                .set("overflow-y", "auto");
+        dialog.add(errorItems);
+        dialog.getFooter().add(new Button(I18n.t("common.close"), event -> dialog.close()));
+        dialog.open();
     }
 
     private VerticalLayout buildGroupsPanel() {
@@ -1273,20 +1288,39 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private void saveRequirement() {
-        if (!StringUtils.hasText(requirementName.getValue()) || requirementSchoolLevel.getValue() == null
-                || requirementSubject.getValue() == null || sessionsPerWeek.getValue() == null
-                || sessionDuration.getValue() == null) {
-            showError(I18n.t("timetable.planning.requirement.required"));
+        List<String> missingFields = new ArrayList<>();
+        if (!StringUtils.hasText(schoolYear)) {
+            missingFields.add(I18n.t("teacher.planning.schoolYear"));
+        }
+        if (requirementSchoolLevel.getValue() == null) {
+            missingFields.add(I18n.t("timetable.planning.requirement.schoolLevel"));
+        }
+        if (requirementSubject.getValue() == null) {
+            missingFields.add(I18n.t("timetable.planning.requirement.subject"));
+        }
+        if (!StringUtils.hasText(requirementName.getValue())) {
+            missingFields.add(I18n.t("timetable.planning.requirement.name"));
+        }
+        if (sessionsPerWeek.getValue() == null) {
+            missingFields.add(I18n.t("timetable.planning.requirement.sessions"));
+        }
+        if (sessionDuration.getValue() == null) {
+            missingFields.add(I18n.t("timetable.planning.requirement.duration"));
+        }
+        if (!missingFields.isEmpty()) {
+            showError(I18n.t("timetable.planning.requirement.required", String.join(", ", missingFields)));
             return;
         }
         // Same rules as the server (TeachingRequirementService.prepareRequirement): say which field is wrong.
         Integer weekly = sessionsPerWeek.getValue();
         if (consecutiveSlots.getValue() != null && consecutiveSlots.getValue() > weekly) {
-            showError(I18n.t("timetable.planning.requirement.consecutive.tooMany", weekly));
+            showError(I18n.t("timetable.planning.requirement.consecutive.tooMany",
+                    consecutiveSlots.getValue(), weekly));
             return;
         }
         if (maxSessionsPerDay.getValue() != null && maxSessionsPerDay.getValue() > weekly) {
-            showError(I18n.t("timetable.planning.requirement.maxPerDay.tooMany", weekly));
+            showError(I18n.t("timetable.planning.requirement.maxPerDay.tooMany",
+                    maxSessionsPerDay.getValue(), weekly));
             return;
         }
         boolean proposalEdit = isProposal(editingRequirement);
@@ -1522,7 +1556,13 @@ public class TeachingPlanningSection extends VerticalLayout {
                 || !ruleStart.getValue().isBefore(ruleEnd.getValue()) || ruleType.getValue() == null
                 || (ruleType.getValue() == TeacherPlanningProfileDto.TimeRuleType.PREFERRED
                 && ruleWeight.getValue() == null)) {
-            showError(I18n.t("timetable.planning.profile.rule.invalid"));
+            showError(I18n.t("timetable.planning.profile.rule.invalid",
+                   Objects.toString(ruleWeekPattern.getValue(), "-"),
+                   Objects.toString(ruleDay.getValue(), "-"),
+                   Objects.toString(ruleStart.getValue(), "-"),
+                   Objects.toString(ruleEnd.getValue(), "-"),
+                   Objects.toString(ruleType.getValue(), "-"),
+                   Objects.toString(ruleWeight.getValue(), "-")));
             return;
         }
         weeklyRules.add(new TeacherPlanningProfileDto.WeeklyRule(
@@ -1545,7 +1585,9 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (from == null || until == null || from.isAfter(until)
                 || ((start == null) != (end == null))
                 || (start != null && !start.isBefore(end))) {
-            showError(I18n.t("timetable.planning.profile.unavailability.invalid"));
+            showError(I18n.t("timetable.planning.profile.unavailability.invalid",
+                    Objects.toString(from, "-"), Objects.toString(until, "-"),
+                    Objects.toString(start, "-"), Objects.toString(end, "-")));
             return;
         }
         datedUnavailabilities.add(new TeacherPlanningProfileDto.DatedUnavailability(from, until, start, end));

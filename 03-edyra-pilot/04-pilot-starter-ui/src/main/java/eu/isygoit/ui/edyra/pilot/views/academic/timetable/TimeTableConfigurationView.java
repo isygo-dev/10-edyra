@@ -738,10 +738,15 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             showValidationErrors();
             return;
         }
-        boolean specialHours = draft.getExceptions() != null && draft.getExceptions().stream().anyMatch(exception ->
-                exception.getType() == TimeTableConfigurationDto.CalendarExceptionType.SPECIAL_HOURS);
-        if (specialHours) {
-            showError(I18n.t(KEY + "exceptions.specialHours.blocksGeneration"));
+        List<TimeTableConfigurationDto.CalendarException> specialHours = draft.getExceptions() == null
+                ? List.of() : draft.getExceptions().stream().filter(Objects::nonNull)
+                .filter(exception -> exception.getType()
+                        == TimeTableConfigurationDto.CalendarExceptionType.SPECIAL_HOURS).toList();
+        if (!specialHours.isEmpty()) {
+            String dates = specialHours.stream()
+                    .map(exception -> Objects.toString(exception.getExceptionDate(), "-"))
+                    .collect(java.util.stream.Collectors.joining(", "));
+            showError(I18n.t(KEY + "exceptions.specialHours.blocksGeneration", dates));
             return;
         }
         if (saveConfiguration()) {

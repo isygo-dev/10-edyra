@@ -447,7 +447,13 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
                 || !ruleStart.getValue().isBefore(ruleEnd.getValue()) || ruleType.getValue() == null
                 || ruleType.getValue() == TeacherPlanningProfileDto.TimeRuleType.PREFERRED
                 && ruleWeight.getValue() == null) {
-            showError(I18n.t("timetable.planning.profile.rule.invalid"));
+            showError(I18n.t("timetable.planning.profile.rule.invalid",
+                    Objects.toString(ruleWeekPattern.getValue(), "-"),
+                    Objects.toString(ruleDay.getValue(), "-"),
+                    Objects.toString(ruleStart.getValue(), "-"),
+                    Objects.toString(ruleEnd.getValue(), "-"),
+                    Objects.toString(ruleType.getValue(), "-"),
+                    Objects.toString(ruleWeight.getValue(), "-")));
             return;
         }
         rules.add(new TeacherPlanningProfileDto.WeeklyRule(ruleWeekPattern.getValue(), ruleDay.getValue(),
@@ -470,7 +476,9 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
         LocalTime end = unavailabilityEndTime.getValue();
         if (from == null || until == null || from.isAfter(until) || ((start == null) != (end == null))
                 || start != null && !start.isBefore(end)) {
-            showError(I18n.t("timetable.planning.profile.unavailability.invalid"));
+            showError(I18n.t("timetable.planning.profile.unavailability.invalid",
+            Objects.toString(from, "-"), Objects.toString(until, "-"),
+            Objects.toString(start, "-"), Objects.toString(end, "-")));
             return;
         }
         unavailabilities.add(new TeacherPlanningProfileDto.DatedUnavailability(from, until, start, end));

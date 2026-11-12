@@ -485,17 +485,33 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         if (isDraftEmpty()) {
             return null;
         }
-        if (schoolYear.getValue() == null || schoolLevel.getValue() == null
-                || requirementName.getValue() == null || requirementName.getValue().isBlank()
-                || sessionsPerWeek.getValue() == null || sessionDuration.getValue() == null) {
-            return I18n.t("timetable.planning.requirement.required");
+        List<String> missingFields = new ArrayList<>();
+        if (schoolYear.getValue() == null) {
+            missingFields.add(I18n.t("teacher.planning.schoolYear"));
+        }
+        if (schoolLevel.getValue() == null) {
+            missingFields.add(I18n.t("timetable.planning.requirement.schoolLevel"));
+        }
+        if (requirementName.getValue() == null || requirementName.getValue().isBlank()) {
+            missingFields.add(I18n.t("timetable.planning.requirement.name"));
+        }
+        if (sessionsPerWeek.getValue() == null) {
+            missingFields.add(I18n.t("timetable.planning.requirement.sessions"));
+        }
+        if (sessionDuration.getValue() == null) {
+            missingFields.add(I18n.t("timetable.planning.requirement.duration"));
+        }
+        if (!missingFields.isEmpty()) {
+            return I18n.t("timetable.planning.requirement.required", String.join(", ", missingFields));
         }
         Integer weekly = sessionsPerWeek.getValue();
         if (consecutiveSlots.getValue() != null && consecutiveSlots.getValue() > weekly) {
-            return I18n.t("timetable.planning.requirement.consecutive.tooMany", weekly);
+            return I18n.t("timetable.planning.requirement.consecutive.tooMany",
+                    consecutiveSlots.getValue(), weekly);
         }
         if (maxSessionsPerDay.getValue() != null && maxSessionsPerDay.getValue() > weekly) {
-            return I18n.t("timetable.planning.requirement.maxPerDay.tooMany", weekly);
+            return I18n.t("timetable.planning.requirement.maxPerDay.tooMany",
+                    maxSessionsPerDay.getValue(), weekly);
         }
         return null;
     }
@@ -617,7 +633,7 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         }
         if (!stageForm(false)) {
             throw new IllegalArgumentException(Objects.requireNonNullElse(
-                    draftValidationError(), I18n.t("timetable.planning.requirement.required")));
+                    draftValidationError(), I18n.t("timetable.planning.requirement.validation.failed")));
         }
         for (TeachingRequirementDto requirement : requirements) {
             requirement.setSubject(subjectCode);
