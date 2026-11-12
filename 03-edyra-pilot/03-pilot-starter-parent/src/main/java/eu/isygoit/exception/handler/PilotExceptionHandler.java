@@ -46,8 +46,15 @@ public class PilotExceptionHandler extends ControllerExceptionHandler {
         registerHandler(TimetablePlanException.class, ex -> {
             TimetablePlanException planException = (TimetablePlanException) ex;
             String text = getLocaleService().getMessage(planException.getMsgLocale(), LocaleContextHolder.getLocale());
-            return planException.getArgs().isEmpty() ? text
-                    : MessageFormat.format(text, planException.getArgs().toArray());
+            // An argument written "i18n:<key>" is a value (an enum constant, ...) to translate, not to print.
+            Object[] args = planException.getArgs().stream()
+                    .map(arg -> arg.startsWith(TimetablePlanException.TRANSLATED_ARG_PREFIX)
+                            ? getLocaleService().getMessage(
+                            arg.substring(TimetablePlanException.TRANSLATED_ARG_PREFIX.length()),
+                            LocaleContextHolder.getLocale())
+                            : arg)
+                    .toArray();
+            return args.length == 0 ? text : MessageFormat.format(text, args);
         });
     }
 

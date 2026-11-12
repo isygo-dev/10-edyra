@@ -27,6 +27,9 @@ public class TimetablePlanException extends ManagedException {
      */
     public static final String KEY_PREFIX = "timetable.plan.error.";
 
+    /** An argument starting with this prefix is a bundle key whose text replaces the argument in the message. */
+    public static final String TRANSLATED_ARG_PREFIX = "i18n:";
+
     private final String code;
     private final HttpStatus status;
     private final List<String> args;

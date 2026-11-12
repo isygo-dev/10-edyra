@@ -87,6 +87,11 @@ public class TimetablePlanRequestFactory {
     private final TeacherPlanningProfileRepository profileRepository;
     private final RoomRepository roomRepository;
     private final ResourceRepository resourceRepository;
+    /** Only used to show names in refusals; absent (null) means the code is shown alone. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private eu.isygoit.repository.SubjectRepository subjectRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private eu.isygoit.repository.SchoolLevelRepository schoolLevelRepository;
 
     public TimetablePlanRequestFactory(ITimeTableConfigurationService configurationService,
                                        SchoolYearRepository schoolYearRepository,
@@ -156,15 +161,22 @@ public class TimetablePlanRequestFactory {
             throw badRequest("week.noActiveDay", "The DEFAULT week pattern has no active school days.");
         }
 
+        // Only active objects take part: classes, subjects and school levels here; rooms, teachers and equipment below.
+        Map<String, Boolean> subjectActiveCache = new HashMap<>();
+        Map<String, Boolean> levelEnabledCache = new HashMap<>();
         List<SchoolClass> classes = schoolClassRepository.findByTenantAndSchoolYear(tenant, year.getCode()).stream()
                 .filter(schoolClass -> schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE)
+                .filter(schoolClass -> levelEnabled(tenant, schoolClass.getSchoolLevel(), levelEnabledCache))
                 .sorted(Comparator.comparing(SchoolClass::getCode, String.CASE_INSENSITIVE_ORDER))
                 .toList();
         if (classes.isEmpty()) {
             throw badRequest("classes.none", "The selected school year has no active classes.");
         }
         List<TeachingRequirement> requirements = requirementRepository
-                .findAllByTenantAndSchoolYear(tenant, year.getCode());
+                .findAllByTenantAndSchoolYear(tenant, year.getCode()).stream()
+                .filter(requirement -> subjectActive(tenant, requirement.getSubject(), subjectActiveCache))
+                .filter(requirement -> levelEnabled(tenant, requirement.getSchoolLevel(), levelEnabledCache))
+                .toList();
         if (requirements.isEmpty()) {
             throw badRequest("requirements.none", "No teaching requirements are configured for the selected school year.");
         }
@@ -311,7 +323,8 @@ public class TimetablePlanRequestFactory {
                     .toList();
             if (targetClasses.isEmpty()) {
                 throw badRequest("requirement.noClass",
-                        new Object[]{requirement.getCode(), requirement.getSchoolLevel(), year.getCode()},
+                        new Object[]{label(requirement.getName(), requirement.getCode()),
+                                levelLabel(tenant, requirement.getSchoolLevel()), label(year.getName(), year.getCode())},
                         "Teaching requirement " + requirement.getCode()
                                 + " does not target an active class at school level "
                                 + requirement.getSchoolLevel() + " in the selected year.");
@@ -323,7 +336,7 @@ public class TimetablePlanRequestFactory {
                         teacherCalendarIds);
                 if (teacherIds.isEmpty()) {
                     throw badRequest("requirement.noTeacher",
-                            teacherEligibilityArgs(requirement, targetClass, teachersByCode, teacherCalendarIds),
+                            teacherEligibilityArgs(tenant, requirement, targetClass, teachersByCode, teacherCalendarIds),
                             "No available qualified teacher matches teaching requirement "
                                     + requirement.getCode() + " for class " + targetClass.getCode() + ".");
                 }
@@ -351,7 +364,8 @@ public class TimetablePlanRequestFactory {
                                 .mapToLong(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) / 60)
                                 .max().orElse(0);
                         throw badRequest("requirement.noSlot",
-                                new Object[]{requirement.getCode(), targetClass.getCode(), duration,
+                                new Object[]{label(requirement.getName(), requirement.getCode()),
+                                        label(targetClass.getName(), targetClass.getCode()), duration,
                                         longestSlotMinutes},
                                 "No school-day slot can fit the duration of teaching requirement "
                                         + requirement.getCode() + ".");
@@ -379,8 +393,8 @@ public class TimetablePlanRequestFactory {
         }
         List<String> missingClasses = classes.stream()
                 .filter(schoolClass -> !scheduledClassCodes.contains(normalize(schoolClass.getCode())))
-                .map(schoolClass -> schoolClass.getCode() + " (schoolLevel="
-                        + Objects.toString(schoolClass.getSchoolLevel(), "missing") + ")")
+                .map(schoolClass -> label(schoolClass.getName(), schoolClass.getCode()) + " — "
+                        + levelLabel(tenant, schoolClass.getSchoolLevel()))
                 .toList();
         if (!missingClasses.isEmpty()) {
             throw badRequest("classes.uncovered", new Object[]{String.join(", ", missingClasses)}, "Every active class needs at least one teaching requirement before generation. "
@@ -493,7 +507,7 @@ public class TimetablePlanRequestFactory {
                 "start", window.start(), "end", window.end())).toList();
     }
 
-    private Object[] teacherEligibilityArgs(TeachingRequirement requirement, SchoolClass schoolClass,
+    private Object[] teacherEligibilityArgs(String tenant, TeachingRequirement requirement, SchoolClass schoolClass,
                                              Map<String, Teacher> teachersByCode,
                                              Map<String, String> teacherCalendarIds) {
         List<Teacher> teachers = new ArrayList<>(teachersByCode.values());
@@ -512,11 +526,15 @@ public class TimetablePlanRequestFactory {
                 .filter(teacher -> teacherCalendarIds.containsKey(normalize(teacher.getCode())))
                 .toList();
         // Placeholders of timetable.plan.error.requirement.noTeacher: every check narrows the previous list.
-        return new Object[]{requirement.getCode(), schoolClass.getCode(), requirement.getSubject(),
-                Objects.toString(schoolClass.getSchoolLevel(), "—"), teachers.size(),
+        return new Object[]{label(requirement.getName(), requirement.getCode()),
+                label(schoolClass.getName(), schoolClass.getCode()), subjectLabel(tenant, requirement.getSubject()),
+                levelLabel(tenant, schoolClass.getSchoolLevel()), teachers.size(),
                 teacherStep(active), teacherStep(subjectQualified), teacherStep(levelQualified),
                 requirement.getCandidateTeacherCodes() == null || requirement.getCandidateTeacherCodes().isEmpty()
-                        ? "—" : String.join(", ", requirement.getCandidateTeacherCodes()),
+                        ? "—" : requirement.getCandidateTeacherCodes().stream()
+                        .map(code -> teachersByCode.containsKey(normalize(code))
+                                ? teacherLabel(teachersByCode.get(normalize(code))) : code)
+                        .sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", ")),
                 teacherStep(candidateMatched), teacherStep(available)};
     }
 
@@ -543,21 +561,82 @@ public class TimetablePlanRequestFactory {
                 .filter(room -> equipmentCodesByRoom.getOrDefault(room.getId(), Set.of())
                         .containsAll(requiredEquipment)).toList();
         // Placeholders of timetable.plan.error.requirement.noRoom: every check narrows the previous list.
-        return new Object[]{requirement.getCode(), schoolClass.getCode(), rooms.size(), roomStep(scheduled),
+        return new Object[]{label(requirement.getName(), requirement.getCode()),
+                label(schoolClass.getName(), schoolClass.getCode()), rooms.size(), roomStep(scheduled),
                 Objects.toString(headcount, "—"), roomStep(capacityMatched),
-                Objects.toString(requirement.getRequiredRoomType(), "—"), roomStep(typeMatched),
+                StringUtils.hasText(requirement.getRequiredRoomType())
+                        ? "i18n:room.type." + requirement.getRequiredRoomType().trim().toUpperCase(Locale.ROOT) : "—",
+                roomStep(typeMatched),
                 Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom()) ? "✓" : "—",
                 roomStep(accessibilityMatched),
                 requiredEquipment.isEmpty() ? "—" : String.join(", ", requiredEquipment.stream().sorted().toList()),
                 roomStep(equipmentMatched)};
     }
 
+    /** "Name (CODE)" when the object has a name, the code alone otherwise: names speak to users, codes do not. */
+    private static String label(String name, String code) {
+        if (!StringUtils.hasText(name)) {
+            return Objects.toString(code, "—");
+        }
+        return StringUtils.hasText(code) && !name.trim().equalsIgnoreCase(code.trim())
+                ? name.trim() + " (" + code.trim() + ")" : name.trim();
+    }
+
+    private static String teacherLabel(Teacher teacher) {
+        String name = teacher.getStaffRef() == null ? "" : (Objects.toString(teacher.getStaffRef().getFirstName(), "")
+                + " " + Objects.toString(teacher.getStaffRef().getLastName(), "")).trim();
+        return label(name, teacher.getCode());
+    }
+
+    private String subjectLabel(String tenant, String code) {
+        if (!StringUtils.hasText(code) || subjectRepository == null) {
+            return Objects.toString(code, "—");
+        }
+        return subjectRepository.findByTenantAndCode(tenant, code.trim())
+                .map(subject -> label(subject.getName(), subject.getCode())).orElse(code);
+    }
+
+    private String levelLabel(String tenant, String code) {
+        if (!StringUtils.hasText(code)) {
+            return "—";
+        }
+        if (schoolLevelRepository == null) {
+            return code;
+        }
+        return schoolLevelRepository.findByTenantAndCode(tenant, code.trim())
+                .map(level -> label(level.getName(), level.getCode())).orElse(code);
+    }
+
+    /** A subject takes part unless it is archived or inactive (unknown or unreachable subjects are kept). */
+    private boolean subjectActive(String tenant, String code, Map<String, Boolean> cache) {
+        if (!StringUtils.hasText(code) || subjectRepository == null) {
+            return true;
+        }
+        return cache.computeIfAbsent(code.trim().toLowerCase(Locale.ROOT),
+                key -> subjectRepository.findByTenantAndCode(tenant, code.trim())
+                        .map(subject -> subject.getStatus() == null
+                                || subject.getStatus() == eu.isygoit.enums.IEnumSubjectStatus.Types.ACTIVE)
+                        .orElse(true));
+    }
+
+    /** A school level takes part unless it is disabled (unknown or unreachable levels are kept). */
+    private boolean levelEnabled(String tenant, String code, Map<String, Boolean> cache) {
+        if (!StringUtils.hasText(code) || schoolLevelRepository == null) {
+            return true;
+        }
+        return cache.computeIfAbsent(code.trim().toLowerCase(Locale.ROOT),
+                key -> schoolLevelRepository.findByTenantAndCode(tenant, code.trim())
+                        .map(level -> level.getStatus() == null
+                                || level.getStatus() == eu.isygoit.enums.IEnumEnabledBinaryStatus.Types.ENABLED)
+                        .orElse(true));
+    }
+
     private static String teacherStep(List<Teacher> teachers) {
-        return step(teachers.stream().map(Teacher::getCode).toList());
+        return step(teachers.stream().map(TimetablePlanRequestFactory::teacherLabel).toList());
     }
 
     private static String roomStep(List<Room> rooms) {
-        return step(rooms.stream().map(Room::getCode).toList());
+        return step(rooms.stream().map(room -> label(room.getName(), room.getCode())).toList());
     }
 
     /** "0" when nothing is left, otherwise "N — CODE1, CODE2" (codes sorted): readable in every language. */

@@ -971,11 +971,16 @@ public class TeachingPlanningSection extends VerticalLayout {
             classes = allClasses.stream()
                     .filter(item -> item.getSchoolYear() != null
                             && item.getSchoolYear().equalsIgnoreCase(schoolYear))
+                    .filter(item -> item.getStatus() == null || item.getStatus() == IEnumClassStatus.Types.ACTIVE)
                     .sorted(Comparator.comparing(SchoolClassMinDto::getCode,
                             Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                     .toList();
-            subjects = requiredBody(subjectService.findAllList(), "subjects");
+            subjects = requiredBody(subjectService.findAllList(), "subjects").stream()
+                    .filter(item -> item.getStatus() == null || item.getStatus() == IEnumSubjectStatus.Types.ACTIVE)
+                    .toList();
             rooms = requiredBody(roomService.findAllList(), "rooms").stream()
+                    .filter(item -> item.getStatus() == null
+                            || item.getStatus() == eu.isygoit.enums.IEnumRoomStatus.Types.AVAILABLE)
                     .sorted(Comparator.comparing(RoomMinDto::getName,
                             Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                     .toList();
@@ -996,6 +1001,8 @@ public class TeachingPlanningSection extends VerticalLayout {
             profiles = requiredBody(profileService.findAllList(), "teacher planning profiles").stream()
                     .filter(item -> item.getSchoolYear() != null
                             && item.getSchoolYear().equalsIgnoreCase(schoolYear))
+                    // `teachers` only holds active teachers: the profile of an inactive one is not planned.
+                    .filter(item -> findTeacher(item.getTeacher()) != null)
                     .sorted(Comparator.comparing(item -> teacherLabel(findTeacher(item.getTeacher())),
                             Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                     .toList();
@@ -1203,6 +1210,11 @@ public class TeachingPlanningSection extends VerticalLayout {
             tags.add(cardTag(I18n.t("timetable.planning.requirement.accessibleRoom"),
                     Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
                             ? I18n.t("common.yes") : I18n.t("common.no")));
+            IEnumRoomType.Types requiredType = parseRoomType(requirement.getRequiredRoomType());
+            if (requiredType != null) {
+                tags.add(cardTag(I18n.t("timetable.planning.requirement.roomType"),
+                        I18n.t("room.type." + requiredType.name())));
+            }
 
             Button edit = smallAction(I18n.t("timetable.planning.action.edit"),
                     VaadinIcon.EDIT, () -> editRequirement(requirement));
@@ -1241,7 +1253,10 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private void loadTeacherChoices() {
         try {
-            teachers = requiredBody(teacherService.findAllList(), "teachers");
+            teachers = requiredBody(teacherService.findAllList(), "teachers").stream()
+                    .filter(item -> item.getStatus() == null
+                            || item.getStatus() == eu.isygoit.enums.IEnumTeacherStatus.Types.ACTIVE)
+                    .toList();
         } catch (Exception exception) {
             teachers = new ArrayList<>();
             log.error("Failed to load candidate teacher choices for school year {}", schoolYear, exception);
@@ -1251,7 +1266,10 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private void loadSchoolLevelChoices() {
         try {
-            schoolLevels = requiredBody(schoolLevelService.findAllList(), "school levels");
+            schoolLevels = requiredBody(schoolLevelService.findAllList(), "school levels").stream()
+                    .filter(item -> item.getStatus() == null
+                            || item.getStatus() == eu.isygoit.enums.IEnumEnabledBinaryStatus.Types.ENABLED)
+                    .toList();
         } catch (Exception exception) {
             schoolLevels = new ArrayList<>();
             log.error("Failed to load school level choices for school year {}", schoolYear, exception);
