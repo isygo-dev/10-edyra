@@ -170,6 +170,10 @@
       font-weight: 600;
     }
 
+    &::part(toggle) {
+      margin-inline: 10px;
+    }
+
     &[opened]::part(summary) {
       border-bottom: 1px solid var(--lumo-contrast-10pct);
     }
@@ -180,11 +184,12 @@
   }
 
   .timetable-section-title {
-    font-weight: 600;
+    font-weight: 700;
   }
 
   .timetable-section-status {
     flex: 0 0 auto;
+    margin-inline: 10px;
     padding: var(--lumo-space-xs) var(--lumo-space-s);
     border-radius: var(--lumo-border-radius-pill);
     font-size: var(--lumo-font-size-xs);

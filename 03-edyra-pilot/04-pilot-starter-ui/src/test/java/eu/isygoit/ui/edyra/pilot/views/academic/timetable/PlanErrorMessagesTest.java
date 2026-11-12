@@ -41,6 +41,22 @@ class PlanErrorMessagesTest {
     }
 
     @Test
+    void formatsRoomDiagnosticsAsFieldsAndKeepsCommaSeparatedValuesTogether() {
+        String detail = "No room matches. Diagnostic: class=SCLS000001, requiredHeadcount=25, "
+                + "roomsWithWeeklySchedule=ROOM000001, ROOM000002, accessible=none. "
+                + "Check the room availability and accessibility.";
+
+        assertEquals(List.of(
+                "No room matches. Diagnostic:",
+                "class=SCLS000001",
+                "requiredHeadcount=25",
+                "roomsWithWeeklySchedule=ROOM000001, ROOM000002",
+                "accessible=none.",
+                "Check the room availability and accessibility."),
+                PlanErrorMessages.items(detail));
+    }
+
+    @Test
     void usesTheRootCauseWhenNoResponseDetailExists() {
         Throwable failure = new IllegalStateException("Request failed",
                 new IllegalArgumentException("Invalid teaching requirement"));

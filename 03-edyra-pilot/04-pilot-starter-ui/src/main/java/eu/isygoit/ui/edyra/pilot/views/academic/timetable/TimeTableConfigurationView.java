@@ -916,8 +916,10 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private TimetableAccordionSection section(String titleKey, String helpKey,
                                               TimetableAccordionSection.Requirement requirement,
                                               Component content) {
-        return new TimetableAccordionSection(I18n.t(titleKey),
+        TimetableAccordionSection section = new TimetableAccordionSection(I18n.t(titleKey),
                 I18n.t("timetable.configuration.section.help." + helpKey), requirement, content);
+        section.setOpened(true);
+        return section;
     }
 
     /**
