@@ -27,7 +27,6 @@ public class ResourceDto extends ResourceMinDto {
 
     // ── Physical identification (detail only) ───────────────────────────────
     private String serialNumber;
-    private Long roomId;                 // FK vers Salles et locaux
 
     // ── People (detail only) ────────────────────────────────────────────────
     private Long responsibleId;          // FK vers le personnel responsable

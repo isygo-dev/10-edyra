@@ -19,6 +19,8 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.*;
 import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.IEnumResourceCategory;
+import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
@@ -41,22 +43,18 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
             SpringContextUtil.getBean(TeachingRequirementServiceApi.class);
     private final SchoolYearServiceApi schoolYearService =
             SpringContextUtil.getBean(SchoolYearServiceApi.class);
-    private final SchoolClassServiceApi schoolClassService =
-            SpringContextUtil.getBean(SchoolClassServiceApi.class);
-    private final TeachingGroupServiceApi teachingGroupService =
-            SpringContextUtil.getBean(TeachingGroupServiceApi.class);
+    private final SchoolLevelServiceApi schoolLevelService =
+            SpringContextUtil.getBean(SchoolLevelServiceApi.class);
     private final TeacherServiceApi teacherService =
             SpringContextUtil.getBean(TeacherServiceApi.class);
-    private final RoomServiceApi roomService =
-            SpringContextUtil.getBean(RoomServiceApi.class);
+    private final ResourceServiceApi resourceService =
+            SpringContextUtil.getBean(ResourceServiceApi.class);
     private final boolean readOnly;
 
     private final ComboBox<SchoolYearMinDto> schoolYear =
             new ComboBox<>(I18n.t("school.year.field.name"));
-    private final ComboBox<SchoolClassMinDto> schoolClass =
-            new ComboBox<>(I18n.t(REQUIREMENT_KEY + "class"));
-    private final ComboBox<TeachingGroupDto> teachingGroup =
-            new ComboBox<>(I18n.t(REQUIREMENT_KEY + "group"));
+    private final ComboBox<SchoolLevelMinDto> schoolLevel =
+            new ComboBox<>(I18n.t(REQUIREMENT_KEY + "schoolLevel"));
     private final TextField subjectField = new TextField(I18n.t(REQUIREMENT_KEY + "subject"));
     private final TextField requirementName = new TextField(I18n.t(REQUIREMENT_KEY + "name"));
     private final IntegerField sessionsPerWeek = new IntegerField(I18n.t(REQUIREMENT_KEY + "sessions"));
@@ -67,11 +65,11 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
     private final IntegerField maxSessionsPerDay = new IntegerField(I18n.t(REQUIREMENT_KEY + "maxPerDay"));
     private final ComboBox<IEnumRoomType.Types> requiredRoomType =
             new ComboBox<>(I18n.t(REQUIREMENT_KEY + "roomType"));
-    private final MultiSelectComboBox<String> requiredRoomFeatures =
-            new MultiSelectComboBox<>(I18n.t(REQUIREMENT_KEY + "roomFeatures"));
+    private final MultiSelectComboBox<ResourceMinDto> requiredEquipment =
+            new MultiSelectComboBox<>(I18n.t(REQUIREMENT_KEY + "equipment"));
     private final Checkbox requiresAccessibleRoom =
             new Checkbox(I18n.t(REQUIREMENT_KEY + "accessibleRoom"));
-    private final MultiSelectComboBox<TeacherMinDto> candidateTeachers =
+    private final MultiSelectComboBox<String> candidateTeachers =
             new MultiSelectComboBox<>(I18n.t(REQUIREMENT_KEY + "candidates"));
     private final Grid<TeachingRequirementDto> requirementsGrid = new Grid<>();
     private final Paragraph emptyState =
@@ -80,10 +78,9 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
             new Paragraph(I18n.t("subject.timetable.requirements.load.error"));
 
     private final List<SchoolYearMinDto> schoolYears = new ArrayList<>();
-    private final List<SchoolClassMinDto> classes = new ArrayList<>();
-    private final List<TeachingGroupDto> groups = new ArrayList<>();
+    private final List<SchoolLevelMinDto> schoolLevels = new ArrayList<>();
     private final List<TeacherMinDto> teachers = new ArrayList<>();
-    private final TreeSet<String> roomFeatures = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    private final List<ResourceMinDto> equipment = new ArrayList<>();
     private final List<TeachingRequirementDto> requirements = new ArrayList<>();
     private final List<TeachingRequirementDto> pendingDeletes = new ArrayList<>();
     private TeachingRequirementDto editing;
@@ -160,16 +157,24 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         return referenceLabel(value.getName(), value.getCode());
     }
 
-    private static String classLabel(SchoolClassMinDto value) {
+    private static String schoolLevelLabel(SchoolLevelMinDto value) {
         return referenceLabel(value.getName(), value.getCode());
     }
 
-    private static String groupLabel(TeachingGroupDto value) {
-        return referenceLabel(value.getName(), value.getCode());
+    private String teacherLabel(String code) {
+        TeacherMinDto teacher = teachers.stream()
+                .filter(item -> same(item.getCode(), code)).findFirst().orElse(null);
+        if (teacher == null || teacher.getStaffRef() == null) {
+            return Objects.toString(code, "-");
+        }
+        StaffDto staff = teacher.getStaffRef();
+        String name = String.join(" ", Arrays.asList(staff.getFirstName(), staff.getLastName()).stream()
+                .filter(value -> value != null && !value.isBlank()).toList());
+        return referenceLabel(name, code);
     }
 
-    private static String teacherLabel(TeacherMinDto value) {
-        return Objects.toString(value.getCode(), "-");
+    private static String equipmentLabel(ResourceMinDto value) {
+        return referenceLabel(value.getName(), value.getCode());
     }
 
     private static String referenceLabel(String name, String code) {
@@ -183,8 +188,18 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         return values == null || values.isEmpty() ? "-" : String.join(", ", values);
     }
 
-    private static String roomFeatureLabel(String value) {
-        return value == null ? "" : value.replace('_', ' ');
+    private SchoolLevelMinDto placeholderSchoolLevel(String code) {
+        SchoolLevelMinDto placeholder = new SchoolLevelMinDto();
+        placeholder.setCode(code);
+        placeholder.setName(code);
+        return placeholder;
+    }
+
+    private ResourceMinDto placeholderEquipment(String code) {
+        ResourceMinDto placeholder = new ResourceMinDto();
+        placeholder.setCode(code);
+        placeholder.setName(code);
+        return placeholder;
     }
 
     private static String roomTypeLabel(String value) {
@@ -249,29 +264,48 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
     private void loadOptions() {
         try {
             appendBody(schoolYearService.findAllList(), schoolYears, "school years");
-            appendBody(schoolClassService.findAllList(), classes, "school classes");
-            appendBody(teachingGroupService.findAllList(), groups, "teaching groups");
-            appendBody(teacherService.findAllList(), teachers, "teachers");
             schoolYears.sort(Comparator.comparing(SchoolYearMinDto::getStartDate,
                     Comparator.nullsLast(Comparator.reverseOrder())));
-            classes.sort(Comparator.comparing(SchoolClassMinDto::getName,
-                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
-            groups.sort(Comparator.comparing(TeachingGroupDto::getName,
-                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
+        } catch (Exception exception) {
+            optionsLoadFailed = true;
+            log.error("Failed to load school year choices for subject timetable requirements", exception);
+        }
+        try {
+            appendBody(schoolLevelService.findAllList(), schoolLevels, "school levels");
+            schoolLevels.sort(Comparator.comparing(SchoolLevelMinDto::getOrderIndex,
+                    Comparator.nullsLast(Comparator.naturalOrder())));
+        } catch (Exception exception) {
+            optionsLoadFailed = true;
+            log.error("Failed to load school level choices for subject timetable requirements", exception);
+        }
+        try {
+            appendBody(teacherService.findAllList(), teachers, "teachers");
             teachers.sort(Comparator.comparing(TeacherMinDto::getCode,
                     Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
         } catch (Exception exception) {
             optionsLoadFailed = true;
-            log.error("Failed to load timetable requirement choices for subject dialog", exception);
+            log.error("Failed to load candidate teacher choices for subject timetable requirements", exception);
         }
         try {
-            List<String> equipment = roomService.equipment();
-            if (equipment != null) {
-                equipment.stream().filter(Objects::nonNull).map(String::trim)
-                        .filter(value -> !value.isBlank()).forEach(roomFeatures::add);
-            }
+            List<ResourceMinDto> allResources = new ArrayList<>();
+            appendBody(resourceService.findAllList(), allResources, "room equipment");
+            Set<IEnumResourceCategory.Types> categories = Set.of(
+                    IEnumResourceCategory.Types.EQUIPEMENT_PEDAGOGIQUE,
+                    IEnumResourceCategory.Types.MATERIEL_PEDAGOGIQUE,
+                    IEnumResourceCategory.Types.INFORMATIQUE,
+                    IEnumResourceCategory.Types.AUDIOVISUEL,
+                    IEnumResourceCategory.Types.MOBILIER);
+            equipment.addAll(allResources.stream()
+                    .filter(resource -> resource.getRoomId() != null)
+                    .filter(resource -> categories.contains(resource.getCategory()))
+                    .filter(resource -> resource.getStatus() == IEnumResourceStatus.Types.AVAILABLE
+                            || resource.getStatus() == IEnumResourceStatus.Types.ASSIGNED)
+                    .toList());
+            equipment.sort(Comparator.comparing(ResourceMinDto::getName,
+                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
         } catch (Exception exception) {
-            log.warn("Could not load room equipment choices for subject dialog", exception);
+            optionsLoadFailed = true;
+            log.error("Failed to load room equipment choices for subject timetable requirements", exception);
         }
     }
 
@@ -280,10 +314,10 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         schoolYear.setItemLabelGenerator(SubjectTeachingRequirementsEditor::schoolYearLabel);
         schoolYear.setRequiredIndicatorVisible(true);
         schoolYear.setWidthFull();
-        schoolClass.setItemLabelGenerator(SubjectTeachingRequirementsEditor::classLabel);
-        schoolClass.setWidthFull();
-        teachingGroup.setItemLabelGenerator(SubjectTeachingRequirementsEditor::groupLabel);
-        teachingGroup.setWidthFull();
+        schoolLevel.setItems(schoolLevels);
+        schoolLevel.setItemLabelGenerator(SubjectTeachingRequirementsEditor::schoolLevelLabel);
+        schoolLevel.setRequiredIndicatorVisible(true);
+        schoolLevel.setWidthFull();
         requirementName.setWidthFull();
         requirementName.setRequiredIndicatorVisible(true);
 
@@ -299,40 +333,19 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         requiredRoomType.setItems(IEnumRoomType.Types.values());
         requiredRoomType.setItemLabelGenerator(value -> I18n.t("room.type." + value.name()));
         requiredRoomType.setClearButtonVisible(true);
-        requiredRoomFeatures.setItems(roomFeatures);
-        requiredRoomFeatures.setItemLabelGenerator(SubjectTeachingRequirementsEditor::roomFeatureLabel);
-        requiredRoomFeatures.setAllowCustomValue(true);
-        requiredRoomFeatures.setHelperText(I18n.t(REQUIREMENT_KEY + "roomFeatures.hint"));
-        requiredRoomFeatures.setWidthFull();
-        requiredRoomFeatures.addCustomValueSetListener(event -> addCustomRoomFeature(event.getDetail()));
+        requiredEquipment.setItems(equipment);
+        requiredEquipment.setItemLabelGenerator(SubjectTeachingRequirementsEditor::equipmentLabel);
+        requiredEquipment.setHelperText(I18n.t(REQUIREMENT_KEY + "equipment.hint"));
+        requiredEquipment.setWidthFull();
         requiresAccessibleRoom.setHelperText(I18n.t(REQUIREMENT_KEY + "accessibleRoom.hint"));
-        candidateTeachers.setItems(teachers);
-        candidateTeachers.setItemLabelGenerator(SubjectTeachingRequirementsEditor::teacherLabel);
+        candidateTeachers.setItems(teachers.stream().map(TeacherMinDto::getCode)
+                .filter(Objects::nonNull).toList());
+        candidateTeachers.setItemLabelGenerator(this::teacherLabel);
         candidateTeachers.setHelperText(I18n.t(REQUIREMENT_KEY + "candidates.hint"));
         candidateTeachers.setWidthFull();
 
-        schoolYear.addValueChangeListener(event -> {
-            if (!loading) {
-                updateTargets();
-            }
-        });
-        schoolClass.addValueChangeListener(event -> {
-            if (!loading && event.getValue() != null) {
-                loading = true;
-                teachingGroup.clear();
-                loading = false;
-            }
-        });
-        teachingGroup.addValueChangeListener(event -> {
-            if (!loading && event.getValue() != null) {
-                loading = true;
-                schoolClass.clear();
-                loading = false;
-            }
-        });
         tooltip(schoolYear, "requirement.schoolYear");
-        tooltip(schoolClass, "requirement.class");
-        tooltip(teachingGroup, "requirement.group");
+        tooltip(schoolLevel, "requirement.schoolLevel");
         tooltip(requirementName, "requirement.name");
         tooltip(sessionsPerWeek, "requirement.sessions");
         tooltip(sessionDuration, "requirement.duration");
@@ -340,20 +353,18 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         tooltip(preferredPeriod, "requirement.period");
         tooltip(maxSessionsPerDay, "requirement.maxPerDay");
         tooltip(requiredRoomType, "requirement.roomType");
-        tooltip(requiredRoomFeatures, "requirement.roomFeatures");
+        tooltip(requiredEquipment, "requirement.equipment");
         tooltip(requiresAccessibleRoom, "requirement.accessibleRoom");
         tooltip(candidateTeachers, "requirement.candidates");
     }
 
     private Component buildEditorForm() {
-        HorizontalLayout targetRow = new HorizontalLayout(schoolYear, schoolClass, teachingGroup);
+        HorizontalLayout targetRow = new HorizontalLayout(schoolYear, schoolLevel, subjectField);
         targetRow.setWidthFull();
         targetRow.setAlignItems(FlexComponent.Alignment.END);
         targetRow.setFlexGrow(1, schoolYear);
-        targetRow.setFlexGrow(1, schoolClass);
-        targetRow.setFlexGrow(1, teachingGroup);
+        targetRow.setFlexGrow(1, schoolLevel);
         targetRow.setFlexGrow(1, subjectField);
-        targetRow.add(subjectField);
 
         HorizontalLayout scheduleRow = new HorizontalLayout(
                 sessionsPerWeek, sessionDuration, consecutiveSlots, preferredPeriod, maxSessionsPerDay);
@@ -361,11 +372,11 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         scheduleRow.setAlignItems(FlexComponent.Alignment.END);
         scheduleRow.addClassName("timetable-input-row");
 
-        HorizontalLayout roomRow = new HorizontalLayout(requiredRoomType, requiredRoomFeatures);
+        HorizontalLayout roomRow = new HorizontalLayout(requiredRoomType, requiredEquipment);
         roomRow.setWidthFull();
         roomRow.setAlignItems(FlexComponent.Alignment.END);
         roomRow.setFlexGrow(1, requiredRoomType);
-        roomRow.setFlexGrow(2, requiredRoomFeatures);
+        roomRow.setFlexGrow(2, requiredEquipment);
         roomRow.addClassName("timetable-input-row");
 
         Button save = new Button(I18n.t(REQUIREMENT_KEY + "save"), VaadinIcon.CHECK.create(),
@@ -403,8 +414,8 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
                         ? I18n.t(REQUIREMENT_KEY + "roomType.any")
                         : roomTypeLabel(requirement.getRequiredRoomType()))
                 .setHeader(I18n.t(REQUIREMENT_KEY + "roomType")).setAutoWidth(true);
-        requirementsGrid.addColumn(requirement -> listLabel(requirement.getRequiredRoomFeatures()))
-                .setHeader(I18n.t(REQUIREMENT_KEY + "roomFeatures")).setFlexGrow(1);
+        requirementsGrid.addColumn(requirement -> equipmentListLabel(requirement.getRequiredEquipmentCodes()))
+                .setHeader(I18n.t(REQUIREMENT_KEY + "equipment")).setFlexGrow(1);
         requirementsGrid.addColumn(requirement -> yesNo(requirement.getRequiresAccessibleRoom()))
                 .setHeader(I18n.t(REQUIREMENT_KEY + "accessibleRoom")).setAutoWidth(true);
         requirementsGrid.addColumn(requirement -> listLabel(requirement.getCandidateTeacherCodes()))
@@ -421,28 +432,12 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         }
     }
 
-    private void updateTargets() {
-        String yearCode = schoolYear.getValue() == null ? null : schoolYear.getValue().getCode();
-        List<SchoolClassMinDto> yearClasses = classes.stream()
-                .filter(item -> same(yearCode, item.getSchoolYear())).toList();
-        List<TeachingGroupDto> yearGroups = groups.stream()
-                .filter(item -> same(yearCode, item.getSchoolYear())).toList();
-        schoolClass.setItems(yearClasses);
-        teachingGroup.setItems(yearGroups);
-        schoolClass.clear();
-        teachingGroup.clear();
-    }
-
-    private void addCustomRoomFeature(String rawValue) {
-        String value = rawValue == null ? "" : rawValue.trim();
-        if (value.isBlank()) {
-            return;
-        }
-        roomFeatures.add(value);
-        Set<String> selected = new HashSet<>(requiredRoomFeatures.getValue());
-        selected.add(value);
-        requiredRoomFeatures.setItems(roomFeatures);
-        requiredRoomFeatures.setValue(selected);
+    private String equipmentListLabel(List<String> codes) {
+        return codes == null || codes.isEmpty() ? "-" : codes.stream()
+                .map(code -> equipment.stream().filter(item -> same(item.getCode(), code))
+                        .findFirst().map(SubjectTeachingRequirementsEditor::equipmentLabel)
+                        .orElse(code))
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     private boolean stageForm(boolean notify) {
@@ -460,8 +455,7 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         TeachingRequirementDto draft = editing == null ? new TeachingRequirementDto() : editing;
         draft.setName(requirementName.getValue().trim());
         draft.setSchoolYear(schoolYear.getValue().getCode());
-        draft.setSchoolClass(schoolClass.getValue() == null ? null : schoolClass.getValue().getCode());
-        draft.setTeachingGroup(teachingGroup.getValue() == null ? null : teachingGroup.getValue().getCode());
+        draft.setSchoolLevel(schoolLevel.getValue().getCode());
         draft.setSessionsPerWeek(sessionsPerWeek.getValue());
         draft.setSessionDurationMinutes(sessionDuration.getValue());
         draft.setConsecutiveSlots(consecutiveSlots.getValue());
@@ -469,12 +463,13 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         draft.setMaxSessionsPerDay(maxSessionsPerDay.getValue());
         draft.setRequiredRoomType(requiredRoomType.getValue() == null
                 ? null : requiredRoomType.getValue().name());
-        draft.setRequiredRoomFeatures(requiredRoomFeatures.getValue().stream()
+        draft.setRequiredEquipmentCodes(requiredEquipment.getValue().stream()
+                .filter(Objects::nonNull).map(ResourceMinDto::getCode)
                 .filter(Objects::nonNull).map(String::trim).filter(value -> !value.isBlank())
                 .sorted(String.CASE_INSENSITIVE_ORDER).toList());
         draft.setRequiresAccessibleRoom(Boolean.TRUE.equals(requiresAccessibleRoom.getValue()));
         draft.setCandidateTeacherCodes(candidateTeachers.getValue().stream()
-                .map(TeacherMinDto::getCode).filter(Objects::nonNull)
+                .filter(Objects::nonNull)
                 .sorted(String.CASE_INSENSITIVE_ORDER).toList());
         if (editing == null) {
             requirements.add(draft);
@@ -490,9 +485,7 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         if (isDraftEmpty()) {
             return null;
         }
-        boolean hasClass = schoolClass.getValue() != null;
-        boolean hasGroup = teachingGroup.getValue() != null;
-        if (schoolYear.getValue() == null || hasClass == hasGroup
+        if (schoolYear.getValue() == null || schoolLevel.getValue() == null
                 || requirementName.getValue() == null || requirementName.getValue().isBlank()
                 || sessionsPerWeek.getValue() == null || sessionDuration.getValue() == null) {
             return I18n.t("timetable.planning.requirement.required");
@@ -508,13 +501,12 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
     }
 
     private boolean isDraftEmpty() {
-        return editing == null && (schoolYear.getValue() == null && schoolClass.getValue() == null
-                && teachingGroup.getValue() == null
+        return editing == null && (schoolYear.getValue() == null && schoolLevel.getValue() == null
                 && (requirementName.getValue() == null || requirementName.getValue().isBlank())
                 && sessionsPerWeek.getValue() == null && sessionDuration.getValue() == null
                 && consecutiveSlots.getValue() == null && preferredPeriod.getValue() == null
                 && maxSessionsPerDay.getValue() == null && requiredRoomType.getValue() == null
-                && requiredRoomFeatures.getValue().isEmpty()
+                && requiredEquipment.getValue().isEmpty()
                 && !Boolean.TRUE.equals(requiresAccessibleRoom.getValue())
                 && candidateTeachers.getValue().isEmpty());
     }
@@ -528,46 +520,44 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
                 .findFirst().orElseGet(() -> placeholderYear(requirement.getSchoolYear()));
         schoolYear.setItems(withItem(schoolYears, selectedYear));
         schoolYear.setValue(selectedYear);
-        updateTargets();
-        SchoolClassMinDto selectedClass = findClass(requirement.getSchoolClass());
-        TeachingGroupDto selectedGroup = findGroup(requirement.getTeachingGroup());
-        if (selectedClass != null) {
-            schoolClass.setItems(withItem(classesFor(selectedYear), selectedClass));
-            schoolClass.setValue(selectedClass);
+        SchoolLevelMinDto selectedLevel = findSchoolLevel(requirement.getSchoolLevel());
+        if (selectedLevel == null && requirement.getSchoolLevel() != null) {
+            selectedLevel = placeholderSchoolLevel(requirement.getSchoolLevel());
         }
-        if (selectedGroup != null) {
-            teachingGroup.setItems(withItem(groupsFor(selectedYear), selectedGroup));
-            teachingGroup.setValue(selectedGroup);
-        }
+        schoolLevel.setItems(withItem(schoolLevels, selectedLevel));
+        schoolLevel.setValue(selectedLevel);
         sessionsPerWeek.setValue(requirement.getSessionsPerWeek());
         sessionDuration.setValue(requirement.getSessionDurationMinutes());
         consecutiveSlots.setValue(requirement.getConsecutiveSlots());
         preferredPeriod.setValue(requirement.getPreferredPeriod());
         maxSessionsPerDay.setValue(requirement.getMaxSessionsPerDay());
         requiredRoomType.setValue(parseRoomType(requirement.getRequiredRoomType()));
-        Set<String> features = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        if (requirement.getRequiredRoomFeatures() != null) {
-            requirement.getRequiredRoomFeatures().stream().filter(Objects::nonNull)
-                    .map(String::trim).filter(value -> !value.isBlank()).forEach(features::add);
+        Set<String> equipmentCodes = requirement.getRequiredEquipmentCodes() == null
+                ? Set.of() : new TreeSet<>(requirement.getRequiredEquipmentCodes());
+        List<ResourceMinDto> equipmentOptions = new ArrayList<>(equipment);
+        for (String code : equipmentCodes) {
+            if (equipmentOptions.stream().noneMatch(item -> same(item.getCode(), code))) {
+                equipmentOptions.add(placeholderEquipment(code));
+            }
         }
-        roomFeatures.addAll(features);
-        requiredRoomFeatures.setItems(roomFeatures);
-        requiredRoomFeatures.setValue(features);
+        requiredEquipment.setItems(equipmentOptions);
+        requiredEquipment.setValue(equipmentOptions.stream()
+                .filter(item -> equipmentCodes.stream().anyMatch(code -> same(code, item.getCode())))
+                .collect(java.util.stream.Collectors.toSet()));
         requiresAccessibleRoom.setValue(Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom()));
         Set<String> teacherCodes = requirement.getCandidateTeacherCodes() == null
                 ? Set.of() : Set.copyOf(requirement.getCandidateTeacherCodes());
-        candidateTeachers.setValue(teachers.stream()
-                .filter(teacher -> teacherCodes.contains(teacher.getCode()))
-                .collect(java.util.stream.Collectors.toSet()));
+        List<String> teacherOptions = teachers.stream().map(TeacherMinDto::getCode)
+                .filter(Objects::nonNull).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        teacherCodes.stream().filter(code -> teacherOptions.stream().noneMatch(item -> same(item, code)))
+                .forEach(teacherOptions::add);
+        candidateTeachers.setItems(teacherOptions);
+        candidateTeachers.setValue(new HashSet<>(teacherCodes));
         loading = false;
     }
 
-    private List<SchoolClassMinDto> classesFor(SchoolYearMinDto year) {
-        return classes.stream().filter(item -> same(year == null ? null : year.getCode(), item.getSchoolYear())).toList();
-    }
-
-    private List<TeachingGroupDto> groupsFor(SchoolYearMinDto year) {
-        return groups.stream().filter(item -> same(year == null ? null : year.getCode(), item.getSchoolYear())).toList();
+    private SchoolLevelMinDto findSchoolLevel(String code) {
+        return schoolLevels.stream().filter(item -> same(item.getCode(), code)).findFirst().orElse(null);
     }
 
     private void remove(TeachingRequirementDto requirement) {
@@ -586,10 +576,8 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
     private void clearForm() {
         loading = true;
         schoolYear.clear();
-        schoolClass.clear();
-        teachingGroup.clear();
-        schoolClass.setItems(List.of());
-        teachingGroup.setItems(List.of());
+        schoolLevel.clear();
+        schoolLevel.setItems(schoolLevels);
         requirementName.clear();
         sessionsPerWeek.clear();
         sessionDuration.clear();
@@ -597,7 +585,7 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         preferredPeriod.clear();
         maxSessionsPerDay.clear();
         requiredRoomType.clear();
-        requiredRoomFeatures.clear();
+        requiredEquipment.clear();
         requiresAccessibleRoom.setValue(false);
         candidateTeachers.clear();
         loading = false;
@@ -662,12 +650,9 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
     }
 
     private String targetLabel(TeachingRequirementDto requirement) {
-        if (requirement.getSchoolClass() != null) {
-            SchoolClassMinDto value = findClass(requirement.getSchoolClass());
-            return value == null ? requirement.getSchoolClass() : classLabel(value);
-        }
-        TeachingGroupDto value = findGroup(requirement.getTeachingGroup());
-        return value == null ? Objects.toString(requirement.getTeachingGroup(), "-") : groupLabel(value);
+        SchoolLevelMinDto value = findSchoolLevel(requirement.getSchoolLevel());
+        return value == null ? Objects.toString(requirement.getSchoolLevel(), "-")
+                : schoolLevelLabel(value);
     }
 
     private String yearLabel(String code) {
@@ -676,11 +661,4 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
                 .orElse(Objects.toString(code, "-"));
     }
 
-    private SchoolClassMinDto findClass(String code) {
-        return classes.stream().filter(item -> same(item.getCode(), code)).findFirst().orElse(null);
-    }
-
-    private TeachingGroupDto findGroup(String code) {
-        return groups.stream().filter(item -> same(item.getCode(), code)).findFirst().orElse(null);
-    }
 }

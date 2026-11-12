@@ -23,10 +23,13 @@ import eu.isygoit.api.*;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumClassStatus;
+import eu.isygoit.enums.IEnumResourceCategory;
+import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.notification.AppNotifications;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -40,10 +43,6 @@ import java.util.function.Consumer;
 @Slf4j
 public class TeachingPlanningSection extends VerticalLayout {
 
-    /**
-     * Canonical room features: the ones the Plan request factory derives from room attributes (accessibility has its own checkbox).
-     */
-    private static final List<String> ROOM_FEATURES = List.of("projector", "whiteboard", "wifi");
     private final TeachingGroupServiceApi groupService;
     private final TeachingRequirementServiceApi requirementService;
     private final SchoolClassServiceApi schoolClassService;
@@ -52,6 +51,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     private final TeacherServiceApi teacherService;
     private final TeacherPlanningProfileServiceApi profileService;
     private final RoomServiceApi roomService;
+    private final ResourceServiceApi resourceService = SpringContextUtil.getBean(ResourceServiceApi.class);
     private final TimeTableServiceApi timetableService;
     private final Button refreshPlanButton =
             new Button(I18n.t("timetable.planning.generation.refresh"), VaadinIcon.REFRESH.create());
@@ -66,10 +66,8 @@ public class TeachingPlanningSection extends VerticalLayout {
     private final StudentServiceApi studentService;
     private final Grid<TeachingGroupDto> groupsGrid = new Grid<>(TeachingGroupDto.class, false);
     private final TextField requirementName = new TextField(I18n.t("timetable.planning.requirement.name"));
-    private final ComboBox<SchoolClassMinDto> requirementClass =
-            new ComboBox<>(I18n.t("timetable.planning.requirement.class"));
-    private final ComboBox<TeachingGroupDto> requirementGroup =
-            new ComboBox<>(I18n.t("timetable.planning.requirement.group"));
+    private final ComboBox<SchoolLevelMinDto> requirementSchoolLevel =
+            new ComboBox<>(I18n.t("timetable.planning.requirement.schoolLevel"));
     private final ComboBox<SubjectMinDto> requirementSubject =
             new ComboBox<>(I18n.t("timetable.planning.requirement.subject"));
     private final IntegerField sessionsPerWeek =
@@ -84,15 +82,11 @@ public class TeachingPlanningSection extends VerticalLayout {
             new IntegerField(I18n.t("timetable.planning.requirement.maxPerDay"));
     private final ComboBox<IEnumRoomType.Types> requiredRoomType =
             new ComboBox<>(I18n.t("timetable.planning.requirement.roomType"));
-    private final MultiSelectComboBox<String> requiredRoomFeatures =
-            new MultiSelectComboBox<>(I18n.t("timetable.planning.requirement.roomFeatures"));
-    /**
-     * Selectable room features: the canonical ones, every feature already used by a requirement, and new ones.
-     */
-    private final java.util.TreeSet<String> roomFeatureOptions = new java.util.TreeSet<>(ROOM_FEATURES);
+    private final MultiSelectComboBox<ResourceMinDto> requiredEquipment =
+            new MultiSelectComboBox<>(I18n.t("timetable.planning.requirement.equipment"));
     private final Checkbox requiresAccessibleRoom =
             new Checkbox(I18n.t("timetable.planning.requirement.accessibleRoom"));
-    private final MultiSelectComboBox<TeacherMinDto> candidateTeachers =
+    private final MultiSelectComboBox<String> candidateTeachers =
             new MultiSelectComboBox<>(I18n.t("timetable.planning.requirement.candidates"));
     private final Grid<TeachingRequirementDto> requirementsGrid =
             new Grid<>(TeachingRequirementDto.class, false);
@@ -150,6 +144,8 @@ public class TeachingPlanningSection extends VerticalLayout {
     private List<SchoolClassMinDto> classes = new ArrayList<>();
     private List<SubjectMinDto> subjects = new ArrayList<>();
     private List<TeacherMinDto> teachers = new ArrayList<>();
+    private List<SchoolLevelMinDto> schoolLevels = new ArrayList<>();
+    private List<ResourceMinDto> equipment = new ArrayList<>();
     private List<RoomMinDto> rooms = new ArrayList<>();
     private List<TeachingGroupDto> groups = new ArrayList<>();
     private List<TeachingRequirementDto> requirements = new ArrayList<>();
@@ -169,7 +165,6 @@ public class TeachingPlanningSection extends VerticalLayout {
     private String site;
     private String generationClientRef;
     private Long planRunId;
-    private boolean loadingRequirementTarget;
     private TimetableAccordionSection planningAccordion;
     private Consumer<String> errorReporter = AppNotifications::error;
 
@@ -267,18 +262,6 @@ public class TeachingPlanningSection extends VerticalLayout {
         String name = (java.util.Objects.toString(student.getLastName(), "") + " "
                 + java.util.Objects.toString(student.getFirstName(), "")).trim();
         return name.isEmpty() ? student.getCode() : name + " (" + student.getCode() + ")";
-    }
-
-    /**
-     * Same normalisation as the Plan request factory (lower case, spaces and dashes become underscores).
-     */
-    private static String normalizeFeature(String feature) {
-        return feature == null ? "" : feature.trim().toLowerCase(Locale.ROOT).replaceAll("[\\s-]+", "_");
-    }
-
-    private static String roomFeatureLabel(String feature) {
-        return ROOM_FEATURES.contains(feature) ? I18n.t("timetable.planning.requirement.roomFeature." + feature)
-                : feature.replace('_', ' ');
     }
 
     private static IEnumRoomType.Types parseRoomType(String value) {
@@ -606,8 +589,7 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private VerticalLayout buildRequirementsPanel() {
         setInputTooltip(requirementName, "requirement.name");
-        setInputTooltip(requirementClass, "requirement.class");
-        setInputTooltip(requirementGroup, "requirement.group");
+        setInputTooltip(requirementSchoolLevel, "requirement.schoolLevel");
         setInputTooltip(requirementSubject, "requirement.subject");
         setInputTooltip(sessionsPerWeek, "requirement.sessions");
         setInputTooltip(sessionDuration, "requirement.duration");
@@ -615,12 +597,13 @@ public class TeachingPlanningSection extends VerticalLayout {
         setInputTooltip(preferredPeriod, "requirement.period");
         setInputTooltip(maxSessionsPerDay, "requirement.maxPerDay");
         setInputTooltip(requiredRoomType, "requirement.roomType");
-        setInputTooltip(requiredRoomFeatures, "requirement.roomFeatures");
+        setInputTooltip(requiredEquipment, "requirement.equipment");
         setInputTooltip(requiresAccessibleRoom, "requirement.accessibleRoom");
         setInputTooltip(candidateTeachers, "requirement.candidates");
         requirementName.setRequiredIndicatorVisible(true);
-        requirementClass.setItemLabelGenerator(TeachingPlanningSection::classLabel);
-        requirementGroup.setItemLabelGenerator(TeachingPlanningSection::groupLabel);
+        requirementSchoolLevel.setItemLabelGenerator(level ->
+                referenceLabel(level.getName(), level.getCode()));
+        requirementSchoolLevel.setRequiredIndicatorVisible(true);
         requirementSubject.setItemLabelGenerator(subject ->
                 referenceLabel(subject.getName(), subject.getCode()));
         requirementSubject.setRequiredIndicatorVisible(true);
@@ -645,26 +628,22 @@ public class TeachingPlanningSection extends VerticalLayout {
         requiredRoomType.setItemLabelGenerator(type -> I18n.t("room.type." + type.name()));
         requiredRoomType.setClearButtonVisible(true);
         requiredRoomType.setPlaceholder(I18n.t("timetable.planning.requirement.roomType.any"));
-        requiredRoomFeatures.setItems(roomFeatureOptions);
-        requiredRoomFeatures.setItemLabelGenerator(TeachingPlanningSection::roomFeatureLabel);
-        requiredRoomFeatures.setAllowCustomValue(true);
-        requiredRoomFeatures.addCustomValueSetListener(event -> addRoomFeature(event.getDetail()));
-        requiredRoomFeatures.setHelperText(I18n.t("timetable.planning.requirement.roomFeatures.hint"));
-        requiredRoomFeatures.setWidthFull();
+        requiredEquipment.setItemLabelGenerator(resource ->
+                referenceLabel(resource.getName(), resource.getCode()));
+        requiredEquipment.setHelperText(I18n.t("timetable.planning.requirement.equipment.hint"));
+        requiredEquipment.setWidthFull();
         requiresAccessibleRoom.setHelperText(I18n.t("timetable.planning.requirement.accessibleRoom.hint"));
-        candidateTeachers.setItemLabelGenerator(TeachingPlanningSection::teacherLabel);
+        candidateTeachers.setItemLabelGenerator(this::teacherLabel);
         candidateTeachers.setWidthFull();
         candidateTeachers.setHelperText(I18n.t("timetable.planning.requirement.candidates.hint"));
-        requirementClass.addValueChangeListener(event -> updateTargetChoices(true));
-        requirementGroup.addValueChangeListener(event -> updateTargetChoices(false));
 
         configureRequirementsGrid();
-        HorizontalLayout targetRow = new HorizontalLayout(requirementClass, requirementGroup, requirementSubject);
+        HorizontalLayout targetRow = new HorizontalLayout(
+                requirementSchoolLevel, requirementSubject);
         targetRow.addClassName("timetable-input-row");
         targetRow.setWidthFull();
         targetRow.setAlignItems(FlexComponent.Alignment.END);
-        targetRow.setFlexGrow(1, requirementClass);
-        targetRow.setFlexGrow(1, requirementGroup);
+        targetRow.setFlexGrow(1, requirementSchoolLevel);
         targetRow.setFlexGrow(1, requirementSubject);
 
         HorizontalLayout scheduleRow = new HorizontalLayout(
@@ -672,12 +651,12 @@ public class TeachingPlanningSection extends VerticalLayout {
         scheduleRow.addClassName("timetable-input-row");
         scheduleRow.setWidthFull();
         scheduleRow.setAlignItems(FlexComponent.Alignment.END);
-        HorizontalLayout roomRow = new HorizontalLayout(requiredRoomType, requiredRoomFeatures);
+        HorizontalLayout roomRow = new HorizontalLayout(requiredRoomType, requiredEquipment);
         roomRow.addClassName("timetable-input-row");
         roomRow.setWidthFull();
         roomRow.setAlignItems(FlexComponent.Alignment.END);
         roomRow.setFlexGrow(1, requiredRoomType);
-        roomRow.setFlexGrow(2, requiredRoomFeatures);
+        roomRow.setFlexGrow(2, requiredEquipment);
         Button save = new Button(I18n.t("timetable.planning.requirement.save"), VaadinIcon.CHECK.create(),
                 event -> saveRequirement());
         Button clear = new Button(I18n.t("timetable.planning.requirement.new"), VaadinIcon.PLUS.create(),
@@ -921,6 +900,9 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private void loadData() {
+        loadTeacherChoices();
+        loadSchoolLevelChoices();
+        loadRoomEquipment();
         try {
             List<SchoolClassMinDto> allClasses = requiredBody(schoolClassService.findAllList(), "school classes");
             classes = allClasses.stream()
@@ -930,12 +912,10 @@ public class TeachingPlanningSection extends VerticalLayout {
                             Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                     .toList();
             subjects = requiredBody(subjectService.findAllList(), "subjects");
-            teachers = requiredBody(teacherService.findAllList(), "teachers");
             rooms = requiredBody(roomService.findAllList(), "rooms").stream()
                     .sorted(Comparator.comparing(RoomMinDto::getName,
                             Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                     .toList();
-            loadRoomEquipment();
             groups = requiredBody(groupService.findAllList(), "teaching groups").stream()
                     .filter(item -> item.getSchoolYear() != null
                             && item.getSchoolYear().equalsIgnoreCase(schoolYear))
@@ -957,7 +937,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                             Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                     .toList();
             if (newConfiguration && !proposalInitialized) {
-                proposedRequirements.addAll(createDefaultProposal(allClasses, allRequirements));
+                proposedRequirements.addAll(createDefaultProposal(allRequirements));
                 proposalInitialized = true;
             } else {
                 removeCoveredProposalRequirements();
@@ -979,7 +959,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private List<TeachingRequirementDto> createDefaultProposal(
-            List<SchoolClassMinDto> allClasses, List<TeachingRequirementDto> allRequirements) {
+            List<TeachingRequirementDto> allRequirements) {
         Map<String, Set<String>> subjectLevels = new HashMap<>();
         Map<String, Map<String, Integer>> weeklyHoursBySubjectLevel = new HashMap<>();
         for (SubjectMinDto subject : subjects) {
@@ -1006,22 +986,40 @@ public class TeachingPlanningSection extends VerticalLayout {
             }
         }
 
+        List<SchoolClassMinDto> activeClasses = classes.stream()
+                .filter(schoolClass -> schoolClass.getStatus() == null
+                        || schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE)
+                .filter(schoolClass -> StringUtils.hasText(schoolClass.getSchoolLevel()))
+                .toList();
         Map<String, List<TeachingRequirementDto>> previousRequirements = new HashMap<>();
         if (previousConfigurationExists && StringUtils.hasText(previousSchoolYear)) {
-            List<SchoolLevelMinDto> levels = requiredBody(schoolLevelService.findAllList(), "school levels");
             Map<String, Integer> levelOrders = new HashMap<>();
-            levels.stream()
+            schoolLevels.stream()
                     .filter(level -> StringUtils.hasText(level.getCode()) && level.getOrderIndex() != null)
                     .forEach(level -> levelOrders.put(normalizeCode(level.getCode()), level.getOrderIndex()));
-            Map<String, SchoolClassMinDto> classMapping =
-                    mapPreviousClasses(allClasses, levelOrders);
+            List<SchoolLevelMinDto> activeLevels = activeClasses.stream()
+                    .map(SchoolClassMinDto::getSchoolLevel).distinct()
+                    .map(this::findSchoolLevel).filter(Objects::nonNull).toList();
             for (TeachingRequirementDto previous : allRequirements) {
                 if (!previousSchoolYear.equalsIgnoreCase(previous.getSchoolYear())
-                        || !StringUtils.hasText(previous.getSchoolClass())
+                        || !StringUtils.hasText(previous.getSchoolLevel())
                         || !StringUtils.hasText(previous.getSubject())) {
                     continue;
                 }
-                SchoolClassMinDto target = classMapping.get(normalizeCode(previous.getSchoolClass()));
+                Integer previousOrder = levelOrders.get(normalizeCode(previous.getSchoolLevel()));
+                if (previousOrder == null) {
+                    continue;
+                }
+                List<SchoolLevelMinDto> nextLevels = activeLevels.stream()
+                        .filter(level -> Objects.equals(levelOrders.get(normalizeCode(level.getCode())),
+                                previousOrder + 1))
+                        .toList();
+                List<SchoolLevelMinDto> sameLevels = activeLevels.stream()
+                        .filter(level -> Objects.equals(levelOrders.get(normalizeCode(level.getCode())),
+                                previousOrder))
+                        .toList();
+                SchoolLevelMinDto target = nextLevels.size() == 1 ? nextLevels.get(0)
+                        : nextLevels.isEmpty() && sameLevels.size() == 1 ? sameLevels.get(0) : null;
                 if (target == null) {
                     continue;
                 }
@@ -1033,116 +1031,70 @@ public class TeachingPlanningSection extends VerticalLayout {
 
         Set<String> coveredPairs = new HashSet<>();
         for (TeachingRequirementDto current : requirements) {
-            if (StringUtils.hasText(current.getSchoolClass())) {
-                coveredPairs.add(requirementKey(current.getSchoolClass(), current.getSubject()));
-            } else if (StringUtils.hasText(current.getTeachingGroup())) {
-                groups.stream()
-                        .filter(group -> current.getTeachingGroup().equalsIgnoreCase(group.getCode()))
-                        .findFirst()
-                        .ifPresent(group -> group.getSchoolClasses().forEach(classCode ->
-                                coveredPairs.add(requirementKey(classCode, current.getSubject()))));
+            if (StringUtils.hasText(current.getSchoolLevel())) {
+                coveredPairs.add(requirementKey(current.getSchoolLevel(), current.getSubject()));
             }
         }
 
         List<TeachingRequirementDto> proposal = new ArrayList<>();
-        List<SchoolClassMinDto> activeClasses = classes.stream()
-                .filter(schoolClass -> schoolClass.getStatus() == null
-                        || schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE)
-                .filter(schoolClass -> StringUtils.hasText(schoolClass.getSchoolLevel()))
-                .toList();
+        List<SchoolLevelMinDto> activeLevels = activeClasses.stream()
+                .map(SchoolClassMinDto::getSchoolLevel).distinct()
+                .map(this::findSchoolLevel).filter(Objects::nonNull).toList();
         List<SubjectMinDto> activeSubjects = subjects.stream()
                 .filter(subject -> subject.getStatus() == null
                         || subject.getStatus() == IEnumSubjectStatus.Types.ACTIVE)
                 .toList();
 
-        for (SchoolClassMinDto schoolClass : activeClasses) {
-            Set<String> classSubjects = subjectLevels.entrySet().stream()
-                    .filter(entry -> entry.getValue().contains(normalizeCode(schoolClass.getSchoolLevel())))
+        for (SchoolLevelMinDto level : activeLevels) {
+            Set<String> levelSubjects = subjectLevels.entrySet().stream()
+                    .filter(entry -> entry.getValue().contains(normalizeCode(level.getCode())))
                     .map(Map.Entry::getKey)
                     .collect(java.util.stream.Collectors.toSet());
             for (SubjectMinDto subject : activeSubjects) {
-                String key = requirementKey(schoolClass.getCode(), subject.getCode());
-                if (!classSubjects.contains(normalizeCode(subject.getCode())) || coveredPairs.contains(key)) {
+                String key = requirementKey(level.getCode(), subject.getCode());
+                if (!levelSubjects.contains(normalizeCode(subject.getCode())) || coveredPairs.contains(key)) {
                     continue;
                 }
                 List<TeachingRequirementDto> previous =
                         previousRequirements.getOrDefault(key, List.of());
                 if (previous.isEmpty()) {
-                    TeachingRequirementDto suggested = defaultRequirement(schoolClass, subject);
+                    TeachingRequirementDto suggested = defaultRequirement(level, subject);
                     Integer weeklyHours = weeklyHoursBySubjectLevel
                             .getOrDefault(normalizeCode(subject.getCode()), Map.of())
-                            .get(normalizeCode(schoolClass.getSchoolLevel()));
+                            .get(normalizeCode(level.getCode()));
                     if (!hasUsableWeeklyHours(weeklyHours)) {
                         proposalWithoutWeeklyHours++;
                     }
                     suggested.setSessionsPerWeek(sessionsPerWeek(weeklyHours));
                     proposal.add(suggested);
                 } else {
-                    previous.forEach(source -> proposal.add(copyRequirement(source, schoolClass, subject)));
+                    proposal.add(copyRequirement(previous.get(0), level, subject));
                 }
             }
         }
         return proposal;
     }
 
-    private Map<String, SchoolClassMinDto> mapPreviousClasses(
-            List<SchoolClassMinDto> allClasses, Map<String, Integer> levelOrders) {
-        Map<String, SchoolClassMinDto> mapping = new HashMap<>();
-        List<SchoolClassMinDto> previousClasses = allClasses.stream()
-                .filter(schoolClass -> previousSchoolYear.equalsIgnoreCase(schoolClass.getSchoolYear()))
-                .toList();
-        for (SchoolClassMinDto previousClass : previousClasses) {
-            if (!StringUtils.hasText(previousClass.getCode())
-                    || !StringUtils.hasText(previousClass.getSection())
-                    || !StringUtils.hasText(previousClass.getSchoolLevel())) {
-                continue;
-            }
-            Integer previousOrder = levelOrders.get(normalizeCode(previousClass.getSchoolLevel()));
-            if (previousOrder == null) {
-                continue;
-            }
-            List<SchoolClassMinDto> nextLevelMatches = classes.stream()
-                    .filter(schoolClass -> Objects.equals(
-                            normalizeCode(schoolClass.getSection()), normalizeCode(previousClass.getSection())))
-                    .filter(schoolClass -> Objects.equals(
-                            levelOrders.get(normalizeCode(schoolClass.getSchoolLevel())), previousOrder + 1))
-                    .toList();
-            List<SchoolClassMinDto> sameLevelMatches = classes.stream()
-                    .filter(schoolClass -> Objects.equals(
-                            normalizeCode(schoolClass.getSection()), normalizeCode(previousClass.getSection())))
-                    .filter(schoolClass -> Objects.equals(
-                            levelOrders.get(normalizeCode(schoolClass.getSchoolLevel())), previousOrder))
-                    .toList();
-            List<SchoolClassMinDto> matches = nextLevelMatches.size() == 1
-                    ? nextLevelMatches : nextLevelMatches.isEmpty() && sameLevelMatches.size() == 1
-                    ? sameLevelMatches : List.of();
-            if (!matches.isEmpty()) {
-                mapping.put(normalizeCode(previousClass.getCode()), matches.get(0));
-            }
-        }
-        return mapping;
-    }
-
-    private TeachingRequirementDto defaultRequirement(SchoolClassMinDto schoolClass, SubjectMinDto subject) {
+    private TeachingRequirementDto defaultRequirement(SchoolLevelMinDto level, SubjectMinDto subject) {
         TeachingRequirementDto proposal = new TeachingRequirementDto();
         proposal.setName(I18n.t("timetable.planning.requirement.proposal.name",
-                subject.getName(), classLabel(schoolClass)));
+                subject.getName(), referenceLabel(level.getName(), level.getCode())));
         proposal.setSchoolYear(schoolYear);
-        proposal.setSchoolClass(schoolClass.getCode());
+        proposal.setSchoolLevel(level.getCode());
         proposal.setSubject(subject.getCode());
         proposal.setSessionsPerWeek(1);
         proposal.setSessionDurationMinutes(proposalSessionDuration);
         proposal.setConsecutiveSlots(1);
         proposal.setMaxSessionsPerDay(1);
         proposal.setRequiresAccessibleRoom(false);
-        proposal.setRequiredRoomFeatures(List.of());
+        proposal.setRequiredEquipmentCodes(List.of());
         proposal.setCandidateTeacherCodes(List.of());
         return proposal;
     }
 
     private TeachingRequirementDto copyRequirement(
-            TeachingRequirementDto source, SchoolClassMinDto schoolClass, SubjectMinDto subject) {
-        TeachingRequirementDto proposal = defaultRequirement(schoolClass, subject);
+            TeachingRequirementDto source, SchoolLevelMinDto level, SubjectMinDto subject) {
+        TeachingRequirementDto proposal = defaultRequirement(level, subject);
         proposal.setSessionsPerWeek(source.getSessionsPerWeek() == null || source.getSessionsPerWeek() < 1
                 ? 1 : source.getSessionsPerWeek());
         proposal.setSessionDurationMinutes(source.getSessionDurationMinutes() == null
@@ -1153,8 +1105,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         proposal.setMaxSessionsPerDay(source.getMaxSessionsPerDay());
         proposal.setRequiredRoomType(source.getRequiredRoomType());
         proposal.setRequiresAccessibleRoom(Boolean.TRUE.equals(source.getRequiresAccessibleRoom()));
-        proposal.setRequiredRoomFeatures(source.getRequiredRoomFeatures() == null
-                ? List.of() : List.copyOf(source.getRequiredRoomFeatures()));
+        proposal.setRequiredEquipmentCodes(source.getRequiredEquipmentCodes() == null
+                ? List.of() : List.copyOf(source.getRequiredEquipmentCodes()));
         return proposal;
     }
 
@@ -1163,31 +1115,13 @@ public class TeachingPlanningSection extends VerticalLayout {
         requirements.stream()
                 .filter(requirement -> requirement.getId() != null)
                 .forEach(requirement -> currentPairs.add(
-                        requirementKey(requirement.getSchoolClass(), requirement.getSubject())));
+                        requirementKey(requirement.getSchoolLevel(), requirement.getSubject())));
         proposedRequirements.removeIf(requirement ->
-                currentPairs.contains(requirementKey(requirement.getSchoolClass(), requirement.getSubject())));
+                currentPairs.contains(requirementKey(requirement.getSchoolLevel(), requirement.getSubject())));
     }
 
     private void refreshRequirementGrid() {
         requirementsGrid.setItems(requirements);
-        refreshRoomFeatureOptions();
-    }
-
-    /**
-     * Offers every feature already used by a requirement of the year next to the canonical ones.
-     */
-    private void refreshRoomFeatureOptions() {
-        Set<String> selected = Set.copyOf(requiredRoomFeatures.getValue());
-        if (requirements != null) {
-            requirements.stream()
-                    .filter(requirement -> requirement.getRequiredRoomFeatures() != null)
-                    .flatMap(requirement -> requirement.getRequiredRoomFeatures().stream())
-                    .map(TeachingPlanningSection::normalizeFeature)
-                    .filter(StringUtils::hasText)
-                    .forEach(roomFeatureOptions::add);
-        }
-        requiredRoomFeatures.setItems(roomFeatureOptions);
-        requiredRoomFeatures.setValue(selected);
     }
 
     private void refreshStudentOptions() {
@@ -1215,32 +1149,47 @@ public class TeachingPlanningSection extends VerticalLayout {
                 .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new)));
     }
 
-    /**
-     * Adds the equipment already declared on the tenant's rooms to the selectable room features.
-     */
-    private void loadRoomEquipment() {
+    private void loadTeacherChoices() {
         try {
-            List<String> equipment = roomService.equipment();
-            if (equipment != null) {
-                equipment.stream().map(TeachingPlanningSection::normalizeFeature).filter(StringUtils::hasText)
-                        .forEach(roomFeatureOptions::add);
-            }
+            teachers = requiredBody(teacherService.findAllList(), "teachers");
         } catch (Exception exception) {
-            log.warn("Could not load the room equipment list; only known features are offered", exception);
+            teachers = new ArrayList<>();
+            log.error("Failed to load candidate teacher choices for school year {}", schoolYear, exception);
+            showError(I18n.t("timetable.planning.load.error"), exception);
         }
-        refreshRoomFeatureOptions();
     }
 
-    private void addRoomFeature(String typed) {
-        String feature = normalizeFeature(typed);
-        if (!StringUtils.hasText(feature)) {
-            return;
+    private void loadSchoolLevelChoices() {
+        try {
+            schoolLevels = requiredBody(schoolLevelService.findAllList(), "school levels");
+        } catch (Exception exception) {
+            schoolLevels = new ArrayList<>();
+            log.error("Failed to load school level choices for school year {}", schoolYear, exception);
+            showError(I18n.t("timetable.planning.load.error"), exception);
         }
-        roomFeatureOptions.add(feature);
-        Set<String> selected = new java.util.TreeSet<>(requiredRoomFeatures.getValue());
-        selected.add(feature);
-        requiredRoomFeatures.setItems(roomFeatureOptions);
-        requiredRoomFeatures.setValue(selected);
+    }
+
+    private void loadRoomEquipment() {
+        try {
+            Set<IEnumResourceCategory.Types> categories = Set.of(
+                    IEnumResourceCategory.Types.EQUIPEMENT_PEDAGOGIQUE,
+                    IEnumResourceCategory.Types.MATERIEL_PEDAGOGIQUE,
+                    IEnumResourceCategory.Types.INFORMATIQUE,
+                    IEnumResourceCategory.Types.AUDIOVISUEL,
+                    IEnumResourceCategory.Types.MOBILIER);
+            equipment = requiredBody(resourceService.findAllList(), "room equipment").stream()
+                    .filter(resource -> resource.getRoomId() != null)
+                    .filter(resource -> categories.contains(resource.getCategory()))
+                    .filter(resource -> resource.getStatus() == IEnumResourceStatus.Types.AVAILABLE
+                            || resource.getStatus() == IEnumResourceStatus.Types.ASSIGNED)
+                    .sorted(Comparator.comparing(ResourceMinDto::getName,
+                            Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                    .toList();
+        } catch (Exception exception) {
+            equipment = new ArrayList<>();
+            log.error("Failed to load room equipment choices for school year {}", schoolYear, exception);
+            showError(I18n.t("timetable.planning.load.error"), exception);
+        }
     }
 
     private void updateProposalControls() {
@@ -1262,10 +1211,11 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private void refreshChoices() {
         groupClasses.setItems(classes);
-        requirementClass.setItems(classes);
-        requirementGroup.setItems(groups);
+        requirementSchoolLevel.setItems(schoolLevels);
         requirementSubject.setItems(subjects);
-        candidateTeachers.setItems(teachers);
+        candidateTeachers.setItems(teachers.stream().map(TeacherMinDto::getCode)
+                .filter(StringUtils::hasText).toList());
+        requiredEquipment.setItems(equipment);
         profileTeacher.setItems(teachers);
         roomPicker.setItems(rooms);
     }
@@ -1323,9 +1273,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private void saveRequirement() {
-        boolean hasClass = requirementClass.getValue() != null;
-        boolean hasGroup = requirementGroup.getValue() != null;
-        if (!StringUtils.hasText(requirementName.getValue()) || hasClass == hasGroup
+        if (!StringUtils.hasText(requirementName.getValue()) || requirementSchoolLevel.getValue() == null
                 || requirementSubject.getValue() == null || sessionsPerWeek.getValue() == null
                 || sessionDuration.getValue() == null) {
             showError(I18n.t("timetable.planning.requirement.required"));
@@ -1347,8 +1295,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                     ? new TeachingRequirementDto() : editingRequirement;
             request.setName(requirementName.getValue().trim());
             request.setSchoolYear(schoolYear);
-            request.setSchoolClass(hasClass ? requirementClass.getValue().getCode() : null);
-            request.setTeachingGroup(hasGroup ? requirementGroup.getValue().getCode() : null);
+            request.setSchoolLevel(requirementSchoolLevel.getValue().getCode());
             request.setSubject(requirementSubject.getValue().getCode());
             request.setSessionsPerWeek(sessionsPerWeek.getValue());
             request.setSessionDurationMinutes(sessionDuration.getValue());
@@ -1357,11 +1304,13 @@ public class TeachingPlanningSection extends VerticalLayout {
             request.setMaxSessionsPerDay(maxSessionsPerDay.getValue());
             request.setRequiredRoomType(requiredRoomType.getValue() == null
                     ? null : requiredRoomType.getValue().name());
-            request.setRequiredRoomFeatures(requiredRoomFeatures.getValue().stream()
-                    .sorted().collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
+            request.setRequiredEquipmentCodes(requiredEquipment.getValue().stream()
+                    .map(ResourceMinDto::getCode).filter(StringUtils::hasText)
+                    .sorted(String.CASE_INSENSITIVE_ORDER)
+                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
             request.setRequiresAccessibleRoom(Boolean.TRUE.equals(requiresAccessibleRoom.getValue()));
             request.setCandidateTeacherCodes(candidateTeachers.getValue().stream()
-                    .map(TeacherMinDto::getCode).filter(StringUtils::hasText).sorted().toList());
+                    .filter(StringUtils::hasText).sorted(String.CASE_INSENSITIVE_ORDER).toList());
             if (proposalEdit) {
                 refreshRequirementGrid();
                 clearRequirementForm();
@@ -1385,11 +1334,14 @@ public class TeachingPlanningSection extends VerticalLayout {
     private void editRequirement(TeachingRequirementDto requirement) {
         editingRequirement = requirement;
         requirementName.setValue(requirement.getName() == null ? "" : requirement.getName());
-        loadingRequirementTarget = true;
-        requirementClass.setValue(findClass(requirement.getSchoolClass()));
-        requirementGroup.setValue(findGroup(requirement.getTeachingGroup()));
-        loadingRequirementTarget = false;
-        updateTargetChoices(false);
+        SchoolLevelMinDto selectedLevel = findSchoolLevel(requirement.getSchoolLevel());
+        if (selectedLevel == null && StringUtils.hasText(requirement.getSchoolLevel())) {
+            selectedLevel = new SchoolLevelMinDto();
+            selectedLevel.setCode(requirement.getSchoolLevel());
+            selectedLevel.setName(requirement.getSchoolLevel());
+        }
+        requirementSchoolLevel.setItems(withItem(schoolLevels, selectedLevel));
+        requirementSchoolLevel.setValue(selectedLevel);
         requirementSubject.setValue(subjects.stream()
                 .filter(subject -> Objects.equals(subject.getCode(), requirement.getSubject()))
                 .findFirst().orElse(null));
@@ -1399,30 +1351,40 @@ public class TeachingPlanningSection extends VerticalLayout {
         preferredPeriod.setValue(requirement.getPreferredPeriod());
         maxSessionsPerDay.setValue(requirement.getMaxSessionsPerDay());
         requiredRoomType.setValue(parseRoomType(requirement.getRequiredRoomType()));
-        Set<String> features = new java.util.TreeSet<>();
-        if (requirement.getRequiredRoomFeatures() != null) {
-            requirement.getRequiredRoomFeatures().stream().map(TeachingPlanningSection::normalizeFeature)
-                    .filter(StringUtils::hasText).forEach(features::add);
+        Set<String> equipmentCodes = requirement.getRequiredEquipmentCodes() == null
+                ? Set.of() : Set.copyOf(requirement.getRequiredEquipmentCodes());
+        List<ResourceMinDto> equipmentOptions = new ArrayList<>(equipment);
+        for (String code : equipmentCodes) {
+            if (equipmentOptions.stream().noneMatch(resource -> Objects.equals(
+                    normalizeCode(resource.getCode()), normalizeCode(code)))) {
+                ResourceMinDto placeholder = new ResourceMinDto();
+                placeholder.setCode(code);
+                placeholder.setName(code);
+                equipmentOptions.add(placeholder);
+            }
         }
-        roomFeatureOptions.addAll(features);
-        requiredRoomFeatures.setItems(roomFeatureOptions);
-        requiredRoomFeatures.setValue(features);
+        requiredEquipment.setItems(equipmentOptions);
+        requiredEquipment.setValue(equipmentOptions.stream()
+                .filter(resource -> equipmentCodes.stream().anyMatch(code -> Objects.equals(
+                        normalizeCode(resource.getCode()), normalizeCode(code))))
+                .collect(java.util.stream.Collectors.toSet()));
         requiresAccessibleRoom.setValue(Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom()));
         Set<String> selectedTeacherCodes = requirement.getCandidateTeacherCodes() == null
                 ? Set.of() : Set.copyOf(requirement.getCandidateTeacherCodes());
-        candidateTeachers.setValue(teachers.stream()
-                .filter(teacher -> selectedTeacherCodes.contains(teacher.getCode()))
-                .collect(java.util.stream.Collectors.toSet()));
+        List<String> teacherOptions = teachers.stream().map(TeacherMinDto::getCode)
+                .filter(StringUtils::hasText).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        selectedTeacherCodes.stream().filter(code -> teacherOptions.stream().noneMatch(
+                item -> Objects.equals(normalizeCode(item), normalizeCode(code))))
+                .forEach(teacherOptions::add);
+        candidateTeachers.setItems(teacherOptions);
+        candidateTeachers.setValue(new HashSet<>(selectedTeacherCodes));
     }
 
     private void clearRequirementForm() {
         editingRequirement = null;
         requirementName.clear();
-        loadingRequirementTarget = true;
-        requirementClass.clear();
-        requirementGroup.clear();
-        loadingRequirementTarget = false;
-        updateTargetChoices(false);
+        requirementSchoolLevel.clear();
+        requirementSchoolLevel.setItems(schoolLevels);
         requirementSubject.clear();
         sessionsPerWeek.clear();
         sessionDuration.clear();
@@ -1430,7 +1392,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         preferredPeriod.clear();
         maxSessionsPerDay.clear();
         requiredRoomType.clear();
-        requiredRoomFeatures.clear();
+        requiredEquipment.clear();
         requiresAccessibleRoom.setValue(false);
         candidateTeachers.clear();
     }
@@ -1603,24 +1565,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         });
     }
 
-    private void updateTargetChoices(boolean classChanged) {
-        if (loadingRequirementTarget) {
-            return;
-        }
-        if (classChanged && requirementClass.getValue() != null) {
-            requirementGroup.clear();
-        } else if (!classChanged && requirementGroup.getValue() != null) {
-            requirementClass.clear();
-        }
-    }
-
     private void confirmDeleteGroup(TeachingGroupDto group) {
-        boolean inUse = requirements.stream()
-                .anyMatch(requirement -> Objects.equals(requirement.getTeachingGroup(), group.getCode()));
-        if (inUse) {
-            showError(I18n.t("timetable.planning.group.inUse"));
-            return;
-        }
         confirmDelete(I18n.t("timetable.planning.group.delete.confirm"), () -> {
             requireSuccess(groupService.delete(group.getId()), "delete teaching group");
             clearGroupForm();
@@ -1705,15 +1650,9 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private String requirementTargetLabel(TeachingRequirementDto requirement) {
-        if (StringUtils.hasText(requirement.getSchoolClass())) {
-            SchoolClassMinDto schoolClass = findClass(requirement.getSchoolClass());
-            return schoolClass == null ? requirement.getSchoolClass() : classLabel(schoolClass);
-        }
-        if (StringUtils.hasText(requirement.getTeachingGroup())) {
-            TeachingGroupDto group = findGroup(requirement.getTeachingGroup());
-            return group == null ? requirement.getTeachingGroup() : groupLabel(group);
-        }
-        return "";
+        SchoolLevelMinDto level = findSchoolLevel(requirement.getSchoolLevel());
+        return level == null ? Objects.toString(requirement.getSchoolLevel(), "")
+                : referenceLabel(level.getName(), level.getCode());
     }
 
     private TeacherMinDto findTeacher(String code) {
@@ -1724,6 +1663,25 @@ public class TeachingPlanningSection extends VerticalLayout {
     private SchoolClassMinDto findClass(String code) {
         return classes.stream().filter(schoolClass -> Objects.equals(schoolClass.getCode(), code))
                 .findFirst().orElse(null);
+    }
+
+    private SchoolLevelMinDto findSchoolLevel(String code) {
+        return schoolLevels.stream().filter(level -> Objects.equals(
+                normalizeCode(level.getCode()), normalizeCode(code))).findFirst().orElse(null);
+    }
+
+    private String teacherLabel(String code) {
+        TeacherMinDto teacher = findTeacher(code);
+        return teacher == null ? Objects.toString(code, "") : teacherLabel(teacher);
+    }
+
+    private static <T> List<T> withItem(List<T> items, T item) {
+        if (item == null || items.contains(item)) {
+            return items;
+        }
+        List<T> result = new ArrayList<>(items);
+        result.add(item);
+        return result;
     }
 
     private SubjectMinDto findSubject(String code) {

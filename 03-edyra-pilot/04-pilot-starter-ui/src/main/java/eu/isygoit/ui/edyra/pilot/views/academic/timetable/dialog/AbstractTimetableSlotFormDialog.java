@@ -185,7 +185,6 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         RoomServiceApi roomService = SpringContextUtil.getBean(RoomServiceApi.class);
         TeachingRequirementServiceApi requirementService =
                 SpringContextUtil.getBean(TeachingRequirementServiceApi.class);
-        TeachingGroupServiceApi groupService = SpringContextUtil.getBean(TeachingGroupServiceApi.class);
         SchoolClassServiceApi schoolClassService = SpringContextUtil.getBean(SchoolClassServiceApi.class);
 
         subjectCombo = new ComboBox<>(I18n.t("timetable.slot.field.subject"));
@@ -205,7 +204,7 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         teachingRequirementCombo.setClearButtonVisible(true);
         teachingRequirementCombo.setItemLabelGenerator(requirement ->
                 requirement.getName() + " (" + requirement.getCode() + ")");
-        availableRequirements = loadRequirements(requirementService, groupService, schoolClassService);
+        availableRequirements = loadRequirements(requirementService, schoolClassService);
         refreshRequirementChoices();
 
         teacherCombo = new ComboBox<>(I18n.t("timetable.slot.field.teacher"));
@@ -236,7 +235,6 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
     }
 
     private List<TeachingRequirementDto> loadRequirements(TeachingRequirementServiceApi requirementService,
-                                                          TeachingGroupServiceApi groupService,
                                                           SchoolClassServiceApi schoolClassService) {
         List<SchoolClassMinDto> schoolClasses = safeList(schoolClassService.findAllList().getBody());
         SchoolClassMinDto timetableClass = schoolClasses.stream()
@@ -245,16 +243,9 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         if (timetableClass == null || timetableClass.getSchoolYear() == null) {
             return List.of();
         }
-        List<String> groupCodes = safeList(groupService.findAllList().getBody()).stream()
-                .filter(group -> Objects.equals(group.getSchoolYear(), timetableClass.getSchoolYear()))
-                .filter(group -> group.getSchoolClasses() != null
-                        && group.getSchoolClasses().contains(timetableClass.getCode()))
-                .map(TeachingGroupDto::getCode)
-                .toList();
         return safeList(requirementService.findAllList().getBody()).stream()
                 .filter(requirement -> Objects.equals(requirement.getSchoolYear(), timetableClass.getSchoolYear()))
-                .filter(requirement -> Objects.equals(requirement.getSchoolClass(), timetableClass.getCode())
-                        || groupCodes.contains(requirement.getTeachingGroup()))
+                .filter(requirement -> Objects.equals(requirement.getSchoolLevel(), timetableClass.getSchoolLevel()))
                 .toList();
     }
 

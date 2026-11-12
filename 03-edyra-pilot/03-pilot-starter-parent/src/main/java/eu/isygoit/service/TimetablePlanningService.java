@@ -34,7 +34,7 @@ public class TimetablePlanningService {
             "Teacher is active and qualified for the subject; linked staff must be ACTIVE or PROBATION",
             "Teacher candidate, working-day, recurring and dated availability, and workload limits are respected",
             "Teacher has no overlapping scheduled slot",
-            "Room is AVAILABLE, satisfies demand type, features, accessibility and capacity, is available for every occurrence, and has no overlapping slot"
+            "Room is AVAILABLE, satisfies demand type, equipment, accessibility and capacity, is available for every occurrence, and has no overlapping slot"
     );
     private static final Set<String> WEEK_PATTERNS = Set.of("DEFAULT", "A", "B");
 
@@ -42,10 +42,10 @@ public class TimetablePlanningService {
     private final TimeTableSlotRepository slotRepository;
     private final TeacherRepository teacherRepository;
     private final RoomRepository roomRepository;
+    private final ResourceRepository resourceRepository;
     private final SchoolClassRepository schoolClassRepository;
     private final StudentRepository studentRepository;
     private final TeachingRequirementRepository teachingRequirementRepository;
-    private final TeachingGroupRepository teachingGroupRepository;
     private final TeacherPlanningProfileRepository teacherPlanningProfileRepository;
     private final TimetableReplacementRequestRepository replacementRepository;
     private final TimetableChangeHistoryRepository historyRepository;
@@ -54,10 +54,10 @@ public class TimetablePlanningService {
                                     TimeTableSlotRepository slotRepository,
                                     TeacherRepository teacherRepository,
                                     RoomRepository roomRepository,
+                                    ResourceRepository resourceRepository,
                                     SchoolClassRepository schoolClassRepository,
                                     StudentRepository studentRepository,
                                     TeachingRequirementRepository teachingRequirementRepository,
-                                    TeachingGroupRepository teachingGroupRepository,
                                     TeacherPlanningProfileRepository teacherPlanningProfileRepository,
                                     TimetableReplacementRequestRepository replacementRepository,
                                     TimetableChangeHistoryRepository historyRepository) {
@@ -65,10 +65,10 @@ public class TimetablePlanningService {
         this.slotRepository = slotRepository;
         this.teacherRepository = teacherRepository;
         this.roomRepository = roomRepository;
+        this.resourceRepository = resourceRepository;
         this.schoolClassRepository = schoolClassRepository;
         this.studentRepository = studentRepository;
         this.teachingRequirementRepository = teachingRequirementRepository;
-        this.teachingGroupRepository = teachingGroupRepository;
         this.teacherPlanningProfileRepository = teacherPlanningProfileRepository;
         this.replacementRepository = replacementRepository;
         this.historyRepository = historyRepository;
@@ -101,17 +101,17 @@ public class TimetablePlanningService {
         List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenant(tenant);
         List<Teacher> teachers = teacherRepository.findScheduleCandidatesByTenant(tenant);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant);
+        Map<Long, Set<String>> equipmentCodesByRoom = roomEquipmentCodesByRoom(tenant);
         SchoolClass schoolClass = findClass(tenant, timetable.getSchoolClass());
         List<TeacherPlanningProfile> profiles = profilesForClass(tenant, schoolClass);
         List<SchoolClass> schoolYearClasses = classesForYear(tenant, schoolClass);
         Map<String, TeachingRequirement> requirementCache = new HashMap<>();
-        Map<String, TeachingGroup> groupCache = new HashMap<>();
         validateClass(timetable, schoolClass, conflicts);
 
         for (TimeTableSlot slot : scheduledSlots) {
             validateSlotResources(tenant, timetable, slot, slot.getTeacher(), slot.getRoom(),
                     schoolClass, teachers, rooms, profiles, schoolYearClasses, allTenantSlots,
-                    requirementCache, groupCache, conflicts);
+                    requirementCache, equipmentCodesByRoom, conflicts);
             validateAgainstOtherTimetables(timetable, slot, allTenantSlots, slot.getTeacher(), slot.getRoom(),
                     conflicts);
         }
@@ -136,10 +136,10 @@ public class TimetablePlanningService {
         List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenant(tenant);
         List<Teacher> teachers = teacherRepository.findScheduleCandidatesByTenant(tenant);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant);
+        Map<Long, Set<String>> equipmentCodesByRoom = roomEquipmentCodesByRoom(tenant);
         List<TeacherPlanningProfile> profiles = profilesForClass(tenant, schoolClass);
         List<SchoolClass> schoolYearClasses = classesForYear(tenant, schoolClass);
         Map<String, TeachingRequirement> requirementCache = new HashMap<>();
-        Map<String, TeachingGroup> groupCache = new HashMap<>();
         List<TimetableReplacementCandidateDto> candidates = new ArrayList<>();
 
         for (Teacher teacher : teachers) {
@@ -159,7 +159,7 @@ public class TimetablePlanningService {
                 List<TimetableConflictDto> conflicts = new ArrayList<>();
                 validateSlotResources(tenant, timetable, slot, teacher.getCode(), room.getCode(),
                         schoolClass, teachers, rooms, profiles, schoolYearClasses, allTenantSlots,
-                        requirementCache, groupCache, conflicts);
+                        requirementCache, equipmentCodesByRoom, conflicts);
                 validateAgainstOtherTimetables(timetable, slot, allTenantSlots, teacher.getCode(),
                         room.getCode(), conflicts);
                 validateAgainstSameTimetable(timetable, slot, scheduledSlots(timetable.getSlots()),
@@ -316,14 +316,14 @@ public class TimetablePlanningService {
         SchoolClass schoolClass = findClass(tenant, timetable.getSchoolClass());
         List<Teacher> teachers = teacherRepository.findScheduleCandidatesByTenant(tenant);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant);
+        Map<Long, Set<String>> equipmentCodesByRoom = roomEquipmentCodesByRoom(tenant);
         List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenant(tenant);
         List<TeacherPlanningProfile> profiles = profilesForClass(tenant, schoolClass);
         List<SchoolClass> schoolYearClasses = classesForYear(tenant, schoolClass);
         Map<String, TeachingRequirement> requirementCache = new HashMap<>();
-        Map<String, TeachingGroup> groupCache = new HashMap<>();
         validateSlotResources(tenant, timetable, slot, teacherCode, roomCode,
                 schoolClass, teachers, rooms, profiles, schoolYearClasses, allTenantSlots,
-                requirementCache, groupCache, conflicts);
+                requirementCache, equipmentCodesByRoom, conflicts);
         validateAgainstOtherTimetables(timetable, slot, allTenantSlots, teacherCode, roomCode, conflicts);
         validateAgainstSameTimetable(timetable, slot, scheduledSlots(timetable.getSlots()),
                 teacherCode, roomCode, conflicts);
@@ -350,7 +350,7 @@ public class TimetablePlanningService {
                                        List<SchoolClass> schoolYearClasses,
                                        List<TimeTableSlot> allTenantSlots,
                                        Map<String, TeachingRequirement> requirementCache,
-                                       Map<String, TeachingGroup> groupCache,
+                                       Map<Long, Set<String>> equipmentCodesByRoom,
                                        List<TimetableConflictDto> conflicts) {
         if (slot.getDayOfWeek() == null || slot.getStartTime() == null || slot.getEndTime() == null
                 || !slot.getStartTime().isBefore(slot.getEndTime())
@@ -388,7 +388,7 @@ public class TimetablePlanningService {
                     profiles, schoolYearClasses, allTenantSlots, conflicts);
         }
         TeachingRequirement requirement = validateTeachingRequirement(tenant, timetable, slot, schoolClass, teacherCode,
-                requirementCache, groupCache, conflicts);
+                requirementCache, conflicts);
 
         Room room = findRoom(rooms, roomCode);
         if (room == null) {
@@ -401,13 +401,11 @@ public class TimetablePlanningService {
                         timetable.getSchoolClass(), null, timetable.getCode(),
                         "The assigned room is not available."));
             }
-            Integer requiredHeadcount = requirement == null
-                    ? classSize(tenant, schoolClass)
-                    : requirementHeadcount(tenant, requirement, schoolClass, groupCache);
+            Integer requiredHeadcount = classSize(tenant, schoolClass);
             if (!roomCanAccommodate(room, requiredHeadcount)) {
                 conflicts.add(conflict("ROOM_CAPACITY", slot.getId(), null, roomCode,
                         timetable.getSchoolClass(), null, timetable.getCode(),
-                        "The room capacity is unknown or below the class or teaching-group size."));
+                        "The room capacity is unknown or below the class size."));
             }
             if (requirement != null) {
                 if (hasText(requirement.getRequiredRoomType())
@@ -417,18 +415,18 @@ public class TimetablePlanningService {
                             timetable.getSchoolClass(), null, timetable.getCode(),
                             "The assigned room does not match the required room type."));
                 }
-                Set<String> availableFeatures = roomFeatures(room);
-                List<String> missingFeatures = requirement.getRequiredRoomFeatures() == null ? List.of()
-                        : requirement.getRequiredRoomFeatures().stream()
+                Set<String> availableEquipmentCodes = equipmentCodesByRoom.getOrDefault(room.getId(), Set.of());
+                List<String> missingEquipmentCodes = requirement.getRequiredEquipmentCodes() == null ? List.of()
+                        : requirement.getRequiredEquipmentCodes().stream()
                         .filter(this::hasText)
-                        .map(TimetablePlanningService::normalizeFeature)
-                        .filter(feature -> !availableFeatures.contains(feature))
+                        .filter(code -> availableEquipmentCodes.stream().noneMatch(
+                                available -> sameCode(available, code)))
                         .toList();
-                if (!missingFeatures.isEmpty()) {
-                    conflicts.add(conflict("ROOM_FEATURES", slot.getId(), null, roomCode,
+                if (!missingEquipmentCodes.isEmpty()) {
+                    conflicts.add(conflict("ROOM_EQUIPMENT", slot.getId(), null, roomCode,
                             timetable.getSchoolClass(), null, timetable.getCode(),
-                            "The assigned room is missing required features: "
-                                    + String.join(", ", missingFeatures) + "."));
+                            "The assigned room is missing required equipment: "
+                                    + String.join(", ", missingEquipmentCodes) + "."));
                 }
                 if (Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
                         && !Boolean.TRUE.equals(room.getAccessible())) {
@@ -528,66 +526,21 @@ public class TimetablePlanningService {
         return room.getCapacity() >= classSize;
     }
 
-    private Integer requirementHeadcount(String tenant, TeachingRequirement requirement,
-                                         SchoolClass schoolClass,
-                                         Map<String, TeachingGroup> groupCache) {
-        if (!hasText(requirement.getTeachingGroup())) {
-            return classSize(tenant, schoolClass);
-        }
-        String groupKey = requirement.getTeachingGroup().toLowerCase(java.util.Locale.ROOT);
-        TeachingGroup group = groupCache.get(groupKey);
-        if (group == null) {
-            group = teachingGroupRepository.findByTenantAndCodeWithMembers(
-                    tenant, requirement.getTeachingGroup()).orElse(null);
-            if (group != null) {
-                groupCache.put(groupKey, group);
-            }
-        }
-        if (group == null) {
-            return null;
-        }
-        if (group.getStudents() != null && !group.getStudents().isEmpty()) {
-            return group.getStudents().size();
-        }
-        if (group.getSchoolClasses() == null || group.getSchoolClasses().isEmpty()) {
-            return null;
-        }
-        int maxGroupHeadcount = 0;
-        for (SchoolClass sourceClass : group.getSchoolClasses()) {
-            Integer sourceSize = classSize(tenant, sourceClass);
-            if (sourceSize == null) {
-                return null;
-            }
-            maxGroupHeadcount += sourceSize;
-        }
-        return maxGroupHeadcount;
-    }
-
-    private Set<String> roomFeatures(Room room) {
-        Set<String> features = new HashSet<>();
-        if (room.getEquipment() != null) {
-            room.getEquipment().stream().filter(this::hasText)
-                    .map(TimetablePlanningService::normalizeFeature).forEach(features::add);
-        }
-        if (Boolean.TRUE.equals(room.getHasProjector())) {
-            features.add("projector");
-        }
-        if (Boolean.TRUE.equals(room.getHasWhiteboard())) {
-            features.add("whiteboard");
-        }
-        if (Boolean.TRUE.equals(room.getHasWiFi())) {
-            features.add("wifi");
-            features.add("wi_fi");
-        }
-        if (Boolean.TRUE.equals(room.getAccessible())) {
-            features.add("accessible");
-            features.add("wheelchair_accessible");
-        }
-        return features;
-    }
-
-    private static String normalizeFeature(String feature) {
-        return feature.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("[\\s-]+", "_");
+    private Map<Long, Set<String>> roomEquipmentCodesByRoom(String tenant) {
+        List<IEnumResourceCategory.Types> categories = List.of(
+                IEnumResourceCategory.Types.EQUIPEMENT_PEDAGOGIQUE,
+                IEnumResourceCategory.Types.MATERIEL_PEDAGOGIQUE,
+                IEnumResourceCategory.Types.INFORMATIQUE,
+                IEnumResourceCategory.Types.AUDIOVISUEL,
+                IEnumResourceCategory.Types.MOBILIER);
+        List<IEnumResourceStatus.Types> statuses = List.of(
+                IEnumResourceStatus.Types.AVAILABLE, IEnumResourceStatus.Types.ASSIGNED);
+        Map<Long, Set<String>> result = new HashMap<>();
+        resourceRepository.findRoomEquipmentByTenant(tenant, categories, statuses).stream()
+                .filter(resource -> resource.getRoomId() != null && hasText(resource.getCode()))
+                .forEach(resource -> result.computeIfAbsent(resource.getRoomId(), key -> new HashSet<>())
+                        .add(resource.getCode()));
+        return result;
     }
 
     private boolean roomAvailableForSlot(Room room, SchoolClass schoolClass, TimeTable timetable, TimeTableSlot slot) {
@@ -695,7 +648,6 @@ public class TimetablePlanningService {
     private TeachingRequirement validateTeachingRequirement(String tenant, TimeTable timetable, TimeTableSlot slot,
                                                              SchoolClass schoolClass, String teacherCode,
                                                              Map<String, TeachingRequirement> requirementCache,
-                                                             Map<String, TeachingGroup> groupCache,
                                                              List<TimetableConflictDto> conflicts) {
         if (!hasText(slot.getTeachingRequirement())) {
             return null;
@@ -708,22 +660,8 @@ public class TimetablePlanningService {
         TeachingRequirement requirement = requirementCache.get(requirementCode);
         boolean validTarget = requirement != null
                 && sameCode(requirement.getSchoolYear(), schoolClass == null ? null : schoolClass.getSchoolYear())
+                && sameCode(requirement.getSchoolLevel(), schoolClass == null ? null : schoolClass.getSchoolLevel())
                 && sameCode(requirement.getSubject(), slot.getSubject());
-        if (validTarget && hasText(requirement.getSchoolClass())) {
-            validTarget = sameCode(requirement.getSchoolClass(), timetable.getSchoolClass());
-        } else if (validTarget && hasText(requirement.getTeachingGroup())) {
-            String groupCode = requirement.getTeachingGroup().toLowerCase(java.util.Locale.ROOT);
-            if (!groupCache.containsKey(groupCode)) {
-                groupCache.put(groupCode, teachingGroupRepository.findByTenantAndCodeWithMembers(
-                        tenant, requirement.getTeachingGroup()).orElse(null));
-            }
-            TeachingGroup group = groupCache.get(groupCode);
-            validTarget = group != null && group.getSchoolClasses() != null
-                    && group.getSchoolClasses().stream()
-                    .anyMatch(item -> sameCode(item.getCode(), timetable.getSchoolClass()));
-        } else {
-            validTarget = false;
-        }
         if (!validTarget) {
             conflicts.add(conflict("TEACHING_REQUIREMENT", slot.getId(), null,
                     slot.getTeachingRequirement(), timetable.getSchoolClass(), null, timetable.getCode(),

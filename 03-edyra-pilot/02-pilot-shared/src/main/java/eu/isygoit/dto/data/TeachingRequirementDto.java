@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Exact recurring weekly lesson demand for either a class or a teaching group.
+ * Exact recurring weekly lesson demand for a school level in a school year.
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -21,8 +21,7 @@ public class TeachingRequirementDto extends AuditableIdAssignableDto<Long> {
     private String code;
     private String name;
     private String schoolYear;
-    private String schoolClass;
-    private String teachingGroup;
+    private String schoolLevel;
     private String subject;
     private Integer sessionsPerWeek;
     private Integer sessionDurationMinutes;
@@ -33,7 +32,7 @@ public class TeachingRequirementDto extends AuditableIdAssignableDto<Long> {
     private Boolean requiresAccessibleRoom;
 
     @Builder.Default
-    private List<String> requiredRoomFeatures = new ArrayList<>();
+    private List<String> requiredEquipmentCodes = new ArrayList<>();
 
     @Builder.Default
     private List<String> candidateTeacherCodes = new ArrayList<>();

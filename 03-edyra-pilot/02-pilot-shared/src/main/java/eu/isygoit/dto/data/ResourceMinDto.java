@@ -28,4 +28,5 @@ public class ResourceMinDto extends AuditableIdAssignableDto<Long> {
     // Allocation target (service / classe)
     private Long serviceId;
     private Long classId;
+    private Long roomId;
 }

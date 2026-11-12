@@ -25,9 +25,9 @@ class TimetablePlanningServiceTest {
     private TimeTableSlotRepository slots;
     private TeacherRepository teachers;
     private RoomRepository rooms;
+    private ResourceRepository resources;
     private SchoolClassRepository schoolClasses;
     private TeachingRequirementRepository requirements;
-    private TeachingGroupRepository groups;
     private TeacherPlanningProfileRepository profiles;
     private TimetablePlanningService service;
 
@@ -37,15 +37,15 @@ class TimetablePlanningServiceTest {
         slots = mock(TimeTableSlotRepository.class);
         teachers = mock(TeacherRepository.class);
         rooms = mock(RoomRepository.class);
+        resources = mock(ResourceRepository.class);
         schoolClasses = mock(SchoolClassRepository.class);
         StudentRepository students = mock(StudentRepository.class);
         requirements = mock(TeachingRequirementRepository.class);
-        groups = mock(TeachingGroupRepository.class);
         profiles = mock(TeacherPlanningProfileRepository.class);
         TimetableReplacementRequestRepository replacements = mock(TimetableReplacementRequestRepository.class);
         TimetableChangeHistoryRepository history = mock(TimetableChangeHistoryRepository.class);
-        service = new TimetablePlanningService(timetables, slots, teachers, rooms, schoolClasses,
-                students, requirements, groups, profiles, replacements, history);
+        service = new TimetablePlanningService(timetables, slots, teachers, rooms, resources, schoolClasses,
+                students, requirements, profiles, replacements, history);
 
         when(slots.findAllWithTimetableByTenant("school-a")).thenReturn(List.of());
         when(teachers.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(activeMathTeacher()));
@@ -192,7 +192,7 @@ class TimetablePlanningServiceTest {
         TeachingRequirement requirement = new TeachingRequirement();
         requirement.setCode("REQ-1");
         requirement.setSchoolYear("YEAR-1");
-        requirement.setSchoolClass("CLASS-1");
+        requirement.setSchoolLevel("LEVEL-1");
         requirement.setSubject("MATH");
         requirement.setCandidateTeacherCodes(List.of("TEACHER-2"));
         when(requirements.findByTenantAndCode("school-a", "REQ-1"))
@@ -208,14 +208,14 @@ class TimetablePlanningServiceTest {
     }
 
     @Test
-    void linkedRequirementValidatesRoomTypeFeaturesAndAccessibility() {
+    void linkedRequirementValidatesRoomTypeEquipmentAndAccessibility() {
         TeachingRequirement requirement = new TeachingRequirement();
         requirement.setCode("REQ-ROOM");
         requirement.setSchoolYear("YEAR-1");
-        requirement.setSchoolClass("CLASS-1");
+        requirement.setSchoolLevel("LEVEL-1");
         requirement.setSubject("MATH");
         requirement.setRequiredRoomType("LABORATORY");
-        requirement.setRequiredRoomFeatures(List.of("projector", "whiteboard"));
+        requirement.setRequiredEquipmentCodes(List.of("ITEM-1"));
         requirement.setRequiresAccessibleRoom(true);
         when(requirements.findByTenantAndCode("school-a", "REQ-ROOM"))
                 .thenReturn(Optional.of(requirement));
@@ -228,7 +228,7 @@ class TimetablePlanningServiceTest {
         Set<String> types = result.getConflicts().stream()
                 .map(conflict -> conflict.getType()).collect(Collectors.toSet());
         assertTrue(types.contains("ROOM_TYPE"));
-        assertTrue(types.contains("ROOM_FEATURES"));
+        assertTrue(types.contains("ROOM_EQUIPMENT"));
         assertTrue(types.contains("ROOM_ACCESSIBILITY"));
     }
 
@@ -269,29 +269,20 @@ class TimetablePlanningServiceTest {
     }
 
     @Test
-    void groupRoomCapacityUsesMembershipInsteadOfDuplicatingHeadcount() {
+    void levelRequirementUsesTheAssignedClassHeadcount() {
         TeachingRequirement requirement = new TeachingRequirement();
-        requirement.setCode("REQ-GROUP");
+        requirement.setCode("REQ-LEVEL");
         requirement.setSchoolYear("YEAR-1");
-        requirement.setTeachingGroup("GROUP-1");
+        requirement.setSchoolLevel("LEVEL-1");
         requirement.setSubject("MATH");
-        when(requirements.findByTenantAndCode("school-a", "REQ-GROUP"))
+        when(requirements.findByTenantAndCode("school-a", "REQ-LEVEL"))
                 .thenReturn(Optional.of(requirement));
-        TeachingGroup group = new TeachingGroup();
-        group.setCode("GROUP-1");
-        group.setSchoolYear("YEAR-1");
-        group.setSchoolClasses(Set.of(activeClass()));
-        group.setStudents(java.util.stream.IntStream.range(0, 25)
-                .mapToObj(index -> {
-                    Student student = new Student();
-                    student.setCode("STUDENT-" + index);
-                    return student;
-                }).collect(Collectors.toSet()));
-        when(groups.findByTenantAndCodeWithMembers("school-a", "GROUP-1"))
-                .thenReturn(Optional.of(group));
+        Room room = availableRoom();
+        room.setCapacity(10);
+        when(rooms.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(room));
         TimeTableSlot slot = slot(1L, "ROOM-1", "TEACHER-1",
                 LocalTime.of(9, 0), LocalTime.of(10, 0));
-        slot.setTeachingRequirement("REQ-GROUP");
+        slot.setTeachingRequirement("REQ-LEVEL");
 
         TimetableValidationDto result = service.validate("school-a", timetable(slot));
 
@@ -411,6 +402,7 @@ class TimetablePlanningServiceTest {
         SchoolClass schoolClass = new SchoolClass();
         schoolClass.setCode("CLASS-1");
         schoolClass.setSchoolYear("YEAR-1");
+        schoolClass.setSchoolLevel("LEVEL-1");
         schoolClass.setStatus(IEnumClassStatus.Types.ACTIVE);
         schoolClass.setMaxStudents(20);
         return schoolClass;

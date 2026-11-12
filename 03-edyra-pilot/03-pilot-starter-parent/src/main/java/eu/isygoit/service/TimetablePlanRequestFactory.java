@@ -17,6 +17,8 @@ import eu.isygoit.dto.request.SolverOptions;
 import eu.isygoit.dto.request.Task;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.enums.IEnumRoomStatus;
+import eu.isygoit.enums.IEnumResourceCategory;
+import eu.isygoit.enums.IEnumResourceStatus;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.exception.ObjectNotFoundException;
 import eu.isygoit.exception.TimetablePlanException;
@@ -29,15 +31,14 @@ import eu.isygoit.model.TeacherDatedUnavailability;
 import eu.isygoit.model.TeacherPlanningProfile;
 import eu.isygoit.model.TeacherWeeklyTimeRule;
 import eu.isygoit.model.TeacherWorkingDay;
-import eu.isygoit.model.TeachingGroup;
 import eu.isygoit.model.TeachingRequirement;
+import eu.isygoit.repository.ResourceRepository;
 import eu.isygoit.repository.RoomRepository;
 import eu.isygoit.repository.SchoolClassRepository;
 import eu.isygoit.repository.SchoolYearRepository;
 import eu.isygoit.repository.StudentRepository;
 import eu.isygoit.repository.TeacherPlanningProfileRepository;
 import eu.isygoit.repository.TeacherRepository;
-import eu.isygoit.repository.TeachingGroupRepository;
 import eu.isygoit.repository.TeachingRequirementRepository;
 import eu.isygoit.service.ITimeTableConfigurationService;
 import org.springframework.http.HttpStatus;
@@ -78,29 +79,29 @@ public class TimetablePlanRequestFactory {
     private final SchoolClassRepository schoolClassRepository;
     private final StudentRepository studentRepository;
     private final TeachingRequirementRepository requirementRepository;
-    private final TeachingGroupRepository groupRepository;
     private final TeacherRepository teacherRepository;
     private final TeacherPlanningProfileRepository profileRepository;
     private final RoomRepository roomRepository;
+    private final ResourceRepository resourceRepository;
 
     public TimetablePlanRequestFactory(ITimeTableConfigurationService configurationService,
                                        SchoolYearRepository schoolYearRepository,
                                        SchoolClassRepository schoolClassRepository,
                                        StudentRepository studentRepository,
                                        TeachingRequirementRepository requirementRepository,
-                                       TeachingGroupRepository groupRepository,
                                        TeacherRepository teacherRepository,
                                        TeacherPlanningProfileRepository profileRepository,
-                                       RoomRepository roomRepository) {
+                                       RoomRepository roomRepository,
+                                       ResourceRepository resourceRepository) {
         this.configurationService = configurationService;
         this.schoolYearRepository = schoolYearRepository;
         this.schoolClassRepository = schoolClassRepository;
         this.studentRepository = studentRepository;
         this.requirementRepository = requirementRepository;
-        this.groupRepository = groupRepository;
         this.teacherRepository = teacherRepository;
         this.profileRepository = profileRepository;
         this.roomRepository = roomRepository;
+        this.resourceRepository = resourceRepository;
     }
 
     public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input) {
@@ -158,11 +159,6 @@ public class TimetablePlanRequestFactory {
         if (classes.isEmpty()) {
             throw badRequest("classes.none", "The selected school year has no active classes.");
         }
-        Map<String, SchoolClass> classesByCode = indexByCode(classes, SchoolClass::getCode);
-        Map<String, TeachingGroup> groupsByCode = indexByCode(
-                groupRepository.findAllWithMembersByTenantAndSchoolYear(tenant, year.getCode()),
-                TeachingGroup::getCode);
-
         List<TeachingRequirement> requirements = requirementRepository
                 .findAllByTenantAndSchoolYear(tenant, year.getCode());
         if (requirements.isEmpty()) {
@@ -179,6 +175,7 @@ public class TimetablePlanRequestFactory {
                 .filter(room -> room.getStatus() == IEnumRoomStatus.Types.AVAILABLE)
                 .filter(this::roomAvailabilityValid)
                 .toList();
+        Map<Long, Set<String>> equipmentCodesByRoom = roomEquipmentCodesByRoom(tenant);
 
         LocalDate weekStartDate = year.getStartDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
         Instant horizonStart = weekStartDate.atStartOfDay(zone).toInstant();
@@ -256,56 +253,64 @@ public class TimetablePlanRequestFactory {
         }
 
         for (TeachingRequirement requirement : requirements) {
-            List<SchoolClass> targetClasses = targetClasses(requirement, classesByCode, groupsByCode);
+            List<SchoolClass> targetClasses = classes.stream()
+                    .filter(schoolClass -> same(schoolClass.getSchoolLevel(), requirement.getSchoolLevel()))
+                    .toList();
             if (targetClasses.isEmpty()) {
-                throw badRequest("requirement.noClass", new Object[]{requirement.getCode()}, "Teaching requirement " + requirement.getCode()
-                        + " does not target an active class in the selected year.");
+                throw badRequest("requirement.noClass", new Object[]{requirement.getCode()},
+                        "Teaching requirement " + requirement.getCode()
+                                + " does not target an active class at school level "
+                                + requirement.getSchoolLevel() + " in the selected year.");
             }
             targetClasses.forEach(schoolClass -> scheduledClassCodes.add(normalize(schoolClass.getCode())));
-            Integer expectedHeadcount = requirementHeadcount(requirement, targetClasses, groupsByCode,
-                    sizeCache);
-            List<String> teacherIds = eligibleTeachers(requirement, targetClasses, teachersByCode,
-                    teacherCalendarIds);
-            if (teacherIds.isEmpty()) {
-                throw badRequest("requirement.noTeacher", new Object[]{requirement.getCode()}, "No available qualified teacher matches teaching requirement "
-                        + requirement.getCode() + ".");
-            }
-            List<String> roomIds = eligibleRooms(requirement, expectedHeadcount, rooms, roomCalendarIds);
-            if (roomIds.isEmpty()) {
-                throw badRequest("requirement.noRoom", new Object[]{requirement.getCode()}, "No available room matches teaching requirement "
-                        + requirement.getCode() + ".");
-            }
-            for (int session = 1; session <= requirement.getSessionsPerWeek(); session++) {
-                String taskId = "requirement-" + requirement.getId() + "-session-" + session;
-                int duration = requirement.getSessionDurationMinutes();
-                List<String> eligibleSlots = slotsByDay.values().stream().flatMap(Collection::stream)
-                        .filter(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) >= duration * 60L)
-                        .map(Slot::id)
-                        .toList();
-                if (eligibleSlots.isEmpty()) {
-                    throw badRequest("requirement.noSlot", new Object[]{requirement.getCode()}, "No school-day slot can fit the duration of teaching requirement "
-                            + requirement.getCode() + ".");
+            for (SchoolClass targetClass : targetClasses) {
+                Integer expectedHeadcount = sizeCache.get(normalize(targetClass.getCode()));
+                List<String> teacherIds = eligibleTeachers(requirement, List.of(targetClass), teachersByCode,
+                        teacherCalendarIds);
+                if (teacherIds.isEmpty()) {
+                    throw badRequest("requirement.noTeacher", new Object[]{requirement.getCode()},
+                            "No available qualified teacher matches teaching requirement "
+                                    + requirement.getCode() + " for class " + targetClass.getCode() + ".");
                 }
-                List<ResourceRequirement> taskRequirements = new ArrayList<>();
-                taskRequirements.add(new ResourceRequirement("teacher",
-                        new ResourceSelector(teacherIds, null, null, null, null, null), 1, null));
-                taskRequirements.add(new ResourceRequirement("room",
-                        new ResourceSelector(roomIds, null, null, null, null, null), 1, null));
-                for (SchoolClass targetClass : targetClasses) {
+                List<String> roomIds = eligibleRooms(requirement, expectedHeadcount, rooms, roomCalendarIds,
+                        equipmentCodesByRoom);
+                if (roomIds.isEmpty()) {
+                    throw badRequest("requirement.noRoom", new Object[]{requirement.getCode()},
+                            "No available room matches teaching requirement " + requirement.getCode()
+                                    + " for class " + targetClass.getCode() + ".");
+                }
+                for (int session = 1; session <= requirement.getSessionsPerWeek(); session++) {
+                    String taskId = "requirement-" + requirement.getId() + "-session-" + session
+                            + "-class-" + safeId(targetClass.getCode());
+                    int duration = requirement.getSessionDurationMinutes();
+                    List<String> eligibleSlots = slotsByDay.values().stream().flatMap(Collection::stream)
+                            .filter(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) >= duration * 60L)
+                            .map(Slot::id)
+                            .toList();
+                    if (eligibleSlots.isEmpty()) {
+                        throw badRequest("requirement.noSlot", new Object[]{requirement.getCode()},
+                                "No school-day slot can fit the duration of teaching requirement "
+                                        + requirement.getCode() + ".");
+                    }
+                    List<ResourceRequirement> taskRequirements = new ArrayList<>();
+                    taskRequirements.add(new ResourceRequirement("teacher",
+                            new ResourceSelector(teacherIds, null, null, null, null, null), 1, null));
+                    taskRequirements.add(new ResourceRequirement("room",
+                            new ResourceSelector(roomIds, null, null, null, null, null), 1, null));
                     taskRequirements.add(new ResourceRequirement("class-" + targetClass.getCode(),
                             new ResourceSelector(List.of(CLASS_RESOURCE + targetClass.getCode()),
                                     null, null, null, null, null), 1, null));
+                    Map<String, Object> attributes = new LinkedHashMap<>();
+                    attributes.put("requirementCode", requirement.getCode());
+                    attributes.put("subjectCode", requirement.getSubject());
+                    attributes.put("subjectName", requirement.getName());
+                    attributes.put("classes", List.of(targetClass.getCode()));
+                    attributes.put("expectedHeadcount", expectedHeadcount);
+                    tasks.add(new Task(taskId, "lesson", requirement.getName(), duration, null,
+                            1, 0, true, null, taskRequirements, null, null, null,
+                            eligibleSlots, null, List.of(), null, Set.of("school-lesson"),
+                            List.of(), attributes));
                 }
-                Map<String, Object> attributes = new LinkedHashMap<>();
-                attributes.put("requirementCode", requirement.getCode());
-                attributes.put("subjectCode", requirement.getSubject());
-                attributes.put("subjectName", requirement.getName());
-                attributes.put("classes", targetClasses.stream().map(SchoolClass::getCode).toList());
-                attributes.put("expectedHeadcount", expectedHeadcount);
-                tasks.add(new Task(taskId, "lesson", requirement.getName(), duration, null,
-                        1, 0, true, null, taskRequirements, null, null, null,
-                        eligibleSlots, null, List.of(), null, Set.of("school-lesson"),
-                        List.of(), attributes));
             }
         }
         List<String> missingClassCodes = classes.stream().map(SchoolClass::getCode)
@@ -588,42 +593,6 @@ public class TimetablePlanRequestFactory {
         return defaultDay == null || Boolean.TRUE.equals(defaultDay.getWorking());
     }
 
-    private List<SchoolClass> targetClasses(TeachingRequirement requirement,
-                                            Map<String, SchoolClass> classesByCode,
-                                            Map<String, TeachingGroup> groupsByCode) {
-        if (StringUtils.hasText(requirement.getSchoolClass())) {
-            SchoolClass target = classesByCode.get(normalize(requirement.getSchoolClass()));
-            return target == null ? List.of() : List.of(target);
-        }
-        if (StringUtils.hasText(requirement.getTeachingGroup())) {
-            TeachingGroup group = groupsByCode.get(normalize(requirement.getTeachingGroup()));
-            if (group == null || group.getSchoolClasses() == null || group.getSchoolClasses().isEmpty()) {
-                return List.of();
-            }
-            List<SchoolClass> result = group.getSchoolClasses().stream()
-                    .map(schoolClass -> classesByCode.get(normalize(schoolClass.getCode())))
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .toList();
-            return result.size() == group.getSchoolClasses().size() ? result : List.of();
-        }
-        return List.of();
-    }
-
-    private Integer requirementHeadcount(TeachingRequirement requirement, List<SchoolClass> targetClasses,
-                                         Map<String, TeachingGroup> groupsByCode,
-                                         Map<String, Integer> classSizes) {
-        if (!StringUtils.hasText(requirement.getTeachingGroup())) {
-            return classSizes.get(normalize(targetClasses.get(0).getCode()));
-        }
-        TeachingGroup group = groupsByCode.get(normalize(requirement.getTeachingGroup()));
-        if (group != null && group.getStudents() != null && !group.getStudents().isEmpty()) {
-            return group.getStudents().size();
-        }
-        return targetClasses.stream().map(schoolClass -> classSizes.get(normalize(schoolClass.getCode())))
-                .filter(Objects::nonNull).reduce(0, Integer::sum);
-    }
-
     private List<String> eligibleTeachers(TeachingRequirement requirement, List<SchoolClass> targetClasses,
                                           Map<String, Teacher> teachersByCode,
                                           Map<String, String> teacherCalendarIds) {
@@ -643,10 +612,11 @@ public class TimetablePlanRequestFactory {
     }
 
     private List<String> eligibleRooms(TeachingRequirement requirement, Integer headcount, List<Room> rooms,
-                                       Map<String, String> roomCalendarIds) {
-        Set<String> requiredFeatures = requirement.getRequiredRoomFeatures() == null
-                ? Set.of() : requirement.getRequiredRoomFeatures().stream().filter(StringUtils::hasText)
-                .map(this::normalizeFeature).collect(java.util.stream.Collectors.toSet());
+                                       Map<String, String> roomCalendarIds,
+                                       Map<Long, Set<String>> equipmentCodesByRoom) {
+        Set<String> requiredEquipmentCodes = requirement.getRequiredEquipmentCodes() == null
+                ? Set.of() : requirement.getRequiredEquipmentCodes().stream().filter(StringUtils::hasText)
+                .map(this::normalize).collect(java.util.stream.Collectors.toSet());
         return rooms.stream()
                 .filter(room -> roomCalendarIds.containsKey(normalize(room.getCode())))
                 .filter(room -> room.getCapacity() != null && headcount != null && room.getCapacity() >= headcount)
@@ -655,10 +625,28 @@ public class TimetablePlanRequestFactory {
                         && room.getType().name().equalsIgnoreCase(requirement.getRequiredRoomType()))
                 .filter(room -> !Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
                         || Boolean.TRUE.equals(room.getAccessible()))
-                .filter(room -> roomFeatures(room).containsAll(requiredFeatures))
+                .filter(room -> equipmentCodesByRoom.getOrDefault(room.getId(), Set.of())
+                        .containsAll(requiredEquipmentCodes))
                 .map(room -> ROOM_RESOURCE + room.getCode())
                 .sorted(String.CASE_INSENSITIVE_ORDER)
                 .toList();
+    }
+
+    private Map<Long, Set<String>> roomEquipmentCodesByRoom(String tenant) {
+        List<IEnumResourceCategory.Types> categories = List.of(
+                IEnumResourceCategory.Types.EQUIPEMENT_PEDAGOGIQUE,
+                IEnumResourceCategory.Types.MATERIEL_PEDAGOGIQUE,
+                IEnumResourceCategory.Types.INFORMATIQUE,
+                IEnumResourceCategory.Types.AUDIOVISUEL,
+                IEnumResourceCategory.Types.MOBILIER);
+        List<IEnumResourceStatus.Types> statuses = List.of(
+                IEnumResourceStatus.Types.AVAILABLE, IEnumResourceStatus.Types.ASSIGNED);
+        Map<Long, Set<String>> result = new HashMap<>();
+        resourceRepository.findRoomEquipmentByTenant(tenant, categories, statuses).stream()
+                .filter(resource -> resource.getRoomId() != null && StringUtils.hasText(resource.getCode()))
+                .forEach(resource -> result.computeIfAbsent(resource.getRoomId(), key -> new HashSet<>())
+                        .add(normalize(resource.getCode())));
+        return result;
     }
 
     private Map<String, Integer> classSizes(List<SchoolClass> classes, String tenant) {
@@ -691,29 +679,6 @@ public class TimetablePlanRequestFactory {
                 || teacher.getTeachingLevels().stream().anyMatch(item -> same(item.getCode(), level));
     }
 
-    private Set<String> roomFeatures(Room room) {
-        Set<String> result = new HashSet<>();
-        if (room.getEquipment() != null) {
-            room.getEquipment().stream().filter(StringUtils::hasText)
-                    .map(this::normalizeFeature).forEach(result::add);
-        }
-        if (Boolean.TRUE.equals(room.getHasProjector())) {
-            result.add("projector");
-        }
-        if (Boolean.TRUE.equals(room.getHasWhiteboard())) {
-            result.add("whiteboard");
-        }
-        if (Boolean.TRUE.equals(room.getHasWiFi())) {
-            result.add("wifi");
-            result.add("wi_fi");
-        }
-        if (Boolean.TRUE.equals(room.getAccessible())) {
-            result.add("accessible");
-            result.add("wheelchair_accessible");
-        }
-        return result;
-    }
-
     private Calendar calendar(String id, String name, ZoneId zone, List<RecurringWindow> windows) {
         return new Calendar(id, name, zone.getId(), List.of(), windows, List.of(), List.of());
     }
@@ -726,10 +691,6 @@ public class TimetablePlanRequestFactory {
 
     private RecurringWindow recurring(DayOfWeek day, TimeRange range) {
         return new RecurringWindow(Set.of(day), range.start(), range.end(), null, null);
-    }
-
-    private String normalizeFeature(String feature) {
-        return feature.trim().toLowerCase(Locale.ROOT).replaceAll("[\\s-]+", "_");
     }
 
     private String defaultPattern(String pattern) {

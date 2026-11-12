@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * An exact weekly subject demand for one class or one teaching group.
+ * An exact weekly subject demand for one school level in a school year.
  */
 @Data
 @SuperBuilder
@@ -38,10 +38,8 @@ import java.util.List;
         indexes = {
                 @Index(name = SchemaIndexConstantName.IDX_TEACHING_REQUIREMENT_TENANT_YEAR,
                         columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_SCHOOL_YEAR),
-                @Index(name = SchemaIndexConstantName.IDX_TEACHING_REQUIREMENT_CLASS,
-                        columnList = SchemaColumnConstantName.C_SCHOOL_CLASS),
-                @Index(name = SchemaIndexConstantName.IDX_TEACHING_REQUIREMENT_GROUP,
-                        columnList = SchemaColumnConstantName.C_TEACHING_GROUP)
+                @Index(name = SchemaIndexConstantName.IDX_TEACHING_REQUIREMENT_LEVEL,
+                        columnList = SchemaColumnConstantName.C_SCHOOL_LEVEL)
         })
 public class TeachingRequirement extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
@@ -78,25 +76,16 @@ public class TeachingRequirement extends AuditableEntity<Long> implements ITenan
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHING_REQUIREMENT_REF_YEAR))
     private SchoolYear schoolYearRef;
 
-    @Column(name = SchemaColumnConstantName.C_SCHOOL_CLASS, length = SchemaConstantSize.CODE)
-    private String schoolClass;
+    @NotBlank
+    @Column(name = SchemaColumnConstantName.C_SCHOOL_LEVEL, length = SchemaConstantSize.CODE, nullable = false)
+    private String schoolLevel;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_CLASS,
+    @JoinColumn(name = SchemaColumnConstantName.C_SCHOOL_LEVEL,
             referencedColumnName = SchemaColumnConstantName.C_CODE,
             insertable = false, updatable = false,
-            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHING_REQUIREMENT_REF_CLASS))
-    private SchoolClass schoolClassRef;
-
-    @Column(name = SchemaColumnConstantName.C_TEACHING_GROUP, length = SchemaConstantSize.CODE)
-    private String teachingGroup;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = SchemaColumnConstantName.C_TEACHING_GROUP,
-            referencedColumnName = SchemaColumnConstantName.C_CODE,
-            insertable = false, updatable = false,
-            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHING_REQUIREMENT_REF_GROUP))
-    private TeachingGroup teachingGroupRef;
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TEACHING_REQUIREMENT_REF_LEVEL))
+    private SchoolLevel schoolLevelRef;
 
     @NotBlank
     @Column(name = SchemaColumnConstantName.C_SUBJECT, length = SchemaConstantSize.CODE, nullable = false)
@@ -142,14 +131,15 @@ public class TeachingRequirement extends AuditableEntity<Long> implements ITenan
     @Builder.Default
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(
-            name = SchemaTableConstantName.T_TEACHING_REQUIREMENT_ROOM_FEATURES,
+            name = SchemaTableConstantName.T_TEACHING_REQUIREMENT_EQUIPMENT,
             joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_TEACHING_REQUIREMENT,
-                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_REQUIREMENT_FEATURES_REF_REQUIREMENT)),
-            indexes = @Index(name = SchemaIndexConstantName.IDX_REQUIREMENT_ROOM_FEATURES,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_REQUIREMENT_EQUIPMENT_REF_REQUIREMENT)),
+            indexes = @Index(name = SchemaIndexConstantName.IDX_REQUIREMENT_EQUIPMENT,
                     columnList = SchemaColumnConstantName.C_TEACHING_REQUIREMENT))
-    @Column(name = SchemaColumnConstantName.C_REQUIRED_ROOM_FEATURE, length = 100, nullable = false)
+    @Column(name = SchemaColumnConstantName.C_REQUIRED_EQUIPMENT_CODE,
+            length = SchemaConstantSize.CODE, nullable = false)
     @ToString.Exclude
-    private List<String> requiredRoomFeatures = new ArrayList<>();
+    private List<String> requiredEquipmentCodes = new ArrayList<>();
 
     @Builder.Default
     @ElementCollection(fetch = FetchType.LAZY)
@@ -161,9 +151,9 @@ public class TeachingRequirement extends AuditableEntity<Long> implements ITenan
     @ToString.Exclude
     private List<String> candidateTeacherCodes = new ArrayList<>();
 
-    @AssertTrue(message = "a teaching requirement must target exactly one class or teaching group")
+    @AssertTrue(message = "a teaching requirement must target a school level")
     public boolean isTargetValid() {
-        return (schoolClass == null) != (teachingGroup == null);
+        return schoolLevel != null && !schoolLevel.isBlank();
     }
 
     @AssertTrue(message = "session limits must not exceed the weekly session count")
