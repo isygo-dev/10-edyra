@@ -14,6 +14,12 @@ import java.util.List;
 @Repository
 public interface ResourceRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Resource, Long> {
 
+    /** Resources of the tenant by business code (lower-cased codes), whatever their category and status. */
+    @Query("select r from Resource r where lower(r.tenant) = lower(coalesce(:tenant, '')) " +
+            "and lower(r.code) in :codes")
+    List<Resource> findByTenantAndLowerCodes(@Param("tenant") String tenant,
+                                             @Param("codes") Collection<String> codes);
+
     @Query("select r from Resource r where lower(r.tenant) = lower(coalesce(:tenant, '')) " +
             "and r.roomId is not null and r.category in :categories and r.status in :statuses")
     List<Resource> findRoomEquipmentByTenant(@Param("tenant") String tenant,

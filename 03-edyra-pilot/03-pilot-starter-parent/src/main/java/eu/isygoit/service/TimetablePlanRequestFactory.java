@@ -344,7 +344,7 @@ public class TimetablePlanRequestFactory {
                         equipmentCodesByRoom);
                 if (roomIds.isEmpty()) {
                     throw badRequest("requirement.noRoom",
-                            roomEligibilityArgs(requirement, targetClass, expectedHeadcount, rooms, roomCalendarIds,
+                            roomEligibilityArgs(tenant, requirement, targetClass, expectedHeadcount, rooms, roomCalendarIds,
                                     equipmentCodesByRoom),
                             "No available room matches teaching requirement " + requirement.getCode()
                                     + " for class " + targetClass.getCode() + ".");
@@ -538,7 +538,7 @@ public class TimetablePlanRequestFactory {
                 teacherStep(candidateMatched), teacherStep(available)};
     }
 
-    private Object[] roomEligibilityArgs(TeachingRequirement requirement, SchoolClass schoolClass,
+    private Object[] roomEligibilityArgs(String tenant, TeachingRequirement requirement, SchoolClass schoolClass,
                                           Integer headcount, List<Room> rooms,
                                           Map<String, String> roomCalendarIds,
                                           Map<Long, Set<String>> equipmentCodesByRoom) {
@@ -569,7 +569,7 @@ public class TimetablePlanRequestFactory {
                 roomStep(typeMatched),
                 Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom()) ? "✓" : "—",
                 roomStep(accessibilityMatched),
-                requiredEquipment.isEmpty() ? "—" : String.join(", ", requiredEquipment.stream().sorted().toList()),
+                equipmentLabels(tenant, requirement.getRequiredEquipmentCodes()),
                 roomStep(equipmentMatched)};
     }
 
@@ -629,6 +629,22 @@ public class TimetablePlanRequestFactory {
                         .map(level -> level.getStatus() == null
                                 || level.getStatus() == eu.isygoit.enums.IEnumEnabledBinaryStatus.Types.ENABLED)
                         .orElse(true));
+    }
+
+    /** "Name (CODE)" of each required equipment, sorted; the code alone when the resource is not found. */
+    private String equipmentLabels(String tenant, List<String> codes) {
+        List<String> wanted = codes == null ? List.of() : codes.stream().filter(StringUtils::hasText)
+                .map(String::trim).distinct().toList();
+        if (wanted.isEmpty()) {
+            return "—";
+        }
+        Map<String, String> byCode = new HashMap<>();
+        resourceRepository.findByTenantAndLowerCodes(tenant,
+                        wanted.stream().map(code -> code.toLowerCase(Locale.ROOT)).toList())
+                .forEach(resource -> byCode.put(normalize(resource.getCode()),
+                        label(resource.getName(), resource.getCode())));
+        return wanted.stream().map(code -> byCode.getOrDefault(normalize(code), code))
+                .sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", "));
     }
 
     private static String teacherStep(List<Teacher> teachers) {
