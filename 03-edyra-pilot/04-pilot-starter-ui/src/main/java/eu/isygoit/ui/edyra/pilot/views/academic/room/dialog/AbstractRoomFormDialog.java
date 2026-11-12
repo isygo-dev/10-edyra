@@ -27,6 +27,8 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Shared form of the room create/update dialogs: every editable {@link RoomDto}
@@ -38,7 +40,7 @@ import java.util.List;
  */
 abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
 
-    final RoomView parentView;
+    private final Consumer<Boolean> loadingHandler;
     final RoomServiceApi service;
     private final String messagePrefix;
     private final List<RoomAvailabilityPeriodDto> availabilityPeriods = new ArrayList<>();
@@ -66,9 +68,17 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
                            String messagePrefix,
                            RoomView parentView,
                            RoomServiceApi service) {
+        this(title, onSuccess, messagePrefix, parentView::showLoading, service);
+    }
+
+    AbstractRoomFormDialog(String title,
+                           Runnable onSuccess,
+                           String messagePrefix,
+                           Consumer<Boolean> loadingHandler,
+                           RoomServiceApi service) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
-        this.parentView = parentView;
+        this.loadingHandler = Objects.requireNonNull(loadingHandler);
         this.service = service;
     }
 
@@ -363,7 +373,7 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
             return false;
         }
 
-        parentView.showLoading(true);
+        loadingHandler.accept(true);
         try {
             RoomDto dto = target();
             applyTo(dto);
@@ -376,7 +386,7 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
             append(I18n.t(messagePrefix + ".error", e.getMessage()));
             return false;
         } finally {
-            parentView.showLoading(false);
+            loadingHandler.accept(false);
         }
     }
 }

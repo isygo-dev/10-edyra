@@ -20,6 +20,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.api.*;
@@ -33,6 +34,7 @@ import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.edyra.pilot.views.academic.room.dialog.UpdateRoomDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -95,17 +97,13 @@ public class TeachingPlanningSection extends VerticalLayout {
     private final Paragraph proposalSummary = new Paragraph();
     private final Button applyProposalButton =
             new Button(I18n.t("timetable.planning.requirement.proposal.apply"), VaadinIcon.CHECK.create());
-    private final ComboBox<RoomMinDto> roomPicker =
-            new ComboBox<>(I18n.t("timetable.planning.room.select"));
-    private final Checkbox roomAccessible =
-            new Checkbox(I18n.t("room.field.accessible"));
     private final Div roomsCards = cardList();
     private final ComboBox<TeacherMinDto> profileTeacher =
             new ComboBox<>(I18n.t("timetable.planning.profile.teacher"));
-    private final IntegerField maxWeeklyMinutes =
-            new IntegerField(I18n.t("timetable.planning.profile.maxWeeklyMinutes"));
-    private final IntegerField maxDailyMinutes =
-            new IntegerField(I18n.t("timetable.planning.profile.maxDailyMinutes"));
+    private final NumberField maxWeeklyHours =
+            new NumberField(I18n.t("timetable.planning.profile.maxWeeklyHours"));
+    private final NumberField maxDailyHours =
+            new NumberField(I18n.t("timetable.planning.profile.maxDailyHours"));
     private final IntegerField maxDaysPerWeek =
             new IntegerField(I18n.t("timetable.planning.profile.maxDaysPerWeek"));
     private final IntegerField maxConsecutiveSessions =
@@ -243,6 +241,13 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private static void configureLimit(IntegerField field) {
         field.setMin(1);
+        field.setStepButtonsVisible(true);
+    }
+
+    private static void configureHours(NumberField field) {
+        field.setMin(1.0 / 60.0);
+        field.setMax(Integer.MAX_VALUE / 60.0);
+        field.setStep(0.01);
         field.setStepButtonsVisible(true);
     }
 
@@ -662,8 +667,8 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private VerticalLayout buildProfilesPanel() {
         setInputTooltip(profileTeacher, "profile.teacher");
-        setInputTooltip(maxWeeklyMinutes, "profile.maxWeeklyMinutes");
-        setInputTooltip(maxDailyMinutes, "profile.maxDailyMinutes");
+        setInputTooltip(maxWeeklyHours, "profile.maxWeeklyHours");
+        setInputTooltip(maxDailyHours, "profile.maxDailyHours");
         setInputTooltip(maxDaysPerWeek, "profile.maxDaysPerWeek");
         setInputTooltip(maxConsecutiveSessions, "profile.maxConsecutiveSessions");
         setInputTooltip(profileWeekPattern, "profile.weekPattern");
@@ -680,8 +685,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         setInputTooltip(unavailabilityEndTime, "profile.unavailability.end");
         profileTeacher.setItemLabelGenerator(TeachingPlanningSection::teacherLabel);
         profileTeacher.setRequiredIndicatorVisible(true);
-        configureLimit(maxWeeklyMinutes);
-        configureLimit(maxDailyMinutes);
+        configureHours(maxWeeklyHours);
+        configureHours(maxDailyHours);
         configureLimit(maxDaysPerWeek);
         maxDaysPerWeek.setMax(7);
         configureLimit(maxConsecutiveSessions);
@@ -713,7 +718,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         Button addUnavailability = new Button(I18n.t("timetable.planning.profile.unavailability.add"),
                 VaadinIcon.PLUS.create(), event -> addDatedUnavailability());
         HorizontalLayout limits = new HorizontalLayout(
-                maxWeeklyMinutes, maxDailyMinutes, maxDaysPerWeek, maxConsecutiveSessions);
+                maxWeeklyHours, maxDailyHours, maxDaysPerWeek, maxConsecutiveSessions);
         limits.addClassName("timetable-input-row");
         limits.setWidthFull();
         limits.setAlignItems(FlexComponent.Alignment.END);
@@ -748,20 +753,9 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private VerticalLayout buildRoomsPanel() {
-        setInputTooltip(roomPicker, "room.select");
-        setInputTooltip(roomAccessible, "room.accessible");
-        roomPicker.setItemLabelGenerator(TeachingPlanningSection::roomLabel);
-        roomPicker.setWidthFull();
-        roomPicker.addValueChangeListener(event -> {
-            RoomMinDto selected = event.getValue();
-            roomAccessible.setValue(selected != null && Boolean.TRUE.equals(selected.getAccessible()));
-        });
-
-        Button save = new Button(I18n.t("timetable.planning.room.save"), VaadinIcon.CHECK.create(),
-                event -> saveRoomAccessibility());
         VerticalLayout panel = new VerticalLayout(
                 new Paragraph(I18n.t("timetable.planning.rooms.description")),
-                roomPicker, roomAccessible, new HorizontalLayout(save), roomsCards,
+                roomsCards,
                 new Paragraph(I18n.t("timetable.planning.rooms.availability.hint")));
         panel.setPadding(false);
         panel.setSpacing(true);
@@ -803,7 +797,9 @@ public class TeachingPlanningSection extends VerticalLayout {
             }
             tags.add(cardTag(I18n.t("room.field.accessible"),
                     Boolean.TRUE.equals(room.getAccessible()) ? I18n.t("common.yes") : I18n.t("common.no")));
-            roomsCards.add(planningCard(roomLabel(room), tags, null));
+            Button edit = smallAction(I18n.t("timetable.planning.action.edit"),
+                    VaadinIcon.EDIT, () -> editRoom(room));
+            roomsCards.add(planningCard(roomLabel(room), tags, cardActions(edit)));
         }
     }
 
@@ -811,10 +807,10 @@ public class TeachingPlanningSection extends VerticalLayout {
         profilesCards.removeAll();
         for (TeacherPlanningProfileDto profile : profiles) {
             List<Component> tags = List.of(
-                    cardTag(I18n.t("timetable.planning.profile.maxWeeklyMinutes"),
-                            valueOrDash(Objects.toString(profile.getMaxWeeklyMinutes(), null))),
-                    cardTag(I18n.t("timetable.planning.profile.maxDailyMinutes"),
-                            valueOrDash(Objects.toString(profile.getMaxDailyMinutes(), null))));
+                    cardTag(I18n.t("timetable.planning.profile.maxWeeklyHours"),
+                            TeachingTimeLimitUnits.formatHours(profile.getMaxWeeklyMinutes())),
+                    cardTag(I18n.t("timetable.planning.profile.maxDailyHours"),
+                            TeachingTimeLimitUnits.formatHours(profile.getMaxDailyMinutes())));
             Button edit = smallAction(I18n.t("timetable.planning.action.edit"),
                     VaadinIcon.EDIT, () -> editProfile(profile));
             Button delete = smallAction(null, VaadinIcon.TRASH, () -> confirmDeleteProfile(profile));
@@ -919,20 +915,12 @@ public class TeachingPlanningSection extends VerticalLayout {
         return StringUtils.hasText(value) ? value : "—";
     }
 
-    private void saveRoomAccessibility() {
-        RoomMinDto selected = roomPicker.getValue();
-        if (selected == null || selected.getId() == null) {
-            showError(I18n.t("timetable.planning.room.required"));
-            return;
-        }
+    private void editRoom(RoomMinDto room) {
         try {
-            RoomDto room = requireBody(roomService.findById(selected.getId()), "load room");
-            room.setAccessible(Boolean.TRUE.equals(roomAccessible.getValue()));
-            requireBody(roomService.update(room.getId(), room), "update room accessibility");
-            loadData();
-            showSuccess(I18n.t("timetable.planning.save.success"));
+            RoomDto fullRoom = requireBody(roomService.findById(room.getId()), "load room");
+            new UpdateRoomDialog(roomService, fullRoom, this::loadData).open();
         } catch (Exception exception) {
-            log.error("Failed to update accessibility for room {}", selected.getCode(), exception);
+            log.error("Failed to load room {} for timetable configuration", room.getCode(), exception);
             showError(I18n.t("timetable.planning.save.error"), exception);
         }
     }
@@ -986,7 +974,6 @@ public class TeachingPlanningSection extends VerticalLayout {
             refreshRequirementCards();
             refreshProfileCards();
             refreshRoomCards();
-            roomPicker.setItems(rooms);
             updateProposalControls();
         } catch (Exception exception) {
             log.error("Failed to load teaching planning data for school year {}", schoolYear, exception);
@@ -1283,7 +1270,6 @@ public class TeachingPlanningSection extends VerticalLayout {
                 .filter(StringUtils::hasText).toList());
         requiredEquipment.setItems(equipment);
         profileTeacher.setItems(teachers);
-        roomPicker.setItems(rooms);
     }
 
     private void saveGroup() {
@@ -1496,8 +1482,8 @@ public class TeachingPlanningSection extends VerticalLayout {
                     ? new TeacherPlanningProfileDto() : editingProfile;
             request.setTeacher(profileTeacher.getValue().getCode());
             request.setSchoolYear(schoolYear);
-            request.setMaxWeeklyMinutes(maxWeeklyMinutes.getValue());
-            request.setMaxDailyMinutes(maxDailyMinutes.getValue());
+            request.setMaxWeeklyMinutes(TeachingTimeLimitUnits.toMinutes(maxWeeklyHours.getValue()));
+            request.setMaxDailyMinutes(TeachingTimeLimitUnits.toMinutes(maxDailyHours.getValue()));
             request.setMaxDaysPerWeek(maxDaysPerWeek.getValue());
             request.setMaxConsecutiveSessions(maxConsecutiveSessions.getValue());
             String pattern = profileWeekPattern.getValue();
@@ -1538,8 +1524,8 @@ public class TeachingPlanningSection extends VerticalLayout {
     private void editProfile(TeacherPlanningProfileDto profile) {
         editingProfile = profile;
         profileTeacher.setValue(findTeacher(profile.getTeacher()));
-        maxWeeklyMinutes.setValue(profile.getMaxWeeklyMinutes());
-        maxDailyMinutes.setValue(profile.getMaxDailyMinutes());
+        maxWeeklyHours.setValue(TeachingTimeLimitUnits.toHours(profile.getMaxWeeklyMinutes()));
+        maxDailyHours.setValue(TeachingTimeLimitUnits.toHours(profile.getMaxDailyMinutes()));
         maxDaysPerWeek.setValue(profile.getMaxDaysPerWeek());
         maxConsecutiveSessions.setValue(profile.getMaxConsecutiveSessions());
         weeklyRules = profile.getWeeklyRules() == null
@@ -1555,8 +1541,8 @@ public class TeachingPlanningSection extends VerticalLayout {
     private void clearProfileForm() {
         editingProfile = null;
         profileTeacher.clear();
-        maxWeeklyMinutes.clear();
-        maxDailyMinutes.clear();
+        maxWeeklyHours.clear();
+        maxDailyHours.clear();
         maxDaysPerWeek.clear();
         maxConsecutiveSessions.clear();
         profileWeekPattern.setValue("DEFAULT");

@@ -14,6 +14,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.textfield.IntegerField;
+import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.api.TeacherPlanningProfileServiceApi;
@@ -21,6 +22,7 @@ import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.dto.data.TeacherPlanningProfileDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.edyra.pilot.views.academic.timetable.TeachingTimeLimitUnits;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -38,10 +40,10 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
     private final boolean readOnly;
     private final ComboBox<SchoolYearMinDto> schoolYear =
             new ComboBox<>(I18n.t("teacher.planning.schoolYear"));
-    private final IntegerField maxWeeklyMinutes =
-            new IntegerField(I18n.t("timetable.planning.profile.maxWeeklyMinutes"));
-    private final IntegerField maxDailyMinutes =
-            new IntegerField(I18n.t("timetable.planning.profile.maxDailyMinutes"));
+    private final NumberField maxWeeklyHours =
+            new NumberField(I18n.t("timetable.planning.profile.maxWeeklyHours"));
+    private final NumberField maxDailyHours =
+            new NumberField(I18n.t("timetable.planning.profile.maxDailyHours"));
     private final IntegerField maxDaysPerWeek =
             new IntegerField(I18n.t("timetable.planning.profile.maxDaysPerWeek"));
     private final IntegerField maxConsecutiveSessions =
@@ -109,6 +111,13 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
     private static void configureLimit(IntegerField field, int max) {
         field.setMin(1);
         field.setMax(max);
+        field.setStepButtonsVisible(true);
+    }
+
+    private static void configureHours(NumberField field, double max) {
+        field.setMin(1.0 / 60.0);
+        field.setMax(max);
+        field.setStep(0.01);
         field.setStepButtonsVisible(true);
     }
 
@@ -255,13 +264,13 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
         ruleType.setItems(TeacherPlanningProfileDto.TimeRuleType.values());
         ruleType.setItemLabelGenerator(value ->
                 I18n.t("timetable.planning.profile.rule.type." + value.name()));
-        configureLimit(maxWeeklyMinutes, 100000);
-        configureLimit(maxDailyMinutes, 1440);
+        configureHours(maxWeeklyHours, 100000.0 / 60.0);
+        configureHours(maxDailyHours, 24.0);
         configureLimit(maxDaysPerWeek, 7);
         configureLimit(maxConsecutiveSessions, 20);
         tooltip(schoolYear, "schoolYear");
-        tooltip(maxWeeklyMinutes, "maxWeeklyMinutes");
-        tooltip(maxDailyMinutes, "maxDailyMinutes");
+        tooltip(maxWeeklyHours, "maxWeeklyHours");
+        tooltip(maxDailyHours, "maxDailyHours");
         tooltip(maxDaysPerWeek, "maxDaysPerWeek");
         tooltip(maxConsecutiveSessions, "maxConsecutiveSessions");
         tooltip(weekPattern, "weekPattern");
@@ -282,10 +291,10 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
         profilesGrid.setWidthFull();
         profilesGrid.addColumn(profile -> yearLabel(findSchoolYear(profile.getSchoolYear())))
                 .setHeader(I18n.t("teacher.planning.schoolYear")).setAutoWidth(true);
-        profilesGrid.addColumn(profile -> value(profile.getMaxWeeklyMinutes()))
-                .setHeader(I18n.t("timetable.planning.profile.maxWeeklyMinutes")).setAutoWidth(true);
-        profilesGrid.addColumn(profile -> value(profile.getMaxDailyMinutes()))
-                .setHeader(I18n.t("timetable.planning.profile.maxDailyMinutes")).setAutoWidth(true);
+        profilesGrid.addColumn(profile -> TeachingTimeLimitUnits.formatHours(profile.getMaxWeeklyMinutes()))
+                .setHeader(I18n.t("timetable.planning.profile.maxWeeklyHours")).setAutoWidth(true);
+        profilesGrid.addColumn(profile -> TeachingTimeLimitUnits.formatHours(profile.getMaxDailyMinutes()))
+                .setHeader(I18n.t("timetable.planning.profile.maxDailyHours")).setAutoWidth(true);
         profilesGrid.addColumn(profile -> value(profile.getMaxDaysPerWeek()))
                 .setHeader(I18n.t("timetable.planning.profile.maxDaysPerWeek")).setAutoWidth(true);
         profilesGrid.addColumn(profile -> value(profile.getMaxConsecutiveSessions()))
@@ -337,7 +346,7 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
 
     private Component buildEditor() {
         FormLayout limits = PilotDialogLayout.responsiveForm();
-        limits.add(schoolYear, maxWeeklyMinutes, maxDailyMinutes, maxDaysPerWeek,
+        limits.add(schoolYear, maxWeeklyHours, maxDailyHours, maxDaysPerWeek,
                 maxConsecutiveSessions, weekPattern, workingDays);
         Button addRule = new Button(I18n.t("timetable.planning.profile.rule.add"),
                 VaadinIcon.PLUS.create(), event -> addRule());
@@ -380,15 +389,15 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
                 .filter(profile -> same(profile.getSchoolYear(), selectedYear.getCode()))
                 .findFirst().orElse(null);
         if (existing == null) {
-            maxWeeklyMinutes.clear();
-            maxDailyMinutes.clear();
+            maxWeeklyHours.clear();
+            maxDailyHours.clear();
             maxDaysPerWeek.clear();
             maxConsecutiveSessions.clear();
             rules = new ArrayList<>();
             unavailabilities = new ArrayList<>();
         } else {
-            maxWeeklyMinutes.setValue(existing.getMaxWeeklyMinutes());
-            maxDailyMinutes.setValue(existing.getMaxDailyMinutes());
+            maxWeeklyHours.setValue(TeachingTimeLimitUnits.toHours(existing.getMaxWeeklyMinutes()));
+            maxDailyHours.setValue(TeachingTimeLimitUnits.toHours(existing.getMaxDailyMinutes()));
             maxDaysPerWeek.setValue(existing.getMaxDaysPerWeek());
             maxConsecutiveSessions.setValue(existing.getMaxConsecutiveSessions());
             rules = copyRules(existing.getWeeklyRules());
@@ -419,8 +428,8 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
                 .findFirst().orElseGet(TeacherPlanningProfileDto::new)
                 : editing;
         profile.setSchoolYear(schoolYear.getValue().getCode());
-        profile.setMaxWeeklyMinutes(maxWeeklyMinutes.getValue());
-        profile.setMaxDailyMinutes(maxDailyMinutes.getValue());
+        profile.setMaxWeeklyMinutes(TeachingTimeLimitUnits.toMinutes(maxWeeklyHours.getValue()));
+        profile.setMaxDailyMinutes(TeachingTimeLimitUnits.toMinutes(maxDailyHours.getValue()));
         profile.setMaxDaysPerWeek(maxDaysPerWeek.getValue());
         profile.setMaxConsecutiveSessions(maxConsecutiveSessions.getValue());
         List<TeacherPlanningProfileDto.WorkingDay> days = profile.getWorkingDays() == null
@@ -493,8 +502,8 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
     private void edit(TeacherPlanningProfileDto profile) {
         editing = profile;
         schoolYear.setValue(findSchoolYear(profile.getSchoolYear()));
-        maxWeeklyMinutes.setValue(profile.getMaxWeeklyMinutes());
-        maxDailyMinutes.setValue(profile.getMaxDailyMinutes());
+        maxWeeklyHours.setValue(TeachingTimeLimitUnits.toHours(profile.getMaxWeeklyMinutes()));
+        maxDailyHours.setValue(TeachingTimeLimitUnits.toHours(profile.getMaxDailyMinutes()));
         maxDaysPerWeek.setValue(profile.getMaxDaysPerWeek());
         maxConsecutiveSessions.setValue(profile.getMaxConsecutiveSessions());
         rules = copyRules(profile.getWeeklyRules());
@@ -519,8 +528,8 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
     private void clearForm() {
         editing = null;
         schoolYear.clear();
-        maxWeeklyMinutes.clear();
-        maxDailyMinutes.clear();
+        maxWeeklyHours.clear();
+        maxDailyHours.clear();
         maxDaysPerWeek.clear();
         maxConsecutiveSessions.clear();
         weekPattern.setValue("DEFAULT");

@@ -291,6 +291,31 @@
     font-size: var(--lumo-font-size-s);
   }
 
+  .timetable-preset {
+    color: #fff;
+    font-weight: 600;
+
+    &--40 {
+      background-color: #1769aa;
+    }
+
+    &--45 {
+      background-color: #287a3e;
+    }
+
+    &--50 {
+      background-color: #a65c00;
+    }
+
+    &--55 {
+      background-color: #b3261e;
+    }
+
+    &--60 {
+      background-color: #7040a0;
+    }
+  }
+
   // ── Day cards ───────────────────────────────────────────────────────────
   .timetable-days {
     gap: var(--lumo-space-s);

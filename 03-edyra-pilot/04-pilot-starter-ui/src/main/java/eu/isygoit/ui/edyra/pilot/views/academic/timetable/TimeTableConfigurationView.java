@@ -334,6 +334,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             Button preset = new Button(String.valueOf(minutes), event -> slotDurationField.setValue(minutes));
             preset.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_CONTRAST);
             preset.addClassName("timetable-preset");
+            preset.addClassName("timetable-preset--" + minutes);
             presets.add(preset);
         }
         Button copyHours = new Button(I18n.t("timetable.configuration.week.copyHours"),
