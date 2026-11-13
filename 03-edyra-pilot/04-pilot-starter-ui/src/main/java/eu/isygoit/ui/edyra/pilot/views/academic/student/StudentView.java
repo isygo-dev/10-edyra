@@ -230,6 +230,7 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
                 Map.of(                                        // per-field enum hints
                         "status", IEnumStudentStatus.Types.class
                 ));
+        bar.setEnumLabelPrefix("status", "student.status");
         bar.setOnApply(this::applyCriteria);
         bar.setOnClear(this::clearCriteria);
         return bar;

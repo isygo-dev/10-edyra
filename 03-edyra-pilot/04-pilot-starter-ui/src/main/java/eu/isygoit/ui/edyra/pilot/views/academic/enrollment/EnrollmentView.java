@@ -205,6 +205,7 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
                 Map.of(
                         "status", IEnumEnrollmentStatus.Types.class
                 ));
+        bar.setEnumLabelPrefix("status", "enrollment.status");
         bar.setOnApply(this::applyCriteria);
         bar.setOnClear(this::clearCriteria);
         return bar;
