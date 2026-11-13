@@ -132,6 +132,16 @@ public class StudentMockService implements StudentFacadeServiceApi {
     }
 
     @Override
+    public List<eu.isygoit.dto.data.EnrollmentDto> enrollments(Long id) {
+        String code = store.findStudent(id).map(StudentDto::getCode).orElse(null);
+        return store.getEnrollments().stream()
+                .filter(e -> code != null && code.equals(e.getStudent()))
+                .sorted(java.util.Comparator.comparing(eu.isygoit.dto.data.EnrollmentDto::getRegistrationDate,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .toList();
+    }
+
+    @Override
     public List<eu.isygoit.dto.data.StatusChangeDto> history(Long id) {
         return List.of();
     }

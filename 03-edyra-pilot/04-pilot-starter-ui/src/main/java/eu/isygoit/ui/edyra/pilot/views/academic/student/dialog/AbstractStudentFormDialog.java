@@ -7,6 +7,7 @@ import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
@@ -124,8 +125,8 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
     TextField previousSchoolField;
     TextField previousClassField;
     ComboBox<IEnumStudentStatus.Types> statusCombo;
-    MultiSelectComboBox<SchoolLevelMinDto> levelPicker;
-    MultiSelectComboBox<SchoolClassMinDto> classPicker;
+    /* schooling: the enrollments (and their payments) of the student, shown when editing */
+    final Div enrollmentsSlot = new Div();
 
     /* parents */
     StudentParentsEditor parentsEditor;
@@ -416,8 +417,8 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         previousClassField = new TextField(I18n.t("student.field.previous.class"));
         previousClassField.setPlaceholder(I18n.t("student.field.previous.class.placeholder"));
 
-        levelPicker = StudentAcademicPickers.levelPicker(levelService);
-        classPicker = StudentAcademicPickers.classPicker(classService);
+        enrollmentsSlot.setVisible(false);
+        enrollmentsSlot.setWidthFull();
 
         form.add(categoryCombo, statusCombo);
         if (showAssignedNumbers()) {
@@ -427,8 +428,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         } else {
             form.add(previousSchoolField, previousClassField);
         }
-        form.add(levelPicker, 2);
-        form.add(classPicker, 2);
+        form.add(enrollmentsSlot, 2);
 
         section.add(form);
         return section;
@@ -555,8 +555,9 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         showAssigned(dto);
         previousSchoolField.setValue(nvl(dto.getPreviousSchool()));
         previousClassField.setValue(nvl(dto.getPreviousClass()));
-        StudentAcademicPickers.selectLevels(levelPicker, dto.getLevels());
-        StudentAcademicPickers.selectClasses(classPicker, dto.getClasses());
+        enrollmentsSlot.removeAll();
+        enrollmentsSlot.add(new StudentEnrollmentList(service, dto.getId(), dto.getCode(), this::close));
+        enrollmentsSlot.setVisible(true);
 
         parentsEditor.setValue(dto.getParents());
 
@@ -631,8 +632,6 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         dto.setStatus(statusCombo.getValue());
         dto.setPreviousSchool(previousSchoolField.getValue());
         dto.setPreviousClass(previousClassField.getValue());
-        dto.setLevels(StudentAcademicPickers.toLevelDtos(levelPicker.getSelectedItems()));
-        dto.setClasses(StudentAcademicPickers.toClassDtos(classPicker.getSelectedItems()));
 
         dto.setParents(parentsEditor.getValue());
 

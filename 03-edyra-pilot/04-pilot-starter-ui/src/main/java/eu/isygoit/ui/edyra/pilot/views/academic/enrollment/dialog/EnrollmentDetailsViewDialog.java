@@ -160,39 +160,12 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("enrollment.dialog.details.section.assignments"), grid));
     }
 
+    /** Read-only list of tag rows, with the total paid. */
     private void addPaymentsTab() {
-        Div grid = createDetailGrid();
-        double total = 0;
-        for (PaymentDto p : dto.getPayments()) {
-            if (p.getAmount() != null) total += p.getAmount();
-
-            String amount = amount(p.getAmount() != null ? p.getAmount() : 0.0);
-            String info = p.getPaymentDate() != null
-                    ? I18n.t("enrollment.details.payment.on", amount, BidiLtr.wrap(LocaleAwareDateFormat.format(p.getPaymentDate())))
-                    : amount;
-
-            HorizontalLayout value = new HorizontalLayout();
-            value.setAlignItems(FlexComponent.Alignment.CENTER);
-            value.setSpacing(true);
-            value.add(new Span(p.getReference() != null ? p.getReference() : ""));
-            if (p.getPaymentMethod() != null) {
-                value.add(PilotEnumTag.of(p.getPaymentMethod(), "enrollment.payment.method"));
-            }
-            grid.add(PilotEnumTag.detailField(VaadinIcon.CREDIT_CARD, info, value));
-
-            addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("enrollment.field.payment.code"), dash(p.getCode()));
-            addFieldToGrid(grid, VaadinIcon.MONEY, I18n.t("enrollment.field.amount"),
-                    p.getAmount() == null ? "-" : amount(p.getAmount()));
-            addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("enrollment.field.payment.date"),
-                    date(p.getPaymentDate()));
-            addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("enrollment.field.payment.reference"),
-                    dash(p.getReference()));
-            addFieldToGrid(grid, VaadinIcon.FILE_TEXT, I18n.t("enrollment.field.notes"), dash(p.getNotes()));
-            addItemAudit(grid, p.getCreatedBy(), p.getCreateDate(), p.getUpdatedBy(), p.getUpdateDate());
-        }
-        addFieldToGrid(grid, VaadinIcon.MONEY, I18n.t("enrollment.field.total.paid"), amount(total));
+        PaymentList list = new PaymentList(false);
+        list.setPayments(dto.getPayments());
         addTab(I18n.t("enrollment.dialog.details.section.payments"),
-                createSection(I18n.t("enrollment.dialog.details.section.payments"), grid));
+                createSection(I18n.t("enrollment.dialog.details.section.payments"), list));
     }
 
     /**

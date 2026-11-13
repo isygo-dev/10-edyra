@@ -75,3 +75,58 @@
 .wams-card__menu-entry--danger {
   color: var(--lumo-error-text-color);
 }
+
+// Payments of an enrollment as tag rows (details: read-only, forms: editable).
+.payment-list {
+  width: 100%;
+  align-self: stretch;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+}
+
+.payment-list__rows {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+}
+
+.payment-list__row {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumo-space-s);
+  padding: var(--lumo-space-xs) var(--lumo-space-s);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-m);
+  font-size: var(--lumo-font-size-s);
+}
+
+.payment-list__amount { font-weight: 600; }
+.payment-list__reference { color: var(--lumo-secondary-text-color); }
+.payment-list__code { color: var(--lumo-tertiary-text-color); font-size: var(--lumo-font-size-xs); }
+.payment-list__actions { margin-inline-start: auto; display: flex; }
+.payment-list__total { font-weight: 600; text-align: end; }
+.payment-list__empty { color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-s); }
+.payment-list__error { color: var(--lumo-error-text-color); font-size: var(--lumo-font-size-s); }
+
+// Schooling of a student: one block per enrollment, payments underneath.
+.student-enrollments {
+  width: 100%;
+  align-self: stretch;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-m);
+}
+
+.student-enrollments__block {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+}

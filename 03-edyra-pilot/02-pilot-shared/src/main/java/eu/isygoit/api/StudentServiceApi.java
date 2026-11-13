@@ -53,6 +53,12 @@ public interface StudentServiceApi extends IMappedCrudApi<Long, StudentMinDto, S
     @GetMapping(path = "/{id}/history", produces = MediaType.APPLICATION_JSON_VALUE)
     List<StatusChangeDto> history(@PathVariable("id") Long id);
 
+    @Operation(summary = "Enrollments of a student",
+            description = "Every enrollment of the student, all school years and statuses, with its payments and "
+                    + "class assignments, most recent registration first.")
+    @GetMapping(path = "/{id}/enrollments", produces = MediaType.APPLICATION_JSON_VALUE)
+    List<eu.isygoit.dto.data.EnrollmentDto> enrollments(@PathVariable("id") Long id);
+
     @Operation(summary = "List the active students of some classes",
             description = "Code, name and class of every active student enrolled in one of the given classes "
                     + "(class business codes), ordered by last name, first name. Feeds pick-lists; a student in "

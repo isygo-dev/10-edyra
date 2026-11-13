@@ -80,6 +80,9 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
     TextField previousClass;
     Checkbox isRepeatingCheck;
 
+    /* payments, saved with the enrollment */
+    PaymentList paymentList;
+
     AbstractEnrollmentFormDialog(String title,
                                  Runnable onSuccess,
                                  String messagePrefix,
@@ -131,6 +134,7 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
         tabs.add(new Tab(I18n.t("enrollment.dialog.details.section.identification")), buildIdentificationTab());
         tabs.add(new Tab(I18n.t("enrollment.dialog.details.section.contact")), buildContactTab());
         tabs.add(new Tab(I18n.t("enrollment.dialog.details.section.previous")), buildPreviousTab());
+        tabs.add(new Tab(I18n.t("enrollment.dialog.details.section.payments")), buildPaymentsTab());
         add(tabs);
     }
 
@@ -203,6 +207,15 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
         return section;
     }
 
+    /** Payments as an editable list; they are saved with the enrollment. */
+    private Component buildPaymentsTab() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("enrollment.dialog.details.section.payments"), VaadinIcon.CREDIT_CARD);
+        paymentList = new PaymentList(true);
+        section.add(paymentList);
+        return section;
+    }
+
     private Component buildPreviousTab() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("enrollment.dialog.details.section.previous"), VaadinIcon.INSTITUTION);
@@ -262,6 +275,8 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
         previousSchool.setValue(nvl(dto.getPreviousSchool()));
         previousClass.setValue(nvl(dto.getPreviousClass()));
         isRepeatingCheck.setValue(Boolean.TRUE.equals(dto.getIsRepeating()));
+
+        paymentList.setPayments(dto.getPayments());
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -269,7 +284,7 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
      * ══════════════════════════════════════════════════════════════ */
 
     /**
-     * Copies every field into the DTO; {@code id}, payments, assignments and audit fields are untouched.
+     * Copies every field and the payment list into the DTO; {@code id}, assignments and audit fields are untouched.
      */
     private void applyTo(EnrollmentDto dto) {
         StudentMinDto selected = studentCombo.getValue();
@@ -289,6 +304,9 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
         dto.setPreviousSchool(previousSchool.getValue());
         dto.setPreviousClass(previousClass.getValue());
         dto.setIsRepeating(isRepeatingCheck.getValue());
+
+        // the server creates, updates and removes the payments to match this list
+        dto.setPayments(paymentList.getPayments());
     }
 
     /* ══════════════════════════════════════════════════════════════

@@ -424,6 +424,16 @@ public class StatusWorkflowService {
                 .orElseThrow(() -> new ObjectNotFoundException("enrollment with id: " + id));
     }
 
+    /** Every enrollment of the student, most recent registration first. */
+    @Transactional(readOnly = true)
+    public List<Enrollment> studentEnrollments(String tenant, Long id) {
+        Student student = student(tenant, id);
+        return enrollments.findAllOfStudent(tenant, student.getCode()).stream()
+                .sorted(java.util.Comparator.comparing(Enrollment::getRegistrationDate,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .toList();
+    }
+
     private Student student(String tenant, Long id) {
         return students.findForWorkflow(tenant, id)
                 .orElseThrow(() -> new ObjectNotFoundException("student with id: " + id));

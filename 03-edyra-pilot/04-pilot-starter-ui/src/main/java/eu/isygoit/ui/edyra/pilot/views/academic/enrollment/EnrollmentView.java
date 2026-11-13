@@ -163,8 +163,18 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     @Override
     protected void onAttach(com.vaadin.flow.component.AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        attachEvent.getUI().getInternals().getActiveViewLocation().getQueryParameters()
-                .getSingleParameter("student").ifPresent(this::openCreateDialog);
+        var parameters = attachEvent.getUI().getInternals().getActiveViewLocation().getQueryParameters();
+        parameters.getSingleParameter("student").ifPresent(this::openCreateDialog);
+        // ?edit=<id> (from a student's schooling list) opens the edit form of that enrollment
+        parameters.getSingleParameter("edit").ifPresent(id -> {
+            try {
+                EnrollmentMinDto target = new EnrollmentMinDto();
+                target.setId(Long.valueOf(id));
+                openUpdateDialog(target);
+            } catch (NumberFormatException ignored) {
+                // not an id: nothing to open
+            }
+        });
     }
 
     // ══════════════════════════════════════════════════════════════

@@ -187,10 +187,13 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("student.field.previous.school"),
                 dash(dto.getPreviousSchool()));
         addFieldToGrid(grid, VaadinIcon.GRID, I18n.t("student.field.previous.class"), dash(dto.getPreviousClass()));
-        addFieldToGrid(grid, VaadinIcon.LEVEL_UP, I18n.t("student.field.levels"), levels(dto.getLevels()));
-        addFieldToGrid(grid, VaadinIcon.GRID, I18n.t("student.field.classes"), classes(dto.getClasses()));
-        addTab(I18n.t("student.dialog.details.section.academic"),
-                createSection(I18n.t("student.dialog.details.section.academic"), grid));
+
+        // Schooling: the enrollments with their payments (most recent first) instead of levels and classes
+        StudentEnrollmentList enrollments = new StudentEnrollmentList(service, dto.getId(), dto.getCode(), this::close);
+        VerticalLayout schooling = PilotDialogLayout.stack();
+        schooling.add(createSection(I18n.t("student.dialog.details.section.academic"), grid),
+                createSection(I18n.t("student.dialog.details.section.enrollments"), enrollments));
+        addTab(I18n.t("student.dialog.details.section.academic"), schooling);
     }
 
     private void addLearningTab() {

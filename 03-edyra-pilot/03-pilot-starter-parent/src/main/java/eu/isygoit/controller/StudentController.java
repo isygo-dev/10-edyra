@@ -53,6 +53,8 @@ public class StudentController
     private StatusWorkflowService workflow;
     @Autowired
     private StudentMapper studentMapper;
+    @Autowired
+    private eu.isygoit.mapper.EnrollmentMapper enrollmentMapper;
 
     @Override
     public List<StatusTransitionOptionDto> transitions(@PathVariable("id") Long id) {
@@ -69,6 +71,15 @@ public class StudentController
     @Override
     public List<StatusChangeDto> history(@PathVariable("id") Long id) {
         return workflow.studentHistory(workflowTenant(), id);
+    }
+
+    /** Runs in one read-only transaction so the lazy payments and assignments are mapped with the enrollment. */
+    @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<eu.isygoit.dto.data.EnrollmentDto> enrollments(@PathVariable("id") Long id) {
+        return workflow.studentEnrollments(workflowTenant(), id).stream()
+                .map(enrollmentMapper::entityToDto)
+                .toList();
     }
 
     private String workflowTenant() {
