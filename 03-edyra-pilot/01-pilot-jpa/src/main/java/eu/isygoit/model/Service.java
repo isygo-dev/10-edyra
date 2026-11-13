@@ -101,6 +101,7 @@ public class Service extends AuditableEntity<Long>
             length = IEnumServiceType.STR_ENUM_SIZE, nullable = false)
     private IEnumServiceType.Types serviceType;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS,
             length = 20, nullable = false)
@@ -113,6 +114,7 @@ public class Service extends AuditableEntity<Long>
             length = SchemaConstantSize.CODE)
     private String responsibleStaffCode;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_SITE,
             length = SchemaConstantSize.SITE)
     private String site;
@@ -121,6 +123,7 @@ public class Service extends AuditableEntity<Long>
      * Read-only view of the FK managed by {@link Department#getServices()}.
      * Kept for filtering/querying without loading the department.
      */
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_DEPARTMENT,
             length = SchemaConstantSize.CODE,
             insertable = false, updatable = false)

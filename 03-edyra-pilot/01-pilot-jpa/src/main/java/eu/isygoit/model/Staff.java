@@ -100,6 +100,7 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_LAST_NAME, nullable = false, length = 50)
     private String lastName;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_GENDER,
             length = IEnumGender.STR_ENUM_SIZE, nullable = false)
@@ -109,6 +110,7 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_BIRTH_DATE)
     private LocalDate birthDate;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_NATIONAL_IDENTIFIER, length = 50)
     private String nationalId;
 
