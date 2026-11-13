@@ -74,7 +74,9 @@ public class MessageCard extends BaseCard<MessageView, Void> {
                 message.getStatus(), "message.status");
         statusChip.addClassName("status-badge");
 
-        header.add(msgIcon, titleSpan, priorityChip, statusChip);
+        // shown at the left of the footer, not in the title
+        footerStatusTag = statusChip;
+        header.add(msgIcon, titleSpan, priorityChip);
         return header;
     }
 

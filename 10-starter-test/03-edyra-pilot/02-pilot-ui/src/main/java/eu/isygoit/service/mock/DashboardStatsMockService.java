@@ -25,8 +25,7 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
     private static final String CURRENCY = "EUR";
     private static final Set<IEnumEnrollmentStatus.Types> COMMITTED_ENROLLMENT_STATUSES = Set.of(
             IEnumEnrollmentStatus.Types.CONFIRMED,
-            IEnumEnrollmentStatus.Types.PARTIALLY_PAID,
-            IEnumEnrollmentStatus.Types.PAID);
+            IEnumEnrollmentStatus.Types.ACTIVE);
     private static final Set<IEnumEnrollmentStatus.Types> CAPACITY_PENDING_STATUSES = Set.of(
             IEnumEnrollmentStatus.Types.PROMISE,
             IEnumEnrollmentStatus.Types.PRE_ENROLLED,
@@ -47,7 +46,7 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
     public ResponseEntity<DashboardResponseEnvelopeDto<ExecutiveOverviewStatsDto>> getExecutiveOverview() {
         ExecutiveOverviewStatsDto data = ExecutiveOverviewStatsDto.builder()
                 .totalStudents(store.getStudents().stream()
-                        .filter(s -> s.getStatus() == IEnumStudentStatus.Types.ACTIVE).count())
+                        .filter(s -> IEnumStudentStatus.isActive(s.getStatus())).count())
                 .totalTeachers(store.getTeachers().stream()
                         .filter(t -> t.getStatus() == IEnumTeacherStatus.Types.ACTIVE).count())
                 .totalClasses(store.getSchoolClasses().stream()
@@ -80,8 +79,7 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
 
         long confirmed = matchingEnrollments.stream()
                 .filter(e -> e.getStatus() == IEnumEnrollmentStatus.Types.CONFIRMED
-                        || e.getStatus() == IEnumEnrollmentStatus.Types.PAID
-                        || e.getStatus() == IEnumEnrollmentStatus.Types.PARTIALLY_PAID)
+                        || e.getStatus() == IEnumEnrollmentStatus.Types.ACTIVE)
                 .count();
         Double yield = matchingEnrollments.isEmpty() ? null
                 : (double) confirmed / matchingEnrollments.size();
@@ -437,7 +435,7 @@ public class DashboardStatsMockService implements DashboardStatsServiceApi {
     @Override
     public ResponseEntity<DashboardResponseEnvelopeDto<StudentGeographicStatsDto>> getStudentGeographicStats() {
         List<StudentGeographicStatsDto.LocationCount> locations = store.getStudents().stream()
-                .filter(student -> student.getStatus() == IEnumStudentStatus.Types.ACTIVE)
+                .filter(student -> IEnumStudentStatus.isActive(student.getStatus()))
                 .filter(student -> student.getCity() != null && !student.getCity().isBlank())
                 .collect(Collectors.groupingBy(student -> new LocationKey(
                                 student.getCity().trim(),

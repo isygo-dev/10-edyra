@@ -1105,9 +1105,9 @@ public class MockStore {
     }
 
     private IEnumStudentStatus.Types pickStudentStatus(int fam, int child) {
-        if ((fam + child) % 40 == 0) return IEnumStudentStatus.Types.PRE_ENROLLED;
-        if ((fam + child) % 35 == 0) return IEnumStudentStatus.Types.ON_LEAVE;
-        return IEnumStudentStatus.Types.ACTIVE;
+        if ((fam + child) % 40 == 0) return IEnumStudentStatus.Types.CANDIDATE;
+        if ((fam + child) % 35 == 0) return IEnumStudentStatus.Types.WITHDRAWN;
+        return IEnumStudentStatus.Types.ENROLLED;
     }
 
     private ParentDto parent(String code, String firstName, String lastName,
@@ -1149,7 +1149,7 @@ public class MockStore {
                                int sequence) {
         long idx = studentIdGen.getAndIncrement();
         StudentDto dto = StudentDto.builder()
-                .id(idx).code(code).status(IEnumStudentStatus.Types.ACTIVE)
+                .id(idx).code(code).status(status)
                 .firstName(firstName).lastName(lastName).gender(gender)
                 .birthDate(birthDate).birthPlace(city + ", France")
                 .nationalId(String.format("%08d", 1234500 + idx))
@@ -1434,7 +1434,7 @@ public class MockStore {
             StudentDto s = students.get(i);
             String prevClass = previousClassFor(s);
             enrollment(s, "SY2024", prevClass,
-                    IEnumEnrollmentStatus.Types.PAID, 1900.0, -i);
+                    IEnumEnrollmentStatus.Types.COMPLETED, 1900.0, -i);
             created++;
         }
         log.info("Historical enrollments — {} SY2024 rows added", created);
@@ -1452,7 +1452,7 @@ public class MockStore {
 
     private IEnumEnrollmentStatus.Types pickEnrollmentStatus(int i) {
         if (i % 50 == 0) return IEnumEnrollmentStatus.Types.PRE_ENROLLED;
-        if (i % 25 == 0) return IEnumEnrollmentStatus.Types.PARTIALLY_PAID;
+        if (i % 25 == 0) return IEnumEnrollmentStatus.Types.ACTIVE;
         if (i % 30 == 0) return IEnumEnrollmentStatus.Types.PROMISE;
         if (i % 40 == 0) return IEnumEnrollmentStatus.Types.WAITING_LIST;
         return IEnumEnrollmentStatus.Types.CONFIRMED;
@@ -1503,14 +1503,14 @@ public class MockStore {
         }
 
         switch (status) {
-            case CONFIRMED, PAID -> {
+            case CONFIRMED, COMPLETED -> {
                 dto.getPayments().add(payment(dto, tuition * 0.5,
                         regDate.plusDays(30), "Acompte 1"));
                 dto.getPayments().add(payment(dto, tuition * 0.5,
                         LocalDate.of(dto.getRegistrationDate().getYear(), 10, 15),
                         "Solde"));
             }
-            case PARTIALLY_PAID -> dto.getPayments().add(payment(dto, tuition * 0.4,
+            case ACTIVE -> dto.getPayments().add(payment(dto, tuition * 0.4,
                     regDate.plusDays(30), "Acompte partiel"));
             default -> { /* no payment */ }
         }

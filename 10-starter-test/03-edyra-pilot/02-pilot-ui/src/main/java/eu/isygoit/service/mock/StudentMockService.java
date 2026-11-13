@@ -109,6 +109,33 @@ public class StudentMockService implements StudentFacadeServiceApi {
                 new CriteriaFieldDto("city", "String (contains)")));
     }
 
+    // ===== status workflow (rules shared with the real service through IEnumStudentStatus) =====
+    @Override
+    public List<eu.isygoit.dto.data.StatusTransitionOptionDto> transitions(Long id) {
+        StudentDto student = store.findStudent(id).orElseThrow(() -> new NoSuchElementException("student " + id));
+        return eu.isygoit.enums.IEnumStudentStatus.nextStatuses(student.getStatus()).stream()
+                .map(target -> eu.isygoit.dto.data.StatusTransitionOptionDto.builder().status(target.name())
+                        .reasonRequired(eu.isygoit.enums.IEnumStudentStatus.requiresReason(target)).build())
+                .toList();
+    }
+
+    @Override
+    public StudentDto transition(Long id, eu.isygoit.dto.data.StatusTransitionRequestDto request) {
+        StudentDto student = store.findStudent(id).orElseThrow(() -> new NoSuchElementException("student " + id));
+        eu.isygoit.enums.IEnumStudentStatus.Types target =
+                eu.isygoit.enums.IEnumStudentStatus.Types.valueOf(request.getToStatus());
+        if (!eu.isygoit.enums.IEnumStudentStatus.canTransition(student.getStatus(), target)) {
+            throw new IllegalArgumentException("Status change not allowed: " + student.getStatus() + " -> " + target);
+        }
+        student.setStatus(target);
+        return student;
+    }
+
+    @Override
+    public List<eu.isygoit.dto.data.StatusChangeDto> history(Long id) {
+        return List.of();
+    }
+
     /**
      * The mock store keeps no class membership, so the lookup has nothing to offer.
      */

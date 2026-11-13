@@ -70,7 +70,8 @@ public class RegulationCard extends BaseCodeAssignableCard<AdministrationView, V
                 : I18n.t("common.inactive");
         Span activeChip = buildActiveChip(activeLabel, regulation.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
 
-        titleRow.add(keySpan, categorySpan, modeChip, activeChip);
+        footerStatusTag = activeChip;
+        titleRow.add(keySpan, categorySpan, modeChip);
         return titleRow;
     }
 

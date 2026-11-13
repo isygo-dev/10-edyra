@@ -50,6 +50,9 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
         this.imageService = imageService;
         this.onRefresh = onRefresh;
         initCard();
+        if (student.getStatus() != null) {
+            addClassName("status-card--" + IEnumStudentStatus.tone(student.getStatus()).name().toLowerCase());
+        }
     }
 
     private static String nz(String s) {
@@ -186,10 +189,26 @@ public class StudentCard extends ProfileCard<StudentView, Void, StudentMinDto> {
                 VaadinIcon.WARNING, I18n.t("student.card.incident.tooltip"));
         incidentBtn.addClickListener(e -> parentView.openCreateIncident(profile));
 
+        Button statusBtn = createIconButton(VaadinIcon.EXCHANGE, I18n.t("student.card.status.tooltip"));
+        statusBtn.addClickListener(e -> parentView.openChangeStatusDialog(profile));
+
         Button deleteBtn = createDeleteButton(I18n.t("student.card.delete.tooltip"),
                 () -> parentView.deleteStudent(profile));
 
-        return List.of(detailsBtn, editBtn, parentsBtn, recordBtn, incidentBtn, deleteBtn);
+        // Contextual actions: a terminal status leaves nothing to change; incidents need a student at school.
+        IEnumStudentStatus.Types status = profile.getStatus();
+        List<Button> actions = new java.util.ArrayList<>(List.of(detailsBtn, editBtn, parentsBtn, recordBtn));
+        if (status == null || IEnumStudentStatus.isActive(status)) {
+            actions.add(incidentBtn);
+        }
+        if (status == null || !IEnumStudentStatus.nextStatuses(status).isEmpty()) {
+            actions.add(statusBtn);
+        }
+        Button historyBtn = createIconButton(VaadinIcon.TIME_BACKWARD, I18n.t("status.history.tooltip"));
+        historyBtn.addClickListener(e -> parentView.openHistoryDialog(profile));
+        actions.add(historyBtn);
+        actions.add(deleteBtn);
+        return actions;
     }
 
     @Override

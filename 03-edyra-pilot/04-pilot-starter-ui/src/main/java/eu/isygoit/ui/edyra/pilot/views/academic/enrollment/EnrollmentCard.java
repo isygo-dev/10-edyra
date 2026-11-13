@@ -11,6 +11,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import eu.isygoit.dto.data.EnrollmentMinDto;
+import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
@@ -24,7 +25,6 @@ public class EnrollmentCard extends BaseCodeAssignableCard<EnrollmentView, Void,
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
-    private Span statusChip;
 
     public EnrollmentCard(EnrollmentView parentView, EnrollmentMinDto enrollment, Runnable onRefresh) {
         super(parentView, null, enrollment);
@@ -38,6 +38,19 @@ public class EnrollmentCard extends BaseCodeAssignableCard<EnrollmentView, Void,
         add(bodyContainer);
 
         initCard();
+        if (enrollment.getStatus() != null) {
+            addClassName("status-card--" + IEnumEnrollmentStatus.tone(enrollment.getStatus()).name().toLowerCase());
+        }
+    }
+
+    /** Class assignment only makes sense once the place is reserved and until the enrollment is closed. */
+    private boolean canAssignClass() {
+        return enrollment.getStatus() != null && (IEnumEnrollmentStatus.CAPACITY_COMMITTED.contains(enrollment.getStatus())
+                || enrollment.getStatus() == IEnumEnrollmentStatus.Types.PRE_ENROLLED);
+    }
+
+    private boolean isClosed() {
+        return enrollment.getStatus() != null && IEnumEnrollmentStatus.isFinal(enrollment.getStatus());
     }
 
     @Override
@@ -53,22 +66,26 @@ public class EnrollmentCard extends BaseCodeAssignableCard<EnrollmentView, Void,
         left.addClassName("card__title-row");
 
         String studentName = enrollment.getStudentName() != null ? enrollment.getStudentName() : "N/A";
-        String schoolYear = enrollment.getSchoolYear() != null ? enrollment.getSchoolYear() : "—";
-        String displayName = studentName + " (" + schoolYear + ")";
+        String studentCode = enrollment.getStudent() != null ? enrollment.getStudent() : "—";
+        String displayName = studentName + " (" + studentCode + ")";
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        statusChip = enrollment.getStatus() != null
-                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                enrollment.getStatus(), "enrollment.status")
-                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
-        left.add(titleSpan, statusChip);
+        left.add(titleSpan);
         return left;
     }
 
     @Override
     protected String codeOf(EnrollmentMinDto object) {
         return object.getCode();
+    }
+
+    /** Status shown at the left of the footer. */
+    @Override
+    protected Span buildStatusTag() {
+        return enrollment.getStatus() != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(enrollment.getStatus(), "enrollment.status")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
     }
 
     @Override
@@ -90,7 +107,25 @@ public class EnrollmentCard extends BaseCodeAssignableCard<EnrollmentView, Void,
         Button deleteBtn = createDeleteButton(I18n.t("enrollment.card.delete.tooltip"),
                 () -> parentView.deleteEnrollment(enrollment));
 
-        return List.of(detailsBtn, editBtn, statusBtn, assignBtn, paymentBtn, deleteBtn);
+        // Contextual actions: a closed enrollment is read-only and takes no class or payment.
+        List<Button> actions = new java.util.ArrayList<>(List.of(detailsBtn));
+        if (!isClosed()) {
+            actions.add(editBtn);
+        }
+        if (enrollment.getStatus() == null || !IEnumEnrollmentStatus.nextStatuses(enrollment.getStatus()).isEmpty()) {
+            actions.add(statusBtn);
+        }
+        if (canAssignClass()) {
+            actions.add(assignBtn);
+        }
+        if (!isClosed()) {
+            actions.add(paymentBtn);
+        }
+        Button historyBtn = createIconButton(VaadinIcon.TIME_BACKWARD, I18n.t("status.history.tooltip"));
+        historyBtn.addClickListener(e -> parentView.openHistoryDialog(enrollment));
+        actions.add(historyBtn);
+        actions.add(deleteBtn);
+        return actions;
     }
 
     @Override
@@ -108,6 +143,13 @@ public class EnrollmentCard extends BaseCodeAssignableCard<EnrollmentView, Void,
             bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("enrollment.card.registration.date"),
                     BidiLtr.wrap(LocaleAwareDateFormat.format(enrollment.getRegistrationDate()))));
         }
+
+        // Current class, "name (code)"; a hint when the student is not assigned yet
+        String classLabel = enrollment.getSchoolClass() == null
+                ? I18n.t("enrollment.card.class.none")
+                : (enrollment.getSchoolClassName() == null ? "" : enrollment.getSchoolClassName() + " ")
+                + "(" + enrollment.getSchoolClass() + ")";
+        bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("enrollment.card.class"), classLabel));
 
         // Année scolaire
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR_CLOCK, I18n.t("enrollment.card.school.year"),

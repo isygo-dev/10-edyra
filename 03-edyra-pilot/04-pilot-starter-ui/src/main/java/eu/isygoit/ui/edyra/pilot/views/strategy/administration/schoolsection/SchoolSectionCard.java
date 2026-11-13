@@ -51,7 +51,8 @@ public class SchoolSectionCard extends BaseCodeAssignableCard<AdministrationView
         String activeLabel = active ? I18n.t("school.section.active") : I18n.t("school.section.inactive");
         Span activeChip = buildActiveChip(activeLabel, active);
 
-        titleRow.add(nameSpan, activeChip);
+        footerStatusTag = activeChip;
+        titleRow.add(nameSpan);
         titleRow.expand(nameSpan);
         return titleRow;
     }

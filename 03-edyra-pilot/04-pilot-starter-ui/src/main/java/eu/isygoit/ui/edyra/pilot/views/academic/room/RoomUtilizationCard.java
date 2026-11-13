@@ -46,7 +46,7 @@ public class RoomUtilizationCard extends BaseCard<RoomUtilizationView, Void> {
         title.setSpacing(true);
         title.addClassName("card__title-row");
         title.add(buildTitleSpan(parentView.roomLabel(row), parentView.roomLabel(row)));
-        title.add(row.getRoomStatus() == null
+        footerStatusTag = (row.getRoomStatus() == null
                 ? PilotEnumTag.ofLabel(parentView.unavailable(), "UNKNOWN")
                 : PilotEnumTag.of(row.getRoomStatus(), "room.status"));
         return title;

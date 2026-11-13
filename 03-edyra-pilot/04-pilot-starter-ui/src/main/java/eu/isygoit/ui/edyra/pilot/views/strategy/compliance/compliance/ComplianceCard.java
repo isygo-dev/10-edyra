@@ -59,7 +59,9 @@ public class ComplianceCard extends BaseCodeAssignableCard<ComplianceListPanel, 
         Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 compliance.getStatus(), "compliance.status");
 
-        titleRow.add(nameSpan, statusChip);
+        // shown at the left of the footer, not in the title
+        footerStatusTag = statusChip;
+        titleRow.add(nameSpan);
         return titleRow;
     }
 

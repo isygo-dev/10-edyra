@@ -27,7 +27,6 @@ public class RoomCard extends BaseCodeAssignableCard<RoomView, Void, RoomMinDto>
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
-    private Span statusChip;
     private ContextMenu currentContextMenu;
 
     public RoomCard(RoomView parentView, RoomMinDto room, Runnable onRefresh) {
@@ -63,13 +62,17 @@ public class RoomCard extends BaseCodeAssignableCard<RoomView, Void, RoomMinDto>
         String displayName = nz(room.getCode()) + " - " + nz(room.getName());
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        statusChip = room.getStatus() != null
-                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                room.getStatus(), "room.status")
-                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
-        left.add(titleSpan, statusChip);
+        left.add(titleSpan);
         return left;
+    }
+
+    /** Status shown at the left of the footer. */
+    @Override
+    protected Span buildStatusTag() {
+        return room.getStatus() != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(room.getStatus(), "room.status")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
     }
 
     @Override

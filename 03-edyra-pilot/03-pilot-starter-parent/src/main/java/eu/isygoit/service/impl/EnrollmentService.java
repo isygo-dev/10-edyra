@@ -5,7 +5,10 @@ import eu.isygoit.annotation.InjectCodeGenKms;
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.exception.BadRequestException;
+import eu.isygoit.exception.CodedManagedException;
+import eu.isygoit.exception.StatusTransitionException;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Enrollment;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
@@ -68,6 +71,14 @@ public class EnrollmentService
     @Transactional
     public Enrollment create(String tenant, Enrollment enrollment) {
         enrollment.setCode(null);   // the registration number is always assigned here
+        // The status after creation is moved by the workflow only; an enrollment starts in the admission.
+        if (enrollment.getStatus() == null) {
+            enrollment.setStatus(IEnumEnrollmentStatus.Types.PROMISE);
+        } else if (!IEnumEnrollmentStatus.INITIAL.contains(enrollment.getStatus())) {
+            throw StatusTransitionException.refused("initialNotAllowed",
+                    "An enrollment cannot be created in status " + enrollment.getStatus(),
+                    CodedManagedException.TRANSLATED_ARG_PREFIX + "enrollment.status." + enrollment.getStatus());
+        }
         int year = yearOf(enrollment);
         CODE_YEAR.set(year);
         try {
@@ -94,6 +105,13 @@ public class EnrollmentService
                     throw new BadRequestException("The registration number of an enrollment cannot be changed");
                 }
                 enrollment.setCode(existing.getCode());
+                // The status is moved by the workflow (transition endpoint), never by a plain update.
+                if (enrollment.getStatus() == null) {
+                    enrollment.setStatus(existing.getStatus());
+                } else if (enrollment.getStatus() != existing.getStatus()) {
+                    throw StatusTransitionException.refused("useWorkflow",
+                            "The status of an enrollment is changed through the transition endpoint");
+                }
             });
         }
         return super.update(tenant, enrollment);

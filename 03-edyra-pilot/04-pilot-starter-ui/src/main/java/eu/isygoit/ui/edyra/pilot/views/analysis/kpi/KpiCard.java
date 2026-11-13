@@ -67,7 +67,9 @@ public class KpiCard extends BaseCard<KpiView, Void> {
                 kpi.getStatus(), "kpi.status");
         statusChip.addClassName("status-badge");
 
-        header.add(kpiIcon, titleSpan, statusChip);
+        // shown at the left of the footer, not in the title
+        footerStatusTag = statusChip;
+        header.add(kpiIcon, titleSpan);
         return header;
     }
 

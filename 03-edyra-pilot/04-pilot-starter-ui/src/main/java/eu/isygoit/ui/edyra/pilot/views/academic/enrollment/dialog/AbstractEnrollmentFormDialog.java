@@ -225,7 +225,16 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
     final void applyCreateDefaults() {
         selectDefaultSchoolYear();
         registrationDatePicker.setValue(LocalDate.now());
+        // An enrollment starts in the admission; the workflow moves it afterwards.
+        statusCombo.setItems(IEnumEnrollmentStatus.INITIAL);
         statusCombo.setValue(IEnumEnrollmentStatus.Types.PROMISE);
+    }
+
+    /** Opens the form with this student already chosen (e.g. coming from the student creation). */
+    public final void preselectStudent(String studentCode) {
+        if (studentCode != null && !studentCode.isBlank()) {
+            StudentPicker.selectByCode(studentCombo, studentService, studentCode);
+        }
     }
 
     /**
@@ -239,6 +248,9 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
         selectSchoolYear(dto.getSchoolYear());
         registrationDatePicker.setValue(dto.getRegistrationDate());
         statusCombo.setValue(dto.getStatus());
+        // Moved by the workflow (Change status action), never edited here.
+        statusCombo.setReadOnly(true);
+        statusCombo.setHelperText(I18n.t("enrollment.field.status.workflow.hint"));
         notesField.setValue(nvl(dto.getNotes()));
 
         contactPhone.setValue(nvl(dto.getContactPhone()));

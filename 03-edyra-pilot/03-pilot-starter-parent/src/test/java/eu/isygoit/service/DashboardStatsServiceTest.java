@@ -158,8 +158,7 @@ class DashboardStatsServiceTest {
         List<EnrollmentRepository.ClassStatusCountView> statusCounts = List.of(
                 classCount("A", IEnumEnrollmentStatus.Types.CONFIRMED, false, 5),
                 classCount("A", IEnumEnrollmentStatus.Types.CONFIRMED, true, 3),
-                classCount("A", IEnumEnrollmentStatus.Types.PARTIALLY_PAID, true, 1),
-                classCount("A", IEnumEnrollmentStatus.Types.PAID, true, 1),
+                classCount("A", IEnumEnrollmentStatus.Types.ACTIVE, true, 2),
                 classCount("A", IEnumEnrollmentStatus.Types.PROMISE, false, 2),
                 classCount("A", IEnumEnrollmentStatus.Types.PRE_ENROLLED, false, 1),
                 classCount("A", IEnumEnrollmentStatus.Types.REJECTED, false, 1),

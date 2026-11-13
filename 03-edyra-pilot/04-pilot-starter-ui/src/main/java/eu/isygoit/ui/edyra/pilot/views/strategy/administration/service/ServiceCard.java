@@ -56,7 +56,8 @@ public class ServiceCard extends BaseCodeAssignableCard<AdministrationView, Void
                 active ? I18n.t("service.active") : I18n.t("service.inactive"),
                 active ? "ACTIVE" : "INACTIVE");
 
-        titleRow.add(nameSpan, activeChip);
+        footerStatusTag = activeChip;
+        titleRow.add(nameSpan);
         titleRow.expand(nameSpan);
         return titleRow;
     }

@@ -49,7 +49,9 @@ public class ResourceCard extends BaseCodeAssignableCard<ResourcesView, Void, Re
         Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 resource.getStatus(), "resource.status");
 
-        titleRow.add(nameSpan, statusChip);
+        // shown at the left of the footer, not in the title
+        footerStatusTag = statusChip;
+        titleRow.add(nameSpan);
         return titleRow;
     }
 

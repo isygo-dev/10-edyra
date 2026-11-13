@@ -84,8 +84,8 @@ public class AcademicPeriodCard extends BaseCodeAssignableCard<AdministrationVie
             titleRow.add(typeChip);
         }
 
-        titleRow.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                period.getStatus(), "academic.period.status"));
+        footerStatusTag = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                period.getStatus(), "academic.period.status");
 
         titleRow.expand(nameSpan);
         return titleRow;

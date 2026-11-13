@@ -188,6 +188,8 @@ final class StudentRecordEditors {
         status.setItemLabelGenerator(v -> I18n.t("student.status." + v.name()));
         status.setRequired(true);
         status.setValue(s.getStatus());
+        // Moved by the workflow (Change status action), never edited here.
+        status.setReadOnly(true);
 
         TextField previousSchool = new TextField(I18n.t("student.field.previous.school"));
         previousSchool.setPlaceholder(I18n.t("student.field.previous.school.placeholder"));

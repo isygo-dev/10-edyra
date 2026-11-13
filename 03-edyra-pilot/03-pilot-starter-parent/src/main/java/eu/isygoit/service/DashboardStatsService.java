@@ -26,14 +26,11 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class DashboardStatsService {
 
-    private static final Set<IEnumEnrollmentStatus.Types> CAPACITY_COMMITTED_STATUSES = Set.of(
-            IEnumEnrollmentStatus.Types.CONFIRMED,
-            IEnumEnrollmentStatus.Types.PARTIALLY_PAID,
-            IEnumEnrollmentStatus.Types.PAID);
-    private static final Set<IEnumEnrollmentStatus.Types> CAPACITY_PENDING_STATUSES = Set.of(
-            IEnumEnrollmentStatus.Types.PROMISE,
-            IEnumEnrollmentStatus.Types.PRE_ENROLLED,
-            IEnumEnrollmentStatus.Types.WAITING_LIST);
+    // The rules live with the enum so that the dashboard, the workflow and the screens agree.
+    private static final Set<IEnumEnrollmentStatus.Types> CAPACITY_COMMITTED_STATUSES =
+            IEnumEnrollmentStatus.CAPACITY_COMMITTED;
+    private static final Set<IEnumEnrollmentStatus.Types> CAPACITY_PENDING_STATUSES =
+            IEnumEnrollmentStatus.CAPACITY_PENDING;
     @Value("${edyra.pilot.enrollment.capacity.warning-threshold-percent:90}")
     private int nearCapacityThresholdPercent = 90;
 
@@ -221,8 +218,7 @@ public class DashboardStatsService {
     public AcademicStatsDto getAcademicStats(String tenant) {
         long activeEnrollments = enrollmentRepository.countByStatus(tenant).stream()
                 .filter(v -> IEnumEnrollmentStatus.Types.CONFIRMED.name().equals(v.getStatus())
-                        || IEnumEnrollmentStatus.Types.PARTIALLY_PAID.name().equals(v.getStatus())
-                        || IEnumEnrollmentStatus.Types.PAID.name().equals(v.getStatus()))
+                        || IEnumEnrollmentStatus.Types.ACTIVE.name().equals(v.getStatus()))
                 .mapToLong(EnrollmentRepository.StatusCountView::getCount)
                 .sum();
         return AcademicStatsDto.builder()
@@ -467,8 +463,7 @@ public class DashboardStatsService {
             long value = count.getCount() == null ? 0 : count.getCount();
             total += value;
             if (IEnumEnrollmentStatus.Types.CONFIRMED.name().equals(count.getStatus())
-                    || IEnumEnrollmentStatus.Types.PAID.name().equals(count.getStatus())
-                    || IEnumEnrollmentStatus.Types.PARTIALLY_PAID.name().equals(count.getStatus())) {
+                    || IEnumEnrollmentStatus.Types.ACTIVE.name().equals(count.getStatus())) {
                 confirmed += value;
             }
         }

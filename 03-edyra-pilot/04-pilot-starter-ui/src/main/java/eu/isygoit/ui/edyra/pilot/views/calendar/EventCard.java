@@ -98,7 +98,9 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         Span timeSpan = new Span(timeStr);
         timeSpan.addClassName("card__value");
 
-        HorizontalLayout left = new HorizontalLayout(colorIndicator, titleSpan, statusChip);
+        // shown at the left of the footer, not in the title
+        footerStatusTag = statusChip;
+        HorizontalLayout left = new HorizontalLayout(colorIndicator, titleSpan);
         left.setAlignItems(FlexComponent.Alignment.CENTER);
         left.setSpacing(true);
 

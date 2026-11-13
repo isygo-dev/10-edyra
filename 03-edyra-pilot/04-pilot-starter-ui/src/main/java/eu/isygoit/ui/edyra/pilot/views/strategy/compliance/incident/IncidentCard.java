@@ -65,7 +65,9 @@ public class IncidentCard extends BaseCodeAssignableCard<IncidentPanel, Void, In
         Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 incident.getStatus(), "incident.status");
 
-        titleRow.add(titleSpan, severityChip, statusChip);
+        // shown at the left of the footer, not in the title
+        footerStatusTag = statusChip;
+        titleRow.add(titleSpan, severityChip);
         return titleRow;
     }
 

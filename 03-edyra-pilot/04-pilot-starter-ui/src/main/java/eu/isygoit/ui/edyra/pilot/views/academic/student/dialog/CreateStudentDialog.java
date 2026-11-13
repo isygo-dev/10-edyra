@@ -28,8 +28,26 @@ public class CreateStudentDialog extends AbstractStudentFormDialog {
         setOkButtonText(I18n.t("student.dialog.create.button"));
 
         buildForm();
-        statusCombo.setValue(IEnumStudentStatus.Types.ACTIVE);
+        // A student record starts before the admission; the status then follows the enrollments and the workflow.
+        statusCombo.setItems(IEnumStudentStatus.INITIAL);
+        statusCombo.setValue(IEnumStudentStatus.Types.PROSPECT);
+
+        // Shortcut for the usual next step: once saved, open the enrollment form with this student preselected.
+        enrollAfter.setValue(false);
+        add(enrollAfter);
+        addOpenedChangeListener(event -> {
+            if (!event.isOpened() && createdCode != null && enrollAfter.getValue()) {
+                String code = createdCode;
+                createdCode = null;
+                com.vaadin.flow.component.UI.getCurrent().navigate("edyra-pilot/enrollments",
+                        com.vaadin.flow.router.QueryParameters.simple(java.util.Map.of("student", code)));
+            }
+        });
     }
+
+    private final com.vaadin.flow.component.checkbox.Checkbox enrollAfter =
+            new com.vaadin.flow.component.checkbox.Checkbox(I18n.t("student.dialog.create.enrollAfter"));
+    private String createdCode;
 
     /**
      * Nothing is assigned yet: the admission number appears in the confirmation once the student is saved, the
@@ -79,6 +97,7 @@ public class CreateStudentDialog extends AbstractStudentFormDialog {
         if (admissionNumber != null) {
             append(I18n.t("student.dialog.create.admission", admissionNumber));
         }
+        createdCode = response.getBody().getCode();
         return response.getBody().getId();
     }
 }

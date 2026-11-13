@@ -27,6 +27,38 @@ public class EnrollmentMockService implements EnrollmentServiceApi {
 
     private final MockStore store;
 
+    // ===== status workflow (rules shared with the real service through IEnumEnrollmentStatus) =====
+    @Override
+    public List<StatusTransitionOptionDto> transitions(Long id) {
+        EnrollmentDto enrollment = store.findEnrollment(id).orElseThrow(() -> new NoSuchElementException("enrollment " + id));
+        return IEnumEnrollmentStatus.nextStatuses(enrollment.getStatus()).stream()
+                .map(target -> StatusTransitionOptionDto.builder().status(target.name())
+                        .reasonRequired(IEnumEnrollmentStatus.requiresReason(target)).build())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public EnrollmentDto transition(Long id, StatusTransitionRequestDto request) {
+        EnrollmentDto enrollment = store.findEnrollment(id).orElseThrow(() -> new NoSuchElementException("enrollment " + id));
+        IEnumEnrollmentStatus.Types target = IEnumEnrollmentStatus.Types.valueOf(request.getToStatus());
+        if (!IEnumEnrollmentStatus.canTransition(enrollment.getStatus(), target)) {
+            throw new IllegalArgumentException("Status change not allowed: " + enrollment.getStatus() + " -> " + target);
+        }
+        enrollment.setStatus(target);
+        store.refreshStudentDerived();
+        return enrollment;
+    }
+
+    @Override
+    public eu.isygoit.dto.data.BulkTransitionResultDto completeYear(String schoolYear) {
+        return new eu.isygoit.dto.data.BulkTransitionResultDto();
+    }
+
+    @Override
+    public List<StatusChangeDto> history(Long id) {
+        return List.of();
+    }
+
     private EnrollmentDto saveInternal(EnrollmentDto d) {
         if (d.getStudent() == null) throw new IllegalArgumentException("student is required");
         if (d.getId() == null) {
@@ -219,14 +251,6 @@ public class EnrollmentMockService implements EnrollmentServiceApi {
         e.getPayments().add(payment);
         store.getPayments().add(payment);
 
-        double total = e.getPayments().stream()
-                .mapToDouble(p -> p.getAmount() == null ? 0 : p.getAmount()).sum();
-        if (total >= 1500) {
-            e.setStatus(IEnumEnrollmentStatus.Types.PAID);
-        } else if (total > 0 && e.getStatus() != IEnumEnrollmentStatus.Types.PARTIALLY_PAID
-                && e.getStatus() != IEnumEnrollmentStatus.Types.PAID) {
-            e.setStatus(IEnumEnrollmentStatus.Types.PARTIALLY_PAID);
-        }
         saveInternal(e);
         return payment;
     }

@@ -75,7 +75,7 @@ public class SchoolLevelCard extends BaseCodeAssignableCard<AdministrationView, 
                 : I18n.t("school.level.inactive");
         Span activeChip = buildActiveChip(activeLabel, active);
 
-        titleRow.add(activeChip);
+        footerStatusTag = activeChip;
         titleRow.expand(nameSpan);
         return titleRow;
     }

@@ -67,8 +67,8 @@ public class RiskAssessmentCard extends BaseCard<RiskAssessmentPanel, Void> {
                     risk.getRiskLevel(), "risk.level"));
         }
         if (risk.getStatus() != null) {
-            titleRow.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                    risk.getStatus(), "risk.status"));
+            footerStatusTag = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                    risk.getStatus(), "risk.status");
         }
 
         return titleRow;

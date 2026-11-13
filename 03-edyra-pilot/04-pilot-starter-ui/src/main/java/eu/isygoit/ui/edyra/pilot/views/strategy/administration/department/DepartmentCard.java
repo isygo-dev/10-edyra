@@ -56,7 +56,8 @@ public class DepartmentCard extends BaseCodeAssignableCard<AdministrationView, V
                 active ? I18n.t("department.active") : I18n.t("department.inactive"),
                 active ? "ACTIVE" : "INACTIVE");
 
-        titleRow.add(nameSpan, activeChip);
+        footerStatusTag = activeChip;
+        titleRow.add(nameSpan);
         titleRow.expand(nameSpan);
         return titleRow;
     }

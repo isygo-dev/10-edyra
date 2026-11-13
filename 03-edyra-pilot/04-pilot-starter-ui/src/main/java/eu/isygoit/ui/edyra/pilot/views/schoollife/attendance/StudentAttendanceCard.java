@@ -57,7 +57,7 @@ final class StudentAttendanceCard extends BaseCodeAssignableCard<AttendanceView,
         body.add(row(VaadinIcon.USERS, item.getClassCode()));
         body.add(row(VaadinIcon.CLOCK, item.getArrivalTime() == null ? "" : item.getArrivalTime().toString()));
         if (item.getStatus() != null) {
-            body.add(PilotEnumTag.of(item.getStatus(), "attendance.status"));
+            footerStatusTag = PilotEnumTag.of(item.getStatus(), "attendance.status");
         }
     }
 

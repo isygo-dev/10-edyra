@@ -74,13 +74,17 @@ public class SubjectCard extends BaseCodeAssignableCard<SubjectView, Void, Subje
 
         Span titleSpan = buildTitleSpan(displayName, displayName);
 
-        Span statusChip = subject.getStatus() != null
-                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                subject.getStatus(), "subject.status")
-                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
-        left.add(titleSpan, statusChip);
+        left.add(titleSpan);
         return left;
+    }
+
+    /** Status shown at the left of the footer. */
+    @Override
+    protected Span buildStatusTag() {
+        return subject.getStatus() != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(subject.getStatus(), "subject.status")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
     }
 
     @Override

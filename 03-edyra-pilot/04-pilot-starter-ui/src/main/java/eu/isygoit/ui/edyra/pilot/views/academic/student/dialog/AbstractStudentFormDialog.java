@@ -549,6 +549,9 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
 
         StudentAcademicPickers.selectCategory(categoryCombo, dto.getStudentCategory());
         statusCombo.setValue(dto.getStatus());
+        // Moved by the workflow (Change status action), never edited here.
+        statusCombo.setReadOnly(true);
+        statusCombo.setHelperText(I18n.t("student.field.status.workflow.hint"));
         showAssigned(dto);
         previousSchoolField.setValue(nvl(dto.getPreviousSchool()));
         previousClassField.setValue(nvl(dto.getPreviousClass()));

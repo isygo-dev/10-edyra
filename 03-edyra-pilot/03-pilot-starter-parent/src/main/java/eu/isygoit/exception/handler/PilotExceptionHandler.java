@@ -6,7 +6,7 @@ import eu.isygoit.config.AppProperties;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.dto.data.MailMessageDto;
 import eu.isygoit.enums.IEnumEmailTemplate;
-import eu.isygoit.exception.TimetablePlanException;
+import eu.isygoit.exception.CodedManagedException;
 import eu.isygoit.service.IMsgService;
 import eu.isygoit.types.EmailSubjects;
 import eu.isygoit.types.MsgTemplateVariables;
@@ -42,15 +42,16 @@ public class PilotExceptionHandler extends ControllerExceptionHandler {
      */
     public PilotExceptionHandler(AppProperties appProperties) {
         this.appProperties = appProperties;
-        // Timetable Plan refusals: the bundle text of the exception code, with its {n} placeholders filled.
-        registerHandler(TimetablePlanException.class, ex -> {
-            TimetablePlanException planException = (TimetablePlanException) ex;
-            String text = getLocaleService().getMessage(planException.getMsgLocale(), LocaleContextHolder.getLocale());
+        // Coded refusals (timetable Plan, status workflow, ...): the bundle text of the exception code, with its
+        // {n} placeholders filled.
+        registerHandler(CodedManagedException.class, ex -> {
+            CodedManagedException coded = (CodedManagedException) ex;
+            String text = getLocaleService().getMessage(coded.getMsgLocale(), LocaleContextHolder.getLocale());
             // An argument written "i18n:<key>" is a value (an enum constant, ...) to translate, not to print.
-            Object[] args = planException.getArgs().stream()
-                    .map(arg -> arg.startsWith(TimetablePlanException.TRANSLATED_ARG_PREFIX)
+            Object[] args = coded.getArgs().stream()
+                    .map(arg -> arg.startsWith(CodedManagedException.TRANSLATED_ARG_PREFIX)
                             ? getLocaleService().getMessage(
-                            arg.substring(TimetablePlanException.TRANSLATED_ARG_PREFIX.length()),
+                            arg.substring(CodedManagedException.TRANSLATED_ARG_PREFIX.length()),
                             LocaleContextHolder.getLocale())
                             : arg)
                     .toArray();

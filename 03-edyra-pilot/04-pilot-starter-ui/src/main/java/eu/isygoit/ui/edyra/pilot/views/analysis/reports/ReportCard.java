@@ -54,7 +54,9 @@ public class ReportCard extends BaseCodeAssignableCard<ReportView, Void, ReportM
         Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
                 statusLabel, report.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED ? "ACTIVE" : "INACTIVE");
 
-        left.add(titleSpan, statusChip);
+        // shown at the left of the footer, not in the title
+        footerStatusTag = statusChip;
+        left.add(titleSpan);
         return left;
     }
 

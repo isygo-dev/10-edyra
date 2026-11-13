@@ -710,4 +710,9 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_REEVALUATION_PERIOD_CODE = "REEVALUATION_PERIOD_CODE";
     String C_BASELINE_AVERAGE = "BASELINE_AVERAGE";
     String C_IMPROVEMENT_ACTION_STATUS = "STATUS";
+    String C_SUBJECT_TYPE = "SUBJECT_TYPE";
+    String C_SUBJECT_REF = "SUBJECT_REF";
+    String C_FROM_STATUS = "FROM_STATUS";
+    String C_TO_STATUS = "TO_STATUS";
+    String C_STATUS_COMMENT = "STATUS_COMMENT";
 }

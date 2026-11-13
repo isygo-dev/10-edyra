@@ -69,7 +69,9 @@ public class ProjectCard extends BaseCodeAssignableCard<ProjectView, Void, Proje
                 : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
         statusChip.addClassName("status-badge");
 
-        header.add(projectIcon, titleSpan, statusChip);
+        // shown at the left of the footer, not in the title
+        footerStatusTag = statusChip;
+        header.add(projectIcon, titleSpan);
         return header;
     }
 

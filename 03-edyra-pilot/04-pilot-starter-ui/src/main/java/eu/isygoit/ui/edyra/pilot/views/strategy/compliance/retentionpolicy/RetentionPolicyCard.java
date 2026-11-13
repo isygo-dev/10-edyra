@@ -65,7 +65,8 @@ public class RetentionPolicyCard extends BaseCodeAssignableCard<RetentionPolicyP
         String activeLabel = active ? I18n.t("common.active") : I18n.t("common.inactive");
         Span activeChip = buildActiveChip(activeLabel, active);
 
-        titleRow.add(nameSpan, activeChip);
+        footerStatusTag = activeChip;
+        titleRow.add(nameSpan);
         return titleRow;
     }
 

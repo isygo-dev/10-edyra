@@ -58,6 +58,15 @@ public class StudentService
     @Transactional
     public Student create(String tenant, Student student) {
         student.setCode(null);
+        // The status after creation is moved by the workflow only; a student record starts before the admission.
+        if (student.getStatus() == null) {
+            student.setStatus(eu.isygoit.enums.IEnumStudentStatus.Types.PROSPECT);
+        } else if (!eu.isygoit.enums.IEnumStudentStatus.INITIAL.contains(student.getStatus())) {
+            throw eu.isygoit.exception.StatusTransitionException.refused("initialNotAllowed",
+                    "A student cannot be created in status " + student.getStatus(),
+                    eu.isygoit.exception.CodedManagedException.TRANSLATED_ARG_PREFIX
+                            + "student.status." + student.getStatus());
+        }
         return super.create(tenant, student);
     }
 
@@ -84,6 +93,13 @@ public class StudentService
                 rejectChange("admissionNumber", existing.getAdmissionNumber(), student.getAdmissionNumber());
                 student.setCode(existing.getCode());
                 student.setAdmissionNumber(existing.getAdmissionNumber());
+                // The status is moved by the workflow (transition endpoint), never by a plain update.
+                if (student.getStatus() == null) {
+                    student.setStatus(existing.getStatus());
+                } else if (student.getStatus() != existing.getStatus()) {
+                    throw eu.isygoit.exception.StatusTransitionException.refused("useWorkflow",
+                            "The status of a student is changed through the transition endpoint");
+                }
             });
         }
         return super.update(tenant, student);
@@ -100,7 +116,7 @@ public class StudentService
             return List.of();
         }
         return repository().findActiveLookupByClasses(tenant, normalized,
-                        eu.isygoit.enums.IEnumStudentStatus.Types.ACTIVE).stream()
+                        eu.isygoit.enums.IEnumStudentStatus.Types.ENROLLED).stream()
                 .map(view -> eu.isygoit.dto.data.StudentLookupDto.builder()
                         .code(view.getCode())
                         .firstName(view.getFirstName())

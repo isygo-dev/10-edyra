@@ -58,7 +58,7 @@ final class StudentHealthEventCard extends BaseCodeAssignableCard<HealthView, Vo
             body.add(PilotEnumTag.of(item.getCategory(), "health.category"));
         }
         if (item.getStatus() != null) {
-            body.add(PilotEnumTag.of(item.getStatus(), "health.status"));
+            footerStatusTag = PilotEnumTag.of(item.getStatus(), "health.status");
         }
         body.add(row(VaadinIcon.PHONE, Boolean.TRUE.equals(item.getGuardianNotified())
                 ? I18n.t("common.yes") : I18n.t("common.no")));

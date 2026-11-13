@@ -53,7 +53,8 @@ public class SchoolYearCard extends BaseCodeAssignableCard<AdministrationView, V
 
         Span statusTag = PilotEnumTag.ofOrUnknown(year.getStatus(), "school.year.status");
 
-        titleRow.add(nameSpan, statusTag);
+        footerStatusTag = statusTag;
+        titleRow.add(nameSpan);
         titleRow.expand(nameSpan);
         return titleRow;
     }

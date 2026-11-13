@@ -1,6 +1,15 @@
 package eu.isygoit.controller;
 
 import eu.isygoit.annotation.InjectMapperAndService;
+import eu.isygoit.dto.data.StatusChangeDto;
+import eu.isygoit.dto.data.StatusTransitionOptionDto;
+import eu.isygoit.dto.data.StatusTransitionRequestDto;
+import eu.isygoit.service.StatusWorkflowService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.com.rest.controller.ResponseFactory;
 import eu.isygoit.com.rest.controller.constants.CtrlConstants;
@@ -39,6 +48,36 @@ import java.util.List;
 public class StudentController
         extends MappedCrudTenantController<Long, Student, StudentMinDto, StudentDto, StudentService>
         implements StudentServiceApi {
+
+    @Autowired
+    private StatusWorkflowService workflow;
+    @Autowired
+    private StudentMapper studentMapper;
+
+    @Override
+    public List<StatusTransitionOptionDto> transitions(@PathVariable("id") Long id) {
+        return workflow.studentTransitions(workflowTenant(), id);
+    }
+
+    @Override
+    public StudentDto transition(@PathVariable("id") Long id, @RequestBody StatusTransitionRequestDto request) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String actor = authentication == null ? StatusWorkflowService.SYSTEM_ACTOR : authentication.getName();
+        return studentMapper.entityToDto(workflow.transitionStudent(workflowTenant(), id, request, actor));
+    }
+
+    @Override
+    public List<StatusChangeDto> history(@PathVariable("id") Long id) {
+        return workflow.studentHistory(workflowTenant(), id);
+    }
+
+    private String workflowTenant() {
+        String tenant = requestContextService().getCurrentContext().getSenderTenant();
+        if (tenant == null || tenant.isBlank()) {
+            throw new IllegalStateException("Authenticated request does not contain a tenant");
+        }
+        return tenant;
+    }
 
     /**
      * Active students of the given classes, for pick-lists; tenant taken from the authenticated caller.

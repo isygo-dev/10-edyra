@@ -146,8 +146,22 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
 
     @Override
     protected void openCreateDialog() {
-        new CreateEnrollmentDialog(this, service, studentService, schoolYearService,
-                this::refresh).open();
+        openCreateDialog(null);
+    }
+
+    private void openCreateDialog(String studentCode) {
+        CreateEnrollmentDialog dialog = new CreateEnrollmentDialog(this, service, studentService, schoolYearService,
+                this::refresh);
+        dialog.preselectStudent(studentCode);
+        dialog.open();
+    }
+
+    /** {@code ?student=<code>} (from "create and enroll") opens the enrollment form for that student. */
+    @Override
+    protected void onAttach(com.vaadin.flow.component.AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+        attachEvent.getUI().getInternals().getActiveViewLocation().getQueryParameters()
+                .getSingleParameter("student").ifPresent(this::openCreateDialog);
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -247,6 +261,26 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     public void openUpdateDialog(EnrollmentMinDto dto) {
         new UpdateEnrollmentDialog(this, service, studentService, schoolYearService,
                 fetchFull(dto), this::refresh).open();
+    }
+
+    public void openHistoryDialog(EnrollmentMinDto dto) {
+        java.util.List<eu.isygoit.dto.data.StatusChangeDto> changes;
+        try {
+            changes = service.history(dto.getId());
+        } catch (Exception failure) {
+            changes = java.util.List.of();
+        }
+        new eu.isygoit.ui.edyra.pilot.views.common.StatusHistoryDialog(
+                I18n.t("enrollment.dialog.history.title"), "enrollment.status.", changes).open();
+    }
+
+    /** Toolbar: end of school year, completes every attending enrollment of a year. */
+    @Override
+    protected List<Component> buildToolbarActions() {
+        com.vaadin.flow.component.button.Button completeYear = new com.vaadin.flow.component.button.Button(
+                I18n.t("enrollment.toolbar.completeYear"), VaadinIcon.CHECK_SQUARE_O.create());
+        completeYear.addClickListener(e -> new CompleteYearDialog(service, schoolYearService, this::refresh).open());
+        return List.of(completeYear);
     }
 
     public void openChangeStatusDialog(EnrollmentMinDto dto) {

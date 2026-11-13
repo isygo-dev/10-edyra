@@ -27,7 +27,6 @@ public class SchoolClassCard extends BaseCodeAssignableCard<SchoolClassView, Voi
     private final Runnable onRefresh;
     private final VerticalLayout bodyContainer = new VerticalLayout();
     private Span titleSpan;
-    private Span statusChip;
     private ContextMenu currentContextMenu;
 
     public SchoolClassCard(SchoolClassView parentView, SchoolClassMinDto schoolClass, Runnable onRefresh) {
@@ -66,13 +65,17 @@ public class SchoolClassCard extends BaseCodeAssignableCard<SchoolClassView, Voi
         String displayName = nz(schoolClass.getName());
         titleSpan = buildTitleSpan(displayName, displayName);
 
-        statusChip = schoolClass.getStatus() != null
-                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
-                schoolClass.getStatus(), "school.class.status")
-                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
 
-        left.add(titleSpan, statusChip);
+        left.add(titleSpan);
         return left;
+    }
+
+    /** Status shown at the left of the footer. */
+    @Override
+    protected Span buildStatusTag() {
+        return schoolClass.getStatus() != null
+                ? eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(schoolClass.getStatus(), "school.class.status")
+                : eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel("-", "UNKNOWN");
     }
 
     @Override

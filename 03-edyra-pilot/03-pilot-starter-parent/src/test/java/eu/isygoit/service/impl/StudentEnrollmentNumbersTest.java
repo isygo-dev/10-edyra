@@ -50,7 +50,7 @@ class StudentEnrollmentNumbersTest {
                 .enrollmentDate(LocalDate.of(2025, 9, 1))
                 .firstName("Yasmine").lastName("Trabelsi")
                 .gender(IEnumGender.Types.FEMALE)
-                .status(IEnumStudentStatus.Types.ACTIVE)
+                .status(IEnumStudentStatus.Types.ENROLLED)
                 .build();
     }
 

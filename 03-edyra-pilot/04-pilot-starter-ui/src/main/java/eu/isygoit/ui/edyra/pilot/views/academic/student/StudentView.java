@@ -161,6 +161,8 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
                         I18n.t("student.card.record.tooltip"), this::openRecord),
                 PilotGridColumns.RowAction.<StudentMinDto>of(VaadinIcon.WARNING,
                         I18n.t("student.card.incident.tooltip"), this::openCreateIncident),
+                PilotGridColumns.RowAction.<StudentMinDto>of(VaadinIcon.EXCHANGE,
+                        I18n.t("student.card.status.tooltip"), this::openChangeStatusDialog),
                 PilotGridColumns.RowAction.<StudentMinDto>danger(VaadinIcon.TRASH,
                         I18n.t("student.card.delete.tooltip"), this::deleteStudent)));
         return true;
@@ -289,6 +291,22 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
     // ══════════════════════════════════════════════════════════════
     //  Card action helpers (called by StudentCard)
     // ══════════════════════════════════════════════════════════════
+
+    public void openChangeStatusDialog(StudentMinDto dto) {
+        new eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.ChangeStudentStatusDialog(this, service, dto,
+                this::refresh).open();
+    }
+
+    public void openHistoryDialog(StudentMinDto dto) {
+        java.util.List<eu.isygoit.dto.data.StatusChangeDto> changes;
+        try {
+            changes = service.history(dto.getId());
+        } catch (Exception failure) {
+            changes = java.util.List.of();
+        }
+        new eu.isygoit.ui.edyra.pilot.views.common.StatusHistoryDialog(
+                I18n.t("student.dialog.history.title"), "student.status.", changes).open();
+    }
 
     public void deleteStudent(StudentMinDto dto) {
         new DeleteStudentDialog(this, service, dto, this::refresh).open();

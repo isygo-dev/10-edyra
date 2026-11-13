@@ -56,7 +56,9 @@ public class BudgetCard extends BaseCodeAssignableCard<BudgetView, Void, BudgetM
         Span statusChip = eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofOrUnknown(
                 budget.getStatus(), "budget.status");
 
-        titleRow.add(nameSpan, yearSpan, statusChip);
+        // shown at the left of the footer, not in the title
+        footerStatusTag = statusChip;
+        titleRow.add(nameSpan, yearSpan);
         return titleRow;
     }
 

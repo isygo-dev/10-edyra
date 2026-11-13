@@ -65,7 +65,9 @@ public class SurveyCard extends BaseCodeAssignableCard<SurveyView, Void, SurveyM
             statusChip.getElement().getThemeList().add("badge warning");
         }
 
-        header.add(surveyIcon, titleSpan, statusChip);
+        // shown at the left of the footer, not in the title
+        footerStatusTag = statusChip;
+        header.add(surveyIcon, titleSpan);
         return header;
     }
 
