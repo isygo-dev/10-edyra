@@ -7,9 +7,14 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.QueryParameters;
+import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
+import eu.isygoit.ui.common.notification.AppNotifications;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.edyra.pilot.views.common.ServiceErrors;
 import eu.isygoit.dto.data.AssignmentDto;
 import eu.isygoit.dto.data.EnrollmentDto;
+import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.enums.IEnumAssignmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
@@ -107,12 +112,42 @@ public class StudentEnrollmentList extends Div {
         head.add(actions);
         block.add(head);
 
-        if (enrollment.getPayments() != null && !enrollment.getPayments().isEmpty()) {
-            PaymentList payments = new PaymentList(false);
-            payments.setPayments(enrollment.getPayments());
-            block.add(payments);
-        }
+        // the payments of this enrollment, right under it and indented, most recent first
+        Div paymentsBox = new Div();
+        paymentsBox.addClassName("student-enrollments__payments");
+        Span paymentsTitle = new Span(I18n.t("enrollment.dialog.details.section.payments"));
+        paymentsTitle.addClassName("student-enrollments__payments-title");
+        // editable: each change is saved with the enrollment right away
+        PaymentList payments = new PaymentList(true);
+        payments.setPayments(enrollment.getPayments());
+        payments.onChange(changed -> savePayments(enrollment, payments, changed));
+        paymentsBox.add(paymentsTitle, payments);
+        block.add(paymentsBox);
         return block;
+    }
+
+    /**
+     * Saves the payments of the enrollment (the server creates, updates and removes them to match the list). On
+     * failure the list goes back to what is stored and the reason is shown; on success it shows what was saved, with
+     * the codes the server assigned.
+     */
+    private void savePayments(EnrollmentDto enrollment, PaymentList list, List<PaymentDto> changed) {
+        List<PaymentDto> previous = enrollment.getPayments();
+        try {
+            enrollment.setPayments(changed);
+            var response = SpringContextUtil.getBean(EnrollmentServiceApi.class).update(enrollment.getId(), enrollment);
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                throw new IllegalStateException("HTTP " + response.getStatusCode().value());
+            }
+            enrollment.setPayments(response.getBody().getPayments());
+            list.setPayments(enrollment.getPayments());
+            AppNotifications.success(I18n.t("enrollment.dialog.add.payment.success"));
+        } catch (Exception failure) {
+            enrollment.setPayments(previous);
+            list.setPayments(previous);
+            AppNotifications.error(I18n.t("enrollment.dialog.add.payment.error",
+                    ServiceErrors.detail(failure).orElse(String.valueOf(failure.getMessage()))));
+        }
     }
 
     /** "name (code)" of the class the student currently attends under this enrollment, or {@code null}. */

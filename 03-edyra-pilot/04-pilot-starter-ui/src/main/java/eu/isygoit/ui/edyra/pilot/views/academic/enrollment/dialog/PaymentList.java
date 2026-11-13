@@ -29,6 +29,8 @@ public class PaymentList extends Div {
     private final List<PaymentDto> payments = new ArrayList<>();
     private final Div rows = new Div();
     private final Span total = new Span();
+    private java.util.function.Consumer<List<PaymentDto>> onChange = list -> {
+    };
 
     public PaymentList(boolean editable) {
         this.editable = editable;
@@ -47,6 +49,16 @@ public class PaymentList extends Div {
         render();
     }
 
+    /**
+     * Called with the new list each time the user adds, edits or deletes a payment (not when the list is set from
+     * code). By default nothing happens: the host form copies the list when it is saved.
+     */
+    public PaymentList onChange(java.util.function.Consumer<List<PaymentDto>> listener) {
+        this.onChange = listener == null ? list -> {
+        } : listener;
+        return this;
+    }
+
     public void setPayments(List<PaymentDto> values) {
         payments.clear();
         if (values != null) {
@@ -63,11 +75,13 @@ public class PaymentList extends Div {
     private void added(PaymentDto payment) {
         payments.add(payment);
         render();
+        onChange.accept(getPayments());
     }
 
     private void edited(PaymentDto original, PaymentDto changed) {
         payments.set(payments.indexOf(original), changed);
         render();
+        onChange.accept(getPayments());
     }
 
     private void render() {
@@ -125,6 +139,7 @@ public class PaymentList extends Div {
             Button delete = new Button(VaadinIcon.TRASH.create(), event -> {
                 payments.remove(payment);
                 render();
+                onChange.accept(getPayments());
             });
             delete.setTooltipText(I18n.t("enrollment.payment.list.delete"));
             delete.addThemeVariants(ButtonVariant.LUMO_ERROR);

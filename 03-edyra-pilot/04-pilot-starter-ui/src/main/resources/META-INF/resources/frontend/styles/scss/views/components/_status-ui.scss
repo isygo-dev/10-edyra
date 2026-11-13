@@ -126,7 +126,30 @@
 
 .student-enrollments__block {
   width: 100%;
+  box-sizing: border-box;
+  padding: var(--lumo-space-s);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-l);
+  background: var(--lumo-contrast-5pct);
   display: flex;
   flex-direction: column;
   gap: var(--lumo-space-xs);
+}
+
+// Payments of one enrollment, nested under it.
+.student-enrollments__payments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+  margin-inline-start: var(--lumo-space-l);
+  padding-inline-start: var(--lumo-space-s);
+  border-inline-start: 2px solid var(--lumo-contrast-20pct);
+}
+
+.student-enrollments__payments-title {
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 600;
+  color: var(--lumo-secondary-text-color);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
