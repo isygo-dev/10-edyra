@@ -41,7 +41,11 @@ public class TransportSafetyView extends VerticalLayout implements HasDynamicTit
     private final StudentTransportAssignmentServiceApi assignmentService;
     private final IncidentServiceApi incidentService;
     private final Grid<RouteReview> routesGrid = new Grid<>(RouteReview.class, false);
+    private final eu.isygoit.ui.common.component.GridPager<RouteReview> routesGridPager =
+            new eu.isygoit.ui.common.component.GridPager<>(routesGrid);
     private final Grid<IncidentDto> incidentsGrid = new Grid<>(IncidentDto.class, false);
+    private final eu.isygoit.ui.common.component.GridPager<IncidentDto> incidentsGridPager =
+            new eu.isygoit.ui.common.component.GridPager<>(incidentsGrid);
 
     @Autowired
     public TransportSafetyView(StudentTransportAssignmentServiceApi assignmentService,
@@ -186,8 +190,8 @@ public class TransportSafetyView extends VerticalLayout implements HasDynamicTit
     }
 
     private void load() {
-        routesGrid.setItems(List.of());
-        incidentsGrid.setItems(List.of());
+        routesGridPager.setItems(List.of());
+        incidentsGridPager.setItems(List.of());
         try {
             var assignmentResponse = assignmentService.findAllListFull();
             if (assignmentResponse == null || !assignmentResponse.getStatusCode().is2xxSuccessful()
@@ -200,8 +204,8 @@ public class TransportSafetyView extends VerticalLayout implements HasDynamicTit
                 throw new IllegalStateException("Incidents could not be loaded");
             }
 
-            routesGrid.setItems(reviewRoutes(assignmentResponse.getBody()));
-            incidentsGrid.setItems(incidentResponse.getBody().stream()
+            routesGridPager.setItems(reviewRoutes(assignmentResponse.getBody()));
+            incidentsGridPager.setItems(incidentResponse.getBody().stream()
                     .filter(this::isOpen)
                     .toList());
         } catch (Exception exception) {

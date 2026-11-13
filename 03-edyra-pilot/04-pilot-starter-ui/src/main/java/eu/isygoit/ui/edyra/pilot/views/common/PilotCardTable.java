@@ -6,6 +6,7 @@ import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Div;
 import eu.isygoit.ui.common.component.ManagementGridSupport;
 import eu.isygoit.ui.common.component.ManagementViewModeSwitch;
+import eu.isygoit.ui.common.component.PagerBar;
 
 import java.util.List;
 import java.util.function.Function;
@@ -24,6 +25,15 @@ public final class PilotCardTable<T> {
     private final Div cardsContainer;
     private final Grid<T> grid = new Grid<>();
     private final ManagementViewModeSwitch modeSwitch;
+
+    /** Items per page, for the cards and the table alike. */
+    public static final int PAGE_SIZE = 20;
+
+    private final PagerBar pager = new PagerBar(this::goToPage);
+    private List<T> allItems = List.of();
+    private Function<T, Component> cardFactory;
+    private Component emptyState;
+    private int page;
 
     private boolean supported;
     private boolean tableMode;
@@ -96,19 +106,51 @@ public final class PilotCardTable<T> {
      * Shows the items as cards or as rows; an empty list shows the empty state in both modes.
      */
     public void render(List<T> items, Function<T, Component> cardFactory, Component emptyState) {
+        this.allItems = items;
+        this.cardFactory = cardFactory;
+        this.emptyState = emptyState;
+        int pages = Math.max(1, (int) Math.ceil(items.size() / (double) PAGE_SIZE));
+        page = Math.min(page, pages - 1);
+        draw();
+    }
+
+    private void goToPage(int target) {
+        page = target;
+        draw();
+    }
+
+    /** Draws the current page of the items and updates the pager with the total record count. */
+    private void draw() {
         cardsContainer.removeAll();
-        boolean asTable = supported && tableMode && !items.isEmpty();
-        if (items.isEmpty()) {
+        boolean asTable = supported && tableMode && !allItems.isEmpty();
+        int from = Math.min(page * PAGE_SIZE, allItems.size());
+        List<T> pageItems = allItems.subList(from, Math.min(allItems.size(), from + PAGE_SIZE));
+        if (allItems.isEmpty()) {
             cardsContainer.add(emptyState);
         } else if (asTable) {
-            grid.setItems(items);
+            grid.setItems(pageItems);
         } else {
-            items.forEach(item -> cardsContainer.add(cardFactory.apply(item)));
+            pageItems.forEach(item -> cardsContainer.add(cardFactory.apply(item)));
         }
         cardsContainer.setVisible(!asTable);
         if (supported) {
             grid.setVisible(asTable);
         }
+        attachPager();
+        pager.update(page, PAGE_SIZE, allItems.size());
+    }
+
+    /** Puts the pager right after the cards (and the table) the first time it is needed. */
+    private void attachPager() {
+        if (pager.getParent().isPresent()) {
+            return;
+        }
+        cardsContainer.getParent().ifPresent(parent -> {
+            var element = parent.getElement();
+            int index = Math.max(element.indexOfChild(cardsContainer.getElement()),
+                    element.indexOfChild(grid.getElement()));
+            element.insertChild(index + 1, pager.getElement());
+        });
     }
 
     /**

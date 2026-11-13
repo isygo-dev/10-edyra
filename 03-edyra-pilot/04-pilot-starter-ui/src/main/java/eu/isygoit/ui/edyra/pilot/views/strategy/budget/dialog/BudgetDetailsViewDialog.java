@@ -121,7 +121,7 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("budget.details.tab.forecast"), buildForecastPanel());
 
         renderFiles();
-        addRefreshableTab(I18n.t("budget.details.tab.files"), filesHost, this::renderFiles);
+        addRefreshableTab(I18n.t("common.details.section.files"), filesHost, this::renderFiles);
 
         addAuditTab(budget.getCreatedBy(), budget.getCreateDate(), budget.getUpdatedBy(), budget.getUpdateDate());
 
@@ -219,7 +219,6 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
     private void renderFiles() {
         filesHost.removeAll();
         filesHost.add(AdditionalFilesManager.from(budget.getAdditionalFiles())
-                .title(I18n.t("budget.field.additional.files"))
                 .emptyMessage(I18n.t("budget.details.files.empty"))
                 .readOnly(true)
                 .downloader((fileId, version) -> budgetService.download(budget.getId(), fileId, version))

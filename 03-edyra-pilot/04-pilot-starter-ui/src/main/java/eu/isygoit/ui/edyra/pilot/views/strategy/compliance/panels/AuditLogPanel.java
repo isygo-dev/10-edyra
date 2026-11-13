@@ -35,7 +35,7 @@ import java.util.stream.Stream;
 public class AuditLogPanel extends VerticalLayout {
 
     private final AuditLogServiceApi service;
-    private final RowCardList<AuditLogDto> list = new RowCardList<>();
+    private final RowCardList<AuditLogDto> list = new RowCardList<AuditLogDto>().pageSize(20);
     private final TextField searchField = new TextField();
     private final ProgressBar loadingBar = new ProgressBar();
 

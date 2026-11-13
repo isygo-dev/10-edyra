@@ -61,7 +61,7 @@ public class SchoolLevelDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("school.level.dialog.details.section.capacity"), buildCapacitySection());
         addTab(I18n.t("school.level.dialog.details.section.metadata"), buildMetadataSection());
         addTab(I18n.t("school.level.dialog.details.section.status"), buildStatusSection());
-        addTab(I18n.t("school.level.field.additional.files"), buildFileSection());
+        addTab(I18n.t("common.details.section.files"), buildFileSection());
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
 

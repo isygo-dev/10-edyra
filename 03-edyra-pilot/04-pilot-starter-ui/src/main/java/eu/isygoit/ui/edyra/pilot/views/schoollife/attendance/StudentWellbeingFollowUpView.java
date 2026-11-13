@@ -62,7 +62,11 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
             new ComboBox<>(I18n.t("wellbeing.followup.case.status"));
     private final Grid<AttendanceFollowUpPolicyDto> policyGrid = new Grid<>();
     private final Grid<RepeatedAttendanceAlertDto> alertGrid = new Grid<>();
+    private final eu.isygoit.ui.common.component.GridPager<RepeatedAttendanceAlertDto> alertGridPager =
+            new eu.isygoit.ui.common.component.GridPager<>(alertGrid);
     private final Grid<WellbeingFollowUpDto> caseGrid = new Grid<>();
+    private final eu.isygoit.ui.common.component.GridPager<WellbeingFollowUpDto> caseGridPager =
+            new eu.isygoit.ui.common.component.GridPager<>(caseGrid);
     private final Span policyMessage = new Span();
     private final StatCard policyStats = new StatCard(
             VaadinIcon.CHECK, StatCard.Variant.NEUTRAL,
@@ -260,7 +264,7 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
 
     private void searchRepetitions() {
         if (from.getValue() == null || to.getValue() == null || from.getValue().isAfter(to.getValue())) {
-            alertGrid.setItems(List.of());
+            alertGridPager.setItems(List.of());
             alertStats.setValue("—");
             notifyError(I18n.t("wellbeing.followup.period.invalid"));
             return;
@@ -270,10 +274,10 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
                     from.getValue(), to.getValue(), classCode.getValue(),
                     attendanceStatus.getValue());
             List<RepeatedAttendanceAlertDto> alerts = requireBody(response);
-            alertGrid.setItems(alerts);
+            alertGridPager.setItems(alerts);
             alertStats.setValue(Integer.toString(alerts.size()));
         } catch (Exception exception) {
-            alertGrid.setItems(List.of());
+            alertGridPager.setItems(List.of());
             alertStats.setValue("—");
             log.warn("Cannot refresh repeated-attendance search", exception);
             notifyLoadError();
@@ -285,10 +289,10 @@ public class StudentWellbeingFollowUpView extends ManagementVerticalView impleme
             ResponseEntity<List<WellbeingFollowUpDto>> response = service.searchCases(
                     null, null, caseClassCode.getValue(), caseStatus.getValue());
             List<WellbeingFollowUpDto> cases = requireBody(response);
-            caseGrid.setItems(cases);
+            caseGridPager.setItems(cases);
             caseStats.setValue(Integer.toString(cases.size()));
         } catch (Exception exception) {
-            caseGrid.setItems(List.of());
+            caseGridPager.setItems(List.of());
             caseStats.setValue("—");
             log.warn("Cannot refresh wellbeing follow-up cases", exception);
             notifyLoadError();

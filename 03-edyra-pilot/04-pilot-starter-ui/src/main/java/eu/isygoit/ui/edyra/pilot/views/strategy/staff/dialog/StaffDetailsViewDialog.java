@@ -264,14 +264,14 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         addContractTab();
         addTeachingTab();
 
+        // one "Files & documents" tab: primary document + additional files, each with name, size, type, download
+        java.util.List<Component> fileLists = new java.util.ArrayList<>();
         Component singleFile = buildSingleFileSection();
         if (singleFile != null) {
-            addTab(I18n.t("staff.dialog.details.section.primary.document"), singleFile);
+            fileLists.add(singleFile);
         }
-        addTab(I18n.t("staff.dialog.details.section.additional.files"), buildMultiFileSection());
-
-        addFileMetadataTab(dto.getFileName(), dto.getOriginalFileName(), dto.getPath(),
-                dto.getExtension(), dto.getType(), dto.getCategory());
+        fileLists.add(buildMultiFileSection());
+        addFilesTab(fileLists.toArray(Component[]::new));
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
 
@@ -450,21 +450,16 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
         String name = dto.getOriginalFileName();
         if (name == null || name.isBlank()) return null;
 
-        VerticalLayout section = PilotDialogLayout.section(
-                I18n.t("staff.dialog.details.section.primary.document"), VaadinIcon.FILE_TEXT_O);
 
         OneFilesManager fileManager = OneFilesManager.create()
                 .readOnly(true)
                 .downloader((fileId, version) -> service.downloadFile(dto.getId(), null))
                 .build();
         fileManager.setFile(name, dto.getType(), dto.getId());
-        section.add(fileManager);
-        return section;
+        return fileManager;
     }
 
     private Component buildMultiFileSection() {
-        VerticalLayout section = PilotDialogLayout.section(
-                I18n.t("staff.dialog.details.section.additional.files"), VaadinIcon.FILE);
 
         AdditionalFilesManager<?> manager = AdditionalFilesManager.from(dto.getAdditionalFiles())
                 .emptyMessage(I18n.t("staff.dialog.details.files.empty"))
@@ -472,7 +467,6 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
                 .downloader((fileId, version) -> service.download(dto.getId(), fileId, version))
                 .build();
 
-        section.add(manager);
-        return section;
+        return manager;
     }
 }

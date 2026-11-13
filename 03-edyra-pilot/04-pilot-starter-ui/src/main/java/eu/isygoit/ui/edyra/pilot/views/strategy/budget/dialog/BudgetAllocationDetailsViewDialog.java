@@ -48,7 +48,7 @@ public class BudgetAllocationDetailsViewDialog extends PilotDetailsDialog {
     private void buildContent() {
         addTab(I18n.t("budget.allocation.dialog.details.section.target"), buildTargetSection());
         addTab(I18n.t("budget.allocation.dialog.details.section.amounts"), buildAmountsSection());
-        addTab(I18n.t("budget.allocation.field.additional.files"), buildFileSection());
+        addTab(I18n.t("common.details.section.files"), buildFileSection());
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
 

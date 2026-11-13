@@ -37,6 +37,8 @@ public class TransportSimulationView extends VerticalLayout implements HasDynami
 
     private final StudentTransportAssignmentServiceApi service;
     private final Grid<RouteLoad> grid = new Grid<>(RouteLoad.class, false);
+    private final eu.isygoit.ui.common.component.GridPager<RouteLoad> gridPager =
+            new eu.isygoit.ui.common.component.GridPager<>(grid);
     private final TextField search = SchoolLifeViewSupport.searchField("transport.simulation.search");
     private List<RouteLoad> routeLoads = List.of();
 
@@ -111,7 +113,7 @@ public class TransportSimulationView extends VerticalLayout implements HasDynami
     private void applyFilter() {
         String filter = search.getValue() == null ? ""
                 : search.getValue().trim().toLowerCase(Locale.ROOT);
-        grid.setItems(routeLoads.stream()
+        gridPager.setItems(routeLoads.stream()
                 .filter(route -> filter.isEmpty() || route.routeCode().toLowerCase(Locale.ROOT).contains(filter))
                 .collect(Collectors.toList()));
     }

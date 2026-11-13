@@ -231,7 +231,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
             addStaffProfessionalTab();
             addStaffContractTab();
             addStaffTeachingTab();
-            addTab(I18n.t("teacher.tab.files"), buildFilesSection());
+            addTab(I18n.t("common.details.section.files"), buildFilesSection());
         }
 
         if (teacher != null) {

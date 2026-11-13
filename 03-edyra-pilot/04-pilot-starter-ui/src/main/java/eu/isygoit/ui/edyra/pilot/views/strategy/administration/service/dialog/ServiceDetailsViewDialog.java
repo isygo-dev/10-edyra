@@ -68,7 +68,7 @@ public class ServiceDetailsViewDialog extends PilotDetailsDialog {
                 .downloader((fileId, version) -> service.download(dto.getId(), fileId, version))
                 .build();
         files.add(manager);
-        addTab(I18n.t("service.field.additional.files"), files);
+        addTab(I18n.t("common.details.section.files"), files);
 
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }

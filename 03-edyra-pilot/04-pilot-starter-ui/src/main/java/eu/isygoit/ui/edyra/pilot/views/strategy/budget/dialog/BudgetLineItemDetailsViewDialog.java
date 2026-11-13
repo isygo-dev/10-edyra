@@ -51,7 +51,7 @@ public class BudgetLineItemDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("budget.line.dialog.details.section.lifecycle"), buildLifecycleSection());
         addTab(I18n.t("budget.line.dialog.details.section.assignment"), buildAssignmentSection());
         addTab(I18n.t("budget.line.dialog.details.section.notes"), buildNotesSection());
-        addTab(I18n.t("budget.line.field.additional.files"), buildFileSection());
+        addTab(I18n.t("common.details.section.files"), buildFileSection());
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
 

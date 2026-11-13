@@ -72,7 +72,7 @@ public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("period.dialog.details.section.identification"), buildIdentificationSection());
         addTab(I18n.t("period.dialog.details.section.schedule"), buildScheduleSection());
         addTab(I18n.t("period.dialog.details.section.status"), buildStatusSection());
-        addTab(I18n.t("period.field.additional.files"), buildFileSection());
+        addTab(I18n.t("common.details.section.files"), buildFileSection());
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
     }
 
