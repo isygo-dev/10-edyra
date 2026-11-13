@@ -54,7 +54,7 @@ public class ProjectDetailsDialog extends PilotDetailsDialog {
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("project.field.startDate"), date(dto.getStartDate()));
         addFieldToGrid(infoGrid, VaadinIcon.CALENDAR, I18n.t("project.field.endDate"), date(dto.getEndDate()));
         addFieldToGrid(infoGrid, VaadinIcon.MONEY, I18n.t("project.field.budget"),
-                dto.getBudget() != null ? String.format("%.0f €", dto.getBudget()) : "-");
+                dto.getBudget() != null ? eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(dto.getBudget()) : "-");
         addFieldToGrid(infoGrid, VaadinIcon.FILE_TEXT, I18n.t("project.field.description"),
                 dash(dto.getDescription()));
         addTab(I18n.t("project.dialog.details.section.general"),

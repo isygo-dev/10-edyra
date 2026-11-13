@@ -1,17 +1,20 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableDto;
+import lombok.EqualsAndHashCode;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
+import lombok.experimental.SuperBuilder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class PedagogicalAssessmentDto {
+public class PedagogicalAssessmentDto extends AuditableDto {
     private Long id;
     private String periodCode;
     private String schoolLevelCode;

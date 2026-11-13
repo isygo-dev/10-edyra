@@ -1,9 +1,11 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableDto;
+import lombok.EqualsAndHashCode;
 import eu.isygoit.enums.IEnumGradingAggregationMethod;
 import eu.isygoit.enums.IEnumGradingPolicyState;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
+import lombok.experimental.SuperBuilder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -11,10 +13,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AcademicGradingPolicyDto {
+public class AcademicGradingPolicyDto extends AuditableDto {
     private Long id;
     private Integer revision;
     private String name;

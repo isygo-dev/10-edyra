@@ -81,7 +81,7 @@ public class BudgetCard extends BaseCodeAssignableCard<BudgetView, Void, BudgetM
         bodyContainer.removeAll();
 
         // ── Devise ──────────────────────────────────────────────────
-        bodyContainer.add(createInfoRow(VaadinIcon.COINS, budget.getCurrency()));
+        bodyContainer.add(createInfoRow(VaadinIcon.COINS, eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode()));
 
         // ── Montant prévu ───────────────────────────────────────────
         bodyContainer.add(createInfoRow(VaadinIcon.WALLET,
@@ -155,10 +155,7 @@ public class BudgetCard extends BaseCodeAssignableCard<BudgetView, Void, BudgetM
 
     private String formatMoney(BigDecimal amount) {
         if (amount == null) return "-";
-        String currency = budget.getCurrency() != null && !budget.getCurrency().isBlank()
-                ? budget.getCurrency()
-                : "EUR";
-        return amount.setScale(2, RoundingMode.HALF_UP).toPlainString() + " " + currency;
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(amount);
     }
 
     @Override

@@ -100,7 +100,7 @@ public class ProjectCard extends BaseCodeAssignableCard<ProjectView, Void, Proje
         bodyContainer.add(createIconRow(VaadinIcon.CALENDAR, I18n.t("project.card.dates"), dates));
 
         bodyContainer.add(createIconRow(VaadinIcon.MONEY, I18n.t("project.card.budget"),
-                project.getBudget() != null ? String.format("%.0f €", project.getBudget()) : "-"));
+                project.getBudget() != null ? eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(project.getBudget()) : "-"));
 
         int progress = project.getProgress() != null ? project.getProgress() : 0;
         bodyContainer.add(createProgressRow(progress));

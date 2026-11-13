@@ -1,8 +1,10 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableDto;
+import lombok.EqualsAndHashCode;
 import eu.isygoit.enums.IEnumStatusChangeReason;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
+import lombok.experimental.SuperBuilder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -13,10 +15,11 @@ import java.time.LocalDate;
  * One entry of the status history of a student or an enrollment.
  */
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class StatusChangeDto {
+public class StatusChangeDto extends AuditableDto {
 
     private Long id;
 

@@ -169,6 +169,9 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
 
         currencyField = new TextField(I18n.t("budget.field.currency"));
         currencyField.setMaxLength(3);
+        // the currency is set once in the institution profile: shown here, not chosen per record
+        currencyField.setReadOnly(true);
+        currencyField.setValue(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
 
         accountCodeField = new TextField(I18n.t("budget.field.accountCode"));
 
@@ -204,7 +207,7 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         statusCombo.setValue(dto.getStatus());
         setNumber(yearField, dto.getBudgetYear());
 
-        currencyField.setValue(safe(dto.getCurrency()));
+        currencyField.setValue(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
         startDatePicker.setValue(dto.getStartDate());
         endDatePicker.setValue(dto.getEndDate());
         setNumber(plannedAmountField, dto.getPlannedAmount());

@@ -103,9 +103,7 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
         if (value == null) {
             return I18n.t("budget.comparison.unavailable");
         }
-        NumberFormat format = NumberFormat.getCurrencyInstance(Locale.getDefault());
-        format.setCurrency(Currency.getInstance("EUR"));
-        return format.format(value);
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(value);
     }
 
     private String formatPercentage(BigDecimal percentage) {

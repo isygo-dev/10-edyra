@@ -138,6 +138,9 @@ abstract class AbstractBudgetLineItemFormDialog
         currencyField = new TextField(I18n.t("budget.line.field.currency"));
         currencyField.setMaxLength(3);
         currencyField.setPlaceholder(CURRENCY_PLACEHOLDER);
+        // the currency is set once in the institution profile: shown here, not chosen per record
+        currencyField.setReadOnly(true);
+        currencyField.setValue(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
 
         form.add(plannedAmountField, actualAmountField);
         form.add(currencyField);
@@ -205,7 +208,7 @@ abstract class AbstractBudgetLineItemFormDialog
 
         setNumber(plannedAmountField, dto.getPlannedAmount());
         setNumber(actualAmountField, dto.getActualAmount());
-        currencyField.setValue(safe(dto.getCurrency()));
+        currencyField.setValue(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
 
         dueDatePicker.setValue(dto.getDueDate());
         incurredDatePicker.setValue(dto.getIncurredDate());

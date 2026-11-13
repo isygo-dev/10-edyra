@@ -137,7 +137,7 @@ public class CanteenBillingView extends AbstractPaginatedView<CanteenBillingEntr
         dto.setTransactionDate(LocalDate.now());
         dto.setType(IEnumCanteenBillingEntryType.Types.CHARGE);
         dto.setAmount(BigDecimal.ZERO);
-        dto.setCurrency("EUR");
+        dto.setCurrency(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
         return dto;
     }
 
@@ -190,7 +190,7 @@ public class CanteenBillingView extends AbstractPaginatedView<CanteenBillingEntr
     }
 
     private String price(BigDecimal amount, String currency) {
-        return (amount == null ? "—" : amount.toPlainString()) + " " + (currency == null ? "" : currency);
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(amount);
     }
 
     @Override

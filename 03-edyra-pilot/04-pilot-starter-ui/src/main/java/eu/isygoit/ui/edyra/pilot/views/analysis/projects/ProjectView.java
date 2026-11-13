@@ -209,7 +209,7 @@ public class ProjectView extends AbstractPaginatedView<ProjectMinDto> implements
         statsRow.add(createStatCard(I18n.t("project.stats.total"),
                 String.valueOf(total), VaadinIcon.FOLDER, "primary"));
         statsRow.add(createStatCard(I18n.t("project.stats.budget"),
-                String.format("%.0f €", totalBudget), VaadinIcon.MONEY, "contrast"));
+                eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(totalBudget), VaadinIcon.MONEY, "contrast"));
         statsRow.add(createStatCard(I18n.t("project.stats.avgProgress"),
                 String.format("%.0f%%", avgProgress), VaadinIcon.CHART_LINE, "success"));
         statsRow.add(createStatCard(I18n.t("project.stats.completed"),

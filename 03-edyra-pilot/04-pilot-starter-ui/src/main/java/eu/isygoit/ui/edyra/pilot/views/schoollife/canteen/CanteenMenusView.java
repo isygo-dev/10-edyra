@@ -122,7 +122,7 @@ public class CanteenMenusView extends AbstractPaginatedView<CanteenMenuMinDto> {
         CanteenMenuDto dto = new CanteenMenuDto();
         dto.setMealDate(LocalDate.now());
         dto.setPrice(BigDecimal.ZERO);
-        dto.setCurrency("EUR");
+        dto.setCurrency(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
         return dto;
     }
 
@@ -172,7 +172,7 @@ public class CanteenMenusView extends AbstractPaginatedView<CanteenMenuMinDto> {
     }
 
     private String price(BigDecimal amount, String currency) {
-        return (amount == null ? "—" : amount.toPlainString()) + " " + (currency == null ? "" : currency);
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(amount);
     }
 
     @Override

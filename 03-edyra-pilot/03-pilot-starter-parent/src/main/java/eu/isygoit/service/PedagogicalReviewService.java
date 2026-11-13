@@ -108,7 +108,7 @@ public class PedagogicalReviewService {
                                                           String classCode, String subjectCode) {
         validateScope(tenant, periodCode, levelCode, classCode, subjectCode);
         return assessmentRepository.findScopeOrdered(tenant, periodCode, levelCode, classCode, subjectCode).stream()
-                .map(assessment -> PedagogicalAssessmentDto.builder().id(assessment.getId())
+                .<PedagogicalAssessmentDto>map(assessment -> PedagogicalAssessmentDto.builder().id(assessment.getId())
                         .periodCode(assessment.getPeriodCode()).schoolLevelCode(assessment.getSchoolLevelCode())
                         .classCode(assessment.getClassCode()).subjectCode(assessment.getSubjectCode())
                         .comparisonKey(assessment.getComparisonKey()).name(assessment.getName())

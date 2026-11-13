@@ -79,14 +79,11 @@ public final class PilotGridColumns {
     }
 
     /**
-     * An amount with its currency, "-" when missing.
+     * An amount in the currency of the institution, "-" when missing. The per-record currency is no longer used:
+     * the institution profile sets one currency for every amount.
      */
-    public static String amount(BigDecimal value, String currency) {
-        if (value == null) {
-            return "-";
-        }
-        String text = value.stripTrailingZeros().toPlainString();
-        return currency == null || currency.isBlank() ? text : text + " " + currency;
+    public static String amount(BigDecimal value, String ignoredRecordCurrency) {
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(value);
     }
 
     /**

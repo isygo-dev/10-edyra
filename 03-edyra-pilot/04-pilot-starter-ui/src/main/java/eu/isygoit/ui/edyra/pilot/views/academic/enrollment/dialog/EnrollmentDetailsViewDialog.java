@@ -36,7 +36,7 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private static String amount(double value) {
-        return I18n.t("enrollment.details.amount.format", String.format("%.2f", value));
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(value);
     }
 
     /* ══════════════════════════════════════════════════════════════

@@ -1,5 +1,7 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableDto;
+import lombok.EqualsAndHashCode;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -9,9 +11,10 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Data
+@EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @AllArgsConstructor
-public class RoomAvailabilityPeriodDto {
+public class RoomAvailabilityPeriodDto extends AuditableDto {
 
     private DayOfWeek dayOfWeek;
     private LocalTime startTime;

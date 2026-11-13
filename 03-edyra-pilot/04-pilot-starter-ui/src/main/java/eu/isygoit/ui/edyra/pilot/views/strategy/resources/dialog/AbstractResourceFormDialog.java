@@ -219,6 +219,9 @@ abstract class AbstractResourceFormDialog extends AbstractEditionDialog {
 
         currencyField = new TextField(I18n.t("resource.field.currency"));
         currencyField.setMaxLength(3);
+        // the currency is set once in the institution profile: shown here, not chosen per record
+        currencyField.setReadOnly(true);
+        currencyField.setValue(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
 
         supplierIdField = idField("resource.field.supplier");
 
@@ -266,7 +269,7 @@ abstract class AbstractResourceFormDialog extends AbstractEditionDialog {
         acquisitionDatePicker.setValue(dto.getAcquisitionDate());
         if (dto.getLifetimeYears() != null) lifetimeYearsField.setValue(dto.getLifetimeYears().doubleValue());
         if (dto.getPurchaseCost() != null) purchaseCostField.setValue(dto.getPurchaseCost().doubleValue());
-        currencyField.setValue(safe(dto.getCurrency()));
+        currencyField.setValue(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
         if (dto.getSupplierId() != null) supplierIdField.setValue(dto.getSupplierId().doubleValue());
         serialNumberField.setValue(safe(dto.getSerialNumber()));
 

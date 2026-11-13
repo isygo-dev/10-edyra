@@ -36,6 +36,8 @@ import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.InstitutionDto;
 import eu.isygoit.dto.data.InstitutionLinkedFileDto;
 import eu.isygoit.dto.data.InstitutionProfileDto;
+import eu.isygoit.enums.IEnumCurrency;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotMoney;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
@@ -134,6 +136,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
     // ─── Localization ─────────────────────────────────────────────────
     private ComboBox<String> defaultLanguageCombo;
+    private ComboBox<eu.isygoit.enums.IEnumCurrency.Types> currencyCombo;
     private ComboBox<String> timezoneCombo;
     private ComboBox<String> dateFormatCombo;
 
@@ -506,9 +509,18 @@ public class GeneralSettingsPanel extends VerticalLayout {
         dateFormatCombo = new ComboBox<>(I18n.t("administration.institution.field.dateFormat"));
         dateFormatCombo.setItems("DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD");
 
+        // Currency of every amount of the institution (fees, payments, budgets, prices)
+        currencyCombo = new ComboBox<>(I18n.t("administration.institution.field.currency"));
+        currencyCombo.setItems(IEnumCurrency.Types.values());
+        currencyCombo.setItemLabelGenerator(currency -> currency.symbol() + "  "
+                + I18n.t("currency." + currency.name()) + " (" + currency.isoCode() + ")");
+        currencyCombo.setValue(IEnumCurrency.DEFAULT);
+        currencyCombo.setAllowCustomValue(false);
+
         Div localizationSection = createSection("administration.institution.section.localization",
                 VaadinIcon.GLOBE, new Field[]{
-                        helped(defaultLanguageCombo, "defaultLanguage", 1), helped(timezoneCombo, "timezone", 1), helped(dateFormatCombo, "dateFormat", 1)
+                        helped(defaultLanguageCombo, "defaultLanguage", 1), helped(timezoneCombo, "timezone", 1), helped(dateFormatCombo, "dateFormat", 1),
+                        helped(currencyCombo, "currency", 1)
                 });
 
         // ── Theme / colors (logo lives in the hero above) ───────────
@@ -1081,6 +1093,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 InstitutionProfileDto::getTimezone, InstitutionProfileDto::setTimezone);
         bindProfile(binder.forField(dateFormatCombo),
                 InstitutionProfileDto::getDateFormat, InstitutionProfileDto::setDateFormat);
+        bindProfile(binder.forField(currencyCombo),
+                InstitutionProfileDto::getCurrency, InstitutionProfileDto::setCurrency);
 
         // ── Theme / colors ──────────────────────────────────────────
         bindProfile(binder.forField(faviconUrlField),
@@ -1123,6 +1137,10 @@ public class GeneralSettingsPanel extends VerticalLayout {
             }
             if (response.getBody() != null) {
                 copyInto(response.getBody(), institution);
+            }
+            // amounts are displayed with the saved currency from now on
+            if (institution.getInstitutionProfile() != null) {
+                PilotMoney.use(institution.getInstitutionProfile().getCurrency());
             }
 
             Long institutionId = institution.getId();
@@ -1387,6 +1405,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
         dp.setDefaultLanguage(sp.getDefaultLanguage());
         dp.setTimezone(sp.getTimezone());
         dp.setDateFormat(sp.getDateFormat());
+        dp.setCurrency(sp.getCurrency());
 
         dp.setLogoUrl(sp.getLogoUrl());
         dp.setFaviconUrl(sp.getFaviconUrl());

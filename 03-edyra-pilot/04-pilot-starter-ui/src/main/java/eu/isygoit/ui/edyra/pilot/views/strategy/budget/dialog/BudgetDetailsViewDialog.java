@@ -181,7 +181,7 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
 
     private Div financialGrid() {
         Div grid = createDetailGrid();
-        addFieldToGrid(grid, VaadinIcon.COINS, I18n.t("budget.field.currency"), dash(budget.getCurrency()));
+        addFieldToGrid(grid, VaadinIcon.COINS, I18n.t("budget.field.currency"), eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
         addFieldToGrid(grid, VaadinIcon.TAG, I18n.t("budget.field.accountCode"), dash(budget.getAccountCode()));
         addFieldToGrid(grid, VaadinIcon.WALLET, I18n.t("budget.field.planned"), formatMoney(budget.getPlannedAmount()));
         addFieldToGrid(grid, VaadinIcon.MONEY, I18n.t("budget.field.actual"), formatMoney(budget.getActualAmount()));
@@ -472,9 +472,6 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
 
     private String formatMoney(BigDecimal amount) {
         if (amount == null) return "-";
-        String formatted = amount.setScale(2, RoundingMode.HALF_UP).toPlainString();
-        return budget.getCurrency() != null && !budget.getCurrency().isBlank()
-                ? formatted + " " + budget.getCurrency()
-                : formatted;
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(amount);
     }
 }

@@ -73,8 +73,8 @@ public class ResourceDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(lifeGrid, VaadinIcon.TIMER, I18n.t("resource.field.lifetimeYears"),
                 dash(dto.getLifetimeYears()));
         addFieldToGrid(lifeGrid, VaadinIcon.MONEY, I18n.t("resource.field.purchaseCost"),
-                dto.getPurchaseCost() == null ? "-" : dto.getPurchaseCost().toPlainString());
-        addFieldToGrid(lifeGrid, VaadinIcon.COINS, I18n.t("resource.field.currency"), dash(dto.getCurrency()));
+                eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(dto.getPurchaseCost()));
+        addFieldToGrid(lifeGrid, VaadinIcon.COINS, I18n.t("resource.field.currency"), eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
         addFieldToGrid(lifeGrid, VaadinIcon.TRUCK, I18n.t("resource.field.supplier"),
                 formatId(dto.getSupplierId()));
         addFieldToGrid(lifeGrid, VaadinIcon.PIN, I18n.t("resource.field.serialNumber"),

@@ -114,7 +114,7 @@ public class BudgetComparisonPanel extends VerticalLayout {
     }
 
     private void render(FinanceComparisonDto comparison) {
-        Currency currency = Currency.getInstance(comparison.getCurrency());
+        Currency currency = Currency.getInstance(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
         approvedBudgetCard.setValue(formatAmount(comparison.getApprovedAnnualBudget(), currency));
         plannedExpensesCard.setValue(formatAmount(comparison.getPlannedExpenses(), currency));
         actualExpensesCard.setValue(formatAmount(comparison.getActualExpenses(), currency));

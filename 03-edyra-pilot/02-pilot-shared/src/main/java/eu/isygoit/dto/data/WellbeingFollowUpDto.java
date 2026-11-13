@@ -1,9 +1,11 @@
 package eu.isygoit.dto.data;
 
+import eu.isygoit.dto.extendable.AuditableDto;
+import lombok.EqualsAndHashCode;
 import eu.isygoit.enums.IEnumWellbeingFollowUpStatus;
 import eu.isygoit.enums.IEnumWellbeingFollowUpType;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
+import lombok.experimental.SuperBuilder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -12,10 +14,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
-@Builder
+@EqualsAndHashCode(callSuper = true)
+@SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
-public class WellbeingFollowUpDto {
+public class WellbeingFollowUpDto extends AuditableDto {
 
     private Long id;
     private String studentCode;
