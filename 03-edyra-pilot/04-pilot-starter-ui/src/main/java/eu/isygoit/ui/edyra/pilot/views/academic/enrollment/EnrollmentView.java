@@ -276,6 +276,86 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
                 fetchFull(dto), this::refresh).open();
     }
 
+    // ══════════════════════════════════════════════════════════════
+    //  Board mode (Kanban): one column per status, drag & drop to change the status
+    // ══════════════════════════════════════════════════════════════
+
+    private EnrollmentBoard board;
+    private boolean boardActive;
+
+    @Override
+    protected void configureViewModes(eu.isygoit.ui.common.component.ManagementViewModeSwitch switchBar) {
+        switchBar.addMode("board", VaadinIcon.TASKS, "common.view.board", this::toggleBoard);
+    }
+
+    private void toggleBoard(boolean on) {
+        boardActive = on;
+        customModeActive = on;
+        if (on) {
+            showBoard();
+        } else {
+            if (board != null) {
+                board.setVisible(false);
+            }
+            applyLocalFilter();
+            paginationBar.update(currentPage, totalPages, totalElements, pageSize);
+        }
+    }
+
+    private void showBoard() {
+        if (board == null) {
+            board = new EnrollmentBoard(this::requestMove, this::openDetailsDialog);
+        }
+        if (board.getParent().isEmpty()) {
+            // right after the cards, inside the same panel
+            cardsContainer.getParent().ifPresent(parent -> {
+                var element = parent.getElement();
+                element.insertChild(element.indexOfChild(cardsContainer.getElement()) + 1, board.getElement());
+            });
+        }
+        cardsContainer.setVisible(false);
+        grid.setVisible(false);
+        paginationBar.setVisible(false);
+        board.setVisible(true);
+        loadBoard();
+    }
+
+    /** The board shows every enrollment (not one page), narrowed by the search field. */
+    private void loadBoard() {
+        try {
+            var response = service.findAllList();
+            List<EnrollmentMinDto> all = response == null || response.getBody() == null
+                    ? List.of() : response.getBody();
+            String search = searchField.getValue();
+            board.setEnrollments(all.stream().filter(item -> matchesSearch(item, search)).toList());
+        } catch (Exception failure) {
+            log.warn("Cannot load the enrollment board", failure);
+            eu.isygoit.ui.common.notification.AppNotifications.error(I18n.t(getLoadErrorKey(),
+                    extractErrorMessage(failure)));
+        }
+    }
+
+    /** A card was dropped on another column: ask for that change through the usual status dialog. */
+    private void requestMove(EnrollmentMinDto dto, IEnumEnrollmentStatus.Types target) {
+        new ChangeEnrollmentStatusDialog(this, service, fetchFull(dto), this::refresh, target.name()).open();
+    }
+
+    @Override
+    protected void onPageLoaded() {
+        if (boardActive) {
+            showBoard();
+        }
+    }
+
+    @Override
+    protected void onSearchChanged() {
+        if (boardActive && board != null) {
+            loadBoard();
+        } else {
+            super.onSearchChanged();
+        }
+    }
+
     public void openHistoryDialog(EnrollmentMinDto dto) {
         java.util.List<eu.isygoit.dto.data.StatusChangeDto> changes;
         try {

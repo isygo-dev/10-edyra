@@ -25,12 +25,22 @@ public class ChangeEnrollmentStatusDialog extends StatusTransitionDialog {
                                         EnrollmentServiceApi enrollmentService,
                                         EnrollmentDto enrollment,
                                         Runnable onSuccess) {
+        this(parentView, enrollmentService, enrollment, onSuccess, null);
+    }
+
+    /** @param initialStatus status to select when the dialog opens (e.g. from a board drop), or {@code null} */
+    public ChangeEnrollmentStatusDialog(EnrollmentView parentView,
+                                        EnrollmentServiceApi enrollmentService,
+                                        EnrollmentDto enrollment,
+                                        Runnable onSuccess,
+                                        String initialStatus) {
         super(I18n.t("enrollment.dialog.change.status.title",
                         enrollment.getStudentName() != null ? enrollment.getStudentName() : ""),
                 "enrollment.status.", loadOptions(enrollmentService, enrollment), onSuccess);
         this.parentView = parentView;
         this.enrollmentService = enrollmentService;
         this.enrollment = enrollment;
+        preselect(initialStatus);
     }
 
     private static List<StatusTransitionOptionDto> loadOptions(EnrollmentServiceApi service, EnrollmentDto enrollment) {

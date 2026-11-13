@@ -153,3 +153,182 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+// ─── Kanban board of the enrollments ─────────────────────────────────────────
+.kanban {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lumo-space-l);
+  overflow-x: auto;
+  padding: var(--lumo-space-s) var(--lumo-space-xs) var(--lumo-space-l);
+  scroll-snap-type: x proximity;
+}
+
+.kanban__lane {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+  padding: var(--lumo-space-s);
+  border-radius: var(--lumo-border-radius-l);
+  background: linear-gradient(180deg, var(--lumo-contrast-5pct), transparent 70%);
+}
+
+.kanban__lane-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lumo-space-xs);
+  padding-inline: var(--lumo-space-xs);
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lumo-secondary-text-color);
+
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--lumo-contrast-40pct);
+  }
+}
+
+.kanban__lane--admission .kanban__lane-title::before { background: var(--lumo-primary-color); }
+.kanban__lane--registration .kanban__lane-title::before { background: var(--lumo-warning-color); }
+.kanban__lane--attending .kanban__lane-title::before { background: var(--lumo-success-color); }
+.kanban__lane--closed .kanban__lane-title::before { background: var(--lumo-contrast-50pct); }
+
+.kanban__columns {
+  display: flex;
+  gap: var(--lumo-space-m);
+}
+
+.kanban__column {
+  --kanban-accent: var(--lumo-contrast-40pct);
+  flex: none;
+  width: 272px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--lumo-border-radius-l);
+  background: var(--lumo-base-color);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-top: 3px solid var(--kanban-accent);
+  box-shadow: var(--lumo-box-shadow-xs);
+  scroll-snap-align: start;
+  transition: box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.kanban__column--info { --kanban-accent: var(--lumo-primary-color); }
+.kanban__column--success { --kanban-accent: var(--lumo-success-color); }
+.kanban__column--warning { --kanban-accent: var(--lumo-warning-color); }
+.kanban__column--danger { --kanban-accent: var(--lumo-error-color); }
+
+.kanban__column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumo-space-s);
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  font-weight: 600;
+  font-size: var(--lumo-font-size-s);
+}
+
+.kanban__count {
+  min-width: 1.6em;
+  padding: 0 var(--lumo-space-xs);
+  text-align: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kanban-accent) 16%, transparent);
+  color: var(--kanban-accent);
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 700;
+}
+
+.kanban__column-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+  min-height: 7rem;
+  max-height: calc(100vh - 24rem);
+  overflow-y: auto;
+  padding: var(--lumo-space-xs) var(--lumo-space-s) var(--lumo-space-s);
+  border-radius: 0 0 var(--lumo-border-radius-l) var(--lumo-border-radius-l);
+}
+
+.kanban__empty {
+  margin: auto;
+  padding: var(--lumo-space-m);
+  border: 1px dashed var(--lumo-contrast-20pct);
+  border-radius: var(--lumo-border-radius-m);
+  color: var(--lumo-tertiary-text-color);
+  font-size: var(--lumo-font-size-xs);
+  text-align: center;
+}
+
+// while a card is dragged: lit targets, dimmed others
+.kanban__column--possible {
+  background: color-mix(in srgb, var(--lumo-success-color) 8%, var(--lumo-base-color));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lumo-success-color) 45%, transparent);
+}
+
+.kanban__column--blocked {
+  opacity: 0.45;
+}
+
+.kanban__column--over {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 2px var(--lumo-success-color), var(--lumo-box-shadow-m);
+}
+
+.kanban__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-base-color);
+  border: 1px solid var(--lumo-contrast-10pct);
+  box-shadow: var(--lumo-box-shadow-xs);
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--lumo-box-shadow-s);
+    border-color: var(--kanban-accent, var(--lumo-primary-color));
+  }
+
+  &:active { cursor: grabbing; }
+}
+
+.kanban__card--dragging {
+  opacity: 0.4;
+  transform: rotate(2deg);
+}
+
+.kanban__card-title {
+  font-weight: 600;
+  font-size: var(--lumo-font-size-s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kanban__card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumo-space-xs);
+}
+
+.kanban__card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--lumo-space-xs) var(--lumo-space-s);
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-xxs);
+
+  vaadin-icon { width: 12px; height: 12px; color: var(--lumo-tertiary-text-color); }
+}

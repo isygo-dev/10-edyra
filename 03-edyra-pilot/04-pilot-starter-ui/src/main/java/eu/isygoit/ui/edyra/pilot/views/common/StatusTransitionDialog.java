@@ -101,6 +101,20 @@ public abstract class StatusTransitionDialog extends AbstractEditionDialog {
         add(form);
     }
 
+    /**
+     * Selects the target status when the dialog opens (e.g. the column a card was dropped on); ignored when the
+     * status is not among the options the server offers. The usual checks (blockers, reason, confirmation) apply.
+     */
+    protected final void preselect(String status) {
+        if (status == null) {
+            return;
+        }
+        target.getListDataView().getItems()
+                .filter(option -> status.equals(option.getStatus()))
+                .findFirst()
+                .ifPresent(target::setValue);
+    }
+
     /** Sends the request to the server; any exception is shown to the user. */
     protected abstract void submit(StatusTransitionRequestDto request) throws Exception;
 
