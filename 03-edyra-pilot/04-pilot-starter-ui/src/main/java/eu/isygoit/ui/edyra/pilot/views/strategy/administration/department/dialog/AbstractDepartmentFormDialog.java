@@ -15,9 +15,11 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.DepartmentFacadeServiceApi;
+import eu.isygoit.api.SchoolSiteServiceApi;
 import eu.isygoit.api.ServiceFacadeServiceApi;
 import eu.isygoit.dto.data.DepartmentDto;
 import eu.isygoit.dto.data.DepartmentLinkedFileDto;
+import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.dto.data.ServiceDto;
 import eu.isygoit.enums.IEnumDepartmentType;
 import eu.isygoit.enums.IEnumEnabledBinaryStatus;
@@ -56,6 +58,7 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
     final DepartmentsPanel parentView;
     final DepartmentFacadeServiceApi service;
     final ServiceFacadeServiceApi serviceService;
+    final SchoolSiteServiceApi schoolSiteService;
     final List<ServiceDto> selectedServices = new ArrayList<>();
     private final String messagePrefix;
     private final boolean creating;
@@ -69,7 +72,7 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
     TextField codeField;
     ComboBox<IEnumDepartmentType.Types> typeField;
     TextField responsibleField;
-    TextField siteField;
+    ComboBox<SchoolSiteMinDto> siteCombo;
     TextArea descriptionField;
     Checkbox activeCheckbox;
     AdditionalFilesManager<DepartmentLinkedFileDto> filesManager;
@@ -82,13 +85,15 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
                                  boolean creating,
                                  DepartmentsPanel parentView,
                                  DepartmentFacadeServiceApi service,
-                                 ServiceFacadeServiceApi serviceService) {
+                                 ServiceFacadeServiceApi serviceService,
+                                 SchoolSiteServiceApi schoolSiteService) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.creating = creating;
         this.parentView = parentView;
         this.service = service;
         this.serviceService = serviceService;
+        this.schoolSiteService = schoolSiteService;
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -142,14 +147,24 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
         responsibleField = new TextField(I18n.t("department.field.responsible"));
         responsibleField.setPlaceholder(I18n.t("department.field.responsible.placeholder"));
 
-        siteField = new TextField(I18n.t("department.field.site"));
+        siteCombo = new ComboBox<>(I18n.t("department.field.site"));
+        List<SchoolSiteMinDto> sites = loadSchoolSites();
+        siteCombo.setItems(sites);
+        siteCombo.setItemLabelGenerator(site -> site.getName() == null || site.getName().isBlank()
+                ? site.getCode()
+                : site.getName());
+        siteCombo.setRequired(true);
+        siteCombo.setClearButtonVisible(true);
+        if (sites.isEmpty()) {
+            siteCombo.setHelperText(I18n.t("department.site.none.available"));
+        }
 
         descriptionField = new TextArea(I18n.t("department.field.description"));
         descriptionField.setMinHeight("80px");
 
         activeCheckbox = new Checkbox(I18n.t("department.field.active"));
 
-        form.add(nameField, codeField, typeField, responsibleField, siteField);
+        form.add(nameField, codeField, typeField, responsibleField, siteCombo);
         form.add(descriptionField, 2);
         form.add(activeCheckbox, 2);
         section.add(form);
@@ -183,6 +198,25 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
         section.add(actions, servicesList);
         refreshServicesList();
         return section;
+    }
+
+    private List<SchoolSiteMinDto> loadSchoolSites() {
+        try {
+            ResponseEntity<List<SchoolSiteMinDto>> response = schoolSiteService.findAllList();
+            if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                String details = response == null ? "no response" : "HTTP " + response.getStatusCode();
+                log.warn("Failed to load school sites: {}", details);
+                append(I18n.t("department.error.sites.load", details));
+                return List.of();
+            }
+            return response.getBody() == null ? List.of() : response.getBody().stream()
+                    .filter(Objects::nonNull)
+                    .toList();
+        } catch (Exception e) {
+            log.error("Failed to load school sites", e);
+            append(I18n.t("department.error.sites.load", e.getMessage()));
+            return List.of();
+        }
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -289,7 +323,13 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         typeField.setValue(dto.getDepartmentType());
         responsibleField.setValue(dto.getResponsibleStaffCode() != null ? dto.getResponsibleStaffCode() : "");
-        siteField.setValue(dto.getSite() != null ? dto.getSite() : "");
+        String siteCode = dto.getSite();
+        if (siteCode != null) {
+            siteCombo.getListDataView().getItems()
+                    .filter(site -> siteCode.equals(site.getCode()))
+                    .findFirst()
+                    .ifPresent(siteCombo::setValue);
+        }
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
         activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus()));
 
@@ -307,7 +347,7 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
         dto.setName(nameField.getValue().trim());
         dto.setDepartmentType(typeField.getValue());
         dto.setResponsibleStaffCode(blankToNull(responsibleField.getValue()));
-        dto.setSite(blankToNull(siteField.getValue()));
+        dto.setSite(siteCombo.getValue().getCode());
         dto.setDescription(blankToNull(descriptionField.getValue()));
         dto.setStatus(activeCheckbox.getValue()
                 ? IEnumEnabledBinaryStatus.Types.ENABLED
@@ -322,6 +362,10 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
         }
         if (typeField.getValue() == null) {
             append(I18n.t("department.error.type.required"));
+            return false;
+        }
+        if (siteCombo.getValue() == null) {
+            append(I18n.t("department.error.site.required"));
             return false;
         }
         return true;

@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.grid.Grid;
 import eu.isygoit.api.DepartmentFacadeServiceApi;
+import eu.isygoit.api.SchoolSiteServiceApi;
 import eu.isygoit.api.ServiceFacadeServiceApi;
 import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.data.DepartmentDto;
@@ -32,15 +33,18 @@ public class DepartmentsPanel extends BaseAdministrationPanel<DepartmentMinDto> 
     private final AdministrationView parentView;
     private final DepartmentFacadeServiceApi service;
     private final ServiceFacadeServiceApi serviceService;
+    private final SchoolSiteServiceApi schoolSiteService;
 
     public DepartmentsPanel(AdministrationView parentView,
                             DepartmentFacadeServiceApi service,
                             ServiceFacadeServiceApi serviceService,
+                            SchoolSiteServiceApi schoolSiteService,
                             Runnable onRefreshCallback) {
         super(onRefreshCallback);
         this.parentView = parentView;
         this.service = service;
         this.serviceService = serviceService;
+        this.schoolSiteService = schoolSiteService;
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -154,7 +158,7 @@ public class DepartmentsPanel extends BaseAdministrationPanel<DepartmentMinDto> 
 
     @Override
     protected void openCreateDialog() {
-        new CreateDepartmentDialog(this, service, serviceService, this::refresh).open();
+        new CreateDepartmentDialog(this, service, serviceService, schoolSiteService, this::refresh).open();
     }
 
     @Override
@@ -166,7 +170,7 @@ public class DepartmentsPanel extends BaseAdministrationPanel<DepartmentMinDto> 
     public void updateItem(DepartmentMinDto item) {
         DepartmentDto full = fetchFull(item);
         if (full != null) {
-            new UpdateDepartmentDialog(this, service, serviceService, full, this::refresh).open();
+            new UpdateDepartmentDialog(this, service, serviceService, schoolSiteService, full, this::refresh).open();
         }
     }
 

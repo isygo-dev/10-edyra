@@ -80,6 +80,7 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
                               RegulationServiceApi regulationService,
                               DepartmentFacadeServiceApi departmentService,
                               ServiceFacadeServiceApi serviceService,
+                              SchoolSiteServiceApi schoolSiteService,
                               SchoolSectionServiceApi schoolSectionService,
                               AnnexServiceApi annexService) {   // NEW
         this.schoolYearService = schoolYearService;
@@ -107,7 +108,8 @@ public class AdministrationView extends ManagementVerticalView implements HasDyn
         levelsPanel = new SchoolLevelsPanel(this, schoolLevelService, statsUpdater);
         periodsPanel = new AcademicPeriodsPanel(this, academicPeriodService, schoolYearService, statsUpdater);
         regulationsPanel = new RegulationsPanel(this, regulationService, statsUpdater);
-        departmentsPanel = new DepartmentsPanel(this, departmentService, serviceService, statsUpdater);
+        departmentsPanel = new DepartmentsPanel(this, departmentService, serviceService,
+                schoolSiteService, statsUpdater);
         servicesPanel = new ServicesPanel(this, serviceService, departmentService, statsUpdater);
         schoolSectionsPanel = new SchoolSectionsPanel(this, schoolSectionService, statsUpdater);
         annexesPanel = new AnnexesPanel(this, annexService, statsUpdater);                 // NEW

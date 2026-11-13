@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.dialog;
 
 import eu.isygoit.api.DepartmentFacadeServiceApi;
+import eu.isygoit.api.SchoolSiteServiceApi;
 import eu.isygoit.api.ServiceFacadeServiceApi;
 import eu.isygoit.dto.data.DepartmentDto;
 import eu.isygoit.i18n.I18n;
@@ -12,9 +13,10 @@ public class CreateDepartmentDialog extends AbstractDepartmentFormDialog {
     public CreateDepartmentDialog(DepartmentsPanel parentView,
                                   DepartmentFacadeServiceApi service,
                                   ServiceFacadeServiceApi serviceService,
+                                  SchoolSiteServiceApi schoolSiteService,
                                   Runnable onSuccess) {
         super(I18n.t("department.dialog.create.title"), onSuccess,
-                "department.dialog.create", true, parentView, service, serviceService);
+                "department.dialog.create", true, parentView, service, serviceService, schoolSiteService);
         setOkButtonText(I18n.t("department.dialog.create.button"));
         buildForm();
         activeCheckbox.setValue(false);

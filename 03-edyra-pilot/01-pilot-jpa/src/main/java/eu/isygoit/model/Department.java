@@ -99,6 +99,7 @@ public class Department extends AuditableEntity<Long>
             length = IEnumDepartmentType.STR_ENUM_SIZE, nullable = false)
     private IEnumDepartmentType.Types departmentType;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS,
             length = 20, nullable = false)
@@ -111,6 +112,7 @@ public class Department extends AuditableEntity<Long>
             length = SchemaConstantSize.CODE)
     private String responsibleStaffCode;
 
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_SITE,
             length = SchemaConstantSize.SITE)
     private String site;

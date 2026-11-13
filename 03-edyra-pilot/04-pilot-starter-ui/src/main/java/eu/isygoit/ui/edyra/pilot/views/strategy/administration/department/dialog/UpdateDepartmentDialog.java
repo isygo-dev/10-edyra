@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.dialog;
 
 import eu.isygoit.api.DepartmentFacadeServiceApi;
+import eu.isygoit.api.SchoolSiteServiceApi;
 import eu.isygoit.api.ServiceFacadeServiceApi;
 import eu.isygoit.dto.data.DepartmentDto;
 import eu.isygoit.dto.data.DepartmentLinkedFileDto;
@@ -18,10 +19,11 @@ public class UpdateDepartmentDialog extends AbstractDepartmentFormDialog {
     public UpdateDepartmentDialog(DepartmentsPanel parentView,
                                   DepartmentFacadeServiceApi service,
                                   ServiceFacadeServiceApi serviceService,
+                                  SchoolSiteServiceApi schoolSiteService,
                                   DepartmentDto original,
                                   Runnable onSuccess) {
         super(I18n.t("department.dialog.update.title", original.getName()), onSuccess,
-                "department.dialog.update", false, parentView, service, serviceService);
+                "department.dialog.update", false, parentView, service, serviceService, schoolSiteService);
         this.original = original;
         setOkButtonText(I18n.t("department.dialog.update.button"));
 
