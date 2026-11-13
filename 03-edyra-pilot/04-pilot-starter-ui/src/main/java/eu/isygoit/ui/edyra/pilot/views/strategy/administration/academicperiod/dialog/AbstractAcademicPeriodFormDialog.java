@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.academicperiod.dialog;
 
-import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
@@ -14,7 +13,7 @@ import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodLinkedFileDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumAcademicPeriodStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
@@ -54,8 +53,8 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
     TextField nameField;
     TextField codeField;
     ComboBox<IEnumAcademicPeriodType.Types> typeCombo;
+    ComboBox<IEnumAcademicPeriodStatus.Types> statusCombo;
     ComboBox<SchoolYearMinDto> schoolYearCombo;
-    Checkbox activeCheckbox;
     DatePicker startDatePicker;
     DatePicker endDatePicker;
     AdditionalFilesManager<AcademicPeriodLinkedFileDto> filesManager;
@@ -135,9 +134,12 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
         schoolYearCombo.setRequired(true);
         schoolYearCombo.setClearButtonVisible(true);
 
-        activeCheckbox = new Checkbox(I18n.t("period.field.active"));
+        statusCombo = new ComboBox<>(I18n.t("period.field.status"));
+        statusCombo.setItems(IEnumAcademicPeriodStatus.Types.values());
+        statusCombo.setItemLabelGenerator(status -> I18n.t("academic.period.status." + status.name()));
+        statusCombo.setRequired(true);
 
-        form.add(nameField, codeField, typeCombo, schoolYearCombo, activeCheckbox);
+        form.add(nameField, codeField, typeCombo, schoolYearCombo, statusCombo);
         section.add(form);
         return section;
     }
@@ -203,7 +205,7 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
         typeCombo.setValue(dto.getType());
         startDatePicker.setValue(dto.getStartDate());
         endDatePicker.setValue(dto.getEndDate());
-        activeCheckbox.setValue(dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
+        statusCombo.setValue(dto.getStatus());
 
         String code = dto.getSchoolYear();
         if (code != null && !code.isBlank()) {
@@ -223,16 +225,15 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
         dto.setStartDate(startDatePicker.getValue());
         dto.setEndDate(endDatePicker.getValue());
         dto.setSchoolYear(schoolYearCombo.getValue().getCode());
-        dto.setStatus(activeCheckbox.getValue()
-                ? IEnumEnabledBinaryStatus.Types.ENABLED
-                : IEnumEnabledBinaryStatus.Types.DISABLED);
+        dto.setStatus(statusCombo.getValue());
     }
 
     private boolean isValid() {
         if (nameField.getValue().isBlank() || typeCombo.getValue() == null
                 || startDatePicker.getValue() == null
                 || endDatePicker.getValue() == null
-                || schoolYearCombo.getValue() == null) {
+                || schoolYearCombo.getValue() == null
+                || statusCombo.getValue() == null) {
             append(I18n.t("period.error.fields.required"));
             return false;
         }

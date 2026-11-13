@@ -4,6 +4,7 @@ import eu.isygoit.api.InstitutionProfileServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.api.TimeTableConfigurationServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
+import eu.isygoit.enums.IEnumSchoolYearStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolYearsPanel;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +28,7 @@ public class CreateSchoolYearDialog extends AbstractSchoolYearFormDialog {
         setOkButtonText(I18n.t("school.year.dialog.create.button"));
 
         buildForm();
-        activeCheckbox.setValue(false);
+        statusCombo.setValue(IEnumSchoolYearStatus.Type.PLANNED);
     }
 
     @Override

@@ -11,7 +11,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumAcademicPeriodStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
@@ -84,9 +84,8 @@ public class AcademicPeriodCard extends BaseCodeAssignableCard<AdministrationVie
             titleRow.add(typeChip);
         }
 
-        boolean active = period.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
-        String activeLabel = active ? I18n.t("common.active") : I18n.t("common.inactive");
-        titleRow.add(buildActiveChip(activeLabel, active));
+        titleRow.add(eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.of(
+                period.getStatus(), "academic.period.status"));
 
         titleRow.expand(nameSpan);
         return titleRow;
@@ -109,9 +108,9 @@ public class AcademicPeriodCard extends BaseCodeAssignableCard<AdministrationVie
                 () -> parentView.openPeriodUpdateDialog(period));
 
         Button toggleBtn = createToggleButton(
-                period.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED,
-                I18n.t("period.toggle.enable.tooltip"),
-                I18n.t("period.toggle.disable.tooltip"),
+                period.getStatus() == IEnumAcademicPeriodStatus.Types.OPEN,
+                I18n.t("period.toggle.open.tooltip"),
+                I18n.t("period.toggle.close.tooltip"),
                 () -> parentView.toggleActivePeriod(period)
         );
 
@@ -184,11 +183,6 @@ public class AcademicPeriodCard extends BaseCodeAssignableCard<AdministrationVie
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
         return row;
-    }
-
-    private Span buildActiveChip(String label, boolean active) {
-        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
-                label, active ? "ACTIVE" : "INACTIVE");
     }
 
     private String safeText(String value) {

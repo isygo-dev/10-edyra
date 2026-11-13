@@ -3,7 +3,7 @@ package eu.isygoit.model;
 import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumAcademicPeriodStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -43,7 +43,7 @@ public class AcademicPeriod extends AuditableEntity<Long>
         implements ITenantAssignable,
         ICodeAssignable,
         IMultiFileEntity<AcademicPeriodLinkedFile>,
-        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
+        IStatusAssignable<IEnumAcademicPeriodStatus.Types> {
 
     @Id
     @SequenceGenerator(name = "academic_period_seq_generator", sequenceName = "academic_period_sequence", allocationSize = 1)
@@ -64,14 +64,17 @@ public class AcademicPeriod extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_NAME, nullable = false, length = 50)
     private String name;
 
+    @Criteria
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_TYPE, length = IEnumAcademicPeriodType.STR_ENUM_SIZE, nullable = false)
     private IEnumAcademicPeriodType.Types type;
 
+    @Criteria
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_START_DATE)
     private LocalDate startDate;
 
+    @Criteria
     @Temporal(TemporalType.DATE)
     @Column(name = SchemaColumnConstantName.C_END_DATE)
     private LocalDate endDate;
@@ -87,6 +90,7 @@ public class AcademicPeriod extends AuditableEntity<Long>
      * JPA treats it as a plain string column, so Hibernate will include it in
      * INSERT and UPDATE statements.
      */
+    @Criteria
     @Column(name = SchemaColumnConstantName.C_SCHOOL_YEAR, nullable = false, length = SchemaConstantSize.CODE)
     private String schoolYear;
 
@@ -107,11 +111,13 @@ public class AcademicPeriod extends AuditableEntity<Long>
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ACADEMIC_PERIOD_REF_YEAR))
     private SchoolYear schoolYearRef;
 
+    @Criteria
     @Builder.Default
-    @ColumnDefault("'ENABLED'")
+    @ColumnDefault("'OPEN'")
     @Enumerated(EnumType.STRING)
-    @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
-    private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
+    @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumAcademicPeriodStatus.STR_ENUM_SIZE,
+            nullable = false)
+    private IEnumAcademicPeriodStatus.Types status = IEnumAcademicPeriodStatus.Types.OPEN;
 
     // ------------------------------------------------------------------
     // Multi-file join (same pattern as SchoolYear / SchoolLevel)

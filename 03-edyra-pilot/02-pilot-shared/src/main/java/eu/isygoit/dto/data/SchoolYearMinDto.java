@@ -1,7 +1,7 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumSchoolYearStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,5 +20,5 @@ public class SchoolYearMinDto extends AuditableIdAssignableDto<Long> {
     private String name;
     private LocalDate startDate;
     private LocalDate endDate;
-    private IEnumEnabledBinaryStatus.Types status;
+    private IEnumSchoolYearStatus.Type status;
 }

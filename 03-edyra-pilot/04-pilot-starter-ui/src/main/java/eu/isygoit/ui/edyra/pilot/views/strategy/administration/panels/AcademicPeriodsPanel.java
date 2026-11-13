@@ -9,7 +9,7 @@ import eu.isygoit.dto.data.AcademicPeriodDto;
 import eu.isygoit.dto.data.AcademicPeriodMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumAcademicPeriodType;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumAcademicPeriodStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
@@ -88,7 +88,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
     @Override
     protected Map<String, Class<? extends Enum<?>>> getEnumHints() {
         return Map.of(
-                "status", IEnumEnabledBinaryStatus.Types.class,
+                "status", IEnumAcademicPeriodStatus.Types.class,
                 "type", IEnumAcademicPeriodType.Types.class);
     }
 
@@ -153,7 +153,7 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
 
     @Override
     protected boolean isActive(AcademicPeriodMinDto item) {
-        return item.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
+        return item.getStatus() == IEnumAcademicPeriodStatus.Types.OPEN;
     }
 
     @Override
@@ -188,8 +188,8 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
                 .setAutoWidth(true);
         grid.addColumn(p -> PilotGridColumns.date(p.getEndDate())).setHeader(I18n.t("grid.col.end"))
                 .setAutoWidth(true);
-        PilotGridColumns.activeColumn(grid, I18n.t("grid.col.status"),
-                p -> p.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"),
+                AcademicPeriodMinDto::getStatus, "academic.period.status");
         table.cardActionsColumn(this::createCard);
         return true;
     }
@@ -229,9 +229,9 @@ public class AcademicPeriodsPanel extends BaseAdministrationPanel<AcademicPeriod
         if (period == null) return;
         AcademicPeriodDto full = fetchFull(period);
         if (full == null) return;
-        full.setStatus(full.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED
-                ? IEnumEnabledBinaryStatus.Types.DISABLED
-                : IEnumEnabledBinaryStatus.Types.ENABLED);
+        full.setStatus(full.getStatus() == IEnumAcademicPeriodStatus.Types.OPEN
+                ? IEnumAcademicPeriodStatus.Types.CLOSED
+                : IEnumAcademicPeriodStatus.Types.OPEN);
         ResponseEntity<AcademicPeriodDto> response = service.update(full.getId(), full);
         if (response.getStatusCode().is2xxSuccessful()) refresh();
         else showError(I18n.t("period.error.toggle", response.getStatusCode()));

@@ -1,7 +1,7 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.data.*;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumAcademicPeriodStatus;
 import eu.isygoit.enums.IEnumGradingAggregationMethod;
 import eu.isygoit.enums.IEnumGradingPolicyState;
 import eu.isygoit.enums.IEnumImprovementActionStatus;
@@ -149,9 +149,9 @@ class PedagogicalReviewServiceTest {
         verify(assessments).save(saved.capture());
         assertEquals(java.util.Set.of("student-one", "student-two"), saved.getValue().getExpectedStudentCodes());
 
-        AcademicPeriod disabled = period("period-current");
-        disabled.setStatus(IEnumEnabledBinaryStatus.Types.DISABLED);
-        when(periods.findByTenantAndCode("school-a", "period-current")).thenReturn(Optional.of(disabled));
+        AcademicPeriod closed = period("period-current");
+        closed.setStatus(IEnumAcademicPeriodStatus.Types.CLOSED);
+        when(periods.findByTenantAndCode("school-a", "period-current")).thenReturn(Optional.of(closed));
         assertThrows(ResponseStatusException.class, () -> service.createAssessment("school-a", assessmentRequest()));
         verify(assessments, times(1)).save(any(PedagogicalAssessment.class));
     }
@@ -349,7 +349,7 @@ class PedagogicalReviewServiceTest {
         AcademicPeriod period = new AcademicPeriod();
         period.setCode(code);
         period.setSchoolYear("year-a");
-        period.setStatus(IEnumEnabledBinaryStatus.Types.ENABLED);
+        period.setStatus(IEnumAcademicPeriodStatus.Types.OPEN);
         return period;
     }
 

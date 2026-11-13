@@ -8,7 +8,6 @@ import eu.isygoit.api.InstitutionProfileServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.api.TimeTableConfigurationServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
@@ -70,13 +69,10 @@ public class SchoolYearDetailsViewDialog extends PilotDetailsDialog {
                         dto.getEndDate(),
                         true));
 
-        boolean active = IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus());
         Div statusGrid = createDetailGrid();
-        PilotEnumTag.addTagDetailField(statusGrid, VaadinIcon.CHECK_CIRCLE,
-                I18n.t("school.year.field.active"),
-                PilotEnumTag.ofLabel(
-                        active ? I18n.t("school.year.active") : I18n.t("school.year.inactive"),
-                        active ? "ACTIVE" : "INACTIVE"));
+        PilotEnumTag.addDetailField(statusGrid, VaadinIcon.CHECK_CIRCLE,
+                I18n.t("school.year.dialog.details.section.status"),
+                dto.getStatus(), "school.year.status");
         addTab(I18n.t("school.year.dialog.details.section.status"),
                 createSection(I18n.t("school.year.dialog.details.section.status"), statusGrid));
 

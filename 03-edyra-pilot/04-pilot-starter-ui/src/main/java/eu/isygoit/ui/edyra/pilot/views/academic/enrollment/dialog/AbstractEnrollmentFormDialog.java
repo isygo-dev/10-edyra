@@ -18,8 +18,8 @@ import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.dto.data.StudentMinDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
+import eu.isygoit.enums.IEnumSchoolYearStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.component.PhoneField;
@@ -335,17 +335,18 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
     }
 
     /**
-     * Pre-selects the school year covering today, else the first enabled one.
+     * Pre-selects the open school year covering today, else the first open one.
      */
     private void selectDefaultSchoolYear() {
         LocalDate today = LocalDate.now();
         List<SchoolYearMinDto> years = schoolYearCombo.getListDataView().getItems().toList();
         years.stream()
-                .filter(y -> y.getStartDate() != null && y.getEndDate() != null
+                .filter(y -> y.getStatus() == IEnumSchoolYearStatus.Type.OPEN
+                        && y.getStartDate() != null && y.getEndDate() != null
                         && !today.isBefore(y.getStartDate()) && !today.isAfter(y.getEndDate()))
                 .findFirst()
                 .or(() -> years.stream()
-                        .filter(y -> y.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED)
+                        .filter(y -> y.getStatus() == IEnumSchoolYearStatus.Type.OPEN)
                         .findFirst())
                 .ifPresent(schoolYearCombo::setValue);
     }

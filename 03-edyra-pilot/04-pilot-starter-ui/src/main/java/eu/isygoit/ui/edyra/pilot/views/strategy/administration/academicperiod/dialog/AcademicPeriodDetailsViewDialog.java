@@ -7,7 +7,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
@@ -97,12 +96,9 @@ public class AcademicPeriodDetailsViewDialog extends PilotDetailsDialog {
     }
 
     private Component buildStatusSection() {
-        boolean active = dto.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
         Div grid = createDetailGrid();
-        PilotEnumTag.addTagDetailField(grid, VaadinIcon.CHECK_CIRCLE, I18n.t("period.field.active"),
-                PilotEnumTag.ofLabel(
-                        active ? I18n.t("common.active") : I18n.t("common.inactive"),
-                        active ? "ACTIVE" : "INACTIVE"));
+        PilotEnumTag.addDetailField(grid, VaadinIcon.INFO_CIRCLE, I18n.t("period.field.status"),
+                dto.getStatus(), "academic.period.status");
         return createSection(I18n.t("period.dialog.details.section.status"), grid);
     }
 

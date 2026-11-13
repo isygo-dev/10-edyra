@@ -2,7 +2,7 @@ package eu.isygoit.model;
 
 import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumSchoolYearStatus;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -46,7 +46,7 @@ import java.util.List;
 public class SchoolYear extends AuditableEntity<Long> implements
         ITenantAssignable,
         ICodeAssignable, IMultiFileEntity<SchoolYearLinkedFile>,
-        IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
+        IStatusAssignable<IEnumSchoolYearStatus.Type> {
 
     @Id
     @SequenceGenerator(name = "school_year_seq_generator", sequenceName = "school_year_sequence", allocationSize = 1)
@@ -79,10 +79,10 @@ public class SchoolYear extends AuditableEntity<Long> implements
 
     @Criteria
     @Builder.Default
-    @ColumnDefault("'ENABLED'")
+    @ColumnDefault("'PLANNED'")
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS, nullable = false)
-    private IEnumEnabledBinaryStatus.Types status = IEnumEnabledBinaryStatus.Types.ENABLED;
+    private IEnumSchoolYearStatus.Type status = IEnumSchoolYearStatus.Type.PLANNED;
 
     //Multi file join
     @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)

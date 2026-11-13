@@ -7,7 +7,7 @@ import eu.isygoit.api.TimeTableConfigurationServiceApi;
 import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumSchoolYearStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
@@ -79,7 +79,7 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
 
     @Override
     protected Map<String, Class<? extends Enum<?>>> getEnumHints() {
-        return Map.of("status", IEnumEnabledBinaryStatus.Types.class);
+        return Map.of("status", IEnumSchoolYearStatus.Type.class);
     }
 
     @Override
@@ -114,7 +114,7 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
 
     @Override
     protected boolean isActive(SchoolYearMinDto item) {
-        return item.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED;
+        return item.getStatus() == IEnumSchoolYearStatus.Type.OPEN;
     }
 
     @Override
@@ -145,8 +145,8 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
                 .setAutoWidth(true);
         grid.addColumn(y -> PilotGridColumns.date(y.getEndDate())).setHeader(I18n.t("grid.col.end"))
                 .setAutoWidth(true);
-        PilotGridColumns.activeColumn(grid, I18n.t("grid.col.status"),
-                y -> y.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED);
+        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.status"),
+                SchoolYearMinDto::getStatus, "school.year.status");
         table.cardActionsColumn(this::createCard);
         return true;
     }
@@ -189,9 +189,9 @@ public class SchoolYearsPanel extends BaseAdministrationPanel<SchoolYearMinDto> 
         if (year == null) return;
         SchoolYearDto full = fetchFull(year);
         if (full == null) return;
-        full.setStatus(full.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED
-                ? IEnumEnabledBinaryStatus.Types.DISABLED
-                : IEnumEnabledBinaryStatus.Types.ENABLED);
+        full.setStatus(full.getStatus() == IEnumSchoolYearStatus.Type.OPEN
+                ? IEnumSchoolYearStatus.Type.CLOSED
+                : IEnumSchoolYearStatus.Type.OPEN);
         ResponseEntity<SchoolYearDto> response = service.update(full.getId(), full);
         if (response.getStatusCode().is2xxSuccessful()) refresh();
         else showError(I18n.t("school.year.error.toggle", response.getStatusCode()));

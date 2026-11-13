@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.strategy.administration.academicperiod.d
 import eu.isygoit.api.AcademicPeriodFacadeServiceApi;
 import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.dto.data.AcademicPeriodDto;
+import eu.isygoit.enums.IEnumAcademicPeriodStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.AcademicPeriodsPanel;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +23,7 @@ public class CreateAcademicPeriodDialog extends AbstractAcademicPeriodFormDialog
         setOkButtonText(I18n.t("period.dialog.create.button"));
 
         buildForm();
-        activeCheckbox.setValue(true);
+        statusCombo.setValue(IEnumAcademicPeriodStatus.Types.OPEN);
     }
 
     @Override

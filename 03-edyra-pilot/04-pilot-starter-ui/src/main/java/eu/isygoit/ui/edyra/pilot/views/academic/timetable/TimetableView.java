@@ -26,6 +26,7 @@ import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.IEnumSchoolYearStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.*;
@@ -353,7 +354,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         schoolYearCombo.setLabel(I18n.t("timetable.view.filter.schoolYear"));
         schoolYearCombo.setItemLabelGenerator(sy -> {
             String label = sy.getName() != null ? sy.getName() : sy.getCode();
-            if (Boolean.TRUE.equals(sy.getStatus())) label += "  ✅";
+            if (sy.getStatus() == IEnumSchoolYearStatus.Type.OPEN) label += "  ✅";
             return label;
         });
         schoolYearCombo.setWidth("200px");
@@ -480,7 +481,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                                 && requestedSchoolYear.equals(sy.getCode()))
                         .findFirst()
                         .orElseGet(() -> allSchoolYears.stream()
-                                .filter(sy -> Boolean.TRUE.equals(sy.getStatus()))
+                                .filter(sy -> sy.getStatus() == IEnumSchoolYearStatus.Type.OPEN)
                                 .findFirst()
                                 .orElse(allSchoolYears.get(0)));
                 schoolYearCombo.setValue(defaultYear);

@@ -403,11 +403,11 @@ public class MockStore {
      * ════════════════════════════════════════════════════════════════ */
 
     private void initSchoolYearsAndLevels() {
-        schoolYear("SY2023", "2023-2024", SY2023_START, SY2023_END, false);
-        schoolYear("SY2024", "2024-2025", SY2024_START, SY2024_END, false);
-        schoolYear("SY2025", "2025-2026", SY2025_START, SY2025_END, true);
-        schoolYear("SY2026", "2026-2027", SY2026_START, SY2026_END, false);
-        schoolYear("SY2027", "2027-2028", SY2027_START, SY2027_END, false);
+        schoolYear("SY2023", "2023-2024", SY2023_START, SY2023_END, IEnumSchoolYearStatus.Type.CLOSED);
+        schoolYear("SY2024", "2024-2025", SY2024_START, SY2024_END, IEnumSchoolYearStatus.Type.CLOSED);
+        schoolYear("SY2025", "2025-2026", SY2025_START, SY2025_END, IEnumSchoolYearStatus.Type.OPEN);
+        schoolYear("SY2026", "2026-2027", SY2026_START, SY2026_END, IEnumSchoolYearStatus.Type.PLANNED);
+        schoolYear("SY2027", "2027-2028", SY2027_START, SY2027_END, IEnumSchoolYearStatus.Type.PLANNED);
 
         schoolLevel("CP", "CP", IEnumSchoolCycle.Types.ELEMENTARY, 1, 6, 7);
         schoolLevel("CE1", "CE1", IEnumSchoolCycle.Types.ELEMENTARY, 2, 7, 8);
@@ -417,10 +417,10 @@ public class MockStore {
     }
 
     private void schoolYear(String code, String name, LocalDate start, LocalDate end,
-                            boolean active) {
+                            IEnumSchoolYearStatus.Type status) {
         SchoolYearDto dto = SchoolYearDto.builder()
                 .id(schoolYearIdGen.getAndIncrement())
-                .code(code).name(name).startDate(start).endDate(end).status(IEnumEnabledBinaryStatus.Types.ENABLED)
+                .code(code).name(name).startDate(start).endDate(end).status(status)
                 .additionalFiles(new ArrayList<>()).build();
         schoolYears.add(dto);
         schoolYearFiles.put(dto.getId(), new HashMap<>());
@@ -490,70 +490,70 @@ public class MockStore {
         // SY2024
         academicPeriod("2024-P1", "P1 — Septembre / Octobre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
-                LocalDate.of(2024, 9, 2), LocalDate.of(2024, 10, 18), false);
+                LocalDate.of(2024, 9, 2), LocalDate.of(2024, 10, 18), IEnumAcademicPeriodStatus.Types.CLOSED);
         academicPeriod("2024-P2", "P2 — Novembre / Décembre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
-                LocalDate.of(2024, 11, 4), LocalDate.of(2024, 12, 20), false);
+                LocalDate.of(2024, 11, 4), LocalDate.of(2024, 12, 20), IEnumAcademicPeriodStatus.Types.CLOSED);
         academicPeriod("2024-P3", "P3 — Janvier / Février",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
-                LocalDate.of(2025, 1, 6), LocalDate.of(2025, 2, 14), false);
+                LocalDate.of(2025, 1, 6), LocalDate.of(2025, 2, 14), IEnumAcademicPeriodStatus.Types.CLOSED);
         academicPeriod("2024-P4", "P4 — Mars / Avril",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
-                LocalDate.of(2025, 3, 3), LocalDate.of(2025, 4, 11), false);
+                LocalDate.of(2025, 3, 3), LocalDate.of(2025, 4, 11), IEnumAcademicPeriodStatus.Types.CLOSED);
         academicPeriod("2024-P5", "P5 — Mai / Juin",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2024",
-                LocalDate.of(2025, 4, 28), LocalDate.of(2025, 7, 4), false);
+                LocalDate.of(2025, 4, 28), LocalDate.of(2025, 7, 4), IEnumAcademicPeriodStatus.Types.CLOSED);
 
         // SY2025
         academicPeriod("2025-P1", "P1 — Septembre / Octobre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
-                LocalDate.of(2025, 9, 1), LocalDate.of(2025, 10, 17), false);
+                LocalDate.of(2025, 9, 1), LocalDate.of(2025, 10, 17), IEnumAcademicPeriodStatus.Types.CLOSED);
         academicPeriod("2025-P2", "P2 — Novembre / Décembre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
-                LocalDate.of(2025, 11, 3), LocalDate.of(2025, 12, 19), true);
+                LocalDate.of(2025, 11, 3), LocalDate.of(2025, 12, 19), IEnumAcademicPeriodStatus.Types.OPEN);
         academicPeriod("2026-P3", "P3 — Janvier / Février",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
-                LocalDate.of(2026, 1, 5), LocalDate.of(2026, 2, 13), false);
+                LocalDate.of(2026, 1, 5), LocalDate.of(2026, 2, 13), IEnumAcademicPeriodStatus.Types.PLANNED);
         academicPeriod("2026-P4", "P4 — Mars / Avril",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
-                LocalDate.of(2026, 3, 2), LocalDate.of(2026, 4, 10), false);
+                LocalDate.of(2026, 3, 2), LocalDate.of(2026, 4, 10), IEnumAcademicPeriodStatus.Types.PLANNED);
         academicPeriod("2026-P5", "P5 — Mai / Juin",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2025",
-                LocalDate.of(2026, 4, 27), LocalDate.of(2026, 7, 3), false);
+                LocalDate.of(2026, 4, 27), LocalDate.of(2026, 7, 3), IEnumAcademicPeriodStatus.Types.PLANNED);
 
         // SY2026 — planning
         academicPeriod("2026-2027-P1", "P1 — Septembre / Octobre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2026",
-                LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 16), false);
+                LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 16), IEnumAcademicPeriodStatus.Types.PLANNED);
         academicPeriod("2026-2027-P2", "P2 — Novembre / Décembre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2026",
-                LocalDate.of(2026, 11, 2), LocalDate.of(2026, 12, 18), false);
+                LocalDate.of(2026, 11, 2), LocalDate.of(2026, 12, 18), IEnumAcademicPeriodStatus.Types.PLANNED);
 
         // SY2027 — planning
         academicPeriod("2027-P1", "P1 — Septembre / Octobre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
-                LocalDate.of(2027, 9, 1), LocalDate.of(2027, 10, 15), false);
+                LocalDate.of(2027, 9, 1), LocalDate.of(2027, 10, 15), IEnumAcademicPeriodStatus.Types.PLANNED);
         academicPeriod("2027-P2", "P2 — Novembre / Décembre",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
-                LocalDate.of(2027, 11, 2), LocalDate.of(2027, 12, 17), false);
+                LocalDate.of(2027, 11, 2), LocalDate.of(2027, 12, 17), IEnumAcademicPeriodStatus.Types.PLANNED);
         academicPeriod("2028-P3", "P3 — Janvier / Février",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
-                LocalDate.of(2028, 1, 3), LocalDate.of(2028, 2, 11), false);
+                LocalDate.of(2028, 1, 3), LocalDate.of(2028, 2, 11), IEnumAcademicPeriodStatus.Types.PLANNED);
         academicPeriod("2028-P4", "P4 — Mars / Avril",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
-                LocalDate.of(2028, 2, 28), LocalDate.of(2028, 4, 7), false);
+                LocalDate.of(2028, 2, 28), LocalDate.of(2028, 4, 7), IEnumAcademicPeriodStatus.Types.PLANNED);
         academicPeriod("2028-P5", "P5 — Mai / Juin",
                 IEnumAcademicPeriodType.Types.BIMESTER, "SY2027",
-                LocalDate.of(2028, 4, 24), LocalDate.of(2028, 7, 4), false);
+                LocalDate.of(2028, 4, 24), LocalDate.of(2028, 7, 4), IEnumAcademicPeriodStatus.Types.PLANNED);
     }
 
     private void academicPeriod(String code, String name, IEnumAcademicPeriodType.Types type,
                                 String schoolYearCode, LocalDate start, LocalDate end,
-                                boolean active) {
+                                IEnumAcademicPeriodStatus.Types status) {
         AcademicPeriodDto dto = AcademicPeriodDto.builder()
                 .id(academicPeriodIdGen.getAndIncrement())
                 .code(code).name(name).type(type).schoolYear(schoolYearCode)
-                .startDate(start).endDate(end).status(IEnumEnabledBinaryStatus.Types.ENABLED)
+                .startDate(start).endDate(end).status(status)
                 .additionalFiles(new ArrayList<>()).build();
         academicPeriods.add(dto);
         academicPeriodFiles.put(dto.getId(), new HashMap<>());

@@ -6,6 +6,7 @@ import eu.isygoit.api.SchoolSectionServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.SchoolClassDto;
 import eu.isygoit.enums.IEnumClassStatus;
+import eu.isygoit.enums.IEnumSchoolYearStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.SchoolClassView;
 
@@ -29,7 +30,7 @@ public class CreateSchoolClassDialog extends AbstractSchoolClassFormDialog {
         maxStudentsField.setValue(30);
         statusCombo.setValue(IEnumClassStatus.Types.ACTIVE);
         years.stream()
-                .filter(y -> Boolean.TRUE.equals(y.getStatus()))
+                .filter(y -> y.getStatus() == IEnumSchoolYearStatus.Type.OPEN)
                 .findFirst()
                 .ifPresent(schoolYearCombo::setValue);
     }

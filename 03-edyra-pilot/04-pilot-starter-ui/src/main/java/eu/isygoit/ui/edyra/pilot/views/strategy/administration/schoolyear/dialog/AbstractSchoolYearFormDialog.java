@@ -1,6 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoolyear.dialog;
 
-import com.vaadin.flow.component.checkbox.Checkbox;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -12,7 +12,7 @@ import eu.isygoit.api.SchoolYearFacadeServiceApi;
 import eu.isygoit.api.TimeTableConfigurationServiceApi;
 import eu.isygoit.dto.data.SchoolYearDto;
 import eu.isygoit.dto.data.SchoolYearLinkedFileDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumSchoolYearStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
@@ -20,6 +20,7 @@ import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.academic.timetable.SchoolYearTimetableConfigurationEditor;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolYearsPanel;
 import lombok.extern.slf4j.Slf4j;
@@ -56,7 +57,7 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
     TextField codeField;
     DatePicker startDatePicker;
     DatePicker endDatePicker;
-    Checkbox activeCheckbox;
+    ComboBox<IEnumSchoolYearStatus.Type> statusCombo;
     AdditionalFilesManager<SchoolYearLinkedFileDto> filesManager;
     SchoolYearTimetableConfigurationEditor timetableConfigurationEditor;
 
@@ -146,9 +147,12 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
 
         DatePeriodBinder.bind(startDatePicker, endDatePicker);
 
-        activeCheckbox = new Checkbox(I18n.t("school.year.field.active"));
+        statusCombo = new ComboBox<>(I18n.t("school.year.field.status"));
+        statusCombo.setItems(IEnumSchoolYearStatus.Type.values());
+        statusCombo.setItemLabelGenerator(status -> PilotEnumTag.label(status, "school.year.status"));
+        statusCombo.setRequired(true);
 
-        form.add(nameField, codeField, startDatePicker, endDatePicker, activeCheckbox);
+        form.add(nameField, codeField, startDatePicker, endDatePicker, statusCombo);
         section.add(form);
         return section;
     }
@@ -180,7 +184,9 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
         codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         startDatePicker.setValue(dto.getStartDate());
         endDatePicker.setValue(dto.getEndDate());
-        activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus()));
+        statusCombo.setValue(dto.getStatus() != null
+                ? dto.getStatus()
+                : IEnumSchoolYearStatus.Type.PLANNED);
     }
 
     /**
@@ -190,14 +196,16 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
         dto.setName(nameField.getValue().trim());
         dto.setStartDate(startDatePicker.getValue());
         dto.setEndDate(endDatePicker.getValue());
-        dto.setStatus(activeCheckbox.getValue()
-                ? IEnumEnabledBinaryStatus.Types.ENABLED
-                : IEnumEnabledBinaryStatus.Types.DISABLED);
+        dto.setStatus(statusCombo.getValue());
     }
 
     private boolean isValid() {
         if (nameField.getValue().isBlank()) {
             append(I18n.t("school.year.error.name.required"));
+            return false;
+        }
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("school.year.error.status.required"));
             return false;
         }
         if (startDatePicker.getValue() == null || endDatePicker.getValue() == null) {

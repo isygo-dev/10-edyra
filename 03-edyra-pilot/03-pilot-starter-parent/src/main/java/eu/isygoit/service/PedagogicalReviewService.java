@@ -1,7 +1,7 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.data.*;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumAcademicPeriodStatus;
 import eu.isygoit.enums.IEnumGradingAggregationMethod;
 import eu.isygoit.enums.IEnumGradingPolicyState;
 import eu.isygoit.enums.IEnumImprovementActionStatus;
@@ -129,7 +129,7 @@ public class PedagogicalReviewService {
         require(positive(request.getMaximumScore()), "Assessment maximum score must be greater than zero");
         require(positive(request.getWeight()), "Assessment weight must be greater than zero");
         AcademicPeriod period = period(tenant, request.getPeriodCode());
-        requireEnabledPeriod(period);
+        requireOpenPeriod(period);
         SchoolLevel level = level(tenant, request.getSchoolLevelCode());
         SchoolClass schoolClass = schoolClass(tenant, request.getClassCode());
         subject(tenant, request.getSubjectCode(), level.getCode());
@@ -174,7 +174,7 @@ public class PedagogicalReviewService {
     public int recordResults(String tenant, Long assessmentId, AcademicAssessmentResultCreateDto request) {
         PedagogicalAssessment assessment = assessmentRepository.findByTenantAndId(tenant, assessmentId)
                 .orElseThrow(() -> notFound("Assessment not found"));
-        requireEnabledPeriod(period(tenant, assessment.getPeriodCode()));
+        requireOpenPeriod(period(tenant, assessment.getPeriodCode()));
         require(request != null && request.getResults() != null && !request.getResults().isEmpty(),
                 "At least one result is required");
         Set<String> roster = assessmentPopulation(tenant, assessment);
@@ -269,7 +269,7 @@ public class PedagogicalReviewService {
                 request.getClassCode(), request.getSubjectCode());
         validateScope(tenant, request.getReevaluationPeriodCode(), request.getSchoolLevelCode(),
                 request.getClassCode(), request.getSubjectCode());
-        requireEnabledPeriod(period(tenant, request.getReevaluationPeriodCode()));
+        requireOpenPeriod(period(tenant, request.getReevaluationPeriodCode()));
         staffRepository.findByTenantAndCode(tenant, request.getResponsibleStaffCode())
                 .orElseThrow(() -> badRequest("Responsible staff code is not valid for this tenant"));
         Metric baseline = metric(tenant, request.getBaselinePeriodCode(), request.getSchoolLevelCode(),
@@ -545,9 +545,9 @@ public class PedagogicalReviewService {
                 .orElseThrow(() -> badRequest("Academic period does not exist for this tenant"));
     }
 
-    private void requireEnabledPeriod(AcademicPeriod period) {
-        require(period.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED,
-                "The academic period is disabled and cannot receive new assessments or actions");
+    private void requireOpenPeriod(AcademicPeriod period) {
+        require(period.getStatus() == IEnumAcademicPeriodStatus.Types.OPEN,
+                "The academic period is not open and cannot receive new assessments or actions");
     }
 
     private boolean isAllowedStatusTransition(IEnumImprovementActionStatus.Types current,

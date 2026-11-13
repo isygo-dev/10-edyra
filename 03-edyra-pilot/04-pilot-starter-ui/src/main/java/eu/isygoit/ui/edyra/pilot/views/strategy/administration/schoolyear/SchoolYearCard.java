@@ -9,11 +9,12 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.SchoolYearMinDto;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumSchoolYearStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.AdministrationView;
 
 import java.util.List;
@@ -50,11 +51,9 @@ public class SchoolYearCard extends BaseCodeAssignableCard<AdministrationView, V
         Span nameSpan = buildTitleSpan(year.getName(), year.getName());
         nameSpan.addClassName("card__title");
 
-        // Active chip
-        String activeLabel = IEnumEnabledBinaryStatus.Types.ENABLED.equals(year.getStatus()) ? I18n.t("school.year.active") : I18n.t("school.year.inactive");
-        Span activeChip = buildActiveChip(activeLabel, IEnumEnabledBinaryStatus.Types.ENABLED.equals(year.getStatus()));
+        Span statusTag = PilotEnumTag.ofOrUnknown(year.getStatus(), "school.year.status");
 
-        titleRow.add(nameSpan, activeChip);
+        titleRow.add(nameSpan, statusTag);
         titleRow.expand(nameSpan);
         return titleRow;
     }
@@ -68,9 +67,9 @@ public class SchoolYearCard extends BaseCodeAssignableCard<AdministrationView, V
                 () -> parentView.openUpdateDialog(year));
 
         Button toggleBtn = createToggleButton(
-                year.getStatus() == IEnumEnabledBinaryStatus.Types.ENABLED,
-                I18n.t("school.year.toggle.enable.tooltip"),
-                I18n.t("school.year.toggle.disable.tooltip"),
+                year.getStatus() == IEnumSchoolYearStatus.Type.OPEN,
+                I18n.t("school.year.toggle.open.tooltip"),
+                I18n.t("school.year.toggle.close.tooltip"),
                 () -> parentView.toggleActiveSchoolYear(year)
         );
 
@@ -111,11 +110,6 @@ public class SchoolYearCard extends BaseCodeAssignableCard<AdministrationView, V
         row.add(iconComponent, labelSpan, valueSpan);
         row.expand(valueSpan);
         return row;
-    }
-
-    private Span buildActiveChip(String label, boolean active) {
-        return eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag.ofLabel(
-                label, active ? "ACTIVE" : "INACTIVE");
     }
 
     @Override

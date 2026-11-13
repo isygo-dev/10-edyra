@@ -101,11 +101,9 @@ public class SchoolClassDetailsViewDialog extends PilotDetailsDialog {
                 year != null && year.getStartDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(year.getStartDate())) : "-");
         addFieldToGrid(yearGrid, VaadinIcon.CALENDAR, I18n.t("school.class.field.school.year.end"),
                 year != null && year.getEndDate() != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(year.getEndDate())) : "-");
-        boolean schoolYearActive = year != null && Boolean.TRUE.equals(year.getStatus());
-        PilotEnumTag.addTagDetailField(yearGrid, VaadinIcon.CHECK_CIRCLE, I18n.t("school.class.field.school.year.active"),
-                PilotEnumTag.ofLabel(
-                        schoolYearActive ? I18n.t("common.yes") : I18n.t("common.no"),
-                        schoolYearActive ? "ACTIVE" : "INACTIVE"));
+        PilotEnumTag.addDetailField(yearGrid, VaadinIcon.CHECK_CIRCLE,
+                I18n.t("school.class.field.school.year.status"),
+                year == null ? null : year.getStatus(), "school.year.status");
         addTab(I18n.t("school.class.dialog.details.section.school.year"),
                 createSection(I18n.t("school.class.dialog.details.section.school.year"), yearGrid));
 
