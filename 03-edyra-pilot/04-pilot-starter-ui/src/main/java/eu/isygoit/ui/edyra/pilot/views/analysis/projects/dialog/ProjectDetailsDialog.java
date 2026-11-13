@@ -94,10 +94,6 @@ public class ProjectDetailsDialog extends PilotDetailsDialog {
                 project.addClassName("milestone-project");
                 item.add(project);
             }
-            item.add(new Span(I18n.t("common.audit.createdAt") + ": " + dateTime(m.getCreateDate())));
-            item.add(new Span(I18n.t("common.audit.createdBy") + ": " + dash(m.getCreatedBy())));
-            item.add(new Span(I18n.t("common.audit.updatedAt") + ": " + dateTime(m.getUpdateDate())));
-            item.add(new Span(I18n.t("common.audit.updatedBy") + ": " + dash(m.getUpdatedBy())));
 
             Span due = new Span(I18n.t("project.dialog.details.milestone.due")
                     + " " + date(m.getDueDate()));
