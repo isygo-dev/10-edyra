@@ -46,12 +46,15 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     private final StudentServiceApi studentService;
     private final SchoolClassServiceApi schoolClassServiceApi;
     private final SchoolYearServiceApi schoolYearService;
+    private final eu.isygoit.api.PaymentServiceApi paymentService;
 
     @Autowired
     public EnrollmentView(EnrollmentServiceApi enrollmentService,
                           StudentServiceApi studentService,
                           SchoolClassServiceApi schoolClassServiceApi,
-                          SchoolYearServiceApi schoolYearService) {
+                          SchoolYearServiceApi schoolYearService,
+                          eu.isygoit.api.PaymentServiceApi paymentService) {
+        this.paymentService = paymentService;
         this.service = enrollmentService;
         this.studentService = studentService;
         this.schoolClassServiceApi = schoolClassServiceApi;
@@ -294,7 +297,7 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     }
 
     public void openAddPaymentDialog(EnrollmentMinDto dto) {
-        new AddPaymentDialog(this, service, fetchFull(dto), this::refresh).open();
+        new AddPaymentDialog(this, service, paymentService, fetchFull(dto), this::refresh).open();
     }
 
     private EnrollmentDto fetchFull(EnrollmentMinDto dto) {

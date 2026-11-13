@@ -7,6 +7,8 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.EnrollmentServiceApi;
+import eu.isygoit.api.PaymentServiceApi;
+import eu.isygoit.ui.edyra.pilot.views.common.ServiceErrors;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.enums.IEnumPaymentMethod;
@@ -31,6 +33,7 @@ public class AddPaymentDialog extends AbstractEditionDialog {
 
     private final EnrollmentView parentView;
     private final EnrollmentServiceApi enrollmentService;
+    private final PaymentServiceApi paymentService;
     private final EnrollmentDto enrollment;
 
     private NumberField amountField;
@@ -41,12 +44,14 @@ public class AddPaymentDialog extends AbstractEditionDialog {
 
     public AddPaymentDialog(EnrollmentView parentView,
                             EnrollmentServiceApi enrollmentService,
+                            PaymentServiceApi paymentService,
                             EnrollmentDto enrollment,
                             Runnable onSuccess) {
         super(I18n.t("enrollment.dialog.add.payment.title",
                 enrollment.getStudentName() != null ? enrollment.getStudentName() : ""), onSuccess);
         this.parentView = parentView;
         this.enrollmentService = enrollmentService;
+        this.paymentService = paymentService;
         this.enrollment = enrollment;
 
         setOkButtonText(I18n.t("enrollment.dialog.add.payment.button"));
@@ -104,12 +109,9 @@ public class AddPaymentDialog extends AbstractEditionDialog {
         }
 
         parentView.showLoading(true);
+        PaymentDto created = null;
         try {
-            // Append the new payment to the DTO's list and update the parent
-            List<PaymentDto> payments = enrollment.getPayments() != null
-                    ? new ArrayList<>(enrollment.getPayments())
-                    : new ArrayList<>();
-
+            // 1. create the payment through the payment service (the server assigns its code)
             PaymentDto payment = PaymentDto.builder()
                     .enrollment(enrollment.getId())
                     .amount(amount)
@@ -118,7 +120,19 @@ public class AddPaymentDialog extends AbstractEditionDialog {
                     .reference(referenceField.getValue())
                     .notes(notesField.getValue())
                     .build();
-            payments.add(payment);
+            var createResponse = paymentService.create(payment);
+            if (!createResponse.getStatusCode().is2xxSuccessful() || createResponse.getBody() == null) {
+                append(I18n.t("enrollment.dialog.add.payment.error",
+                        "HTTP " + createResponse.getStatusCode().value()));
+                return false;
+            }
+            created = createResponse.getBody();
+
+            // 2. then update the enrollment with the created payment
+            List<PaymentDto> payments = enrollment.getPayments() != null
+                    ? new ArrayList<>(enrollment.getPayments())
+                    : new ArrayList<>();
+            payments.add(created);
             enrollment.setPayments(payments);
 
             var response = enrollmentService.update(enrollment.getId(), enrollment);
@@ -130,7 +144,11 @@ public class AddPaymentDialog extends AbstractEditionDialog {
             append(I18n.t("enrollment.dialog.add.payment.success"));
             return true;
         } catch (Exception e) {
-            append(I18n.t("enrollment.dialog.add.payment.error", e.getMessage()));
+            // the payment may already exist when only the enrollment update failed: say so instead of retrying blindly
+            append(I18n.t(created == null
+                            ? "enrollment.dialog.add.payment.error"
+                            : "enrollment.dialog.add.payment.error.update",
+                    ServiceErrors.detail(e).orElse(String.valueOf(e.getMessage()))));
             return false;
         } finally {
             parentView.showLoading(false);
