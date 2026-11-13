@@ -29,7 +29,6 @@ abstract class AbstractComplianceFormDialog extends AbstractEditionDialog {
     final ComplianceServiceApi service;
     private final String messagePrefix;
 
-    TextField codeField;
     TextField nameField;
     TextArea descriptionField;
     ComboBox<IEnumComplianceStatus.Types> statusCombo;
@@ -66,8 +65,6 @@ abstract class AbstractComplianceFormDialog extends AbstractEditionDialog {
 
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("compliance.field.code"));
-        codeField.setReadOnly(true);
 
         nameField = new TextField(I18n.t("compliance.field.name"));
         nameField.setRequired(true);
@@ -91,7 +88,7 @@ abstract class AbstractComplianceFormDialog extends AbstractEditionDialog {
 
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("compliance.field.notes")));
 
-        form.add(codeField, nameField);
+        form.add(nameField);
         form.add(descriptionField, 2);
         form.add(statusCombo, assessmentDatePicker);
         form.add(nextAssessmentDatePicker, responsibleField);
@@ -106,7 +103,6 @@ abstract class AbstractComplianceFormDialog extends AbstractEditionDialog {
      * Fills the form from an existing compliance item (update flow).
      */
     final void fillFrom(ComplianceDto dto) {
-        codeField.setValue(nvl(dto.getCode()));
         nameField.setValue(nvl(dto.getName()));
         descriptionField.setValue(nvl(dto.getDescription()));
         statusCombo.setValue(dto.getStatus());

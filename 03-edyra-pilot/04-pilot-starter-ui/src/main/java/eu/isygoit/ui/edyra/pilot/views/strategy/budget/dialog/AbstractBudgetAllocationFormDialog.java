@@ -37,7 +37,6 @@ abstract class AbstractBudgetAllocationFormDialog
 
     final BudgetAllocationFacadeServiceApi allocationService;
 
-    TextField codeField;
     TextField budgetField;
     ComboBox<IEnumAllocationType.Types> allocationTypeCombo;
     NumberField targetIdField;
@@ -98,15 +97,13 @@ abstract class AbstractBudgetAllocationFormDialog
         targetNameField = new TextField(I18n.t("budget.allocation.field.targetName"));
         targetNameField.setPlaceholder(I18n.t("budget.allocation.field.targetName.hint"));
 
-        codeField = new TextField(I18n.t("budget.field.code"));
-        codeField.setReadOnly(true);
 
         budgetField = new TextField(I18n.t("budget.field.budget"));
         budgetField.setReadOnly(true);
 
         form.add(allocationTypeCombo, targetIdField);
         form.add(targetNameField, 2);
-        form.add(codeField, budgetField);
+        form.add(budgetField);
         section.add(form);
         return section;
     }
@@ -140,7 +137,6 @@ abstract class AbstractBudgetAllocationFormDialog
      * Fills every field from an existing allocation.
      */
     final void fillFrom(BudgetAllocationDto dto) {
-        codeField.setValue(safe(dto.getCode()));
         budgetField.setValue(safe(dto.getBudget()));
         allocationTypeCombo.setValue(dto.getAllocationType());
         setNumber(targetIdField, dto.getTargetId());

@@ -34,7 +34,6 @@ abstract class AbstractSchoolSectionFormDialog extends AbstractEditionDialog {
     private final boolean creating;
 
     TextField nameField;
-    TextField codeField;
     TextArea descriptionArea;
     Checkbox activeCheckbox;
 
@@ -86,15 +85,13 @@ abstract class AbstractSchoolSectionFormDialog extends AbstractEditionDialog {
         nameField.setRequired(true);
         nameField.setPlaceholder(I18n.t("school.section.field.name.placeholder"));
 
-        codeField = new TextField(I18n.t("school.section.field.code"));
-        codeField.setReadOnly(true);
 
         descriptionArea = PilotDialogLayout.tall(new TextArea(I18n.t("school.section.field.description")));
         descriptionArea.setPlaceholder(I18n.t("school.section.field.description.placeholder"));
 
         activeCheckbox = new Checkbox(I18n.t("school.section.field.active"));
 
-        form.add(nameField, codeField, descriptionArea, activeCheckbox);
+        form.add(nameField, descriptionArea, activeCheckbox);
         section.add(form);
         return section;
     }
@@ -105,7 +102,6 @@ abstract class AbstractSchoolSectionFormDialog extends AbstractEditionDialog {
 
     final void fillFrom(SchoolSectionDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         descriptionArea.setValue(dto.getDescription() != null ? dto.getDescription() : "");
         activeCheckbox.setValue(IEnumSectionStatus.Types.ACTIVE.equals(dto.getStatus()));
     }

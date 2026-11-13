@@ -37,7 +37,6 @@ abstract class AbstractResourceFormDialog extends AbstractEditionDialog {
     final ResourceServiceApi service;
     private final String messagePrefix;
 
-    TextField codeField;
     TextField nameField;
     TextArea descriptionField;
     ComboBox<IEnumResourceCategory.Types> categoryCombo;
@@ -136,8 +135,6 @@ abstract class AbstractResourceFormDialog extends AbstractEditionDialog {
                 I18n.t("resource.dialog.details.section.identification"), VaadinIcon.BOOK);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("resource.field.code"));
-        codeField.setReadOnly(true);
 
         nameField = new TextField(I18n.t("resource.field.name"));
         nameField.setRequired(true);
@@ -157,7 +154,7 @@ abstract class AbstractResourceFormDialog extends AbstractEditionDialog {
 
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("resource.field.description")));
 
-        form.add(nameField, codeField);
+        form.add(nameField);
         form.add(categoryCombo, subCategoryField);
         form.add(statusCombo);
         form.add(descriptionField, 2);
@@ -250,7 +247,6 @@ abstract class AbstractResourceFormDialog extends AbstractEditionDialog {
      * Fills every field from an existing resource.
      */
     final void fillFrom(ResourceDto dto) {
-        codeField.setValue(safe(dto.getCode()));
         nameField.setValue(safe(dto.getName()));
         descriptionField.setValue(safe(dto.getDescription()));
         categoryCombo.setValue(dto.getCategory());

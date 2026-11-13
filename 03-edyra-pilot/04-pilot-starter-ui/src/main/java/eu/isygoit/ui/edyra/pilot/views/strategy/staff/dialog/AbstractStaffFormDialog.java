@@ -83,7 +83,6 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
     private final DepartmentServiceApi departmentLookupApi;
     private final AnnexServiceApi annexService;
     /* identity */
-    TextField codeField;
     TextField titleField;
     TextField firstNameField;
     TextField lastNameField;
@@ -286,8 +285,6 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("staff.tab.identity"), VaadinIcon.USER_CARD);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("staff.field.code"));
-        codeField.setReadOnly(true);
 
         titleField = new TextField(I18n.t("staff.field.title"));
         titleField.setPlaceholder(I18n.t("staff.field.title.placeholder"));
@@ -308,7 +305,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
 
         nationalIdField = new TextField(I18n.t("staff.field.nationalId"));
 
-        form.add(codeField, titleField);
+        form.add(titleField);
         form.add(firstNameField, lastNameField);
         form.add(genderCombo, birthDatePicker);
         form.add(nationalIdField, 2);
@@ -522,7 +519,6 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
     }
 
     final void fillFrom(StaffDto dto) {
-        codeField.setValue(nvl(dto.getCode()));
         titleField.setValue(nvl(dto.getTitle()));
         firstNameField.setValue(nvl(dto.getFirstName()));
         lastNameField.setValue(nvl(dto.getLastName()));

@@ -68,7 +68,7 @@ public class PilotMoney {
         IEnumCurrency.Types currency = currency();
         UI ui = UI.getCurrent();
         Locale locale = ui != null && ui.getLocale() != null ? ui.getLocale() : Locale.getDefault();
-        NumberFormat number = NumberFormat.getNumberInstance(locale);
+        NumberFormat number = NumberFormat.getNumberInstance(eu.isygoit.ui.common.component.NumberStyle.localize(locale));
         number.setMinimumFractionDigits(currency.fractionDigits());
         number.setMaximumFractionDigits(currency.fractionDigits());
         String text = number.format(toDecimal(amount).setScale(currency.fractionDigits(), RoundingMode.HALF_UP));

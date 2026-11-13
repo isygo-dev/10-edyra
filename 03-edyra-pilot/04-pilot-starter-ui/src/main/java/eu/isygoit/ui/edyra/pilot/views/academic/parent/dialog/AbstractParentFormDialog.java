@@ -64,7 +64,6 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
     private final String messagePrefix;
 
     /* identity */
-    TextField codeField;
     Checkbox activeCheckbox;
     TextField titleField;
     TextField firstNameField;
@@ -245,8 +244,6 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
                 I18n.t("parent.dialog.details.section.identity"), VaadinIcon.USER_CARD);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("parent.field.code"));
-        codeField.setReadOnly(true);
 
         activeCheckbox = new Checkbox(I18n.t("parent.status.enabled"));
 
@@ -269,7 +266,7 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
         nationalityField = new TextField(I18n.t("parent.field.nationality"));
         nationalityField.setPlaceholder(I18n.t("parent.field.nationality.placeholder"));
 
-        form.add(codeField, activeCheckbox);
+        form.add(activeCheckbox);
         form.add(titleField, genderCombo);
         form.add(firstNameField, lastNameField);
         form.add(birthDatePicker, nationalIdField);
@@ -398,7 +395,6 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
      * Fills every field from the DTO (update flow).
      */
     final void fillFrom(ParentDto dto) {
-        codeField.setValue(nvl(dto.getCode()));
         activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus()));
         titleField.setValue(nvl(dto.getTitle()));
         firstNameField.setValue(nvl(dto.getFirstName()));

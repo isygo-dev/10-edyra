@@ -51,7 +51,6 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
     private final boolean creating;
 
     TextField nameField;
-    TextField codeField;
     ComboBox<IEnumAcademicPeriodType.Types> typeCombo;
     ComboBox<IEnumAcademicPeriodStatus.Types> statusCombo;
     ComboBox<SchoolYearMinDto> schoolYearCombo;
@@ -118,9 +117,6 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
         nameField.setMaxLength(50);
         nameField.setClearButtonVisible(true);
 
-        codeField = new TextField(I18n.t("period.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setMaxLength(20);
 
         typeCombo = new ComboBox<>(I18n.t("period.field.type"));
         typeCombo.setItems(IEnumAcademicPeriodType.Types.values());
@@ -139,7 +135,7 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
         statusCombo.setItemLabelGenerator(status -> I18n.t("academic.period.status." + status.name()));
         statusCombo.setRequired(true);
 
-        form.add(nameField, codeField, typeCombo, schoolYearCombo, statusCombo);
+        form.add(nameField, typeCombo, schoolYearCombo, statusCombo);
         section.add(form);
         return section;
     }
@@ -201,7 +197,6 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
      */
     final void fillFrom(AcademicPeriodDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         typeCombo.setValue(dto.getType());
         startDatePicker.setValue(dto.getStartDate());
         endDatePicker.setValue(dto.getEndDate());

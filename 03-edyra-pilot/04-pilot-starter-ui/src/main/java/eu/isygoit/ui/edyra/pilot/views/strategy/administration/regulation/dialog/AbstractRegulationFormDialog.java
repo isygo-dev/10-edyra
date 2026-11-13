@@ -56,7 +56,6 @@ abstract class AbstractRegulationFormDialog extends AbstractEditionDialog {
     /* identification */
     ComboBox<IEnumRegulationCategory.Types> categoryCombo;
     TextField keyField;
-    TextField codeField;
 
     /* payload */
     ComboBox<IEnumRegulationMode.Types> modeCombo;
@@ -191,11 +190,8 @@ abstract class AbstractRegulationFormDialog extends AbstractEditionDialog {
         keyField.setReadOnly(identityReadOnly);
         keyField.setWidthFull();
 
-        codeField = new TextField(I18n.t("regulation.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setWidthFull();
 
-        form.add(categoryCombo, keyField, codeField);
+        form.add(categoryCombo, keyField);
         section.add(form);
         return section;
     }
@@ -353,7 +349,6 @@ abstract class AbstractRegulationFormDialog extends AbstractEditionDialog {
     final void fillFrom(RegulationDto dto) {
         categoryCombo.setValue(dto.getCategory());
         keyField.setValue(nz(dto.getKey()));
-        codeField.setValue(nz(dto.getCode()));
         scopeTypeCombo.setValue(dto.getScopeType());
 
         // Scope ref is null for TENANT: the field stays disabled and empty.

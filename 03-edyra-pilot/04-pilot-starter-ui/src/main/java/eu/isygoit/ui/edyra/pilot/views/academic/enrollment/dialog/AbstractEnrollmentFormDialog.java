@@ -61,6 +61,8 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
 
     /* identification */
     ComboBox<StudentMinDto> studentCombo;
+    /** Create flow only: opens the minimal student creation. */
+    com.vaadin.flow.component.button.Button newStudentButton;
     ComboBox<SchoolYearMinDto> schoolYearCombo;
     /* assigned by the backend when the enrollment is created, read-only */
     TextField registrationNumberField;
@@ -172,6 +174,13 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
 
         form.add(registrationNumberField, 2);
         form.add(studentCombo, 2);
+        // creating an enrollment may need a student that does not exist yet: create one with the minimum data
+        newStudentButton = new com.vaadin.flow.component.button.Button(I18n.t("enrollment.student.create"),
+                VaadinIcon.PLUS.create(), event -> new QuickStudentDialog(studentService, this::studentCreated).open());
+        newStudentButton.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_TERTIARY,
+                com.vaadin.flow.component.button.ButtonVariant.LUMO_SMALL);
+        newStudentButton.setVisible(false);
+        form.add(newStudentButton, 2);
         form.add(schoolYearCombo, registrationDatePicker);
         form.add(statusCombo, 2);
         form.add(notesField, 2);
@@ -236,11 +245,19 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
      * Create flow defaults: current school year, today, PROMISE status.
      */
     final void applyCreateDefaults() {
+        newStudentButton.setVisible(true);
         selectDefaultSchoolYear();
         registrationDatePicker.setValue(LocalDate.now());
         // An enrollment starts in the admission; the workflow moves it afterwards.
         statusCombo.setItems(IEnumEnrollmentStatus.INITIAL);
         statusCombo.setValue(IEnumEnrollmentStatus.Types.PROMISE);
+    }
+
+    /** A student was just created from this form: select it for the enrollment. */
+    private void studentCreated(eu.isygoit.dto.data.StudentDto student) {
+        studentCombo.setValue(student);
+        eu.isygoit.ui.common.notification.AppNotifications.success(
+                I18n.t("enrollment.student.quick.created", student.getFirstName() + " " + student.getLastName(), student.getCode()));
     }
 
     /** Opens the form with this student already chosen (e.g. coming from the student creation). */

@@ -64,8 +64,9 @@ abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
     private final String messagePrefix;
 
     /* ── catalogue tab ─────────────────────────────────────────────── */
-    TextField codeField;
     TextField nameField;
+    /** Business code of the subject being edited (assigned by the server; empty for a new subject). */
+    private String subjectCode = "";
     ComboBox<String> categoryField;
     ComboBox<IEnumSubjectStatus.Types> statusCombo;
     TextArea descriptionField;
@@ -118,8 +119,8 @@ abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
         requirementsEditor = new SubjectTeachingRequirementsEditor(false);
         tabs.add(new Tab(I18n.t("subject.timetable.requirements.title")), requirementsEditor);
         nameField.addValueChangeListener(event ->
-                requirementsEditor.setSubject(event.getValue(), codeField.getValue()));
-        requirementsEditor.setSubject(nameField.getValue(), codeField.getValue());
+                requirementsEditor.setSubject(event.getValue(), subjectCode));
+        requirementsEditor.setSubject(nameField.getValue(), subjectCode);
         add(tabs);
     }
 
@@ -128,9 +129,6 @@ abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
                 I18n.t("subject.section.catalogue"), VaadinIcon.BOOK);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("subject.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setWidthFull();
 
         nameField = new TextField(I18n.t("subject.field.name"));
         nameField.setRequired(true);
@@ -157,7 +155,7 @@ abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("subject.field.description")));
         descriptionField.setMaxLength(500);
 
-        form.add(codeField, nameField);
+        form.add(nameField);
         form.add(categoryField, statusCombo);
         form.add(descriptionField, 2);
 
@@ -213,7 +211,7 @@ abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
      * Fills the form from an existing subject.
      */
     final void fillFrom(SubjectDto dto) {
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
+        subjectCode = dto.getCode() != null ? dto.getCode() : "";
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         requirementsEditor.setSubject(dto.getName(), dto.getCode());
         requirementsEditor.loadForSubject(dto.getCode());

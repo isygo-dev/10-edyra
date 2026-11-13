@@ -46,7 +46,6 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
     private final List<RoomAvailabilityPeriodDto> availabilityPeriods = new ArrayList<>();
     private final List<RoomClosedDateDto> schoolYearClosedDates = new ArrayList<>();
     private final List<LocalDate> legacyClosedDates = new ArrayList<>();
-    TextField codeField;
     TextField nameField;
     ComboBox<IEnumRoomType.Types> typeCombo;
     IntegerField capacityField;
@@ -157,9 +156,6 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
         nameField.setPlaceholder(I18n.t("room.field.name.placeholder"));
         nameField.setWidthFull();
 
-        codeField = new TextField(I18n.t("room.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setWidthFull();
 
         typeCombo = new ComboBox<>(I18n.t("room.field.type"));
         typeCombo.setItems(IEnumRoomType.Types.values());
@@ -186,7 +182,7 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("room.field.description")));
         descriptionField.setMaxLength(500);
 
-        form.add(nameField, codeField, typeCombo, capacityField, statusCombo, descriptionField);
+        form.add(nameField, typeCombo, capacityField, statusCombo, descriptionField);
         form.setColspan(descriptionField, 2);
         section.add(form);
         return section;
@@ -264,7 +260,6 @@ abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
      */
     final void fillFrom(RoomDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         typeCombo.setValue(dto.getType());
         capacityField.setValue(dto.getCapacity());
         statusCombo.setValue(dto.getStatus());

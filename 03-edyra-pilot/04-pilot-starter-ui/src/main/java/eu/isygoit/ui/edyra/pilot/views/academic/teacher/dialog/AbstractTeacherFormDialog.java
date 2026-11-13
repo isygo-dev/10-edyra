@@ -57,7 +57,6 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
             SpringContextUtil.getBean(SchoolLevelServiceApi.class);
 
     /* teacher-only fields */
-    TextField codeField;
     ComboBox<IEnumTeacherStatus.Types> statusCombo;
     ComboBox<String> specializationField;
     MultiSelectComboBox<String> qualificationsField;
@@ -206,8 +205,6 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
                 I18n.t("teacher.section.teacher"), VaadinIcon.ACADEMY_CAP);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("teacher.field.code"));
-        codeField.setReadOnly(true);
 
         statusCombo = new ComboBox<>(I18n.t("teacher.field.status"));
         statusCombo.setItems(IEnumTeacherStatus.Types.values());
@@ -253,7 +250,7 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
         teachingLevelsPicker.setItems(loadSchoolLevels());
         teachingLevelsPicker.setClearButtonVisible(true);
 
-        form.add(codeField, statusCombo);
+        form.add(statusCombo);
         form.add(specializationField, 2);
         form.add(qualificationsField, 2);
         form.add(mainSubjectPicker, secondarySubjectsPicker);
@@ -267,7 +264,6 @@ abstract class AbstractTeacherFormDialog extends AbstractEditionDialog {
      * Fills the teacher-only fields (identity/contact/hireDate live in staff tabs).
      */
     final void fillTeacher(TeacherDto dto) {
-        codeField.setValue(nvl(dto.getCode()));
         statusCombo.setValue(dto.getStatus());
         AnnexPickers.select(specializationField, dto.getSpecialization());
         populateChips(qualificationsField, dto.getQualifications());

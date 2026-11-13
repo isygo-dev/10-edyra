@@ -57,7 +57,6 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
     private final String messagePrefix;
 
     /* ── identity ─────────────────────────────────────────────────── */
-    TextField codeField;
     TextField nameField;
     TextArea descriptionField;
 
@@ -120,9 +119,6 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
                 I18n.t("recipient.group.dialog.section.identity"), VaadinIcon.USERS);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("recipient.group.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setWidthFull();
 
         nameField = new TextField(I18n.t("recipient.group.field.name"));
         nameField.setRequired(true);
@@ -133,7 +129,7 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("recipient.group.field.description")));
         descriptionField.setMaxLength(500);
 
-        form.add(codeField, nameField);
+        form.add(nameField);
         form.add(descriptionField, 2);
         section.add(form);
         return section;
@@ -266,7 +262,6 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
     }
 
     final void fillFrom(RecipientGroupDto dto) {
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
 

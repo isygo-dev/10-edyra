@@ -70,7 +70,6 @@ abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
 
     /* identification & classification */
     TextField nameField;
-    TextField codeField;
     TextArea descriptionField;
     Checkbox activeCheckbox;
     ComboBox<IEnumSchoolCycle.Types> cycleCombo;
@@ -177,16 +176,13 @@ abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
         nameField.setMaxLength(100);
         nameField.setClearButtonVisible(true);
 
-        codeField = new TextField(I18n.t("school.level.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setMaxLength(20);
 
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("school.level.field.description")));
         descriptionField.setMaxLength(2000);
 
         activeCheckbox = new Checkbox(I18n.t("school.level.field.active"));
 
-        form.add(nameField, codeField, descriptionField, activeCheckbox);
+        form.add(nameField, descriptionField, activeCheckbox);
         form.setColspan(descriptionField, 2);
         section.add(form);
         return section;
@@ -340,7 +336,6 @@ abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
      */
     final void fillFrom(SchoolLevelDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
         activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus()));
         cycleCombo.setValue(dto.getCycle());

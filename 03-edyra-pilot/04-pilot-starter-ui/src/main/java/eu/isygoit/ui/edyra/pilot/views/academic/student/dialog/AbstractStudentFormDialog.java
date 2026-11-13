@@ -98,7 +98,6 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
     private final String messagePrefix;
 
     /* identity */
-    TextField codeField;
     TextField titleField;
     TextField firstNameField;
     TextField lastNameField;
@@ -337,8 +336,6 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("student.section.identity"), VaadinIcon.USER_CARD);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("student.field.code"));
-        codeField.setReadOnly(true);
 
         titleField = new TextField(I18n.t("student.field.title"));
         titleField.setPlaceholder(I18n.t("student.field.title.placeholder"));
@@ -360,7 +357,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         nationalIdField = new TextField(I18n.t("student.field.national.id"));
         nationalityField = new TextField(I18n.t("student.field.nationality"));
 
-        form.add(codeField, titleField);
+        form.add(titleField);
         form.add(genderCombo, firstNameField);
         form.add(lastNameField, birthDatePicker);
         form.add(birthPlaceField, nationalIdField);
@@ -530,7 +527,6 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
      * Fills every field from the DTO (update flow).
      */
     final void fillFrom(StudentDto dto) {
-        codeField.setValue(nvl(dto.getCode()));
         titleField.setValue(nvl(dto.getTitle()));
         firstNameField.setValue(nvl(dto.getFirstName()));
         lastNameField.setValue(nvl(dto.getLastName()));

@@ -96,7 +96,7 @@ public class EdyraPilotResourceStats extends AbstractStatSection {
     }
 
     private String formatCount(long value) {
-        return NumberFormat.getIntegerInstance(Locale.getDefault()).format(value);
+        return eu.isygoit.ui.common.component.NumberStyle.integerFormat().format(value);
     }
 
     private String formatAmount(BigDecimal value) {

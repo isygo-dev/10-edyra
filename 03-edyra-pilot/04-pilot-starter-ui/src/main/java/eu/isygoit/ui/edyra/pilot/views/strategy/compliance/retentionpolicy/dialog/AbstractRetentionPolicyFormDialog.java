@@ -29,7 +29,6 @@ abstract class AbstractRetentionPolicyFormDialog extends AbstractEditionDialog {
     final RetentionPolicyServiceApi service;
     private final String messagePrefix;
 
-    TextField codeField;
     TextField nameField;
     TextField dataCategoryField;
     NumberField retentionYearsField;
@@ -66,8 +65,6 @@ abstract class AbstractRetentionPolicyFormDialog extends AbstractEditionDialog {
 
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("retention.field.code"));
-        codeField.setReadOnly(true);
 
         nameField = new TextField(I18n.t("retention.field.name"));
         nameField.setRequired(true);
@@ -91,7 +88,7 @@ abstract class AbstractRetentionPolicyFormDialog extends AbstractEditionDialog {
 
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("retention.field.notes")));
 
-        form.add(codeField, nameField);
+        form.add(nameField);
         form.add(dataCategoryField, retentionYearsField);
         form.add(autoPurgeCheckbox, effectiveDatePicker);
         form.add(activeCheckbox, 2);
@@ -106,7 +103,6 @@ abstract class AbstractRetentionPolicyFormDialog extends AbstractEditionDialog {
      * Fills the form from an existing policy (update flow).
      */
     final void fillFrom(RetentionPolicyDto dto) {
-        codeField.setValue(nvl(dto.getCode()));
         nameField.setValue(nvl(dto.getName()));
         dataCategoryField.setValue(nvl(dto.getDataCategory()));
         if (dto.getRetentionYears() != null) {

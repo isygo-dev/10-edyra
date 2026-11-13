@@ -32,7 +32,6 @@ abstract class AbstractIncidentFormDialog extends AbstractEditionDialog {
     private final AnnexServiceApi annexService;
     private final String messagePrefix;
 
-    TextField codeField;
     TextField titleField;
     ComboBox<String> issuerCombo;
     TextArea descriptionField;
@@ -82,8 +81,6 @@ abstract class AbstractIncidentFormDialog extends AbstractEditionDialog {
                 I18n.t("incident.section.identification"), VaadinIcon.WARNING);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("incident.field.code"));
-        codeField.setReadOnly(true);
 
         titleField = new TextField(I18n.t("incident.field.title"));
         titleField.setRequired(true);
@@ -105,7 +102,7 @@ abstract class AbstractIncidentFormDialog extends AbstractEditionDialog {
         statusCombo.setRequired(true);
         statusCombo.setItemLabelGenerator(status -> I18n.t("incident.status." + status.name()));
 
-        form.add(codeField, titleField);
+        form.add(titleField);
         form.add(issuerCombo, severityCombo);
         form.add(descriptionField, 2);
         form.add(statusCombo);
@@ -141,7 +138,6 @@ abstract class AbstractIncidentFormDialog extends AbstractEditionDialog {
      * Fills the form from an existing incident (update flow).
      */
     final void fillFrom(IncidentDto dto) {
-        codeField.setValue(nvl(dto.getCode()));
         titleField.setValue(nvl(dto.getTitle()));
         AnnexPickers.select(issuerCombo, dto.getIssuer());
         descriptionField.setValue(nvl(dto.getDescription()));

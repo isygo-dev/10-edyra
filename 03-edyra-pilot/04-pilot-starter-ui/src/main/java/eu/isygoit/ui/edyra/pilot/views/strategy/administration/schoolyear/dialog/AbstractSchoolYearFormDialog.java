@@ -54,7 +54,6 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
     private final boolean creating;
 
     TextField nameField;
-    TextField codeField;
     DatePicker startDatePicker;
     DatePicker endDatePicker;
     ComboBox<IEnumSchoolYearStatus.Type> statusCombo;
@@ -134,8 +133,6 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
         nameField.setRequired(true);
         nameField.setPlaceholder(I18n.t("school.year.field.name.placeholder"));
 
-        codeField = new TextField(I18n.t("school.year.field.code"));
-        codeField.setReadOnly(true);
 
         startDatePicker = new DatePicker(I18n.t("school.year.field.start"));
         startDatePicker.setRequired(true);
@@ -152,7 +149,7 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
         statusCombo.setItemLabelGenerator(status -> PilotEnumTag.label(status, "school.year.status"));
         statusCombo.setRequired(true);
 
-        form.add(nameField, codeField, startDatePicker, endDatePicker, statusCombo);
+        form.add(nameField, startDatePicker, endDatePicker, statusCombo);
         section.add(form);
         return section;
     }
@@ -181,7 +178,6 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
      */
     final void fillFrom(SchoolYearDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         startDatePicker.setValue(dto.getStartDate());
         endDatePicker.setValue(dto.getEndDate());
         statusCombo.setValue(dto.getStatus() != null

@@ -55,7 +55,6 @@ abstract class AbstractSurveyFormDialog extends AbstractEditionDialog {
     private final String messagePrefix;
 
     TextField titleField;
-    TextField codeField;
     TextArea descriptionField;
     MultiSelectComboBox<String> profilesCombo;
     DateTimePicker startDatePicker;
@@ -107,9 +106,6 @@ abstract class AbstractSurveyFormDialog extends AbstractEditionDialog {
         titleField.setPlaceholder(I18n.t("survey.field.title.placeholder"));
         titleField.setWidthFull();
 
-        codeField = new TextField(I18n.t("survey.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setWidthFull();
 
         statusCombo = new ComboBox<>(I18n.t("survey.field.status"));
         statusCombo.setItems(IEnumSurveyStatus.Types.values());
@@ -133,7 +129,7 @@ abstract class AbstractSurveyFormDialog extends AbstractEditionDialog {
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("survey.field.description")));
         descriptionField.setPlaceholder(I18n.t("survey.field.description.placeholder"));
 
-        form.add(titleField, codeField, statusCombo, startDatePicker, endDatePicker,
+        form.add(titleField, statusCombo, startDatePicker, endDatePicker,
                 profilesCombo, descriptionField);
         form.setColspan(titleField, 2);
         form.setColspan(profilesCombo, 2);
@@ -215,7 +211,6 @@ abstract class AbstractSurveyFormDialog extends AbstractEditionDialog {
 
     final void fillFrom(SurveyDto dto) {
         titleField.setValue(dto.getTitle() != null ? dto.getTitle() : "");
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
         profilesCombo.setValue(dto.getTargetProfiles() != null
                 ? new HashSet<>(dto.getTargetProfiles()) : new HashSet<>());

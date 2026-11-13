@@ -328,6 +328,7 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_DEFAULT_LANGUAGE = "DEFAULT_LANGUAGE";
     String C_TIMEZONE = "TIMEZONE";
     String C_DATE_FORMAT = "DATE_FORMAT";
+    String C_NUMERAL_SYSTEM = "NUMERAL_SYSTEM";
     String C_TIME_FORMAT = "TIME_FORMAT";
     String C_MAINTENANCE_MODE = "MAINTENANCE_MODE";
     String C_MAINTENANCE_MESSAGE = "MAINTENANCE_MESSAGE";

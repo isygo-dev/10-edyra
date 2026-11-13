@@ -45,7 +45,6 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
     final BudgetView parentView;
     final BudgetFacadeServiceApi service;
 
-    TextField codeField;
     TextField nameField;
     TextField projectField;
     TextArea descriptionField;
@@ -124,8 +123,6 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         nameField = new TextField(I18n.t("budget.field.name"));
         nameField.setRequired(true);
 
-        codeField = new TextField(I18n.t("budget.field.code"));
-        codeField.setReadOnly(true);
 
         categoryCombo = new ComboBox<>(I18n.t("budget.field.category"));
         categoryCombo.setItems(IEnumBudgetCategory.Types.values());
@@ -153,7 +150,7 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("budget.field.description")));
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("budget.field.notes")));
 
-        form.add(nameField, codeField);
+        form.add(nameField);
         form.add(categoryCombo, statusCombo);
         form.add(yearField, projectField);
         form.add(departmentIdField, responsibleIdField);
@@ -199,7 +196,6 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
      * Fills every field from an existing budget.
      */
     final void fillFrom(BudgetDto dto) {
-        codeField.setValue(safe(dto.getCode()));
         nameField.setValue(safe(dto.getName()));
         projectField.setValue(safe(dto.getProject()));
         descriptionField.setValue(safe(dto.getDescription()));

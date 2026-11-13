@@ -117,7 +117,7 @@ public class Student extends AuditableEntity<Long>
     private IEnumGender.Types gender;
 
     @Temporal(TemporalType.DATE)
-    @Column(name = SchemaColumnConstantName.C_BIRTH_DATE)
+    @Column(name = SchemaColumnConstantName.C_BIRTH_DATE, nullable = false)
     private LocalDate birthDate;
 
     @Column(name = SchemaColumnConstantName.C_BIRTH_PLACE, length = 100)

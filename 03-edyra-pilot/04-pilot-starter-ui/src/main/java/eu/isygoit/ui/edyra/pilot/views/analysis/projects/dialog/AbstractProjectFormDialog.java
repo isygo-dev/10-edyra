@@ -36,7 +36,6 @@ abstract class AbstractProjectFormDialog extends AbstractEditionDialog {
     final ProjectServiceApi service;
     private final String messagePrefix;
 
-    TextField codeField;
     TextField nameField;
     TextArea descriptionField;
     DatePicker startDatePicker;
@@ -92,9 +91,6 @@ abstract class AbstractProjectFormDialog extends AbstractEditionDialog {
         nameField.setPlaceholder(I18n.t("project.field.name.placeholder"));
         nameField.setWidthFull();
 
-        codeField = new TextField(I18n.t("project.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setWidthFull();
 
         statusCombo = new ComboBox<>(I18n.t("project.field.status"));
         statusCombo.setItems(IEnumProjectStatus.Types.values());
@@ -110,7 +106,7 @@ abstract class AbstractProjectFormDialog extends AbstractEditionDialog {
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("project.field.description")));
         descriptionField.setPlaceholder(I18n.t("project.field.description.placeholder"));
 
-        form.add(nameField, codeField, statusCombo, responsibleField, descriptionField);
+        form.add(nameField, statusCombo, responsibleField, descriptionField);
         form.setColspan(descriptionField, 2);
         section.add(form);
         return section;
@@ -151,7 +147,6 @@ abstract class AbstractProjectFormDialog extends AbstractEditionDialog {
      */
     final void fillFrom(ProjectDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         descriptionField.setValue(dto.getDescription() != null ? dto.getDescription() : "");
         startDatePicker.setValue(dto.getStartDate());
         endDatePicker.setValue(dto.getEndDate());

@@ -154,7 +154,7 @@ public class BudgetComparisonPanel extends VerticalLayout {
         if (amount == null) {
             return I18n.t("budget.comparison.unavailable");
         }
-        NumberFormat format = NumberFormat.getCurrencyInstance(Locale.getDefault());
+        NumberFormat format = NumberFormat.getCurrencyInstance(eu.isygoit.ui.common.component.NumberStyle.localize(Locale.getDefault()));
         format.setCurrency(currency);
         return format.format(amount);
     }

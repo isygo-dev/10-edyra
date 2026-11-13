@@ -69,7 +69,6 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
     private final List<Long> createdServiceIds = new ArrayList<>();
     // Form fields
     TextField nameField;
-    TextField codeField;
     ComboBox<IEnumDepartmentType.Types> typeField;
     TextField responsibleField;
     ComboBox<SchoolSiteMinDto> siteCombo;
@@ -136,8 +135,6 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
         nameField.setRequired(true);
         nameField.setPlaceholder(I18n.t("department.field.name.placeholder"));
 
-        codeField = new TextField(I18n.t("department.field.code"));
-        codeField.setReadOnly(true);
 
         typeField = new ComboBox<>(I18n.t("department.field.type"));
         typeField.setItems(IEnumDepartmentType.Types.values());
@@ -164,7 +161,7 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
 
         activeCheckbox = new Checkbox(I18n.t("department.field.active"));
 
-        form.add(nameField, codeField, typeField, responsibleField, siteCombo);
+        form.add(nameField, typeField, responsibleField, siteCombo);
         form.add(descriptionField, 2);
         form.add(activeCheckbox, 2);
         section.add(form);
@@ -320,7 +317,6 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
 
     final void fillFrom(DepartmentDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         typeField.setValue(dto.getDepartmentType());
         responsibleField.setValue(dto.getResponsibleStaffCode() != null ? dto.getResponsibleStaffCode() : "");
         String siteCode = dto.getSite();

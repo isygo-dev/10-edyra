@@ -289,7 +289,7 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
     private synchronized void renderSelectedLocationList(List<?> locations) {
         locationList.removeAll();
         long totalCount = getTotalCount(locations);
-        summary.setText(NumberFormat.getIntegerInstance(Locale.getDefault()).format(totalCount)
+        summary.setText(eu.isygoit.ui.common.component.NumberStyle.integerFormat().format(totalCount)
                 + " " + layerLabel(selectedLayer));
 
         int totalPages = (int) Math.ceil((double) locations.size() / LOCATION_PAGE_SIZE);
@@ -357,7 +357,7 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
         address.addClassName("edyra-dashboard-geographic-stats-address-7f1c457");
 
         double percentage = totalCount == 0 ? 0 : 100.0 * countVal / totalCount;
-        Span count = new Span(NumberFormat.getIntegerInstance(Locale.getDefault()).format(countVal)
+        Span count = new Span(eu.isygoit.ui.common.component.NumberStyle.integerFormat().format(countVal)
                 + " · " + String.format(Locale.getDefault(), "%.0f%%", percentage));
         count.addClassName("edyra-dashboard-geographic-stats-count-71b8bbf");
 
@@ -399,21 +399,21 @@ public class EdyraPilotGeographicMapComponent extends VerticalLayout {
 
     private String popupHtml(StudentGeographicStatsDto.LocationCount location) {
         String city = HtmlUtils.htmlEscape(location.getCity());
-        String count = NumberFormat.getIntegerInstance(Locale.getDefault()).format(location.getCount());
+        String count = eu.isygoit.ui.common.component.NumberStyle.integerFormat().format(location.getCount());
         return "<strong>" + city + "</strong><br>" + count + " "
                 + HtmlUtils.htmlEscape(I18n.t("edyra.pilot.dashboard.locations.students"));
     }
 
     private String popupTeacherHtml(TeacherGeographicStatsDto.LocationCount location) {
         String city = HtmlUtils.htmlEscape(location.getCity());
-        String count = NumberFormat.getIntegerInstance(Locale.getDefault()).format(location.getCount());
+        String count = eu.isygoit.ui.common.component.NumberStyle.integerFormat().format(location.getCount());
         return "<strong>" + city + "</strong><br>" + count + " "
                 + HtmlUtils.htmlEscape(I18n.t("edyra.pilot.dashboard.locations.teachers"));
     }
 
     private String popupStaffHtml(StaffGeographicStatsDto.LocationCount location) {
         String city = HtmlUtils.htmlEscape(location.getCity());
-        String count = NumberFormat.getIntegerInstance(Locale.getDefault()).format(location.getCount());
+        String count = eu.isygoit.ui.common.component.NumberStyle.integerFormat().format(location.getCount());
         return "<strong>" + city + "</strong><br>" + count + " "
                 + HtmlUtils.htmlEscape(I18n.t("edyra.pilot.dashboard.locations.staff"));
     }

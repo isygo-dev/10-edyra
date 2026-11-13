@@ -39,7 +39,6 @@ abstract class AbstractSchoolClassFormDialog extends AbstractEditionDialog {
     private final SchoolSectionServiceApi sectionService;
     private final String messagePrefix;
 
-    TextField codeField;
     TextField nameField;
     ComboBox<SchoolLevelMinDto> levelCombo;
     ComboBox<SchoolYearMinDto> schoolYearCombo;
@@ -91,9 +90,6 @@ abstract class AbstractSchoolClassFormDialog extends AbstractEditionDialog {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        codeField = new TextField(I18n.t("school.class.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setWidthFull();
 
         nameField = new TextField(I18n.t("school.class.field.name"));
         nameField.setRequired(true);
@@ -162,7 +158,7 @@ abstract class AbstractSchoolClassFormDialog extends AbstractEditionDialog {
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("school.class.field.description")));
         descriptionField.setMaxLength(500);
 
-        form.add(codeField, nameField, levelCombo, schoolYearCombo, sectionCombo, homeRoomCombo,
+        form.add(nameField, levelCombo, schoolYearCombo, sectionCombo, homeRoomCombo,
                 maxStudentsField, statusCombo, descriptionField);
         form.setColspan(descriptionField, 2);
         add(form);
@@ -172,7 +168,6 @@ abstract class AbstractSchoolClassFormDialog extends AbstractEditionDialog {
      * Fills the form from an existing class.
      */
     final void fillFrom(SchoolClassDto dto) {
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
         selectByCode(levelCombo, dto.getSchoolLevel(), SchoolLevelMinDto::getCode);
         selectByCode(schoolYearCombo, dto.getSchoolYear(), SchoolYearMinDto::getCode);

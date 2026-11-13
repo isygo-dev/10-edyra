@@ -89,6 +89,8 @@ public class InstitutionProfileDto extends AuditableIdAssignableDto<Long> {
     private String dateFormat;
     /** Currency of every amount of the institution. */
     private eu.isygoit.enums.IEnumCurrency.Types currency;
+    /** Digits numbers and dates are written with. */
+    private eu.isygoit.enums.IEnumNumeralSystem.Types numeralSystem;
 
     // ─── Branding ───────────────────────────────────────────────
     private String logoUrl;

@@ -43,7 +43,6 @@ abstract class AbstractReportFormDialog extends AbstractEditionDialog {
     private final String messagePrefix;
 
     TextField nameField;
-    TextField codeField;
     ComboBox<IEnumReportType.Types> typeCombo;
     TextArea descriptionArea;
     TextArea parametersField;
@@ -92,9 +91,6 @@ abstract class AbstractReportFormDialog extends AbstractEditionDialog {
         nameField.setPlaceholder(I18n.t("report.field.name.placeholder"));
         nameField.setWidthFull();
 
-        codeField = new TextField(I18n.t("report.field.code"));
-        codeField.setReadOnly(true);
-        codeField.setWidthFull();
 
         typeCombo = new ComboBox<>(I18n.t("report.field.type"));
         typeCombo.setItems(IEnumReportType.Types.values());
@@ -108,7 +104,7 @@ abstract class AbstractReportFormDialog extends AbstractEditionDialog {
         descriptionArea = PilotDialogLayout.tall(new TextArea(I18n.t("report.field.description")));
         descriptionArea.setPlaceholder(I18n.t("report.field.description.placeholder"));
 
-        form.add(nameField, codeField, typeCombo, activeCheckbox, descriptionArea);
+        form.add(nameField, typeCombo, activeCheckbox, descriptionArea);
         form.setColspan(descriptionArea, 2);
         section.add(form);
         return section;
@@ -167,7 +163,6 @@ abstract class AbstractReportFormDialog extends AbstractEditionDialog {
      */
     final void fillFrom(ReportDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         typeCombo.setValue(dto.getType());
         descriptionArea.setValue(dto.getDescription() != null ? dto.getDescription() : "");
         try {

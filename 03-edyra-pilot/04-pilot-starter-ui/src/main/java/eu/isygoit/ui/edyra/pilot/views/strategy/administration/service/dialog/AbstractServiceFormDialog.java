@@ -45,7 +45,6 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
     private final boolean creating;
 
     TextField nameField;
-    TextField codeField;
     ComboBox<IEnumServiceType.Types> typeField;
     ComboBox<DepartmentMinDto> departmentField;
     TextField responsibleField;
@@ -98,8 +97,6 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
         nameField = new TextField(I18n.t("service.field.name"));
         nameField.setRequired(true);
 
-        codeField = new TextField(I18n.t("service.field.code"));
-        codeField.setReadOnly(true);
 
         typeField = new ComboBox<>(I18n.t("service.field.type"));
         typeField.setItems(IEnumServiceType.Types.values());
@@ -119,7 +116,7 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
 
         activeCheckbox = new Checkbox(I18n.t("service.field.active"));
 
-        form.add(nameField, codeField, typeField, departmentField, responsibleField, siteField);
+        form.add(nameField, typeField, departmentField, responsibleField, siteField);
         form.add(descriptionField, 2);
         form.add(activeCheckbox, 2);
         section.add(form);
@@ -149,7 +146,6 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
 
     final void fillFrom(ServiceDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
-        codeField.setValue(dto.getCode() != null ? dto.getCode() : "");
         typeField.setValue(dto.getServiceType());
         departmentField.setValue(loadDepartments().stream()
                 .filter(d -> Objects.equals(d.getCode(), dto.getDepartmentCode()))

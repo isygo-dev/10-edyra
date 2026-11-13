@@ -41,7 +41,6 @@ abstract class AbstractBudgetLineItemFormDialog
 
     final BudgetLineFacadeServiceApi lineService;
 
-    TextField codeField;
     TextField budgetField;
     TextField nameField;
     ComboBox<IEnumLineType.Types> typeCombo;
@@ -102,8 +101,6 @@ abstract class AbstractBudgetLineItemFormDialog
         nameField = new TextField(I18n.t("budget.line.field.name"));
         nameField.setRequired(true);
 
-        codeField = new TextField(I18n.t("budget.field.code"));
-        codeField.setReadOnly(true);
 
         budgetField = new TextField(I18n.t("budget.field.budget"));
         budgetField.setReadOnly(true);
@@ -122,7 +119,7 @@ abstract class AbstractBudgetLineItemFormDialog
 
         form.add(nameField, typeCombo);
         form.add(categoryCombo, positionField);
-        form.add(codeField, budgetField);
+        form.add(budgetField);
         section.add(form);
         return section;
     }
@@ -199,7 +196,6 @@ abstract class AbstractBudgetLineItemFormDialog
      * Fills every field from an existing budget line.
      */
     final void fillFrom(BudgetLineItemDto dto) {
-        codeField.setValue(safe(dto.getCode()));
         budgetField.setValue(safe(dto.getBudget()));
         nameField.setValue(safe(dto.getName()));
         typeCombo.setValue(dto.getType());

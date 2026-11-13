@@ -41,7 +41,7 @@ public final class TeachingTimeLimitUnits {
         }
         UI ui = UI.getCurrent();
         Locale locale = ui == null || ui.getLocale() == null ? Locale.getDefault() : ui.getLocale();
-        NumberFormat format = NumberFormat.getNumberInstance(locale);
+        NumberFormat format = NumberFormat.getNumberInstance(eu.isygoit.ui.common.component.NumberStyle.localize(locale));
         format.setMaximumFractionDigits(DISPLAY_DECIMAL_PLACES);
         return format.format(toHours(minutes));
     }

@@ -360,6 +360,7 @@ final class TeacherStaffEditor {
 
     private void configure() {
         code.setReadOnly(true);
+        code.setVisible(false); // system generated: not shown in the form, only carried to the DTO
         firstName.setRequired(true);
         lastName.setRequired(true);
         email.setRequired(true);
