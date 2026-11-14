@@ -30,6 +30,8 @@ public class EnrollmentMinDto extends AuditableIdAssignableDto<Long> {
     private String schoolClass;
     /** Name of that class (list projection only). */
     private String schoolClassName;
+    /** Name of the school level of that class (list projection only). */
+    private String schoolLevelName;
     private LocalDate registrationDate;
     private IEnumEnrollmentStatus.Types status;
 

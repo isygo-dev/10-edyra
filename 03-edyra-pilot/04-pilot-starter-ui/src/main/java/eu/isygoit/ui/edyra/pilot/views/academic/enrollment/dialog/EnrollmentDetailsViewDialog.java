@@ -129,8 +129,10 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
         Div grid = createDetailGrid();
         for (AssignmentDto a : dto.getAssignments()) {
             // Prefer the resolved name, fall back to the business code
+            // "school level - class name (code)", as everywhere a class is shown
             String className = a.getSchoolClassName() != null && !a.getSchoolClassName().isBlank()
-                    ? a.getSchoolClassName()
+                    ? eu.isygoit.ui.edyra.pilot.views.common.ClassLabel.of(
+                    a.getSchoolLevelName(), a.getSchoolClassName(), a.getSchoolClass())
                     : dash(a.getSchoolClass());
 
             String period = a.getAssignmentDate() == null

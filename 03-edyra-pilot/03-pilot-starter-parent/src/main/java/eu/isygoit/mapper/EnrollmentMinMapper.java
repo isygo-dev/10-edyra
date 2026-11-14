@@ -50,6 +50,7 @@ public abstract class EnrollmentMinMapper implements EntityMapper<Enrollment, En
         if (!rows.isEmpty()) {
             dto.setSchoolClass((String) rows.get(0)[0]);
             dto.setSchoolClassName((String) rows.get(0)[1]);
+            dto.setSchoolLevelName((String) rows.get(0)[2]);
         }
     }
 }

@@ -20,7 +20,8 @@ import java.util.List;
  * {@code assignments} are mapped via {@link PaymentMapper} and
  * {@link AssignmentMapper}. The read-only {@code studentName} is looked up from the student code.
  */
-@Mapper(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS, componentModel = "spring")
+@Mapper(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS, componentModel = "spring",
+        uses = AssignmentMapper.class)
 public abstract class EnrollmentMapper implements EntityMapper<Enrollment, EnrollmentDto> {
 
     @Autowired

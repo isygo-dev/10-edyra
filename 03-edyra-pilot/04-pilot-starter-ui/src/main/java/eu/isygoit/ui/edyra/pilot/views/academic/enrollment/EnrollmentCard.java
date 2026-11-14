@@ -147,8 +147,8 @@ public class EnrollmentCard extends BaseCodeAssignableCard<EnrollmentView, Void,
         // Current class, "name (code)"; a hint when the student is not assigned yet
         String classLabel = enrollment.getSchoolClass() == null
                 ? I18n.t("enrollment.card.class.none")
-                : (enrollment.getSchoolClassName() == null ? "" : enrollment.getSchoolClassName() + " ")
-                + "(" + enrollment.getSchoolClass() + ")";
+                : eu.isygoit.ui.edyra.pilot.views.common.ClassLabel.of(enrollment.getSchoolLevelName(),
+                enrollment.getSchoolClassName(), enrollment.getSchoolClass());
         bodyContainer.add(createIconRow(VaadinIcon.USERS, I18n.t("enrollment.card.class"), classLabel));
 
         // Année scolaire

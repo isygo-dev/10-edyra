@@ -15,6 +15,15 @@ import java.util.Set;
 @Repository
 public interface SchoolClassRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<SchoolClass, Long> {
 
+    /** Name of the class with this business code (empty when unknown), for displaying "name (code)". */
+    @Query("select c.name from SchoolClass c where lower(c.tenant) = lower(coalesce(:tenant, '')) and c.code = :code")
+    List<String> findNameByCode(@Param("tenant") String tenant, @Param("code") String code);
+
+    /** Name of the school level of the class with this code (empty when unknown). */
+    @Query("select l.name from SchoolClass c, SchoolLevel l where lower(c.tenant) = lower(coalesce(:tenant, '')) "
+            + "and c.code = :code and l.code = c.schoolLevel and lower(l.tenant) = lower(c.tenant)")
+    List<String> findLevelNameByClassCode(@Param("tenant") String tenant, @Param("code") String code);
+
     @Query("select c from SchoolClass c where lower(c.tenant) = lower(coalesce(:tenant, '')) and lower(c.code) = lower(coalesce(:code, ''))")
     @Transactional(readOnly = true)
     Optional<SchoolClass> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);

@@ -13,12 +13,15 @@ import org.springframework.stereotype.Repository;
 public interface AssignmentRepository extends JpaPagingAndSortingTenantAssignableRepository<Assignment, Long> {
 
     /**
-     * Class code and name of the live assignments of an enrollment, as {@code [code, name]} rows, most recent
+     * Class code, class name and school level name of the live assignments of an enrollment, as
+     * {@code [code, name, levelName]} rows, most recent
      * assignment first. Read with no entity graph, so it is safe outside a transaction.
      */
-    @Query("select a.schoolClass, c.name from Assignment a, SchoolClass c "
+    @Query("select a.schoolClass, c.name, l.name from Assignment a "
+            + "join SchoolClass c on c.code = a.schoolClass and lower(c.tenant) = lower(a.tenant) "
+            + "left join SchoolLevel l on l.code = c.schoolLevel and lower(l.tenant) = lower(c.tenant) "
             + "where lower(a.tenant) = lower(coalesce(:tenant, '')) and a.enrollment = :enrollment "
-            + "and a.status in :statuses and c.code = a.schoolClass and lower(c.tenant) = lower(a.tenant) "
+            + "and a.status in :statuses "
             + "order by a.assignmentDate desc, a.id desc")
     List<Object[]> findClassesOfEnrollment(@Param("tenant") String tenant,
                                            @Param("enrollment") Long enrollment,

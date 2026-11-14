@@ -192,8 +192,9 @@ public class EnrollmentBoard extends Div {
             tags.add(PilotEnumTag.ofLabel(enrollment.getSchoolYear(), "UNKNOWN"));
         }
         if (enrollment.getSchoolClass() != null) {
-            tags.add(PilotEnumTag.ofLabel((enrollment.getSchoolClassName() == null ? ""
-                    : enrollment.getSchoolClassName() + " ") + "(" + enrollment.getSchoolClass() + ")", "UNKNOWN"));
+            tags.add(PilotEnumTag.ofLabel(eu.isygoit.ui.edyra.pilot.views.common.ClassLabel.of(
+                    enrollment.getSchoolLevelName(), enrollment.getSchoolClassName(), enrollment.getSchoolClass()),
+                    "UNKNOWN"));
         }
 
         Div meta = new Div();

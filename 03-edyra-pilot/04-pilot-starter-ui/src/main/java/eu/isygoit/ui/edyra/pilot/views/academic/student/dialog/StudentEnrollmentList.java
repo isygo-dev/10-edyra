@@ -161,8 +161,8 @@ public class StudentEnrollmentList extends Div {
                         || a.getStatus() == IEnumAssignmentStatus.Types.DEFINITIVE))
                 .max(Comparator.comparing(AssignmentDto::getAssignmentDate,
                         Comparator.nullsFirst(Comparator.naturalOrder())))
-                .map(a -> (a.getSchoolClassName() == null ? "" : a.getSchoolClassName() + " ")
-                        + "(" + a.getSchoolClass() + ")")
+                .map(a -> eu.isygoit.ui.edyra.pilot.views.common.ClassLabel.of(
+                        a.getSchoolLevelName(), a.getSchoolClassName(), a.getSchoolClass()))
                 .orElse(null);
     }
 
