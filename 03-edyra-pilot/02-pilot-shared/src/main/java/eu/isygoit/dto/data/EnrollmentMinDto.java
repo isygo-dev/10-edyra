@@ -25,6 +25,8 @@ public class EnrollmentMinDto extends AuditableIdAssignableDto<Long> {
     private String code;
     private String student;
     private String studentName;
+    /** Id of the student (read-only, filled by the server), e.g. to load the student photo. */
+    private Long studentId;
     private String schoolYear;
     /** Code of the class the student is currently assigned to; {@code null} when none (list projection only). */
     private String schoolClass;

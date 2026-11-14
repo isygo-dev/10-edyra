@@ -98,6 +98,11 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
     @Query("select s from Student s where lower(s.tenant) = lower(coalesce(:tenant, '')) and s.id = :id")
     Optional<Student> findForWorkflow(@Param("tenant") String tenant, @Param("id") Long id);
 
+    /** Id of the student with this business code (empty when unknown), e.g. to load the student photo. */
+    @Query("select s.id from Student s where lower(s.tenant) = lower(coalesce(:tenant, '')) "
+            + "and lower(s.code) = lower(coalesce(:code, ''))")
+    List<Long> findIdByCode(@Param("tenant") String tenant, @Param("code") String code);
+
     /** {@code [firstName, lastName]} of the student with this business code (empty when unknown). */
     @Query("select s.firstName, s.lastName from Student s where lower(s.tenant) = lower(coalesce(:tenant, '')) "
             + "and lower(s.code) = lower(coalesce(:code, ''))")

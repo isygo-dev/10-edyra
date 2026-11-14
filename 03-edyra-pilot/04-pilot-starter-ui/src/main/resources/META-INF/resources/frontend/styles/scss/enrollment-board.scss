@@ -265,19 +265,16 @@
   min-width: 0;
 }
 
+// vaadin-avatar: the student photo, or the initials when there is none
 .kanban__avatar {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  --vaadin-avatar-size: 2.2rem;
   border-radius: 50%;
   background: color-mix(in srgb, var(--kanban-accent) 16%, transparent);
   color: var(--kanban-accent);
-  font-size: var(--lumo-font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  box-shadow: 0 0 0 2px var(--lumo-base-color), 0 0 0 3px color-mix(in srgb, var(--kanban-accent) 45%, transparent);
 }
 
 .kanban__card-identity {

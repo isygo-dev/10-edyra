@@ -39,6 +39,12 @@ public abstract class EnrollmentMinMapper implements EntityMapper<Enrollment, En
         if (name != null) {
             dto.setStudentName(name);
         }
+        if (entity.getStudent() != null && entity.getTenant() != null) {
+            List<Long> ids = students.findIdByCode(entity.getTenant(), entity.getStudent());
+            if (!ids.isEmpty()) {
+                dto.setStudentId(ids.get(0));
+            }
+        }
     }
 
     @AfterMapping

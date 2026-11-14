@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.enrollment;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dependency.CssImport;
@@ -11,15 +12,20 @@ import com.vaadin.flow.component.dnd.EffectAllowed;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.server.StreamResource;
+import eu.isygoit.api.StudentFacadeServiceApi;
 import eu.isygoit.dto.data.EnrollmentMinDto;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.notification.AppNotifications;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.common.ClassLabel;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -220,8 +226,12 @@ public class EnrollmentBoard extends Div {
         card.getElement().setAttribute("tabindex", "0");
 
         String student = enrollment.getStudentName() != null ? enrollment.getStudentName() : "-";
-        Span avatar = new Span(initials(student));
+        Avatar avatar = new Avatar(student);   // the photo when there is one, else the initials
         avatar.addClassName("kanban__avatar");
+        if (enrollment.getStudentId() != null) {
+            Long studentId = enrollment.getStudentId();
+            avatar.setImageResource(new StreamResource("student-" + studentId + ".jpg", () -> photo(studentId)));
+        }
 
         Span title = new Span(student);
         title.addClassName("kanban__card-title");
@@ -287,14 +297,22 @@ public class EnrollmentBoard extends Div {
         return item;
     }
 
-    /** Up to two letters: first letters of the first and last words of the name. */
-    private static String initials(String name) {
-        String[] words = name.trim().split("\\s+");
-        if (words.length == 0 || words[0].isEmpty()) {
-            return "?";
+    /**
+     * The student photo, read when the browser asks for the image. A student without a photo (or a failed read)
+     * gives an empty image, which the avatar replaces with the initials.
+     */
+    private static InputStream photo(Long studentId) {
+        try {
+            var response = SpringContextUtil.getBean(StudentFacadeServiceApi.class).downloadImage(studentId);
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                byte[] bytes = response.getBody().getContentAsByteArray();
+                if (bytes != null && bytes.length > 0) {
+                    return new ByteArrayInputStream(bytes);
+                }
+            }
+        } catch (Exception noPhoto) {
+            // no photo: the initials are shown
         }
-        String first = words[0].substring(0, 1);
-        String last = words.length > 1 ? words[words.length - 1].substring(0, 1) : "";
-        return (first + last).toUpperCase();
+        return new ByteArrayInputStream(new byte[0]);
     }
 }
