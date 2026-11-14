@@ -156,16 +156,24 @@
 
 // ─── Kanban board of the enrollments ─────────────────────────────────────────
 .kanban {
+  // the board scrolls inside its own box: it must never widen the page or its parents
   display: flex;
   align-items: flex-start;
   gap: var(--lumo-space-l);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  contain: inline-size;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: var(--lumo-space-s) var(--lumo-space-xs) var(--lumo-space-l);
   scroll-snap-type: x proximity;
 }
 
 .kanban__lane {
-  flex: none;
+  flex: 0 0 auto;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--lumo-space-s);
@@ -206,8 +214,10 @@
 
 .kanban__column {
   --kanban-accent: var(--lumo-contrast-40pct);
-  flex: none;
+  flex: 0 0 272px;
   width: 272px;
+  min-width: 0;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   border-radius: var(--lumo-border-radius-l);
@@ -251,6 +261,7 @@
   gap: var(--lumo-space-s);
   min-height: 7rem;
   max-height: calc(100vh - 24rem);
+  overflow-x: hidden;
   overflow-y: auto;
   padding: var(--lumo-space-xs) var(--lumo-space-s) var(--lumo-space-s);
   border-radius: 0 0 var(--lumo-border-radius-l) var(--lumo-border-radius-l);
@@ -282,6 +293,8 @@
 }
 
 .kanban__card {
+  box-sizing: border-box;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--lumo-space-xs);
@@ -331,4 +344,13 @@
   font-size: var(--lumo-font-size-xxs);
 
   vaadin-icon { width: 12px; height: 12px; color: var(--lumo-tertiary-text-color); }
+}
+
+// chips and tags never push a card wider than its column
+.kanban__card-tags > *,
+.kanban__card-meta > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
