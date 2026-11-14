@@ -1,6 +1,9 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.enrollment;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.dnd.DragSource;
 import com.vaadin.flow.component.dnd.DropEffect;
 import com.vaadin.flow.component.dnd.DropTarget;
@@ -14,6 +17,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.notification.AppNotifications;
+import eu.isygoit.ui.edyra.pilot.views.common.ClassLabel;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 
 import java.util.ArrayList;
@@ -24,31 +28,42 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * Kanban board of the enrollments: one column per status, grouped by phase (admission, registration, attending,
- * closed), each enrollment a compact card. Dragging a card onto another column asks for that status change: while a
- * card is dragged the columns it may go to light up and the others are dimmed, and a drop on a column the workflow
- * does not allow is refused with a message. The board never changes a status itself: it hands the request to
- * {@code onMove}, which opens the usual status dialog (reason, blockers, confirmation), and the card only moves
- * when the view reloads the board after the change. UI thread only.
+ * Kanban board of the enrollments: one column per status, grouped in lanes by phase (admission, registration,
+ * attending, closed), each enrollment a compact card with the student's initials, class and registration data.
+ *
+ * <p>A card is dragged onto another column to change its status. While it is dragged the columns it may go to light
+ * up and the others are dimmed; a drop on a column the workflow does not allow is refused with a message. The board
+ * never changes a status itself: it hands the request to {@code onMove}, which opens the usual status dialog (reason,
+ * blockers, confirmation), and a card only moves when the view reloads the board after the change. Each card also
+ * has a "change status" button, the way to do the same without dragging (keyboard, touch).
+ *
+ * <p><b>Style.</b> This class only sets class names; every look of the board is in
+ * {@code styles/scss/enrollment-board.scss}, loaded with {@code @CssImport}. UI thread only.
  */
+@CssImport("./styles/scss/enrollment-board.scss")
 public class EnrollmentBoard extends Div {
-
-    private static final String DRAG_KEY = "enrollment";
 
     private final BiConsumer<EnrollmentMinDto, IEnumEnrollmentStatus.Types> onMove;
     private final Consumer<EnrollmentMinDto> onOpen;
+    private final Consumer<EnrollmentMinDto> onChangeStatus;
     private final Map<IEnumEnrollmentStatus.Types, Column> columns = new EnumMap<>(IEnumEnrollmentStatus.Types.class);
+    private final Map<IEnumEnrollmentStatus.Phase, Span> laneCounts = new EnumMap<>(IEnumEnrollmentStatus.Phase.class);
 
     /**
-     * @param onMove called with the enrollment and the status it was dropped on (a transition the workflow allows)
-     * @param onOpen called when a card is clicked
+     * @param onMove         called with the enrollment and the status it was dropped on (a transition the workflow
+     *                       allows)
+     * @param onOpen         called when a card is clicked
+     * @param onChangeStatus called when the "change status" button of a card is clicked
      */
     public EnrollmentBoard(BiConsumer<EnrollmentMinDto, IEnumEnrollmentStatus.Types> onMove,
-                           Consumer<EnrollmentMinDto> onOpen) {
+                           Consumer<EnrollmentMinDto> onOpen,
+                           Consumer<EnrollmentMinDto> onChangeStatus) {
         this.onMove = onMove;
         this.onOpen = onOpen;
+        this.onChangeStatus = onChangeStatus;
         addClassName("kanban");
-        setWidthFull();
+        getElement().setAttribute("role", "list");
+        getElement().setAttribute("aria-label", I18n.t("enrollment.view.title"));
         buildLanes();
     }
 
@@ -60,15 +75,28 @@ public class EnrollmentBoard extends Div {
                     .filter(enrollment -> enrollment.getStatus() != null)
                     .forEach(enrollment -> columns.get(enrollment.getStatus()).add(enrollment));
         }
-        columns.values().forEach(Column::refreshCount);
+        columns.values().forEach(Column::refresh);
+        laneCounts.forEach((phase, count) -> count.setText(String.valueOf(columns.entrySet().stream()
+                .filter(entry -> IEnumEnrollmentStatus.phase(entry.getKey()) == phase)
+                .mapToInt(entry -> entry.getValue().size())
+                .sum())));
     }
 
     private void buildLanes() {
         for (IEnumEnrollmentStatus.Phase phase : IEnumEnrollmentStatus.Phase.values()) {
             Div lane = new Div();
             lane.addClassNames("kanban__lane", "kanban__lane--" + phase.name().toLowerCase());
+
+            Span dot = new Span();
+            dot.addClassName("kanban__lane-dot");
             Span title = new Span(I18n.t("enrollment.board.phase." + phase.name()));
             title.addClassName("kanban__lane-title");
+            Span count = new Span("0");
+            count.addClassName("kanban__lane-count");
+            laneCounts.put(phase, count);
+            Div header = new Div(dot, title, count);
+            header.addClassName("kanban__lane-header");
+
             Div row = new Div();
             row.addClassName("kanban__columns");
             for (IEnumEnrollmentStatus.Types status : IEnumEnrollmentStatus.Types.values()) {
@@ -78,7 +106,7 @@ public class EnrollmentBoard extends Div {
                     row.add(column);
                 }
             }
-            lane.add(title, row);
+            lane.add(header, row);
             add(lane);
         }
     }
@@ -93,6 +121,10 @@ public class EnrollmentBoard extends Div {
         columns.values().forEach(column -> column.markTarget(null));
     }
 
+    private static String tone(IEnumEnrollmentStatus.Types status) {
+        return IEnumEnrollmentStatus.tone(status).name().toLowerCase();
+    }
+
     // ── Column ───────────────────────────────────────────────────────────────
 
     private final class Column extends Div {
@@ -104,15 +136,14 @@ public class EnrollmentBoard extends Div {
 
         Column(IEnumEnrollmentStatus.Types status) {
             this.status = status;
-            addClassNames("kanban__column",
-                    "kanban__column--" + IEnumEnrollmentStatus.tone(status).name().toLowerCase());
+            addClassNames("kanban__column", "kanban__column--" + tone(status));
 
-            Div header = new Div();
-            header.addClassName("kanban__column-header");
             Span name = new Span(I18n.t("enrollment.status." + status.name()));
             name.addClassName("kanban__column-name");
+            name.getElement().setAttribute("title", name.getText());
             count.addClassName("kanban__count");
-            header.add(name, count);
+            Div header = new Div(name, count);
+            header.addClassName("kanban__column-header");
 
             body.addClassName("kanban__column-body");
             add(header, body);
@@ -133,6 +164,10 @@ public class EnrollmentBoard extends Div {
                             + "this.addEventListener('drop', () => column.classList.remove('kanban__column--over'));");
         }
 
+        int size() {
+            return items.size();
+        }
+
         void clear() {
             items.clear();
             body.removeAll();
@@ -143,10 +178,12 @@ public class EnrollmentBoard extends Div {
             body.add(card(enrollment));
         }
 
-        void refreshCount() {
+        /** Updates the count and shows the placeholder of an empty column. */
+        void refresh() {
             count.setText(String.valueOf(items.size()));
             if (items.isEmpty()) {
-                Span empty = new Span(I18n.t("enrollment.board.column.empty"));
+                Span label = new Span(I18n.t("enrollment.board.column.empty"));
+                Div empty = new Div(VaadinIcon.DOWNLOAD_ALT.create(), label);
                 empty.addClassName("kanban__empty");
                 body.add(empty);
             }
@@ -178,13 +215,32 @@ public class EnrollmentBoard extends Div {
 
     private Component card(EnrollmentMinDto enrollment) {
         Div card = new Div();
-        card.addClassName("kanban__card");
+        card.addClassNames("kanban__card", "kanban__card--" + tone(enrollment.getStatus()));
+        card.getElement().setAttribute("role", "listitem");
+        card.getElement().setAttribute("tabindex", "0");
 
         String student = enrollment.getStudentName() != null ? enrollment.getStudentName() : "-";
-        String code = enrollment.getStudent() != null ? " (" + enrollment.getStudent() + ")" : "";
-        Span title = new Span(student + code);
+        Span avatar = new Span(initials(student));
+        avatar.addClassName("kanban__avatar");
+
+        Span title = new Span(student);
         title.addClassName("kanban__card-title");
-        title.getElement().setAttribute("title", student + code);
+        title.getElement().setAttribute("title", student);
+        Span subtitle = new Span(enrollment.getStudent() == null ? "" : enrollment.getStudent());
+        subtitle.addClassName("kanban__card-subtitle");
+        Div identity = new Div(title, subtitle);
+        identity.addClassName("kanban__card-identity");
+
+        Button change = new Button(VaadinIcon.EXCHANGE.create(), event -> onChangeStatus.accept(enrollment));
+        change.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_SMALL);
+        change.addClassName("kanban__card-action");
+        change.setTooltipText(I18n.t("enrollment.card.change.status.tooltip"));
+        change.setAriaLabel(I18n.t("enrollment.card.change.status.tooltip"));
+        // a click on the button must not open the details behind it
+        change.getElement().executeJs("this.addEventListener('click', e => e.stopPropagation());");
+
+        Div top = new Div(avatar, identity, change);
+        top.addClassName("kanban__card-top");
 
         Div tags = new Div();
         tags.addClassName("kanban__card-tags");
@@ -192,20 +248,23 @@ public class EnrollmentBoard extends Div {
             tags.add(PilotEnumTag.ofLabel(enrollment.getSchoolYear(), "UNKNOWN"));
         }
         if (enrollment.getSchoolClass() != null) {
-            tags.add(PilotEnumTag.ofLabel(eu.isygoit.ui.edyra.pilot.views.common.ClassLabel.of(
-                    enrollment.getSchoolLevelName(), enrollment.getSchoolClassName(), enrollment.getSchoolClass()),
-                    "UNKNOWN"));
+            tags.add(PilotEnumTag.ofLabel(ClassLabel.of(enrollment.getSchoolLevelName(),
+                    enrollment.getSchoolClassName(), enrollment.getSchoolClass()), "UNKNOWN"));
         }
 
         Div meta = new Div();
         meta.addClassName("kanban__card-meta");
-        meta.add(VaadinIcon.TAG.create(), new Span(enrollment.getCode() == null ? "-" : enrollment.getCode()));
+        meta.add(metaItem(VaadinIcon.TAG, enrollment.getCode() == null ? "-" : enrollment.getCode()));
         if (enrollment.getRegistrationDate() != null) {
-            meta.add(VaadinIcon.CALENDAR.create(),
-                    new Span(BidiLtr.wrap(LocaleAwareDateFormat.format(enrollment.getRegistrationDate()))));
+            meta.add(metaItem(VaadinIcon.CALENDAR,
+                    BidiLtr.wrap(LocaleAwareDateFormat.format(enrollment.getRegistrationDate()))));
         }
 
-        card.add(title, tags, meta);
+        card.add(top);
+        if (tags.getComponentCount() > 0) {
+            card.add(tags);
+        }
+        card.add(meta);
         card.addClickListener(event -> onOpen.accept(enrollment));
 
         DragSource<Div> source = DragSource.create(card);
@@ -220,5 +279,22 @@ public class EnrollmentBoard extends Div {
             clearTargets();
         });
         return card;
+    }
+
+    private static Component metaItem(VaadinIcon icon, String text) {
+        Div item = new Div(icon.create(), new Span(text));
+        item.addClassName("kanban__meta-item");
+        return item;
+    }
+
+    /** Up to two letters: first letters of the first and last words of the name. */
+    private static String initials(String name) {
+        String[] words = name.trim().split("\\s+");
+        if (words.length == 0 || words[0].isEmpty()) {
+            return "?";
+        }
+        String first = words[0].substring(0, 1);
+        String last = words.length > 1 ? words[words.length - 1].substring(0, 1) : "";
+        return (first + last).toUpperCase();
     }
 }

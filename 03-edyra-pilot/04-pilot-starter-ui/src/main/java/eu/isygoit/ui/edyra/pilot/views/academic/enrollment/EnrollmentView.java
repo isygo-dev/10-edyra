@@ -305,7 +305,7 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
 
     private void showBoard() {
         if (board == null) {
-            board = new EnrollmentBoard(this::requestMove, this::openDetailsDialog);
+            board = new EnrollmentBoard(this::requestMove, this::openDetailsDialog, this::openChangeStatusDialog);
         }
         if (board.getParent().isEmpty()) {
             // right after the cards, inside the same panel

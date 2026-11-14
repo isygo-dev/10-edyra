@@ -127,7 +127,7 @@ spring:
       connection-init-sql: 'CREATE SCHEMA IF NOT EXISTS plan'
   jpa:
     hibernate:
-      ddl-auto: update # schema managed by Hibernate for now (a migration tool is planned before first production)
+      ddl-auto: update #create #update #validate #create-drop
       naming:
         implicit-strategy: org.hibernate.boot.model.naming.ImplicitNamingStrategyLegacyHbmImpl
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
@@ -145,7 +145,7 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         temp:
           use_jdbc_metadata_defaults: false
-
+  
 
 
 management:
@@ -200,7 +200,7 @@ app:
       log-max-poll-interval-ms: ${PLAN_KAFKA_LOG_MAX_POLL_INTERVAL_MS:300000}
       send-timeout-ms: ${PLAN_KAFKA_SEND_TIMEOUT_MS:15000}
       max-block-ms: ${PLAN_KAFKA_MAX_BLOCK_MS:5000}
-      retry: # bounded redelivery before a message goes to the dead-letter topic
+      retry:                       # bounded redelivery before a message goes to the dead-letter topic
         max-redeliveries: 3
         initial-delay-ms: 1000
         multiplier: 2
@@ -214,7 +214,7 @@ app:
       redispatch-grace-seconds: 300   # a CREATED job is republished only when its last dispatch is older than this
       max-dispatch-attempts: 5        # then the job fails with DISPATCH_FAILED
       shutdown-wait-seconds: 20       # keep below spring.lifecycle.timeout-per-shutdown-phase
-    limits: # protect the service from oversized or too many concurrent solves
+    limits:                        # protect the service from oversized or too many concurrent solves
       max-tasks: 5000
       max-resources: 1000
       max-slots: 2000
@@ -236,7 +236,7 @@ app:
       solve-queue-timeout-seconds: 300
       timefold-unimproved-seconds: 30
       # max-concurrent-solves: computed as max(1, availableProcessors / max-workers) when unset
-    cpsat: # CP-SAT tuning (CpSatProperties)
+    cpsat:                         # CP-SAT tuning (CpSatProperties)
       max-start-choices: 256       # largest start domain expanded into one literal per start (slot / bucket choices)
       named-variables: false       # true = name model variables (debug only, slower and larger)
       symmetry-breaking: true      # kill switch of the symmetry breaking module
