@@ -6,5 +6,5 @@ Groupe destinataire :
 
 **User story 002**
 Messages et annonces :
-- Ciblage : permettre le upload multi documents
-- Envoi de message => construir la liste des email destinataire
+- Create/Edit message : permettre le upload multi documents (Similaire a Student create dialog)
+- Envoi de message => construire la liste des email destinataire
