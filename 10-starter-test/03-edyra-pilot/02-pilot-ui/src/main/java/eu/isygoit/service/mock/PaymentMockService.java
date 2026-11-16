@@ -14,7 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** In-memory payments for the test profile; the enrollment keeps its own copy through the enrollment update. */
+/**
+ * In-memory payments for the test profile; the enrollment keeps its own copy through the enrollment update.
+ */
 @Service
 @Profile("test")
 @RequiredArgsConstructor

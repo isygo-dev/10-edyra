@@ -7,12 +7,17 @@ package eu.isygoit.enums;
 public interface IEnumNumeralSystem {
 
     int STR_ENUM_SIZE = 12;
+    Types DEFAULT = Types.LATIN;
 
     enum Types implements IEnum {
 
-        /** Latin digits: {@code 1,600,000}. */
+        /**
+         * Latin digits: {@code 1,600,000}.
+         */
         LATIN("LATIN", "latn", "1,600,000"),
-        /** Arabic-Indic digits: {@code ١٬٦٠٠٬٠٠٠}. */
+        /**
+         * Arabic-Indic digits: {@code ١٬٦٠٠٬٠٠٠}.
+         */
         ARABIC_INDIC("ARABIC_INDIC", "arab", "١٬٦٠٠٬٠٠٠");
 
         private final String meaning;
@@ -30,16 +35,18 @@ public interface IEnumNumeralSystem {
             return meaning;
         }
 
-        /** Unicode numbering system key ({@code latn}, {@code arab}) used to format numbers. */
+        /**
+         * Unicode numbering system key ({@code latn}, {@code arab}) used to format numbers.
+         */
         public String unicodeKey() {
             return unicodeKey;
         }
 
-        /** An example number written in this style. */
+        /**
+         * An example number written in this style.
+         */
         public String sample() {
             return sample;
         }
     }
-
-    Types DEFAULT = Types.LATIN;
 }

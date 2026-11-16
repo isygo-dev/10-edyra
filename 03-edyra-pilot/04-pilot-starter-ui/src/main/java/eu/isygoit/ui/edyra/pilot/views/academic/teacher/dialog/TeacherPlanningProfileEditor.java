@@ -486,8 +486,8 @@ final class TeacherPlanningProfileEditor extends VerticalLayout {
         if (from == null || until == null || from.isAfter(until) || ((start == null) != (end == null))
                 || start != null && !start.isBefore(end)) {
             showError(I18n.t("timetable.planning.profile.unavailability.invalid",
-            Objects.toString(from, "-"), Objects.toString(until, "-"),
-            Objects.toString(start, "-"), Objects.toString(end, "-")));
+                    Objects.toString(from, "-"), Objects.toString(until, "-"),
+                    Objects.toString(start, "-"), Objects.toString(end, "-")));
             return;
         }
         unavailabilities.add(new TeacherPlanningProfileDto.DatedUnavailability(from, until, start, end));

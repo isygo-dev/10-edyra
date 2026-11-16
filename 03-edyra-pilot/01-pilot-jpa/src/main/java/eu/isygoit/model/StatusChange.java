@@ -7,18 +7,8 @@ import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
 import eu.isygoit.model.schema.SchemaIndexConstantName;
 import eu.isygoit.model.schema.SchemaTableConstantName;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.SequenceGenerator;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -47,9 +37,13 @@ import java.time.LocalDate;
                         + "," + SchemaColumnConstantName.C_SUBJECT_REF))
 public class StatusChange extends AuditableEntity<Long> implements ITenantAssignable {
 
-    /** Subject type of a student status change. */
+    /**
+     * Subject type of a student status change.
+     */
     public static final String STUDENT = "STUDENT";
-    /** Subject type of an enrollment status change. */
+    /**
+     * Subject type of an enrollment status change.
+     */
     public static final String ENROLLMENT = "ENROLLMENT";
 
     @Id
@@ -88,7 +82,9 @@ public class StatusChange extends AuditableEntity<Long> implements ITenantAssign
     @Column(name = SchemaColumnConstantName.C_EFFECTIVE_DATE, nullable = false, updatable = false)
     private LocalDate effectiveDate;
 
-    /** The user, or {@code system} for a change caused by another status change. */
+    /**
+     * The user, or {@code system} for a change caused by another status change.
+     */
     @Column(name = SchemaColumnConstantName.C_CHANGED_BY, length = 100, nullable = false, updatable = false)
     private String changedBy;
 

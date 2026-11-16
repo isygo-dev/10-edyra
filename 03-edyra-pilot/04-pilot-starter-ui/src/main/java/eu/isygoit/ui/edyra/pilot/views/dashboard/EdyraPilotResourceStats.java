@@ -12,8 +12,6 @@ import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
 import java.math.BigDecimal;
-import java.text.NumberFormat;
-import java.util.Currency;
 import java.util.Locale;
 
 /**

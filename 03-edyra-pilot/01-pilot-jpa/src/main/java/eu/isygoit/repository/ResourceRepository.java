@@ -1,9 +1,9 @@
 package eu.isygoit.repository;
 
-import eu.isygoit.model.Resource;
-import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
+import eu.isygoit.model.Resource;
+import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -14,7 +14,9 @@ import java.util.List;
 @Repository
 public interface ResourceRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Resource, Long> {
 
-    /** Resources of the tenant by business code (lower-cased codes), whatever their category and status. */
+    /**
+     * Resources of the tenant by business code (lower-cased codes), whatever their category and status.
+     */
     @Query("select r from Resource r where lower(r.tenant) = lower(coalesce(:tenant, '')) " +
             "and lower(r.code) in :codes")
     List<Resource> findByTenantAndLowerCodes(@Param("tenant") String tenant,

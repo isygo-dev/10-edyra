@@ -36,7 +36,9 @@ class QuickStudentDialog extends Dialog {
     private final DatePicker birthDate = new DatePicker(I18n.t("student.field.birth.date"));
     private final Span error = new Span();
 
-    /** @param onCreated called with the created student (the server's version, with its code) */
+    /**
+     * @param onCreated called with the created student (the server's version, with its code)
+     */
     QuickStudentDialog(StudentServiceApi service, Consumer<StudentDto> onCreated) {
         this.service = service;
         this.onCreated = onCreated;

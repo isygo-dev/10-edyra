@@ -1,9 +1,9 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableDto;
-import lombok.*;
 import eu.isygoit.enums.IEnumAdmissionContactPreference;
 import eu.isygoit.enums.IEnumAdmissionStage;
+import lombok.*;
 import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;

@@ -30,14 +30,6 @@ final class PlanErrorMessages {
     private PlanErrorMessages() {
     }
 
-    /** One titled list: facts found by the service, or corrections to make ({@code remedy}). */
-    record Section(String title, boolean remedy, List<String> items) {
-    }
-
-    /** What is wrong ({@code summary}, may be empty) followed by its sections. */
-    record Report(String summary, List<Section> sections) {
-    }
-
     /**
      * The full explanation from the service response or the root cause, when available. The Feign exception text
      * cuts long bodies (it ends with a byte count), so the body is read from the exception itself whenever it is a
@@ -89,7 +81,9 @@ final class PlanErrorMessages {
         return Optional.of(limit(message));
     }
 
-    /** Splits a service message (see the class comment) into its summary and sections. */
+    /**
+     * Splits a service message (see the class comment) into its summary and sections.
+     */
     static Report report(String detail) {
         List<Section> sections = new ArrayList<>();
         StringBuilder summary = new StringBuilder();
@@ -147,5 +141,17 @@ final class PlanErrorMessages {
     private static String limit(String detail) {
         return detail.length() <= MAX_DETAIL_LENGTH
                 ? detail : detail.substring(0, MAX_DETAIL_LENGTH - 3) + "...";
+    }
+
+    /**
+     * One titled list: facts found by the service, or corrections to make ({@code remedy}).
+     */
+    record Section(String title, boolean remedy, List<String> items) {
+    }
+
+    /**
+     * What is wrong ({@code summary}, may be empty) followed by its sections.
+     */
+    record Report(String summary, List<Section> sections) {
     }
 }

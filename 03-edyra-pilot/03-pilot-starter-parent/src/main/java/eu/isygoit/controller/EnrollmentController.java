@@ -1,30 +1,27 @@
 package eu.isygoit.controller;
 
 import eu.isygoit.annotation.InjectMapperAndService;
-import eu.isygoit.dto.data.StatusChangeDto;
-import eu.isygoit.dto.data.StatusTransitionOptionDto;
-import eu.isygoit.dto.data.StatusTransitionRequestDto;
-import eu.isygoit.service.StatusWorkflowService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
-import java.util.List;
 import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
-import eu.isygoit.dto.data.EnrollmentDto;
-import eu.isygoit.dto.data.EnrollmentMinDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.EnrollmentMapper;
 import eu.isygoit.mapper.EnrollmentMinMapper;
 import eu.isygoit.model.Enrollment;
+import eu.isygoit.service.StatusWorkflowService;
 import eu.isygoit.service.impl.EnrollmentService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @Slf4j
 @Validated

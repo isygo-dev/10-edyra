@@ -14,7 +14,6 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.card.BaseCodeAssignableCard;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 
 public class BudgetCard extends BaseCodeAssignableCard<BudgetView, Void, BudgetMinDto> {

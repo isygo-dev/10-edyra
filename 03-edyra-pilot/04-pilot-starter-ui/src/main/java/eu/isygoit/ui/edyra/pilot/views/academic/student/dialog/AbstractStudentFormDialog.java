@@ -19,8 +19,6 @@ import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
-import eu.isygoit.dto.data.SchoolClassMinDto;
-import eu.isygoit.dto.data.SchoolLevelMinDto;
 import eu.isygoit.dto.data.StudentDto;
 import eu.isygoit.dto.data.StudentLinkedFileDto;
 import eu.isygoit.enums.IEnumGender;
@@ -92,11 +90,12 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
 
     final StudentView parentView;
     final StudentFacadeServiceApi service;
+    /* schooling: the enrollments (and their payments) of the student, shown when editing */
+    final Div enrollmentsSlot = new Div();
     private final ParentFacadeServiceApi parentService;
     private final SchoolLevelServiceApi levelService;
     private final SchoolClassServiceApi classService;
     private final String messagePrefix;
-
     /* identity */
     TextField titleField;
     TextField firstNameField;
@@ -106,7 +105,6 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
     TextField birthPlaceField;
     TextField nationalIdField;
     TextField nationalityField;
-
     /* contact */
     EmailField emailField;
     PhoneField phoneField;
@@ -114,7 +112,6 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
     TextField cityField;
     TextField postalCodeField;
     TextField countryField;
-
     /* academic */
     ComboBox<String> categoryCombo;
     /* assigned by the backend, read-only: see showAssignedNumbers() */
@@ -124,9 +121,6 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
     TextField previousSchoolField;
     TextField previousClassField;
     ComboBox<IEnumStudentStatus.Types> statusCombo;
-    /* schooling: the enrollments (and their payments) of the student, shown when editing */
-    final Div enrollmentsSlot = new Div();
-
     /* parents */
     StudentParentsEditor parentsEditor;
 

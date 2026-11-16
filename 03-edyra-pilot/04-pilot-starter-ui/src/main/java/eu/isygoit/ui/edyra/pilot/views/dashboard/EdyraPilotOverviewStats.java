@@ -11,7 +11,6 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
-import java.text.NumberFormat;
 import java.util.Locale;
 
 /**

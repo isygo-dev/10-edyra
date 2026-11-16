@@ -1,31 +1,26 @@
 package eu.isygoit.controller;
 
 import eu.isygoit.annotation.InjectMapperAndService;
-import eu.isygoit.dto.data.StatusChangeDto;
-import eu.isygoit.dto.data.StatusTransitionOptionDto;
-import eu.isygoit.dto.data.StatusTransitionRequestDto;
-import eu.isygoit.service.StatusWorkflowService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.com.rest.controller.ResponseFactory;
 import eu.isygoit.com.rest.controller.constants.CtrlConstants;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
-import eu.isygoit.dto.data.AddressMapDto;
-import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.dto.data.StudentMinDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.exception.handler.PilotExceptionHandler;
 import eu.isygoit.mapper.StudentMapper;
 import eu.isygoit.mapper.StudentMinMapper;
 import eu.isygoit.model.Student;
+import eu.isygoit.service.StatusWorkflowService;
 import eu.isygoit.service.impl.StudentService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -73,7 +68,9 @@ public class StudentController
         return workflow.studentHistory(workflowTenant(), id);
     }
 
-    /** Runs in one read-only transaction so the lazy payments and assignments are mapped with the enrollment. */
+    /**
+     * Runs in one read-only transaction so the lazy payments and assignments are mapped with the enrollment.
+     */
     @Override
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<eu.isygoit.dto.data.EnrollmentDto> enrollments(@PathVariable("id") Long id) {

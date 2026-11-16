@@ -1,18 +1,46 @@
 // Status-driven presentation shared by the student and enrollment screens:
 // a coloured edge on cards (tone of the status) and the transition dialog blocks.
 
-.status-card--info { box-shadow: inset 3px 0 0 var(--lumo-primary-color); }
-.status-card--success { box-shadow: inset 3px 0 0 var(--lumo-success-color); }
-.status-card--warning { box-shadow: inset 3px 0 0 var(--lumo-warning-color); }
-.status-card--danger { box-shadow: inset 3px 0 0 var(--lumo-error-color); }
-.status-card--neutral { box-shadow: inset 3px 0 0 var(--lumo-contrast-30pct); }
+.status-card--info {
+  box-shadow: inset 3px 0 0 var(--lumo-primary-color);
+}
+
+.status-card--success {
+  box-shadow: inset 3px 0 0 var(--lumo-success-color);
+}
+
+.status-card--warning {
+  box-shadow: inset 3px 0 0 var(--lumo-warning-color);
+}
+
+.status-card--danger {
+  box-shadow: inset 3px 0 0 var(--lumo-error-color);
+}
+
+.status-card--neutral {
+  box-shadow: inset 3px 0 0 var(--lumo-contrast-30pct);
+}
 
 [dir="rtl"] {
-  .status-card--info { box-shadow: inset -3px 0 0 var(--lumo-primary-color); }
-  .status-card--success { box-shadow: inset -3px 0 0 var(--lumo-success-color); }
-  .status-card--warning { box-shadow: inset -3px 0 0 var(--lumo-warning-color); }
-  .status-card--danger { box-shadow: inset -3px 0 0 var(--lumo-error-color); }
-  .status-card--neutral { box-shadow: inset -3px 0 0 var(--lumo-contrast-30pct); }
+  .status-card--info {
+    box-shadow: inset -3px 0 0 var(--lumo-primary-color);
+  }
+
+  .status-card--success {
+    box-shadow: inset -3px 0 0 var(--lumo-success-color);
+  }
+
+  .status-card--warning {
+    box-shadow: inset -3px 0 0 var(--lumo-warning-color);
+  }
+
+  .status-card--danger {
+    box-shadow: inset -3px 0 0 var(--lumo-error-color);
+  }
+
+  .status-card--neutral {
+    box-shadow: inset -3px 0 0 var(--lumo-contrast-30pct);
+  }
 }
 
 .status-transition-impact,
@@ -106,13 +134,38 @@
   font-size: var(--lumo-font-size-s);
 }
 
-.payment-list__amount { font-weight: 600; }
-.payment-list__reference { color: var(--lumo-secondary-text-color); }
-.payment-list__code { color: var(--lumo-tertiary-text-color); font-size: var(--lumo-font-size-xs); }
-.payment-list__actions { margin-inline-start: auto; display: flex; }
-.payment-list__total { font-weight: 600; text-align: end; }
-.payment-list__empty { color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-s); }
-.payment-list__error { color: var(--lumo-error-text-color); font-size: var(--lumo-font-size-s); }
+.payment-list__amount {
+  font-weight: 600;
+}
+
+.payment-list__reference {
+  color: var(--lumo-secondary-text-color);
+}
+
+.payment-list__code {
+  color: var(--lumo-tertiary-text-color);
+  font-size: var(--lumo-font-size-xs);
+}
+
+.payment-list__actions {
+  margin-inline-start: auto;
+  display: flex;
+}
+
+.payment-list__total {
+  font-weight: 600;
+  text-align: end;
+}
+
+.payment-list__empty {
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+}
+
+.payment-list__error {
+  color: var(--lumo-error-text-color);
+  font-size: var(--lumo-font-size-s);
+}
 
 // Schooling of a student: one block per enrollment, payments underneath.
 .student-enrollments {

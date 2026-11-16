@@ -2,8 +2,8 @@ package eu.isygoit.model;
 
 import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
-import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.enums.IEnumAcademicPeriodStatus;
+import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;

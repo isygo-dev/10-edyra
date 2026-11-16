@@ -5,14 +5,24 @@ package eu.isygoit.enums;
  * of a status never depends on its tone.
  */
 public enum StatusTone {
-    /** Not started, neutral or archived. */
+    /**
+     * Not started, neutral or archived.
+     */
     NEUTRAL,
-    /** In progress, nothing to decide yet. */
+    /**
+     * In progress, nothing to decide yet.
+     */
     INFO,
-    /** Healthy, positive outcome. */
+    /**
+     * Healthy, positive outcome.
+     */
     SUCCESS,
-    /** Needs attention, temporary or reversible problem. */
+    /**
+     * Needs attention, temporary or reversible problem.
+     */
     WARNING,
-    /** Negative or irreversible outcome. */
+    /**
+     * Negative or irreversible outcome.
+     */
     DANGER
 }

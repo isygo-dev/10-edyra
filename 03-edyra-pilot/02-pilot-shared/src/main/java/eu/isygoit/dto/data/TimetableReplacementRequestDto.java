@@ -1,12 +1,12 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableDto;
-import lombok.EqualsAndHashCode;
 import eu.isygoit.enums.IEnumTimetableReplacementStatus;
 import lombok.AllArgsConstructor;
-import lombok.experimental.SuperBuilder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
 

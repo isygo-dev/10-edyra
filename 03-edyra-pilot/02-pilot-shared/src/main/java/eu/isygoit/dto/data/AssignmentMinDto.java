@@ -19,7 +19,9 @@ public class AssignmentMinDto extends AuditableIdAssignableDto<Long> {
     private Long enrollment;
     private String schoolClass;
     private String schoolClassName;
-    /** Name of the school level of the class (read-only). */
+    /**
+     * Name of the school level of the class (read-only).
+     */
     private String schoolLevelName;
     private LocalDate assignmentDate;
     private LocalDate endDate;

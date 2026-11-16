@@ -2,22 +2,10 @@ package eu.isygoit.service;
 
 import eu.isygoit.dto.data.StatusTransitionOptionDto;
 import eu.isygoit.dto.data.StatusTransitionRequestDto;
-import eu.isygoit.enums.IEnumAssignmentStatus;
-import eu.isygoit.enums.IEnumEnrollmentStatus;
-import eu.isygoit.enums.IEnumSchoolYearStatus;
-import eu.isygoit.enums.IEnumStatusChangeReason;
-import eu.isygoit.enums.IEnumStudentStatus;
+import eu.isygoit.enums.*;
 import eu.isygoit.exception.StatusTransitionException;
-import eu.isygoit.model.Assignment;
-import eu.isygoit.model.Enrollment;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.StatusChange;
-import eu.isygoit.model.Student;
-import eu.isygoit.repository.AssignmentRepository;
-import eu.isygoit.repository.EnrollmentRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.StatusChangeRepository;
-import eu.isygoit.repository.StudentRepository;
+import eu.isygoit.model.*;
+import eu.isygoit.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -30,33 +18,39 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class StatusWorkflowServiceTest {
 
     private static final String TENANT = "acme";
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 13);
-
+    private final List<Enrollment> studentEnrollments = new ArrayList<>();
     private EnrollmentRepository enrollments;
     private StudentRepository students;
     private AssignmentRepository assignments;
     private SchoolYearRepository years;
     private StatusChangeRepository history;
     private StatusWorkflowService service;
-
     private Student student;
     private Enrollment enrollment;
-    private final List<Enrollment> studentEnrollments = new ArrayList<>();
+
+    private static Enrollment enrollment(Long id, String code, IEnumEnrollmentStatus.Types status) {
+        return Enrollment.builder().id(id).code(code).student("STU1").schoolYear("SY2026").status(status).build();
+    }
+
+    private static StatusTransitionRequestDto request(String to) {
+        return StatusTransitionRequestDto.builder().toStatus(to).build();
+    }
+
+    private static StatusTransitionRequestDto request(String to, IEnumStatusChangeReason.Types reason) {
+        return StatusTransitionRequestDto.builder().toStatus(to).reason(reason).build();
+    }
+
+    private static String code(RuntimeException failure) {
+        return ((StatusTransitionException) failure).getCode();
+    }
 
     @BeforeEach
     void setUp() {
@@ -83,26 +77,10 @@ class StatusWorkflowServiceTest {
         when(assignments.findOfEnrollmentWithStatus(eq(TENANT), anyLong(), anyCollection())).thenReturn(List.of());
     }
 
-    private static Enrollment enrollment(Long id, String code, IEnumEnrollmentStatus.Types status) {
-        return Enrollment.builder().id(id).code(code).student("STU1").schoolYear("SY2026").status(status).build();
-    }
-
-    private static StatusTransitionRequestDto request(String to) {
-        return StatusTransitionRequestDto.builder().toStatus(to).build();
-    }
-
-    private static StatusTransitionRequestDto request(String to, IEnumStatusChangeReason.Types reason) {
-        return StatusTransitionRequestDto.builder().toStatus(to).reason(reason).build();
-    }
-
     private List<StatusChange> recorded(int expected) {
         ArgumentCaptor<StatusChange> captor = ArgumentCaptor.forClass(StatusChange.class);
         verify(history, times(expected)).save(captor.capture());
         return captor.getAllValues();
-    }
-
-    private static String code(RuntimeException failure) {
-        return ((StatusTransitionException) failure).getCode();
     }
 
     @Test

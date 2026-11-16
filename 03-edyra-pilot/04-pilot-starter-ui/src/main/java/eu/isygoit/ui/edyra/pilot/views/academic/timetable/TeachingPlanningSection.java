@@ -9,11 +9,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.ListItem;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.html.UnorderedList;
+import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -27,11 +23,7 @@ import com.vaadin.flow.component.timepicker.TimePicker;
 import eu.isygoit.api.*;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.*;
-import eu.isygoit.enums.IEnumClassStatus;
-import eu.isygoit.enums.IEnumResourceCategory;
-import eu.isygoit.enums.IEnumResourceStatus;
-import eu.isygoit.enums.IEnumRoomType;
-import eu.isygoit.enums.IEnumSubjectStatus;
+import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
@@ -355,6 +347,67 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (response == null || !response.getStatusCode().is2xxSuccessful()) {
             throw new IllegalStateException("The server returned an error for " + operation + ".");
         }
+    }
+
+    private static Div cardList() {
+        Div list = new Div();
+        list.addClassName("timetable-planning-card-list");
+        return list;
+    }
+
+    private static Div planningCard(String title, List<Component> tags, Component actions) {
+        Div card = new Div();
+        card.addClassName("timetable-planning-card");
+        Span heading = new Span(valueOrDash(title));
+        heading.addClassName("timetable-planning-card__title");
+        card.add(heading);
+        if (!tags.isEmpty()) {
+            Div tagList = new Div();
+            tagList.addClassName("timetable-planning-card__tags");
+            tagList.add(tags.toArray(Component[]::new));
+            card.add(tagList);
+        }
+        if (actions != null) {
+            card.add(actions);
+        }
+        return card;
+    }
+
+    private static Span cardTag(String label, String value) {
+        Span tag = new Span();
+        tag.addClassName("timetable-planning-card__tag");
+        Span tagLabel = new Span(label + ": ");
+        tagLabel.addClassName("timetable-planning-card__tag-label");
+        tag.add(tagLabel, new Span(valueOrDash(value)));
+        return tag;
+    }
+
+    private static Div cardActions(Button... buttons) {
+        Div actions = new Div();
+        actions.addClassName("timetable-planning-card__actions");
+        actions.add(buttons);
+        return actions;
+    }
+
+    private static Button smallAction(String label, VaadinIcon icon, Runnable action) {
+        Button button = label == null
+                ? new Button(icon.create(), event -> action.run())
+                : new Button(label, icon.create(), event -> action.run());
+        button.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        return button;
+    }
+
+    private static String valueOrDash(String value) {
+        return StringUtils.hasText(value) ? value : "—";
+    }
+
+    private static <T> List<T> withItem(List<T> items, T item) {
+        if (item == null || items.contains(item)) {
+            return items;
+        }
+        List<T> result = new ArrayList<>(items);
+        result.add(item);
+        return result;
     }
 
     public void setSchoolYear(String schoolYear) {
@@ -898,58 +951,6 @@ public class TeachingPlanningSection extends VerticalLayout {
                     List.of(cardTag(I18n.t("timetable.planning.profile.rule.time"), time)),
                     cardActions(delete)));
         }
-    }
-
-    private static Div cardList() {
-        Div list = new Div();
-        list.addClassName("timetable-planning-card-list");
-        return list;
-    }
-
-    private static Div planningCard(String title, List<Component> tags, Component actions) {
-        Div card = new Div();
-        card.addClassName("timetable-planning-card");
-        Span heading = new Span(valueOrDash(title));
-        heading.addClassName("timetable-planning-card__title");
-        card.add(heading);
-        if (!tags.isEmpty()) {
-            Div tagList = new Div();
-            tagList.addClassName("timetable-planning-card__tags");
-            tagList.add(tags.toArray(Component[]::new));
-            card.add(tagList);
-        }
-        if (actions != null) {
-            card.add(actions);
-        }
-        return card;
-    }
-
-    private static Span cardTag(String label, String value) {
-        Span tag = new Span();
-        tag.addClassName("timetable-planning-card__tag");
-        Span tagLabel = new Span(label + ": ");
-        tagLabel.addClassName("timetable-planning-card__tag-label");
-        tag.add(tagLabel, new Span(valueOrDash(value)));
-        return tag;
-    }
-
-    private static Div cardActions(Button... buttons) {
-        Div actions = new Div();
-        actions.addClassName("timetable-planning-card__actions");
-        actions.add(buttons);
-        return actions;
-    }
-
-    private static Button smallAction(String label, VaadinIcon icon, Runnable action) {
-        Button button = label == null
-                ? new Button(icon.create(), event -> action.run())
-                : new Button(label, icon.create(), event -> action.run());
-        button.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
-        return button;
-    }
-
-    private static String valueOrDash(String value) {
-        return StringUtils.hasText(value) ? value : "—";
     }
 
     private void editRoom(RoomMinDto room) {
@@ -1500,7 +1501,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         List<String> teacherOptions = teachers.stream().map(TeacherMinDto::getCode)
                 .filter(StringUtils::hasText).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
         selectedTeacherCodes.stream().filter(code -> teacherOptions.stream().noneMatch(
-                item -> Objects.equals(normalizeCode(item), normalizeCode(code))))
+                        item -> Objects.equals(normalizeCode(item), normalizeCode(code))))
                 .forEach(teacherOptions::add);
         candidateTeachers.setItems(teacherOptions);
         candidateTeachers.setValue(new HashSet<>(selectedTeacherCodes));
@@ -1649,12 +1650,12 @@ public class TeachingPlanningSection extends VerticalLayout {
                 || (ruleType.getValue() == TeacherPlanningProfileDto.TimeRuleType.PREFERRED
                 && ruleWeight.getValue() == null)) {
             showError(I18n.t("timetable.planning.profile.rule.invalid",
-                   Objects.toString(ruleWeekPattern.getValue(), "-"),
-                   Objects.toString(ruleDay.getValue(), "-"),
-                   Objects.toString(ruleStart.getValue(), "-"),
-                   Objects.toString(ruleEnd.getValue(), "-"),
-                   Objects.toString(ruleType.getValue(), "-"),
-                   Objects.toString(ruleWeight.getValue(), "-")));
+                    Objects.toString(ruleWeekPattern.getValue(), "-"),
+                    Objects.toString(ruleDay.getValue(), "-"),
+                    Objects.toString(ruleStart.getValue(), "-"),
+                    Objects.toString(ruleEnd.getValue(), "-"),
+                    Objects.toString(ruleType.getValue(), "-"),
+                    Objects.toString(ruleWeight.getValue(), "-")));
             return;
         }
         weeklyRules.add(new TeacherPlanningProfileDto.WeeklyRule(
@@ -1807,15 +1808,6 @@ public class TeachingPlanningSection extends VerticalLayout {
     private String teacherLabel(String code) {
         TeacherMinDto teacher = findTeacher(code);
         return teacher == null ? Objects.toString(code, "") : teacherLabel(teacher);
-    }
-
-    private static <T> List<T> withItem(List<T> items, T item) {
-        if (item == null || items.contains(item)) {
-            return items;
-        }
-        List<T> result = new ArrayList<>(items);
-        result.add(item);
-        return result;
     }
 
     private SubjectMinDto findSubject(String code) {

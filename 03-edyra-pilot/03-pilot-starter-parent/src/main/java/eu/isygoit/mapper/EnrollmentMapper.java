@@ -10,8 +10,6 @@ import org.mapstruct.NullValueCheckStrategy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.CollectionUtils;
 
-import java.util.List;
-
 /**
  * Mapper for {@link Enrollment} ↔ {@link EnrollmentDto}.
  * <p>

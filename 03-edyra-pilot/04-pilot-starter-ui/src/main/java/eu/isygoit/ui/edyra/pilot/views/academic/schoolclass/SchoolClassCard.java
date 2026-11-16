@@ -70,7 +70,9 @@ public class SchoolClassCard extends BaseCodeAssignableCard<SchoolClassView, Voi
         return left;
     }
 
-    /** Status shown at the left of the footer. */
+    /**
+     * Status shown at the left of the footer.
+     */
     @Override
     protected Span buildStatusTag() {
         return schoolClass.getStatus() != null

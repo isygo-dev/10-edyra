@@ -6,9 +6,6 @@ import eu.isygoit.dto.data.AcademicStatsDto;
 import eu.isygoit.ui.common.component.AbstractStatSection;
 import eu.isygoit.ui.common.component.StatCard;
 
-import java.text.NumberFormat;
-import java.util.Locale;
-
 /**
  * Academic management statistics section.
  * Displays: total subjects, timetables, rooms, enrollments.

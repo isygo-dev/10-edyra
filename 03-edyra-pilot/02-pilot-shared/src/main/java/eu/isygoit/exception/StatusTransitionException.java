@@ -10,7 +10,9 @@ import org.springframework.http.HttpStatus;
 @MsgLocale(httpStatus = HttpStatus.BAD_REQUEST, value = "status.transition.exception")
 public class StatusTransitionException extends CodedManagedException {
 
-    /** Prefix of the bundle keys, followed by the code. */
+    /**
+     * Prefix of the bundle keys, followed by the code.
+     */
     public static final String KEY_PREFIX = "status.transition.error.";
 
     /**
@@ -23,7 +25,9 @@ public class StatusTransitionException extends CodedManagedException {
         super(status, code, reason, args);
     }
 
-    /** Shortcut for the usual 400 refusal. */
+    /**
+     * Shortcut for the usual 400 refusal.
+     */
     public static StatusTransitionException refused(String code, String reason, Object... args) {
         return new StatusTransitionException(HttpStatus.BAD_REQUEST, code, reason, args);
     }

@@ -65,16 +65,17 @@ abstract class AbstractSubjectFormDialog extends AbstractEditionDialog {
 
     /* ── catalogue tab ─────────────────────────────────────────────── */
     TextField nameField;
-    /** Business code of the subject being edited (assigned by the server; empty for a new subject). */
-    private String subjectCode = "";
     ComboBox<String> categoryField;
     ComboBox<IEnumSubjectStatus.Types> statusCombo;
     TextArea descriptionField;
-
     /* ── levels tab ────────────────────────────────────────────────── */
     Grid<SubjectForLevelDto> levelsGrid;
     List<SubjectForLevelDto> levelRows = new ArrayList<>();
     SubjectTeachingRequirementsEditor requirementsEditor;
+    /**
+     * Business code of the subject being edited (assigned by the server; empty for a new subject).
+     */
+    private String subjectCode = "";
     private List<SchoolLevelMinDto> availableLevels;
 
     AbstractSubjectFormDialog(String title,

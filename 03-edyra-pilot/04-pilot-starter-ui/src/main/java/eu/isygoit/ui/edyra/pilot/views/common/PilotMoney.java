@@ -29,13 +29,17 @@ public class PilotMoney {
 
     private final ObjectProvider<InstitutionProfileServiceApi> profileService;
 
-    /** The profile service is optional: without it (e.g. a mock setup) the default currency applies. */
+    /**
+     * The profile service is optional: without it (e.g. a mock setup) the default currency applies.
+     */
     public PilotMoney(ObjectProvider<InstitutionProfileServiceApi> profileService) {
         this.profileService = profileService;
         instance = this;
     }
 
-    /** The currency of the institution (the default one while unknown). */
+    /**
+     * The currency of the institution (the default one while unknown).
+     */
     public static IEnumCurrency.Types currency() {
         VaadinSession session = VaadinSession.getCurrent();
         if (session != null) {
@@ -52,7 +56,9 @@ public class PilotMoney {
         return loaded == null ? IEnumCurrency.DEFAULT : loaded;
     }
 
-    /** Remembers the currency just saved in the institution profile. */
+    /**
+     * Remembers the currency just saved in the institution profile.
+     */
     public static void use(IEnumCurrency.Types currency) {
         VaadinSession session = VaadinSession.getCurrent();
         if (session != null) {
@@ -60,7 +66,9 @@ public class PilotMoney {
         }
     }
 
-    /** The amount with the currency symbol, {@code "-"} when there is no amount. */
+    /**
+     * The amount with the currency symbol, {@code "-"} when there is no amount.
+     */
     public static String format(Number amount) {
         if (amount == null) {
             return "-";

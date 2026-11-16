@@ -18,13 +18,19 @@ import java.util.List;
 @AllArgsConstructor
 public class StatusTransitionOptionDto {
 
-    /** Name of the target status constant. */
+    /**
+     * Name of the target status constant.
+     */
     private String status;
 
-    /** The change must come with a reason. */
+    /**
+     * The change must come with a reason.
+     */
     private boolean reasonRequired;
 
-    /** Codes of the conditions not met yet; empty when the change can be made now. */
+    /**
+     * Codes of the conditions not met yet; empty when the change can be made now.
+     */
     @Builder.Default
     private List<String> blockers = new ArrayList<>();
 }

@@ -19,7 +19,9 @@ final class EnrollmentStudentName {
     private EnrollmentStudentName() {
     }
 
-    /** The full name, or {@code null} when the student is unknown or has no name. */
+    /**
+     * The full name, or {@code null} when the student is unknown or has no name.
+     */
     static String of(Enrollment enrollment, StudentRepository students) {
         Student ref = enrollment.getStudentRef();
         if (ref != null && Hibernate.isInitialized(ref)) {

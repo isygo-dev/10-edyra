@@ -2,74 +2,23 @@ package eu.isygoit.service;
 
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
+import eu.isygoit.dto.request.*;
 import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.Constraint;
-import eu.isygoit.dto.request.ConstraintScope;
-import eu.isygoit.dto.request.Horizon;
-import eu.isygoit.dto.request.PlanningMeta;
-import eu.isygoit.dto.request.PlanningRequest;
-import eu.isygoit.dto.request.PrecedenceRef;
-import eu.isygoit.dto.request.RecurringWindow;
 import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.ResourceRequirement;
-import eu.isygoit.dto.request.ResourceSelector;
-import eu.isygoit.dto.request.Slot;
-import eu.isygoit.dto.request.SolverOptions;
-import eu.isygoit.dto.request.Task;
 import eu.isygoit.dto.request.params.PreferredWindowsParams;
-import eu.isygoit.enums.IEnumClassStatus;
-import eu.isygoit.enums.IEnumEnforcement;
-import eu.isygoit.enums.IEnumRoomStatus;
-import eu.isygoit.enums.IEnumResourceCategory;
-import eu.isygoit.enums.IEnumResourceStatus;
-import eu.isygoit.enums.IEnumTeacherStatus;
+import eu.isygoit.enums.*;
 import eu.isygoit.exception.ObjectNotFoundException;
 import eu.isygoit.exception.TimetablePlanException;
-import eu.isygoit.model.Room;
-import eu.isygoit.model.RoomAvailabilityPeriod;
-import eu.isygoit.model.SchoolClass;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.Teacher;
-import eu.isygoit.model.TeacherDatedUnavailability;
-import eu.isygoit.model.TeacherPlanningProfile;
-import eu.isygoit.model.TeacherWeeklyTimeRule;
-import eu.isygoit.model.TeacherWorkingDay;
-import eu.isygoit.model.TeachingRequirement;
-import eu.isygoit.repository.ResourceRepository;
-import eu.isygoit.repository.RoomRepository;
-import eu.isygoit.repository.SchoolClassRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.StudentRepository;
-import eu.isygoit.repository.TeacherPlanningProfileRepository;
-import eu.isygoit.repository.TeacherRepository;
-import eu.isygoit.repository.TeachingRequirementRepository;
-import eu.isygoit.service.ITimeTableConfigurationService;
+import eu.isygoit.model.*;
+import eu.isygoit.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
-import org.springframework.web.server.ResponseStatusException;
 
-import java.time.DayOfWeek;
-import java.time.DateTimeException;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
+import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 @Component
 public class TimetablePlanRequestFactory {
@@ -87,7 +36,9 @@ public class TimetablePlanRequestFactory {
     private final TeacherPlanningProfileRepository profileRepository;
     private final RoomRepository roomRepository;
     private final ResourceRepository resourceRepository;
-    /** Only used to show names in refusals; absent (null) means the code is shown alone. */
+    /**
+     * Only used to show names in refusals; absent (null) means the code is shown alone.
+     */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private eu.isygoit.repository.SubjectRepository subjectRepository;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -111,6 +62,57 @@ public class TimetablePlanRequestFactory {
         this.profileRepository = profileRepository;
         this.roomRepository = roomRepository;
         this.resourceRepository = resourceRepository;
+    }
+
+    /**
+     * "Name (CODE)" when the object has a name, the code alone otherwise: names speak to users, codes do not.
+     */
+    private static String label(String name, String code) {
+        if (!StringUtils.hasText(name)) {
+            return Objects.toString(code, "—");
+        }
+        return StringUtils.hasText(code) && !name.trim().equalsIgnoreCase(code.trim())
+                ? name.trim() + " (" + code.trim() + ")" : name.trim();
+    }
+
+    private static String teacherLabel(Teacher teacher) {
+        String name = teacher.getStaffRef() == null ? "" : (Objects.toString(teacher.getStaffRef().getFirstName(), "")
+                + " " + Objects.toString(teacher.getStaffRef().getLastName(), "")).trim();
+        return label(name, teacher.getCode());
+    }
+
+    private static String teacherStep(List<Teacher> teachers) {
+        return step(teachers.stream().map(TimetablePlanRequestFactory::teacherLabel).toList());
+    }
+
+    private static String roomStep(List<Room> rooms) {
+        return step(rooms.stream().map(room -> label(room.getName(), room.getCode())).toList());
+    }
+
+    /**
+     * "0" when nothing is left, otherwise "N — CODE1, CODE2" (codes sorted): readable in every language.
+     */
+    private static String step(List<String> codes) {
+        return codes.isEmpty() ? "0" : codes.size() + " — " + codes.stream()
+                .sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    private static String codeList(List<String> codes) {
+        return codes == null || codes.isEmpty() ? "all qualified" : String.join(", ", codes);
+    }
+
+    private static String teacherCodes(List<Teacher> teachers) {
+        return teachers.isEmpty() ? "none" : teachers.stream()
+                .map(Teacher::getCode)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    private static String roomCodes(List<Room> rooms) {
+        return rooms.isEmpty() ? "none" : rooms.stream()
+                .map(Room::getCode)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input) {
@@ -410,9 +412,9 @@ public class TimetablePlanRequestFactory {
     }
 
     private void addTeacherPreferredWindowConstraints(TeacherPlanningProfile profile, String teacherId,
-                                                       Map<DayOfWeek, DayPlan> dayPlans,
-                                                       LocalDate weekStartDate, ZoneId zone,
-                                                       List<Constraint> constraints) {
+                                                      Map<DayOfWeek, DayPlan> dayPlans,
+                                                      LocalDate weekStartDate, ZoneId zone,
+                                                      List<Constraint> constraints) {
         if (profile.getWeeklyRules() == null) {
             return;
         }
@@ -508,8 +510,8 @@ public class TimetablePlanRequestFactory {
     }
 
     private Object[] teacherEligibilityArgs(String tenant, TeachingRequirement requirement, SchoolClass schoolClass,
-                                             Map<String, Teacher> teachersByCode,
-                                             Map<String, String> teacherCalendarIds) {
+                                            Map<String, Teacher> teachersByCode,
+                                            Map<String, String> teacherCalendarIds) {
         List<Teacher> teachers = new ArrayList<>(teachersByCode.values());
         List<Teacher> active = teachers.stream().filter(this::teacherEligibleForPlanning).toList();
         List<Teacher> subjectQualified = active.stream()
@@ -539,9 +541,9 @@ public class TimetablePlanRequestFactory {
     }
 
     private Object[] roomEligibilityArgs(String tenant, TeachingRequirement requirement, SchoolClass schoolClass,
-                                          Integer headcount, List<Room> rooms,
-                                          Map<String, String> roomCalendarIds,
-                                          Map<Long, Set<String>> equipmentCodesByRoom) {
+                                         Integer headcount, List<Room> rooms,
+                                         Map<String, String> roomCalendarIds,
+                                         Map<Long, Set<String>> equipmentCodesByRoom) {
         List<Room> scheduled = rooms.stream()
                 .filter(room -> roomCalendarIds.containsKey(normalize(room.getCode()))).toList();
         List<Room> capacityMatched = scheduled.stream()
@@ -573,21 +575,6 @@ public class TimetablePlanRequestFactory {
                 roomStep(equipmentMatched)};
     }
 
-    /** "Name (CODE)" when the object has a name, the code alone otherwise: names speak to users, codes do not. */
-    private static String label(String name, String code) {
-        if (!StringUtils.hasText(name)) {
-            return Objects.toString(code, "—");
-        }
-        return StringUtils.hasText(code) && !name.trim().equalsIgnoreCase(code.trim())
-                ? name.trim() + " (" + code.trim() + ")" : name.trim();
-    }
-
-    private static String teacherLabel(Teacher teacher) {
-        String name = teacher.getStaffRef() == null ? "" : (Objects.toString(teacher.getStaffRef().getFirstName(), "")
-                + " " + Objects.toString(teacher.getStaffRef().getLastName(), "")).trim();
-        return label(name, teacher.getCode());
-    }
-
     private String subjectLabel(String tenant, String code) {
         if (!StringUtils.hasText(code) || subjectRepository == null) {
             return Objects.toString(code, "—");
@@ -607,7 +594,9 @@ public class TimetablePlanRequestFactory {
                 .map(level -> label(level.getName(), level.getCode())).orElse(code);
     }
 
-    /** A subject takes part unless it is archived or inactive (unknown or unreachable subjects are kept). */
+    /**
+     * A subject takes part unless it is archived or inactive (unknown or unreachable subjects are kept).
+     */
     private boolean subjectActive(String tenant, String code, Map<String, Boolean> cache) {
         if (!StringUtils.hasText(code) || subjectRepository == null) {
             return true;
@@ -619,7 +608,9 @@ public class TimetablePlanRequestFactory {
                         .orElse(true));
     }
 
-    /** A school level takes part unless it is disabled (unknown or unreachable levels are kept). */
+    /**
+     * A school level takes part unless it is disabled (unknown or unreachable levels are kept).
+     */
     private boolean levelEnabled(String tenant, String code, Map<String, Boolean> cache) {
         if (!StringUtils.hasText(code) || schoolLevelRepository == null) {
             return true;
@@ -631,7 +622,9 @@ public class TimetablePlanRequestFactory {
                         .orElse(true));
     }
 
-    /** "Name (CODE)" of each required equipment, sorted; the code alone when the resource is not found. */
+    /**
+     * "Name (CODE)" of each required equipment, sorted; the code alone when the resource is not found.
+     */
     private String equipmentLabels(String tenant, List<String> codes) {
         List<String> wanted = codes == null ? List.of() : codes.stream().filter(StringUtils::hasText)
                 .map(String::trim).distinct().toList();
@@ -645,38 +638,6 @@ public class TimetablePlanRequestFactory {
                         label(resource.getName(), resource.getCode())));
         return wanted.stream().map(code -> byCode.getOrDefault(normalize(code), code))
                 .sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", "));
-    }
-
-    private static String teacherStep(List<Teacher> teachers) {
-        return step(teachers.stream().map(TimetablePlanRequestFactory::teacherLabel).toList());
-    }
-
-    private static String roomStep(List<Room> rooms) {
-        return step(rooms.stream().map(room -> label(room.getName(), room.getCode())).toList());
-    }
-
-    /** "0" when nothing is left, otherwise "N — CODE1, CODE2" (codes sorted): readable in every language. */
-    private static String step(List<String> codes) {
-        return codes.isEmpty() ? "0" : codes.size() + " — " + codes.stream()
-                .sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", "));
-    }
-
-    private static String codeList(List<String> codes) {
-        return codes == null || codes.isEmpty() ? "all qualified" : String.join(", ", codes);
-    }
-
-    private static String teacherCodes(List<Teacher> teachers) {
-        return teachers.isEmpty() ? "none" : teachers.stream()
-                .map(Teacher::getCode)
-                .sorted(String.CASE_INSENSITIVE_ORDER)
-                .collect(java.util.stream.Collectors.joining(", "));
-    }
-
-    private static String roomCodes(List<Room> rooms) {
-        return rooms.isEmpty() ? "none" : rooms.stream()
-                .map(Room::getCode)
-                .sorted(String.CASE_INSENSITIVE_ORDER)
-                .collect(java.util.stream.Collectors.joining(", "));
     }
 
     private Map<DayOfWeek, DayPlan> dayPlans(TimeTableConfigurationDto configuration) {
@@ -763,7 +724,7 @@ public class TimetablePlanRequestFactory {
     }
 
     private List<RecurringWindow> dayPlansToRecurringWindows(Map<DayOfWeek, DayPlan> dayPlans,
-                                                               Set<DayOfWeek> onlyDays) {
+                                                             Set<DayOfWeek> onlyDays) {
         List<RecurringWindow> result = new ArrayList<>();
         dayPlans.forEach((day, plan) -> {
             if (!onlyDays.isEmpty() && !onlyDays.contains(day)) {
@@ -775,8 +736,8 @@ public class TimetablePlanRequestFactory {
     }
 
     private List<RecurringWindow> teacherWindows(TeacherPlanningProfile profile,
-                                                  Map<DayOfWeek, DayPlan> dayPlans,
-                                                  SchoolYear year, ZoneId zone) {
+                                                 Map<DayOfWeek, DayPlan> dayPlans,
+                                                 SchoolYear year, ZoneId zone) {
         List<RecurringWindow> result = new ArrayList<>();
         for (Map.Entry<DayOfWeek, DayPlan> entry : dayPlans.entrySet()) {
             DayOfWeek day = entry.getKey();
@@ -814,7 +775,7 @@ public class TimetablePlanRequestFactory {
     }
 
     private List<RecurringWindow> roomWindows(Room room, Map<DayOfWeek, DayPlan> dayPlans,
-                                               SchoolYear year, ZoneId zone) {
+                                              SchoolYear year, ZoneId zone) {
         List<RecurringWindow> result = new ArrayList<>();
         List<RoomAvailabilityPeriod> configuredPeriods = room.getAvailabilityPeriods() == null
                 ? List.of() : room.getAvailabilityPeriods();

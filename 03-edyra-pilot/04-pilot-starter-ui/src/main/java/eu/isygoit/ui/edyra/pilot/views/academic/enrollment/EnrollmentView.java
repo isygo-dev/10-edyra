@@ -47,6 +47,12 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     private final SchoolClassServiceApi schoolClassServiceApi;
     private final SchoolYearServiceApi schoolYearService;
     private final eu.isygoit.api.PaymentServiceApi paymentService;
+    private EnrollmentBoard board;
+
+    // ══════════════════════════════════════════════════════════════
+    //  Contract
+    // ══════════════════════════════════════════════════════════════
+    private boolean boardActive;
 
     @Autowired
     public EnrollmentView(EnrollmentServiceApi enrollmentService,
@@ -62,10 +68,6 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
 
         initPaginatedView();
     }
-
-    // ══════════════════════════════════════════════════════════════
-    //  Contract
-    // ══════════════════════════════════════════════════════════════
 
     @Override
     protected PaginatedResponseDto<EnrollmentMinDto> fetchPage(int page, int size) {
@@ -152,6 +154,10 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
         openCreateDialog(null);
     }
 
+    // ══════════════════════════════════════════════════════════════
+    //  Optional hooks
+    // ══════════════════════════════════════════════════════════════
+
     private void openCreateDialog(String studentCode) {
         CreateEnrollmentDialog dialog = new CreateEnrollmentDialog(this, service, studentService, schoolYearService,
                 this::refresh);
@@ -159,7 +165,9 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
         dialog.open();
     }
 
-    /** {@code ?student=<code>} (from "create and enroll") opens the enrollment form for that student. */
+    /**
+     * {@code ?student=<code>} (from "create and enroll") opens the enrollment form for that student.
+     */
     @Override
     protected void onAttach(com.vaadin.flow.component.AttachEvent attachEvent) {
         super.onAttach(attachEvent);
@@ -178,7 +186,7 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  Optional hooks
+    //  i18n keys
     // ══════════════════════════════════════════════════════════════
 
     @Override
@@ -210,10 +218,6 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
         bar.setOnClear(this::clearCriteria);
         return bar;
     }
-
-    // ══════════════════════════════════════════════════════════════
-    //  i18n keys
-    // ══════════════════════════════════════════════════════════════
 
     @Override
     protected String getTitleKey() {
@@ -250,6 +254,10 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
         return VaadinIcon.USERS;
     }
 
+    // ══════════════════════════════════════════════════════════════
+    //  Card action helpers
+    // ══════════════════════════════════════════════════════════════
+
     @Override
     protected String getLoadErrorKey() {
         return "enrollment.view.load.error";
@@ -260,13 +268,13 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
         return I18n.t("enrollment.view.title");
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  Card action helpers
-    // ══════════════════════════════════════════════════════════════
-
     public void deleteEnrollment(EnrollmentMinDto dto) {
         new DeleteEnrollmentDialog(this, service, dto, this::refresh).open();
     }
+
+    // ══════════════════════════════════════════════════════════════
+    //  Board mode (Kanban): one column per status, drag & drop to change the status
+    // ══════════════════════════════════════════════════════════════
 
     public void openDetailsDialog(EnrollmentMinDto dto) {
         new EnrollmentDetailsViewDialog(fetchFull(dto)).open();
@@ -276,13 +284,6 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
         new UpdateEnrollmentDialog(this, service, studentService, schoolYearService,
                 fetchFull(dto), this::refresh).open();
     }
-
-    // ══════════════════════════════════════════════════════════════
-    //  Board mode (Kanban): one column per status, drag & drop to change the status
-    // ══════════════════════════════════════════════════════════════
-
-    private EnrollmentBoard board;
-    private boolean boardActive;
 
     @Override
     protected void configureViewModes(eu.isygoit.ui.common.component.ManagementViewModeSwitch switchBar) {
@@ -321,7 +322,9 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
         loadBoard();
     }
 
-    /** The board shows every enrollment (not one page), narrowed by the search field. */
+    /**
+     * The board shows every enrollment (not one page), narrowed by the search field.
+     */
     private void loadBoard() {
         try {
             var response = service.findAllList();
@@ -336,7 +339,9 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
         }
     }
 
-    /** A card was dropped on another column: ask for that change through the usual status dialog. */
+    /**
+     * A card was dropped on another column: ask for that change through the usual status dialog.
+     */
     private void requestMove(EnrollmentMinDto dto, IEnumEnrollmentStatus.Types target) {
         new ChangeEnrollmentStatusDialog(this, service, fetchFull(dto), this::refresh, target.name()).open();
     }
@@ -368,7 +373,9 @@ public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
                 I18n.t("enrollment.dialog.history.title"), "enrollment.status.", changes).open();
     }
 
-    /** Toolbar: end of school year, completes every attending enrollment of a year. */
+    /**
+     * Toolbar: end of school year, completes every attending enrollment of a year.
+     */
     @Override
     protected List<Component> buildToolbarActions() {
         com.vaadin.flow.component.button.Button completeYear = new com.vaadin.flow.component.button.Button(

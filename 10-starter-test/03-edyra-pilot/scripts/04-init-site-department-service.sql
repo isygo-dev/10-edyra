@@ -1,5 +1,5 @@
-INSERT INTO "edyra-pilot".t_school_site
-(id, create_date, update_date, code, tenant, timezone, city, name, address, created_by, updated_by)
+INSERT INTO "edyra-pilot".t_school_site (id, create_date, update_date, code, tenant, timezone, city, name, address,
+                                         created_by, updated_by)
 VALUES
 
     -- 1. Primary & Preschool campus (El Menzah 7)
@@ -18,10 +18,9 @@ VALUES
      'Lot Al Rihab N°5, Cité El Ghazela, Ariana',
      'super-tenant', 'super-tenant');
 
-INSERT INTO "edyra-pilot".t_department
-(id, create_date, update_date, code, responsible_staff_code,
- status, department_type, tenant, name, site, description,
- image_path, created_by, updated_by)
+INSERT INTO "edyra-pilot".t_department (id, create_date, update_date, code, responsible_staff_code,
+                                        status, department_type, tenant, name, site, description,
+                                        image_path, created_by, updated_by)
 VALUES
 
     -- ==================== ACADEMIC (4) ====================
@@ -148,10 +147,9 @@ VALUES
      'Orientation scolaire (filières du baccalauréat) et soutien psychologique aux élèves.',
      NULL, 'super-tenant', 'super-tenant');
 
-INSERT INTO "edyra-pilot".t_service
-(id, create_date, update_date, code, department, responsible_staff_code,
- status, service_type, tenant, name, site, description,
- image_path, created_by, updated_by)
+INSERT INTO "edyra-pilot".t_service (id, create_date, update_date, code, department, responsible_staff_code,
+                                     status, service_type, tenant, name, site, description,
+                                     image_path, created_by, updated_by)
 VALUES
 
     -- ==================== DPT000001 — Préscolaire & Primaire ====================
@@ -232,7 +230,8 @@ VALUES
     -- ==================== DPT000007 — Comptabilité & Finance ====================
     (nextval('"edyra-pilot".service_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'SVC000015', 'DPT000007', NULL, 'ENABLED', 'ADMINISTRATIVE', 'super-tenant',
-     'Facturation & recouvrement', NULL, 'Émission des factures de scolarité, cantine et garderie ; suivi des paiements.',
+     'Facturation & recouvrement', NULL,
+     'Émission des factures de scolarité, cantine et garderie ; suivi des paiements.',
      NULL, 'super-tenant', 'super-tenant'),
     (nextval('"edyra-pilot".service_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'SVC000016', 'DPT000007', NULL, 'ENABLED', 'ADMINISTRATIVE', 'super-tenant',
@@ -246,7 +245,8 @@ VALUES
     -- ==================== DPT000008 — Informatique & Systèmes ====================
     (nextval('"edyra-pilot".service_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'SVC000018', 'DPT000008', NULL, 'ENABLED', 'TECHNICAL', 'super-tenant',
-     'Support informatique', NULL, 'Assistance aux enseignants et au personnel administratif (postes, imprimantes, comptes).',
+     'Support informatique', NULL,
+     'Assistance aux enseignants et au personnel administratif (postes, imprimantes, comptes).',
      NULL, 'super-tenant', 'super-tenant'),
     (nextval('"edyra-pilot".service_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'SVC000019', 'DPT000008', NULL, 'ENABLED', 'TECHNICAL', 'super-tenant',
@@ -254,7 +254,8 @@ VALUES
      NULL, 'super-tenant', 'super-tenant'),
     (nextval('"edyra-pilot".service_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'SVC000020', 'DPT000008', NULL, 'ENABLED', 'TECHNICAL', 'super-tenant',
-     'Plateformes numériques', NULL, 'Gestion de la plateforme edyra-pilot, du site web et des outils numériques pédagogiques.',
+     'Plateformes numériques', NULL,
+     'Gestion de la plateforme edyra-pilot, du site web et des outils numériques pédagogiques.',
      NULL, 'super-tenant', 'super-tenant'),
 
     -- ==================== DPT000009 — Cantine ====================
@@ -307,7 +308,8 @@ VALUES
     -- ==================== DPT000014 — Orientation & Psychologie ====================
     (nextval('"edyra-pilot".service_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'SVC000030', 'DPT000014', NULL, 'ENABLED', 'SUPPORT', 'super-tenant',
-     'Orientation scolaire', NULL, 'Orientation vers les filières du baccalauréat (Mathématiques, Sciences, Économie, Lettres…).',
+     'Orientation scolaire', NULL,
+     'Orientation vers les filières du baccalauréat (Mathématiques, Sciences, Économie, Lettres…).',
      NULL, 'super-tenant', 'super-tenant'),
     (nextval('"edyra-pilot".service_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'SVC000031', 'DPT000014', NULL, 'ENABLED', 'SUPPORT', 'super-tenant',

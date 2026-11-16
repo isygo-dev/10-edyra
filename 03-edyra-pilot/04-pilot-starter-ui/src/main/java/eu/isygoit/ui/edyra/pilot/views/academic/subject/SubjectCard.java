@@ -79,7 +79,9 @@ public class SubjectCard extends BaseCodeAssignableCard<SubjectView, Void, Subje
         return left;
     }
 
-    /** Status shown at the left of the footer. */
+    /**
+     * Status shown at the left of the footer.
+     */
     @Override
     protected Span buildStatusTag() {
         return subject.getStatus() != null

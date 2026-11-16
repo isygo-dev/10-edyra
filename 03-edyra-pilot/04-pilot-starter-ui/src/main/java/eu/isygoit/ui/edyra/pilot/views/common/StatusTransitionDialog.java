@@ -102,6 +102,13 @@ public abstract class StatusTransitionDialog extends AbstractEditionDialog {
     }
 
     /**
+     * "What is wrong - how to clear it".
+     */
+    private static String blockerText(String code) {
+        return I18n.t("status.blocker." + code) + " - " + I18n.t("status.blocker." + code + ".fix");
+    }
+
+    /**
      * Selects the target status when the dialog opens (e.g. the column a card was dropped on); ignored when the
      * status is not among the options the server offers. The usual checks (blockers, reason, confirmation) apply.
      */
@@ -115,7 +122,9 @@ public abstract class StatusTransitionDialog extends AbstractEditionDialog {
                 .ifPresent(target::setValue);
     }
 
-    /** Sends the request to the server; any exception is shown to the user. */
+    /**
+     * Sends the request to the server; any exception is shown to the user.
+     */
     protected abstract void submit(StatusTransitionRequestDto request) throws Exception;
 
     /**
@@ -134,7 +143,9 @@ public abstract class StatusTransitionDialog extends AbstractEditionDialog {
         return null;
     }
 
-    /** True when the change cannot be undone through the workflow: it then needs the confirmation code. */
+    /**
+     * True when the change cannot be undone through the workflow: it then needs the confirmation code.
+     */
     protected boolean irreversible(String status) {
         return false;
     }
@@ -179,11 +190,6 @@ public abstract class StatusTransitionDialog extends AbstractEditionDialog {
         pinField.clear();
         confirmationCode = needsCode ? String.valueOf(ThreadLocalRandom.current().nextInt(100_000_000, 1_000_000_000)) : null;
         codeDisplay.setText(confirmationCode == null ? "" : confirmationCode);
-    }
-
-    /** "What is wrong - how to clear it". */
-    private static String blockerText(String code) {
-        return I18n.t("status.blocker." + code) + " - " + I18n.t("status.blocker." + code + ".fix");
     }
 
     @Override

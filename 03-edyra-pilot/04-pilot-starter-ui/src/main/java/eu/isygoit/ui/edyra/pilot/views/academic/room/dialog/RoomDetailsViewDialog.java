@@ -2,9 +2,9 @@ package eu.isygoit.ui.edyra.pilot.views.academic.room.dialog;
 
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import eu.isygoit.dto.data.RoomDto;
 import eu.isygoit.dto.data.RoomAvailabilityPeriodDto;
 import eu.isygoit.dto.data.RoomClosedDateDto;
+import eu.isygoit.dto.data.RoomDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;

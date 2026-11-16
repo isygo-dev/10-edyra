@@ -11,7 +11,9 @@ import java.util.List;
 @Repository
 public interface StatusChangeRepository extends JpaRepository<StatusChange, Long> {
 
-    /** History of one student or enrollment, most recent first. */
+    /**
+     * History of one student or enrollment, most recent first.
+     */
     @Query("select c from StatusChange c where lower(c.tenant) = lower(coalesce(:tenant, '')) "
             + "and c.subjectType = :subjectType and c.subjectRef = :subjectRef "
             + "order by c.changedAt desc, c.id desc")

@@ -61,7 +61,9 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
 
     /* identification */
     ComboBox<StudentMinDto> studentCombo;
-    /** Create flow only: opens the minimal student creation. */
+    /**
+     * Create flow only: opens the minimal student creation.
+     */
     com.vaadin.flow.component.button.Button newStudentButton;
     ComboBox<SchoolYearMinDto> schoolYearCombo;
     /* assigned by the backend when the enrollment is created, read-only */
@@ -216,7 +218,9 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
         return section;
     }
 
-    /** Payments as an editable list; they are saved with the enrollment. */
+    /**
+     * Payments as an editable list; they are saved with the enrollment.
+     */
     private Component buildPaymentsTab() {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("enrollment.dialog.details.section.payments"), VaadinIcon.CREDIT_CARD);
@@ -253,14 +257,18 @@ abstract class AbstractEnrollmentFormDialog extends AbstractEditionDialog {
         statusCombo.setValue(IEnumEnrollmentStatus.Types.PROMISE);
     }
 
-    /** A student was just created from this form: select it for the enrollment. */
+    /**
+     * A student was just created from this form: select it for the enrollment.
+     */
     private void studentCreated(eu.isygoit.dto.data.StudentDto student) {
         studentCombo.setValue(student);
         eu.isygoit.ui.common.notification.AppNotifications.success(
                 I18n.t("enrollment.student.quick.created", student.getFirstName() + " " + student.getLastName(), student.getCode()));
     }
 
-    /** Opens the form with this student already chosen (e.g. coming from the student creation). */
+    /**
+     * Opens the form with this student already chosen (e.g. coming from the student creation).
+     */
     public final void preselectStudent(String studentCode) {
         if (studentCode != null && !studentCode.isBlank()) {
             StudentPicker.selectByCode(studentCombo, studentService, studentCode);

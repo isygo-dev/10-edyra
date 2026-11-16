@@ -20,7 +20,9 @@ import java.util.List;
  */
 public abstract class CodedManagedException extends ManagedException {
 
-    /** An argument starting with this prefix is a bundle key whose text replaces the argument in the message. */
+    /**
+     * An argument starting with this prefix is a bundle key whose text replaces the argument in the message.
+     */
     public static final String TRANSLATED_ARG_PREFIX = "i18n:";
 
     private final String code;
@@ -34,15 +36,21 @@ public abstract class CodedManagedException extends ManagedException {
         this.args = Arrays.stream(args == null ? new Object[0] : args).map(String::valueOf).toList();
     }
 
-    /** Bundle key prefix of the messages of this family, e.g. {@code "timetable.plan.error."}. */
+    /**
+     * Bundle key prefix of the messages of this family, e.g. {@code "timetable.plan.error."}.
+     */
     protected abstract String keyPrefix();
 
-    /** Stable message code. */
+    /**
+     * Stable message code.
+     */
     public String getCode() {
         return code;
     }
 
-    /** Placeholder values, already rendered as text. */
+    /**
+     * Placeholder values, already rendered as text.
+     */
     public List<String> getArgs() {
         return args;
     }

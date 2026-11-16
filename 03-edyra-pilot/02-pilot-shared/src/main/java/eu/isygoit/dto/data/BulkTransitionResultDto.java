@@ -18,13 +18,19 @@ import java.util.List;
 @AllArgsConstructor
 public class BulkTransitionResultDto {
 
-    /** Enrollments moved to the target status. */
+    /**
+     * Enrollments moved to the target status.
+     */
     private int done;
 
-    /** Enrollments left unchanged. */
+    /**
+     * Enrollments left unchanged.
+     */
     private int skipped;
 
-    /** One entry per skipped enrollment: {@code <registration number or code>: <blocker code or error>}. */
+    /**
+     * One entry per skipped enrollment: {@code <registration number or code>: <blocker code or error>}.
+     */
     @Builder.Default
     private List<String> skippedDetails = new ArrayList<>();
 }

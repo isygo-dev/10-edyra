@@ -23,7 +23,8 @@ public class UpdateRoomDialog extends AbstractRoomFormDialog {
     }
 
     public UpdateRoomDialog(RoomServiceApi service, RoomDto original, Runnable onSuccess) {
-        this(ignored -> { }, service, original, onSuccess);
+        this(ignored -> {
+        }, service, original, onSuccess);
     }
 
     private UpdateRoomDialog(Consumer<Boolean> loadingHandler,

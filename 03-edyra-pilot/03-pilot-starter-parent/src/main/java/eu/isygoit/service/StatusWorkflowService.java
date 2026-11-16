@@ -3,11 +3,7 @@ package eu.isygoit.service;
 import eu.isygoit.dto.data.StatusChangeDto;
 import eu.isygoit.dto.data.StatusTransitionOptionDto;
 import eu.isygoit.dto.data.StatusTransitionRequestDto;
-import eu.isygoit.enums.IEnumAssignmentStatus;
-import eu.isygoit.enums.IEnumEnrollmentStatus;
-import eu.isygoit.enums.IEnumSchoolYearStatus;
-import eu.isygoit.enums.IEnumStatusChangeReason;
-import eu.isygoit.enums.IEnumStudentStatus;
+import eu.isygoit.enums.*;
 import eu.isygoit.exception.CodedManagedException;
 import eu.isygoit.exception.ObjectNotFoundException;
 import eu.isygoit.exception.StatusTransitionException;
@@ -15,11 +11,7 @@ import eu.isygoit.model.Assignment;
 import eu.isygoit.model.Enrollment;
 import eu.isygoit.model.StatusChange;
 import eu.isygoit.model.Student;
-import eu.isygoit.repository.AssignmentRepository;
-import eu.isygoit.repository.EnrollmentRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.StatusChangeRepository;
-import eu.isygoit.repository.StudentRepository;
+import eu.isygoit.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,7 +48,9 @@ import java.util.Set;
 @Transactional
 public class StatusWorkflowService {
 
-    /** User recorded for changes caused by another status change. */
+    /**
+     * User recorded for changes caused by another status change.
+     */
     public static final String SYSTEM_ACTOR = "system";
 
     private static final Set<IEnumAssignmentStatus.Types> LIVE_ASSIGNMENTS =
@@ -104,7 +98,57 @@ public class StatusWorkflowService {
 
     // ------------------------------------------------------------------ enrollment
 
-    /** The statuses the enrollment may move to, each with its current blockers. */
+    private static String truncate(String text, int max) {
+        return text.length() <= max ? text : text.substring(0, max);
+    }
+
+    private static <E extends Enum<E>> E parse(Class<E> type, StatusTransitionRequestDto request) {
+        if (request == null || !StringUtils.hasText(request.getToStatus())) {
+            throw StatusTransitionException.refused("statusRequired", "The target status is required");
+        }
+        try {
+            return Enum.valueOf(type, request.getToStatus().trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException unknown) {
+            throw StatusTransitionException.refused("unknownStatus",
+                    "Unknown status " + request.getToStatus(), request.getToStatus());
+        }
+    }
+
+    private static void requireReason(boolean required, StatusTransitionRequestDto request, String prefix,
+                                      Enum<?> target) {
+        if (required && request.getReason() == null) {
+            throw StatusTransitionException.refused("reasonRequired",
+                    "A reason is required to move to " + target, translated(prefix, target));
+        }
+    }
+
+    /**
+     * Message argument translated by the exception handler from the service bundle.
+     */
+    private static String translated(String prefix, Object suffix) {
+        return CodedManagedException.TRANSLATED_ARG_PREFIX + prefix + (suffix == null ? "NONE" : suffix);
+    }
+
+    private static StatusChangeDto toDto(StatusChange change) {
+        return StatusChangeDto.builder()
+                .id(change.getId())
+                .subjectType(change.getSubjectType())
+                .subjectCode(change.getSubjectRef())
+                .fromStatus(change.getFromStatus())
+                .toStatus(change.getToStatus())
+                .reason(change.getReason())
+                .comment(change.getComment())
+                .effectiveDate(change.getEffectiveDate())
+                .changedBy(change.getChangedBy())
+                .changedAt(change.getChangedAt())
+                .build();
+    }
+
+    // ------------------------------------------------------------------ student
+
+    /**
+     * The statuses the enrollment may move to, each with its current blockers.
+     */
     @Transactional(readOnly = true)
     public List<StatusTransitionOptionDto> enrollmentTransitions(String tenant, Long id) {
         Enrollment enrollment = enrollment(tenant, id);
@@ -117,7 +161,9 @@ public class StatusWorkflowService {
                 .toList();
     }
 
-    /** Moves the enrollment to the requested status; refuses with a coded reason when it cannot. */
+    /**
+     * Moves the enrollment to the requested status; refuses with a coded reason when it cannot.
+     */
     public Enrollment transitionEnrollment(String tenant, Long id, StatusTransitionRequestDto request, String actor) {
         Enrollment enrollment = enrollment(tenant, id);
         IEnumEnrollmentStatus.Types target = parse(IEnumEnrollmentStatus.Types.class, request);
@@ -181,7 +227,11 @@ public class StatusWorkflowService {
                 .map(StatusWorkflowService::toDto).toList();
     }
 
-    /** Codes of the conditions that currently prevent the enrollment from moving to {@code target}. */
+    // ------------------------------------------------------------------ side effects
+
+    /**
+     * Codes of the conditions that currently prevent the enrollment from moving to {@code target}.
+     */
     List<String> enrollmentBlockers(String tenant, Enrollment enrollment, IEnumEnrollmentStatus.Types target) {
         List<String> blockers = new ArrayList<>();
         if (NEEDS_OPEN_YEAR.contains(target) && StringUtils.hasText(enrollment.getSchoolYear())) {
@@ -205,9 +255,9 @@ public class StatusWorkflowService {
         return blockers;
     }
 
-    // ------------------------------------------------------------------ student
-
-    /** The statuses the student may move to, each with its current blockers. */
+    /**
+     * The statuses the student may move to, each with its current blockers.
+     */
     @Transactional(readOnly = true)
     public List<StatusTransitionOptionDto> studentTransitions(String tenant, Long id) {
         Student student = student(tenant, id);
@@ -220,7 +270,9 @@ public class StatusWorkflowService {
                 .toList();
     }
 
-    /** Moves the student to the requested status; a leaving status also closes the open enrollments. */
+    /**
+     * Moves the student to the requested status; a leaving status also closes the open enrollments.
+     */
     public Student transitionStudent(String tenant, Long id, StatusTransitionRequestDto request, String actor) {
         Student student = student(tenant, id);
         IEnumStudentStatus.Types target = parse(IEnumStudentStatus.Types.class, request);
@@ -265,8 +317,6 @@ public class StatusWorkflowService {
         return blockers;
     }
 
-    // ------------------------------------------------------------------ side effects
-
     private void applyEnrollmentStatus(String tenant, Enrollment enrollment, IEnumEnrollmentStatus.Types target,
                                        IEnumStatusChangeReason.Types reason, String comment, LocalDate effective,
                                        String actor, boolean syncStudent) {
@@ -290,7 +340,11 @@ public class StatusWorkflowService {
         }
     }
 
-    /** The student status that follows an enrollment event; statuses set by the school are respected. */
+    // ------------------------------------------------------------------ helpers
+
+    /**
+     * The student status that follows an enrollment event; statuses set by the school are respected.
+     */
     private void syncStudent(String tenant, Enrollment enrollment, IEnumEnrollmentStatus.Types target,
                              IEnumStatusChangeReason.Types reason, String comment, LocalDate effective) {
         if (!StringUtils.hasText(enrollment.getStudent())) {
@@ -349,7 +403,9 @@ public class StatusWorkflowService {
                 target.name(), reason, comment, effective, actor);
     }
 
-    /** A student who leaves ends their open enrollments: attending ones with the matching exit, others cancelled. */
+    /**
+     * A student who leaves ends their open enrollments: attending ones with the matching exit, others cancelled.
+     */
     private void closeOpenEnrollments(String tenant, Student student, IEnumStudentStatus.Types leaving,
                                       IEnumStatusChangeReason.Types reason, String comment, LocalDate effective) {
         for (Enrollment enrollment : enrollments.findAllOfStudent(tenant, student.getCode())) {
@@ -368,8 +424,6 @@ public class StatusWorkflowService {
         }
     }
 
-    // ------------------------------------------------------------------ helpers
-
     private void record(String tenant, String type, String ref, String from, String to,
                         IEnumStatusChangeReason.Types reason, String comment, LocalDate effective, String actor) {
         history.save(StatusChange.builder()
@@ -386,37 +440,8 @@ public class StatusWorkflowService {
                 .build());
     }
 
-    private static String truncate(String text, int max) {
-        return text.length() <= max ? text : text.substring(0, max);
-    }
-
     private LocalDate effectiveDate(StatusTransitionRequestDto request) {
         return request.getEffectiveDate() != null ? request.getEffectiveDate() : LocalDate.now(clock);
-    }
-
-    private static <E extends Enum<E>> E parse(Class<E> type, StatusTransitionRequestDto request) {
-        if (request == null || !StringUtils.hasText(request.getToStatus())) {
-            throw StatusTransitionException.refused("statusRequired", "The target status is required");
-        }
-        try {
-            return Enum.valueOf(type, request.getToStatus().trim().toUpperCase(java.util.Locale.ROOT));
-        } catch (IllegalArgumentException unknown) {
-            throw StatusTransitionException.refused("unknownStatus",
-                    "Unknown status " + request.getToStatus(), request.getToStatus());
-        }
-    }
-
-    private static void requireReason(boolean required, StatusTransitionRequestDto request, String prefix,
-                                      Enum<?> target) {
-        if (required && request.getReason() == null) {
-            throw StatusTransitionException.refused("reasonRequired",
-                    "A reason is required to move to " + target, translated(prefix, target));
-        }
-    }
-
-    /** Message argument translated by the exception handler from the service bundle. */
-    private static String translated(String prefix, Object suffix) {
-        return CodedManagedException.TRANSLATED_ARG_PREFIX + prefix + (suffix == null ? "NONE" : suffix);
     }
 
     private Enrollment enrollment(String tenant, Long id) {
@@ -424,7 +449,9 @@ public class StatusWorkflowService {
                 .orElseThrow(() -> new ObjectNotFoundException("enrollment with id: " + id));
     }
 
-    /** Every enrollment of the student, most recent registration first. */
+    /**
+     * Every enrollment of the student, most recent registration first.
+     */
     @Transactional(readOnly = true)
     public List<Enrollment> studentEnrollments(String tenant, Long id) {
         Student student = student(tenant, id);
@@ -437,20 +464,5 @@ public class StatusWorkflowService {
     private Student student(String tenant, Long id) {
         return students.findForWorkflow(tenant, id)
                 .orElseThrow(() -> new ObjectNotFoundException("student with id: " + id));
-    }
-
-    private static StatusChangeDto toDto(StatusChange change) {
-        return StatusChangeDto.builder()
-                .id(change.getId())
-                .subjectType(change.getSubjectType())
-                .subjectCode(change.getSubjectRef())
-                .fromStatus(change.getFromStatus())
-                .toStatus(change.getToStatus())
-                .reason(change.getReason())
-                .comment(change.getComment())
-                .effectiveDate(change.getEffectiveDate())
-                .changedBy(change.getChangedBy())
-                .changedAt(change.getChangedAt())
-                .build();
     }
 }

@@ -7,7 +7,6 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import eu.isygoit.dto.data.AssignmentDto;
 import eu.isygoit.dto.data.EnrollmentDto;
-import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
@@ -161,7 +160,9 @@ public class EnrollmentDetailsViewDialog extends PilotDetailsDialog {
                 createSection(I18n.t("enrollment.dialog.details.section.assignments"), grid));
     }
 
-    /** Read-only list of tag rows, with the total paid. */
+    /**
+     * Read-only list of tag rows, with the total paid.
+     */
     private void addPaymentsTab() {
         PaymentList list = new PaymentList(false);
         list.setPayments(dto.getPayments());

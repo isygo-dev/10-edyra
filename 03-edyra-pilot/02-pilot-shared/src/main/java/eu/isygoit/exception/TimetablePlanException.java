@@ -11,7 +11,9 @@ import org.springframework.http.HttpStatus;
 @MsgLocale(httpStatus = HttpStatus.BAD_REQUEST, value = "timetable.plan.exception")
 public class TimetablePlanException extends CodedManagedException {
 
-    /** Prefix of the bundle keys, followed by the code. */
+    /**
+     * Prefix of the bundle keys, followed by the code.
+     */
     public static final String KEY_PREFIX = "timetable.plan.error.";
 
     /**

@@ -1,5 +1,5 @@
-INSERT INTO "edyra-pilot".t_academic_period
-(end_date, start_date, id, create_date, update_date, type, code, school_year, name, tenant, status, created_by, updated_by)
+INSERT INTO "edyra-pilot".t_academic_period (end_date, start_date, id, create_date, update_date, type, code,
+                                             school_year, name, tenant, status, created_by, updated_by)
 VALUES
 
     -- ==================== SY-2020-2021 (CLOSED) ====================

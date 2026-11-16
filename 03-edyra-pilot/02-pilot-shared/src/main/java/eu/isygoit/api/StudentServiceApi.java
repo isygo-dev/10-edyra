@@ -1,12 +1,7 @@
 package eu.isygoit.api;
 
 import eu.isygoit.com.rest.api.IMappedCrudApi;
-import eu.isygoit.dto.data.AddressMapDto;
-import eu.isygoit.dto.data.StudentDto;
-import eu.isygoit.dto.data.StatusChangeDto;
-import eu.isygoit.dto.data.StatusTransitionOptionDto;
-import eu.isygoit.dto.data.StatusTransitionRequestDto;
-import eu.isygoit.dto.data.StudentMinDto;
+import eu.isygoit.dto.data.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;

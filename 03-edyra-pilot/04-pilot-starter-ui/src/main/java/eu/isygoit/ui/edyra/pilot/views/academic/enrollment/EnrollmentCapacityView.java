@@ -59,9 +59,9 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
     private final Paragraph thresholdInfo = new Paragraph();
     private final Paragraph unassignedInfo = new Paragraph();
     private final StatCard confirmedCard = new StatCard(
-            VaadinIcon.GROUP, StatCard.Variant.PRIMARY, I18n.t("enrollment.capacity.confirmed"), "—");    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
+            VaadinIcon.GROUP, StatCard.Variant.PRIMARY, I18n.t("enrollment.capacity.confirmed"), "—");
     private final StatCard pendingCard = new StatCard(
-            VaadinIcon.CLOCK, StatCard.Variant.WARNING, I18n.t("enrollment.capacity.pending"), "—");
+            VaadinIcon.CLOCK, StatCard.Variant.WARNING, I18n.t("enrollment.capacity.pending"), "—");    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
     private final StatCard reEnrolledCard = new StatCard(
             VaadinIcon.REFRESH, StatCard.Variant.SUCCESS, I18n.t("enrollment.capacity.re-enrolled"), "—");
     private final StatCard alertCard = new StatCard(
@@ -352,6 +352,8 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
     public String getPageTitle() {
         return I18n.t("enrollment.capacity.title");
     }
+
+
 
 
 }

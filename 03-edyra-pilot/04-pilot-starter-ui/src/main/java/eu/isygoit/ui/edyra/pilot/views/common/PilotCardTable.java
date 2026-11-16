@@ -22,24 +22,21 @@ import java.util.function.Predicate;
  */
 public final class PilotCardTable<T> {
 
+    /**
+     * Items per page, for the cards and the table alike.
+     */
+    public static final int PAGE_SIZE = 20;
     private final Div cardsContainer;
     private final Grid<T> grid = new Grid<>();
     private final ManagementViewModeSwitch modeSwitch;
-
-    /** Items per page, for the cards and the table alike. */
-    public static final int PAGE_SIZE = 20;
-
-    private final PagerBar pager = new PagerBar(this::goToPage);
-    private List<T> allItems = List.of();
+    private List<T> allItems = List.of();    private final PagerBar pager = new PagerBar(this::goToPage);
     private Function<T, Component> cardFactory;
     private Component emptyState;
     private int page;
-
     private boolean supported;
     private boolean tableMode;
     private Runnable onModeChange = () -> {
     };
-
     /**
      * @param cardsContainer the container the panel fills with cards
      * @param modeKey        unique key of the panel, to remember its mode
@@ -119,7 +116,9 @@ public final class PilotCardTable<T> {
         draw();
     }
 
-    /** Draws the current page of the items and updates the pager with the total record count. */
+    /**
+     * Draws the current page of the items and updates the pager with the total record count.
+     */
     private void draw() {
         cardsContainer.removeAll();
         boolean asTable = supported && tableMode && !allItems.isEmpty();
@@ -140,7 +139,9 @@ public final class PilotCardTable<T> {
         pager.update(page, PAGE_SIZE, allItems.size());
     }
 
-    /** Puts the pager right after the cards (and the table) the first time it is needed. */
+    /**
+     * Puts the pager right after the cards (and the table) the first time it is needed.
+     */
     private void attachPager() {
         if (pager.getParent().isPresent()) {
             return;
@@ -163,5 +164,7 @@ public final class PilotCardTable<T> {
             return ManagementGridSupport.buildActionsCell(actions);
         }).setHeader("").setAutoWidth(true).setFlexGrow(0);
     }
+
+
 
 }

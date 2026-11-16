@@ -1,6 +1,5 @@
 package eu.isygoit.repository;
 
-import java.util.Optional;
 import eu.isygoit.enums.IEnumEnrollmentStatus;
 import eu.isygoit.model.Enrollment;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
@@ -11,6 +10,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface EnrollmentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Enrollment, Long> {
@@ -53,6 +53,27 @@ public interface EnrollmentRepository extends JpaPagingAndSortingTenantAndCodeAs
                                                      @Param("pendingStatuses")
                                                      Collection<IEnumEnrollmentStatus.Types> pendingStatuses);
 
+    /**
+     * One enrollment of the tenant by id, for the status workflow.
+     */
+    @Query("select e from Enrollment e where lower(e.tenant) = lower(coalesce(:tenant, '')) and e.id = :id")
+    Optional<Enrollment> findForWorkflow(@Param("tenant") String tenant, @Param("id") Long id);
+
+    /**
+     * Enrollments of one school year (code) in the given statuses, for the end-of-year bulk change.
+     */
+    @Query("select e from Enrollment e where lower(e.tenant) = lower(coalesce(:tenant, '')) "
+            + "and e.schoolYear = :schoolYear and e.status in :statuses")
+    List<Enrollment> findOfYearWithStatus(@Param("tenant") String tenant, @Param("schoolYear") String schoolYear,
+                                          @Param("statuses") java.util.Collection<eu.isygoit.enums.IEnumEnrollmentStatus.Types> statuses);
+
+    /**
+     * Every enrollment of one student (business code), all years and statuses.
+     */
+    @Query("select e from Enrollment e where lower(e.tenant) = lower(coalesce(:tenant, '')) "
+            + "and e.student = :student")
+    List<Enrollment> findAllOfStudent(@Param("tenant") String tenant, @Param("student") String student);
+
     interface StatusCountView {
         String getStatus();
 
@@ -74,19 +95,4 @@ public interface EnrollmentRepository extends JpaPagingAndSortingTenantAndCodeAs
 
         Long getCount();
     }
-
-    /** One enrollment of the tenant by id, for the status workflow. */
-    @Query("select e from Enrollment e where lower(e.tenant) = lower(coalesce(:tenant, '')) and e.id = :id")
-    Optional<Enrollment> findForWorkflow(@Param("tenant") String tenant, @Param("id") Long id);
-
-    /** Enrollments of one school year (code) in the given statuses, for the end-of-year bulk change. */
-    @Query("select e from Enrollment e where lower(e.tenant) = lower(coalesce(:tenant, '')) "
-            + "and e.schoolYear = :schoolYear and e.status in :statuses")
-    List<Enrollment> findOfYearWithStatus(@Param("tenant") String tenant, @Param("schoolYear") String schoolYear,
-                                          @Param("statuses") java.util.Collection<eu.isygoit.enums.IEnumEnrollmentStatus.Types> statuses);
-
-    /** Every enrollment of one student (business code), all years and statuses. */
-    @Query("select e from Enrollment e where lower(e.tenant) = lower(coalesce(:tenant, '')) "
-            + "and e.student = :student")
-    List<Enrollment> findAllOfStudent(@Param("tenant") String tenant, @Param("student") String student);
 }

@@ -161,18 +161,6 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
         return referenceLabel(value.getName(), value.getCode());
     }
 
-    private String teacherLabel(String code) {
-        TeacherMinDto teacher = teachers.stream()
-                .filter(item -> same(item.getCode(), code)).findFirst().orElse(null);
-        if (teacher == null || teacher.getStaffRef() == null) {
-            return Objects.toString(code, "-");
-        }
-        StaffDto staff = teacher.getStaffRef();
-        String name = String.join(" ", Arrays.asList(staff.getFirstName(), staff.getLastName()).stream()
-                .filter(value -> value != null && !value.isBlank()).toList());
-        return referenceLabel(name, code);
-    }
-
     private static String equipmentLabel(ResourceMinDto value) {
         return referenceLabel(value.getName(), value.getCode());
     }
@@ -186,20 +174,6 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
 
     private static String listLabel(List<String> values) {
         return values == null || values.isEmpty() ? "-" : String.join(", ", values);
-    }
-
-    private SchoolLevelMinDto placeholderSchoolLevel(String code) {
-        SchoolLevelMinDto placeholder = new SchoolLevelMinDto();
-        placeholder.setCode(code);
-        placeholder.setName(code);
-        return placeholder;
-    }
-
-    private ResourceMinDto placeholderEquipment(String code) {
-        ResourceMinDto placeholder = new ResourceMinDto();
-        placeholder.setCode(code);
-        placeholder.setName(code);
-        return placeholder;
     }
 
     private static String roomTypeLabel(String value) {
@@ -223,6 +197,32 @@ final class SubjectTeachingRequirementsEditor extends VerticalLayout {
 
     private static void tooltip(Component component, String key) {
         Tooltip.forComponent(component).setText(I18n.t("timetable.planning.tooltip." + key));
+    }
+
+    private String teacherLabel(String code) {
+        TeacherMinDto teacher = teachers.stream()
+                .filter(item -> same(item.getCode(), code)).findFirst().orElse(null);
+        if (teacher == null || teacher.getStaffRef() == null) {
+            return Objects.toString(code, "-");
+        }
+        StaffDto staff = teacher.getStaffRef();
+        String name = String.join(" ", Arrays.asList(staff.getFirstName(), staff.getLastName()).stream()
+                .filter(value -> value != null && !value.isBlank()).toList());
+        return referenceLabel(name, code);
+    }
+
+    private SchoolLevelMinDto placeholderSchoolLevel(String code) {
+        SchoolLevelMinDto placeholder = new SchoolLevelMinDto();
+        placeholder.setCode(code);
+        placeholder.setName(code);
+        return placeholder;
+    }
+
+    private ResourceMinDto placeholderEquipment(String code) {
+        ResourceMinDto placeholder = new ResourceMinDto();
+        placeholder.setCode(code);
+        placeholder.setName(code);
+        return placeholder;
     }
 
     void loadForSubject(String subjectCode) {

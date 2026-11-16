@@ -1,8 +1,8 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
-import eu.isygoit.enums.IEnumAcademicPeriodType;
 import eu.isygoit.enums.IEnumAcademicPeriodStatus;
+import eu.isygoit.enums.IEnumAcademicPeriodType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

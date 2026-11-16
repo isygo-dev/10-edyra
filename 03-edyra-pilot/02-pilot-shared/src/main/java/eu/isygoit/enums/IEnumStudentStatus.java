@@ -18,52 +18,13 @@ import java.util.Set;
 public interface IEnumStudentStatus {
 
     int STR_ENUM_SIZE = 16;
-
-    enum Types implements IEnum {
-        /** Contact or inquiry, no application yet. */
-        PROSPECT("PROSPECT"),
-        /** Applying: at least one open enrollment in the admission process. */
-        CANDIDATE("CANDIDATE"),
-        /** Attending: has a started enrollment. */
-        ENROLLED("ENROLLED"),
-        /** Authorised absence for a period (medical leave, family leave). Enrollment stays open. */
-        ON_LEAVE("ON_LEAVE"),
-        /** Temporarily excluded for disciplinary reasons. */
-        SUSPENDED("SUSPENDED"),
-        /** Left the school: withdrawn by the family or dropped out. */
-        WITHDRAWN("WITHDRAWN"),
-        /** Left for another school. */
-        TRANSFERRED_OUT("TRANSFERRED_OUT"),
-        /** Permanently excluded. */
-        EXPELLED("EXPELLED"),
-        /** Deceased. */
-        DECEASED("DECEASED"),
-        /** Completed the cursus and left. */
-        ALUMNI("ALUMNI"),
-        /** Administrative hold (unpaid fees, missing documents): enrollment and services are frozen until cleared. */
-        BLOCKED("BLOCKED");
-
-        private final String meaning;
-
-        Types(String meaning) {
-            this.meaning = meaning;
-        }
-
-        @Override
-        public String meaning() {
-            return meaning;
-        }
-    }
-
-    /** Coarse grouping used for filters and counters. */
-    enum Phase {
-        PRE_ADMISSION, ACTIVE, AWAY, LEFT, ALUMNI, ON_HOLD
-    }
-
-    /** Statuses a newly created student may start with (everything else is reached through the workflow). */
+    /**
+     * Statuses a newly created student may start with (everything else is reached through the workflow).
+     */
     List<Types> INITIAL = List.of(Types.PROSPECT, Types.CANDIDATE);
-
-    /** Statuses set by the school that enrollment events must never override. */
+    /**
+     * Statuses set by the school that enrollment events must never override.
+     */
     Set<Types> MANUAL_HOLDS = Set.of(Types.ON_LEAVE, Types.SUSPENDED, Types.BLOCKED, Types.EXPELLED, Types.DECEASED);
 
     static Phase phase(Types status) {
@@ -95,7 +56,9 @@ public interface IEnumStudentStatus {
         };
     }
 
-    /** The statuses the school may move a student to from {@code current}. Empty for a terminal status. */
+    /**
+     * The statuses the school may move a student to from {@code current}. Empty for a terminal status.
+     */
     static List<Types> nextStatuses(Types current) {
         if (current == null) {
             return INITIAL;
@@ -118,7 +81,9 @@ public interface IEnumStudentStatus {
         return to != null && nextStatuses(from).contains(to);
     }
 
-    /** A change to this status must say why. */
+    /**
+     * A change to this status must say why.
+     */
     static boolean requiresReason(Types target) {
         return target != null && switch (target) {
             case ON_LEAVE, SUSPENDED, BLOCKED, WITHDRAWN, TRANSFERRED_OUT, EXPELLED, DECEASED -> true;
@@ -126,12 +91,16 @@ public interface IEnumStudentStatus {
         };
     }
 
-    /** Same as {@link #phase} {@code == ACTIVE}: attending the school. */
+    /**
+     * Same as {@link #phase} {@code == ACTIVE}: attending the school.
+     */
     static boolean isActive(Types status) {
         return status == Types.ENROLLED;
     }
 
-    /** The student is no longer (or never again) at the school without a new application. */
+    /**
+     * The student is no longer (or never again) at the school without a new application.
+     */
     static boolean isTerminal(Types status) {
         return status == Types.EXPELLED || status == Types.DECEASED || status == Types.ALUMNI
                 || status == Types.WITHDRAWN || status == Types.TRANSFERRED_OUT;
@@ -139,5 +108,70 @@ public interface IEnumStudentStatus {
 
     static boolean isPreEnrollment(Types status) {
         return status == Types.PROSPECT || status == Types.CANDIDATE;
+    }
+
+    enum Types implements IEnum {
+        /**
+         * Contact or inquiry, no application yet.
+         */
+        PROSPECT("PROSPECT"),
+        /**
+         * Applying: at least one open enrollment in the admission process.
+         */
+        CANDIDATE("CANDIDATE"),
+        /**
+         * Attending: has a started enrollment.
+         */
+        ENROLLED("ENROLLED"),
+        /**
+         * Authorised absence for a period (medical leave, family leave). Enrollment stays open.
+         */
+        ON_LEAVE("ON_LEAVE"),
+        /**
+         * Temporarily excluded for disciplinary reasons.
+         */
+        SUSPENDED("SUSPENDED"),
+        /**
+         * Left the school: withdrawn by the family or dropped out.
+         */
+        WITHDRAWN("WITHDRAWN"),
+        /**
+         * Left for another school.
+         */
+        TRANSFERRED_OUT("TRANSFERRED_OUT"),
+        /**
+         * Permanently excluded.
+         */
+        EXPELLED("EXPELLED"),
+        /**
+         * Deceased.
+         */
+        DECEASED("DECEASED"),
+        /**
+         * Completed the cursus and left.
+         */
+        ALUMNI("ALUMNI"),
+        /**
+         * Administrative hold (unpaid fees, missing documents): enrollment and services are frozen until cleared.
+         */
+        BLOCKED("BLOCKED");
+
+        private final String meaning;
+
+        Types(String meaning) {
+            this.meaning = meaning;
+        }
+
+        @Override
+        public String meaning() {
+            return meaning;
+        }
+    }
+
+    /**
+     * Coarse grouping used for filters and counters.
+     */
+    enum Phase {
+        PRE_ADMISSION, ACTIVE, AWAY, LEFT, ALUMNI, ON_HOLD
     }
 }

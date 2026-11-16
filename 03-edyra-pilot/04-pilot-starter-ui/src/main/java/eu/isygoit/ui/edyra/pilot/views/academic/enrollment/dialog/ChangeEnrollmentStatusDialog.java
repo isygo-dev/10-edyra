@@ -17,6 +17,10 @@ import java.util.List;
  */
 public class ChangeEnrollmentStatusDialog extends StatusTransitionDialog {
 
+    private static final java.util.Set<String> ENDS_ATTENDANCE =
+            java.util.Set.of("COMPLETED", "TRANSFERRED", "WITHDRAWN", "EXPELLED", "CANCELLED");
+    private static final java.util.Set<String> IRREVERSIBLE =
+            java.util.Set.of("EXPELLED", "CANCELLED", "WITHDRAWN", "TRANSFERRED");
     private final EnrollmentView parentView;
     private final EnrollmentServiceApi enrollmentService;
     private final EnrollmentDto enrollment;
@@ -28,7 +32,9 @@ public class ChangeEnrollmentStatusDialog extends StatusTransitionDialog {
         this(parentView, enrollmentService, enrollment, onSuccess, null);
     }
 
-    /** @param initialStatus status to select when the dialog opens (e.g. from a board drop), or {@code null} */
+    /**
+     * @param initialStatus status to select when the dialog opens (e.g. from a board drop), or {@code null}
+     */
     public ChangeEnrollmentStatusDialog(EnrollmentView parentView,
                                         EnrollmentServiceApi enrollmentService,
                                         EnrollmentDto enrollment,
@@ -51,11 +57,6 @@ public class ChangeEnrollmentStatusDialog extends StatusTransitionDialog {
             return List.of();
         }
     }
-
-    private static final java.util.Set<String> ENDS_ATTENDANCE =
-            java.util.Set.of("COMPLETED", "TRANSFERRED", "WITHDRAWN", "EXPELLED", "CANCELLED");
-    private static final java.util.Set<String> IRREVERSIBLE =
-            java.util.Set.of("EXPELLED", "CANCELLED", "WITHDRAWN", "TRANSFERRED");
 
     @Override
     protected String impactKey(String status) {

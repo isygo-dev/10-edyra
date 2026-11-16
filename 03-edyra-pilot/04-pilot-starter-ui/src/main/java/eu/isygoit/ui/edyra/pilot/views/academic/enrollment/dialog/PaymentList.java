@@ -49,6 +49,10 @@ public class PaymentList extends Div {
         render();
     }
 
+    private static String amount(double value) {
+        return eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(value);
+    }
+
     /**
      * Called with the new list each time the user adds, edits or deletes a payment (not when the list is set from
      * code). By default nothing happens: the host form copies the list when it is saved.
@@ -59,17 +63,19 @@ public class PaymentList extends Div {
         return this;
     }
 
+    /**
+     * The payments as currently shown, new and edited ones included.
+     */
+    public List<PaymentDto> getPayments() {
+        return new ArrayList<>(payments);
+    }
+
     public void setPayments(List<PaymentDto> values) {
         payments.clear();
         if (values != null) {
             payments.addAll(values);
         }
         render();
-    }
-
-    /** The payments as currently shown, new and edited ones included. */
-    public List<PaymentDto> getPayments() {
-        return new ArrayList<>(payments);
     }
 
     private void added(PaymentDto payment) {
@@ -150,9 +156,5 @@ public class PaymentList extends Div {
             row.add(actions);
         }
         return row;
-    }
-
-    private static String amount(double value) {
-        return eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.format(value);
     }
 }

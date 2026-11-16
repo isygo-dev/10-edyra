@@ -67,7 +67,9 @@ public class RoomCard extends BaseCodeAssignableCard<RoomView, Void, RoomMinDto>
         return left;
     }
 
-    /** Status shown at the left of the footer. */
+    /**
+     * Status shown at the left of the footer.
+     */
     @Override
     protected Span buildStatusTag() {
         return room.getStatus() != null

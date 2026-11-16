@@ -43,7 +43,9 @@ public class EnrollmentCard extends BaseCodeAssignableCard<EnrollmentView, Void,
         }
     }
 
-    /** Class assignment only makes sense once the place is reserved and until the enrollment is closed. */
+    /**
+     * Class assignment only makes sense once the place is reserved and until the enrollment is closed.
+     */
     private boolean canAssignClass() {
         return enrollment.getStatus() != null && (IEnumEnrollmentStatus.CAPACITY_COMMITTED.contains(enrollment.getStatus())
                 || enrollment.getStatus() == IEnumEnrollmentStatus.Types.PRE_ENROLLED);
@@ -80,7 +82,9 @@ public class EnrollmentCard extends BaseCodeAssignableCard<EnrollmentView, Void,
         return object.getCode();
     }
 
-    /** Status shown at the left of the footer. */
+    /**
+     * Status shown at the left of the footer.
+     */
     @Override
     protected Span buildStatusTag() {
         return enrollment.getStatus() != null

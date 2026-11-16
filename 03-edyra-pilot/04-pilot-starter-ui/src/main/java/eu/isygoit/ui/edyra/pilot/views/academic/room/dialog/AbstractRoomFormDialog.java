@@ -12,16 +12,16 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.api.SchoolSiteServiceApi;
-import eu.isygoit.dto.data.RoomClosedDateDto;
 import eu.isygoit.dto.data.RoomAvailabilityPeriodDto;
+import eu.isygoit.dto.data.RoomClosedDateDto;
 import eu.isygoit.dto.data.RoomDto;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.room.RoomView;
-import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 
 import java.time.LocalDate;
@@ -40,8 +40,8 @@ import java.util.function.Consumer;
  */
 abstract class AbstractRoomFormDialog extends AbstractEditionDialog {
 
-    private final Consumer<Boolean> loadingHandler;
     final RoomServiceApi service;
+    private final Consumer<Boolean> loadingHandler;
     private final String messagePrefix;
     private final List<RoomAvailabilityPeriodDto> availabilityPeriods = new ArrayList<>();
     private final List<RoomClosedDateDto> schoolYearClosedDates = new ArrayList<>();

@@ -16,7 +16,6 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.LeafletMap;
 import org.springframework.web.util.HtmlUtils;
 
-import java.text.NumberFormat;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
 import java.util.Locale;

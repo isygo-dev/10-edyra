@@ -14,14 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 @Service
 @Transactional
@@ -646,9 +639,9 @@ public class TimetablePlanningService {
     }
 
     private TeachingRequirement validateTeachingRequirement(String tenant, TimeTable timetable, TimeTableSlot slot,
-                                                             SchoolClass schoolClass, String teacherCode,
-                                                             Map<String, TeachingRequirement> requirementCache,
-                                                             List<TimetableConflictDto> conflicts) {
+                                                            SchoolClass schoolClass, String teacherCode,
+                                                            Map<String, TeachingRequirement> requirementCache,
+                                                            List<TimetableConflictDto> conflicts) {
         if (!hasText(slot.getTeachingRequirement())) {
             return null;
         }
@@ -810,8 +803,8 @@ public class TimetablePlanningService {
     }
 
     private void addWorkloadConflict(String type, TimeTable timetable, TimeTableSlot slot,
-                                    String teacherCode, String description,
-                                    List<TimetableConflictDto> conflicts) {
+                                     String teacherCode, String description,
+                                     List<TimetableConflictDto> conflicts) {
         if (conflicts.stream().noneMatch(item -> type.equals(item.getType())
                 && Objects.equals(item.getSlotId(), slot.getId()))) {
             conflicts.add(conflict(type, slot.getId(), null, teacherCode, timetable.getSchoolClass(),

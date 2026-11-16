@@ -25,14 +25,22 @@ public class EnrollmentMinDto extends AuditableIdAssignableDto<Long> {
     private String code;
     private String student;
     private String studentName;
-    /** Id of the student (read-only, filled by the server), e.g. to load the student photo. */
+    /**
+     * Id of the student (read-only, filled by the server), e.g. to load the student photo.
+     */
     private Long studentId;
     private String schoolYear;
-    /** Code of the class the student is currently assigned to; {@code null} when none (list projection only). */
+    /**
+     * Code of the class the student is currently assigned to; {@code null} when none (list projection only).
+     */
     private String schoolClass;
-    /** Name of that class (list projection only). */
+    /**
+     * Name of that class (list projection only).
+     */
     private String schoolClassName;
-    /** Name of the school level of that class (list projection only). */
+    /**
+     * Name of the school level of that class (list projection only).
+     */
     private String schoolLevelName;
     private LocalDate registrationDate;
     private IEnumEnrollmentStatus.Types status;

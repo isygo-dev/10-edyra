@@ -15,11 +15,11 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.timepicker.TimePicker;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.RoomAvailabilityPeriodDto;
 import eu.isygoit.dto.data.RoomClosedDateDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
@@ -48,21 +48,19 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
     private final TimePicker end = new TimePicker(I18n.t("room.field.availability.end"));
     private final DatePicker validFrom = new DatePicker(I18n.t("room.field.availability.valid.from"));
     private final DatePicker validUntil = new DatePicker(I18n.t("room.field.availability.valid.until"));
-    private final Span periodError = errorText();    private final Button savePeriod = new Button(I18n.t("room.availability.period.add"),
+    private final Span periodError = errorText();
+    private final Grid<RoomAvailabilityPeriodDto> periodGrid = new Grid<>();    private final Button savePeriod = new Button(I18n.t("room.availability.period.add"),
             event -> savePeriod());
-    private final Grid<RoomAvailabilityPeriodDto> periodGrid = new Grid<>();    private final Button cancelPeriodEdit = new Button(I18n.t("common.cancel"),
-            event -> clearPeriodEditor());
     private final VerticalLayout periodEmptyState = emptyState(
             "room.availability.empty.periods", "room.availability.empty.periods.hint");
     private final MaskedDatePicker closedDatePicker =
-            new MaskedDatePicker(I18n.t("room.closed.date.input"));
+            new MaskedDatePicker(I18n.t("room.closed.date.input"));    private final Button cancelPeriodEdit = new Button(I18n.t("common.cancel"),
+            event -> clearPeriodEditor());
     private final Span closedDateError = errorText();
     private final Grid<RoomClosedDateDto> closedDateGrid = new Grid<>();
     private final VerticalLayout closedDateEmptyState = emptyState(
-            "room.closed.dates.empty", "room.closed.dates.empty.hint");    private final Button saveClosedDate = new Button(I18n.t("room.closed.date.add"),
-            event -> saveClosedDate());
-    private RoomAvailabilityPeriodDto editingPeriod;    private final Button cancelClosedDateEdit = new Button(I18n.t("common.cancel"),
-            event -> clearClosedDateEditor());
+            "room.closed.dates.empty", "room.closed.dates.empty.hint");
+    private RoomAvailabilityPeriodDto editingPeriod;
     private RoomClosedDateDto editingClosedDate;
     AvailabilityClosuresDialog(List<RoomAvailabilityPeriodDto> availabilityPeriods,
                                List<RoomClosedDateDto> closedDates,
@@ -95,7 +93,8 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         addContent(content);
         refreshPeriodGrid();
         refreshClosedDateGrid();
-    }
+    }    private final Button saveClosedDate = new Button(I18n.t("room.closed.date.add"),
+            event -> saveClosedDate());
 
     private Component createHero() {
         Icon icon = VaadinIcon.CALENDAR.create();
@@ -123,7 +122,8 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         tabs.add(I18n.t("room.availability.tab.periods"), createAvailabilityTab());
         tabs.add(I18n.t("room.availability.tab.closures"), createClosuresTab());
         return tabs;
-    }
+    }    private final Button cancelClosedDateEdit = new Button(I18n.t("common.cancel"),
+            event -> clearClosedDateEditor());
 
     private Component createAvailabilityTab() {
         VerticalLayout tab = PilotDialogLayout.stack();
@@ -502,6 +502,8 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
                 .filter(year -> code != null && code.equalsIgnoreCase(year.getCode()))
                 .findFirst().orElse(null);
     }
+
+
 
 
 

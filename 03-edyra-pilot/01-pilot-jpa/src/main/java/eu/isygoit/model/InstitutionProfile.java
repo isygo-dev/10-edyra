@@ -231,12 +231,16 @@ public class InstitutionProfile extends AuditableEntity<Long> implements IIdAssi
     @Column(name = SchemaColumnConstantName.C_DATE_FORMAT, length = SchemaConstantSize.DATE_FORMAT)
     private String dateFormat;
 
-    /** Currency of every amount of the institution (fees, payments, budgets, prices). */
+    /**
+     * Currency of every amount of the institution (fees, payments, budgets, prices).
+     */
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_CURRENCY, length = eu.isygoit.enums.IEnumCurrency.STR_ENUM_SIZE)
     private eu.isygoit.enums.IEnumCurrency.Types currency;
 
-    /** Digits numbers and dates are written with (Latin 1,600,000 or Arabic-Indic). */
+    /**
+     * Digits numbers and dates are written with (Latin 1,600,000 or Arabic-Indic).
+     */
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_NUMERAL_SYSTEM, length = eu.isygoit.enums.IEnumNumeralSystem.STR_ENUM_SIZE)
     private eu.isygoit.enums.IEnumNumeralSystem.Types numeralSystem;

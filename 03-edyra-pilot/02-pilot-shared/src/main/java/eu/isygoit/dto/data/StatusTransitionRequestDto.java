@@ -19,15 +19,23 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class StatusTransitionRequestDto {
 
-    /** Target status, e.g. {@code "CONFIRMED"}. */
+    /**
+     * Target status, e.g. {@code "CONFIRMED"}.
+     */
     private String toStatus;
 
-    /** Coded reason, required when the target status requires one. */
+    /**
+     * Coded reason, required when the target status requires one.
+     */
     private IEnumStatusChangeReason.Types reason;
 
-    /** Free comment completing the reason. */
+    /**
+     * Free comment completing the reason.
+     */
     private String comment;
 
-    /** Date the change takes effect; today when absent. */
+    /**
+     * Date the change takes effect; today when absent.
+     */
     private LocalDate effectiveDate;
 }

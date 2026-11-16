@@ -9,9 +9,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.QueryParameters;
 import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
-import eu.isygoit.ui.common.notification.AppNotifications;
-import eu.isygoit.ui.common.spring.SpringContextUtil;
-import eu.isygoit.ui.edyra.pilot.views.common.ServiceErrors;
 import eu.isygoit.dto.data.AssignmentDto;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
@@ -19,8 +16,11 @@ import eu.isygoit.enums.IEnumAssignmentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.notification.AppNotifications;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.dialog.PaymentList;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
+import eu.isygoit.ui.edyra.pilot.views.common.ServiceErrors;
 
 import java.util.Comparator;
 import java.util.List;
@@ -80,6 +80,24 @@ public class StudentEnrollmentList extends Div {
         } catch (Exception failure) {
             return List.of();
         }
+    }
+
+    /**
+     * "name (code)" of the class the student currently attends under this enrollment, or {@code null}.
+     */
+    private static String currentClass(EnrollmentDto enrollment) {
+        if (enrollment.getAssignments() == null) {
+            return null;
+        }
+        return enrollment.getAssignments().stream()
+                .filter(a -> a.getEndDate() == null && a.getSchoolClass() != null
+                        && (a.getStatus() == IEnumAssignmentStatus.Types.PROVISIONAL
+                        || a.getStatus() == IEnumAssignmentStatus.Types.DEFINITIVE))
+                .max(Comparator.comparing(AssignmentDto::getAssignmentDate,
+                        Comparator.nullsFirst(Comparator.naturalOrder())))
+                .map(a -> eu.isygoit.ui.edyra.pilot.views.common.ClassLabel.of(
+                        a.getSchoolLevelName(), a.getSchoolClassName(), a.getSchoolClass()))
+                .orElse(null);
     }
 
     private Div block(EnrollmentDto enrollment) {
@@ -148,22 +166,6 @@ public class StudentEnrollmentList extends Div {
             AppNotifications.error(I18n.t("enrollment.dialog.add.payment.error",
                     ServiceErrors.detail(failure).orElse(String.valueOf(failure.getMessage()))));
         }
-    }
-
-    /** "name (code)" of the class the student currently attends under this enrollment, or {@code null}. */
-    private static String currentClass(EnrollmentDto enrollment) {
-        if (enrollment.getAssignments() == null) {
-            return null;
-        }
-        return enrollment.getAssignments().stream()
-                .filter(a -> a.getEndDate() == null && a.getSchoolClass() != null
-                        && (a.getStatus() == IEnumAssignmentStatus.Types.PROVISIONAL
-                        || a.getStatus() == IEnumAssignmentStatus.Types.DEFINITIVE))
-                .max(Comparator.comparing(AssignmentDto::getAssignmentDate,
-                        Comparator.nullsFirst(Comparator.naturalOrder())))
-                .map(a -> eu.isygoit.ui.edyra.pilot.views.common.ClassLabel.of(
-                        a.getSchoolLevelName(), a.getSchoolClassName(), a.getSchoolClass()))
-                .orElse(null);
     }
 
     private void go(Map<String, String> parameters) {

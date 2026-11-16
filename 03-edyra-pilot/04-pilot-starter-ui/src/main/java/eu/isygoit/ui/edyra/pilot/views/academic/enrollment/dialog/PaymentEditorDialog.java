@@ -37,7 +37,9 @@ class PaymentEditorDialog extends Dialog {
     private final TextArea notes = new TextArea(I18n.t("enrollment.field.notes"));
     private final Span error = new Span();
 
-    /** @param original the payment to edit, or {@code null} to add one */
+    /**
+     * @param original the payment to edit, or {@code null} to add one
+     */
     PaymentEditorDialog(PaymentDto original, Consumer<PaymentDto> onDone) {
         this.original = original;
         this.onDone = onDone;
@@ -74,6 +76,17 @@ class PaymentEditorDialog extends Dialog {
         getFooter().add(new Button(I18n.t("common.cancel"), event -> close()), save);
     }
 
+    /**
+     * Copy keeping the identity of the stored payment (id, code, enrollment) so the server updates it.
+     */
+    private static PaymentDto copyOf(PaymentDto source) {
+        PaymentDto copy = new PaymentDto();
+        copy.setId(source.getId());
+        copy.setCode(source.getCode());
+        copy.setEnrollment(source.getEnrollment());
+        return copy;
+    }
+
     private void save() {
         if (amount.getValue() == null || amount.getValue() <= 0) {
             error.setText(I18n.t("enrollment.error.amount.invalid"));
@@ -95,14 +108,5 @@ class PaymentEditorDialog extends Dialog {
         result.setNotes(notes.getValue());
         close();
         onDone.accept(result);
-    }
-
-    /** Copy keeping the identity of the stored payment (id, code, enrollment) so the server updates it. */
-    private static PaymentDto copyOf(PaymentDto source) {
-        PaymentDto copy = new PaymentDto();
-        copy.setId(source.getId());
-        copy.setCode(source.getCode());
-        copy.setEnrollment(source.getEnrollment());
-        return copy;
     }
 }

@@ -46,6 +46,20 @@ public class CompleteYearDialog extends AbstractEditionDialog {
         add(PilotDialogLayout.help(I18n.t("enrollment.dialog.completeYear.help")), yearCombo);
     }
 
+    /**
+     * {@code "<registration>: <code>"} to "registration: translated blocker".
+     */
+    private static String skippedText(String detail) {
+        int split = detail.lastIndexOf(": ");
+        if (split < 0) {
+            return detail;
+        }
+        String code = detail.substring(split + 2);
+        String key = "status.blocker." + code;
+        String text = I18n.t(key);
+        return detail.substring(0, split) + ": " + (key.equals(text) ? code : text);
+    }
+
     @Override
     protected boolean onOk() {
         SchoolYearMinDto year = yearCombo.getValue();
@@ -68,17 +82,5 @@ public class CompleteYearDialog extends AbstractEditionDialog {
             append(ServiceErrors.detail(failure).orElseGet(() -> I18n.t("enrollment.dialog.completeYear.error")));
             return false;
         }
-    }
-
-    /** {@code "<registration>: <code>"} to "registration: translated blocker". */
-    private static String skippedText(String detail) {
-        int split = detail.lastIndexOf(": ");
-        if (split < 0) {
-            return detail;
-        }
-        String code = detail.substring(split + 2);
-        String key = "status.blocker." + code;
-        String text = I18n.t(key);
-        return detail.substring(0, split) + ": " + (key.equals(text) ? code : text);
     }
 }

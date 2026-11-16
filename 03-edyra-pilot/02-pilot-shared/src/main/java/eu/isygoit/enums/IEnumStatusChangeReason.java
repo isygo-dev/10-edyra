@@ -9,31 +9,57 @@ public interface IEnumStatusChangeReason {
     int STR_ENUM_SIZE = 24;
 
     enum Types implements IEnum {
-        /** The family asked for it. */
+        /**
+         * The family asked for it.
+         */
         FAMILY_REQUEST("FAMILY_REQUEST"),
-        /** The family moved. */
+        /**
+         * The family moved.
+         */
         RELOCATION("RELOCATION"),
-        /** The student joins another school. */
+        /**
+         * The student joins another school.
+         */
         TRANSFER_TO_OTHER_SCHOOL("TRANSFER_TO_OTHER_SCHOOL"),
-        /** Disciplinary decision. */
+        /**
+         * Disciplinary decision.
+         */
         DISCIPLINARY("DISCIPLINARY"),
-        /** Medical reason. */
+        /**
+         * Medical reason.
+         */
         MEDICAL("MEDICAL"),
-        /** Unpaid fees. */
+        /**
+         * Unpaid fees.
+         */
         FEES_UNPAID("FEES_UNPAID"),
-        /** Missing or invalid documents. */
+        /**
+         * Missing or invalid documents.
+         */
         DOCUMENTS_MISSING("DOCUMENTS_MISSING"),
-        /** No answer from the family before the deadline. */
+        /**
+         * No answer from the family before the deadline.
+         */
         NO_RESPONSE("NO_RESPONSE"),
-        /** No seat available. */
+        /**
+         * No seat available.
+         */
         NO_CAPACITY("NO_CAPACITY"),
-        /** Does not meet the admission criteria. */
+        /**
+         * Does not meet the admission criteria.
+         */
         NOT_ELIGIBLE("NOT_ELIGIBLE"),
-        /** Registered twice. */
+        /**
+         * Registered twice.
+         */
         DUPLICATE("DUPLICATE"),
-        /** Entered by mistake. */
+        /**
+         * Entered by mistake.
+         */
         DATA_ERROR("DATA_ERROR"),
-        /** Anything else: the comment explains. */
+        /**
+         * Anything else: the comment explains.
+         */
         OTHER("OTHER");
 
         private final String meaning;

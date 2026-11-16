@@ -42,10 +42,21 @@
   border: 1px solid color-mix(in srgb, var(--kanban-lane-accent) 14%, transparent);
 }
 
-.kanban__lane--admission { --kanban-lane-accent: var(--lumo-primary-color); }
-.kanban__lane--registration { --kanban-lane-accent: var(--lumo-warning-color); }
-.kanban__lane--attending { --kanban-lane-accent: var(--lumo-success-color); }
-.kanban__lane--closed { --kanban-lane-accent: var(--lumo-contrast-60pct); }
+.kanban__lane--admission {
+  --kanban-lane-accent: var(--lumo-primary-color);
+}
+
+.kanban__lane--registration {
+  --kanban-lane-accent: var(--lumo-warning-color);
+}
+
+.kanban__lane--attending {
+  --kanban-lane-accent: var(--lumo-success-color);
+}
+
+.kanban__lane--closed {
+  --kanban-lane-accent: var(--lumo-contrast-60pct);
+}
 
 .kanban__lane-header {
   display: flex;
@@ -107,10 +118,21 @@
   transition: box-shadow 0.18s ease, opacity 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
 }
 
-.kanban__column--info { --kanban-accent: var(--lumo-primary-color); }
-.kanban__column--success { --kanban-accent: var(--lumo-success-color); }
-.kanban__column--warning { --kanban-accent: var(--lumo-warning-color); }
-.kanban__column--danger { --kanban-accent: var(--lumo-error-color); }
+.kanban__column--info {
+  --kanban-accent: var(--lumo-primary-color);
+}
+
+.kanban__column--success {
+  --kanban-accent: var(--lumo-success-color);
+}
+
+.kanban__column--warning {
+  --kanban-accent: var(--lumo-warning-color);
+}
+
+.kanban__column--danger {
+  --kanban-accent: var(--lumo-error-color);
+}
 
 .kanban__column-header {
   display: flex;
@@ -239,7 +261,9 @@
     box-shadow: var(--lumo-box-shadow-s);
   }
 
-  &:active { cursor: grabbing; }
+  &:active {
+    cursor: grabbing;
+  }
 
   &:focus-visible {
     outline: 2px solid var(--lumo-primary-color);
@@ -247,10 +271,21 @@
   }
 }
 
-.kanban__card--info { --kanban-accent: var(--lumo-primary-color); }
-.kanban__card--success { --kanban-accent: var(--lumo-success-color); }
-.kanban__card--warning { --kanban-accent: var(--lumo-warning-color); }
-.kanban__card--danger { --kanban-accent: var(--lumo-error-color); }
+.kanban__card--info {
+  --kanban-accent: var(--lumo-primary-color);
+}
+
+.kanban__card--success {
+  --kanban-accent: var(--lumo-success-color);
+}
+
+.kanban__card--warning {
+  --kanban-accent: var(--lumo-warning-color);
+}
+
+.kanban__card--danger {
+  --kanban-accent: var(--lumo-error-color);
+}
 
 .kanban__card--dragging {
   opacity: 0.45;
@@ -316,7 +351,9 @@
 }
 
 @media (hover: none) {
-  .kanban__card-action { opacity: 1; }
+  .kanban__card-action {
+    opacity: 1;
+  }
 }
 
 .kanban__card-tags {
@@ -358,12 +395,18 @@
 // ─── Small screens: columns a bit narrower, lanes keep scrolling sideways ────
 
 @media (max-width: 768px) {
-  .kanban { --kanban-column-width: 15rem; }
-  .kanban__column-body { max-height: 60vh; }
+  .kanban {
+    --kanban-column-width: 15rem;
+  }
+  .kanban__column-body {
+    max-height: 60vh;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .kanban__column,
   .kanban__card,
-  .kanban__card-action { transition: none; }
+  .kanban__card-action {
+    transition: none;
+  }
 }

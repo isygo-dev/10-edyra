@@ -16,6 +16,9 @@ import java.util.List;
  */
 public class ChangeStudentStatusDialog extends StatusTransitionDialog {
 
+    private static final java.util.Set<String> LEAVES_SCHOOL =
+            java.util.Set.of("WITHDRAWN", "TRANSFERRED_OUT", "EXPELLED", "DECEASED");
+    private static final java.util.Set<String> IRREVERSIBLE = java.util.Set.of("EXPELLED", "DECEASED");
     private final StudentView parentView;
     private final StudentFacadeServiceApi studentService;
     private final StudentMinDto student;
@@ -41,10 +44,6 @@ public class ChangeStudentStatusDialog extends StatusTransitionDialog {
             return List.of();
         }
     }
-
-    private static final java.util.Set<String> LEAVES_SCHOOL =
-            java.util.Set.of("WITHDRAWN", "TRANSFERRED_OUT", "EXPELLED", "DECEASED");
-    private static final java.util.Set<String> IRREVERSIBLE = java.util.Set.of("EXPELLED", "DECEASED");
 
     @Override
     protected String impactKey(String status) {

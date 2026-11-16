@@ -8,7 +8,6 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.EnrollmentServiceApi;
 import eu.isygoit.api.PaymentServiceApi;
-import eu.isygoit.ui.edyra.pilot.views.common.ServiceErrors;
 import eu.isygoit.dto.data.EnrollmentDto;
 import eu.isygoit.dto.data.PaymentDto;
 import eu.isygoit.enums.IEnumPaymentMethod;
@@ -18,6 +17,7 @@ import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.enrollment.EnrollmentView;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
+import eu.isygoit.ui.edyra.pilot.views.common.ServiceErrors;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

@@ -2,30 +2,11 @@ package eu.isygoit.service;
 
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
-import eu.isygoit.dto.request.PrecedenceRef;
 import eu.isygoit.dto.request.PlanningRequest;
-import eu.isygoit.enums.IEnumClassStatus;
-import eu.isygoit.enums.IEnumRoomStatus;
-import eu.isygoit.enums.IEnumRoomType;
-import eu.isygoit.enums.IEnumStaffStatus;
-import eu.isygoit.enums.IEnumTeacherStatus;
-import eu.isygoit.model.Room;
-import eu.isygoit.model.RoomAvailabilityPeriod;
-import eu.isygoit.model.SchoolClass;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.Staff;
-import eu.isygoit.model.Teacher;
-import eu.isygoit.model.TeacherPlanningProfile;
-import eu.isygoit.model.TeacherWorkingDay;
-import eu.isygoit.model.TeachingRequirement;
-import eu.isygoit.repository.ResourceRepository;
-import eu.isygoit.repository.RoomRepository;
-import eu.isygoit.repository.SchoolClassRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.StudentRepository;
-import eu.isygoit.repository.TeacherPlanningProfileRepository;
-import eu.isygoit.repository.TeacherRepository;
-import eu.isygoit.repository.TeachingRequirementRepository;
+import eu.isygoit.dto.request.PrecedenceRef;
+import eu.isygoit.enums.*;
+import eu.isygoit.model.*;
+import eu.isygoit.repository.*;
 import org.junit.jupiter.api.Test;
 
 import java.time.DayOfWeek;
@@ -66,7 +47,7 @@ class TimetablePlanRequestFactoryTest {
 
         assertEquals(List.of(), factory.consecutiveSessionPredecessors(requirement, 1, "7A"));
         assertEquals(List.of(new PrecedenceRef("requirement-42-session-1-class-7A",
-                PrecedenceRef.Type.FINISH_START, 0, 0, null)),
+                        PrecedenceRef.Type.FINISH_START, 0, 0, null)),
                 factory.consecutiveSessionPredecessors(requirement, 2, "7A"));
         assertEquals(List.of(), factory.consecutiveSessionPredecessors(requirement, 3, "7A"));
     }

@@ -73,7 +73,38 @@ public class EnrollmentBoard extends Div {
         buildLanes();
     }
 
-    /** Replaces the cards: each enrollment goes to the column of its status. */
+    private static String tone(IEnumEnrollmentStatus.Types status) {
+        return IEnumEnrollmentStatus.tone(status).name().toLowerCase();
+    }
+
+    private static Component metaItem(VaadinIcon icon, String text) {
+        Div item = new Div(icon.create(), new Span(text));
+        item.addClassName("kanban__meta-item");
+        return item;
+    }
+
+    /**
+     * The student photo, read when the browser asks for the image. A student without a photo (or a failed read)
+     * gives an empty image, which the avatar replaces with the initials.
+     */
+    private static InputStream photo(Long studentId) {
+        try {
+            var response = SpringContextUtil.getBean(StudentFacadeServiceApi.class).downloadImage(studentId);
+            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                byte[] bytes = response.getBody().getContentAsByteArray();
+                if (bytes != null && bytes.length > 0) {
+                    return new ByteArrayInputStream(bytes);
+                }
+            }
+        } catch (Exception noPhoto) {
+            // no photo: the initials are shown
+        }
+        return new ByteArrayInputStream(new byte[0]);
+    }
+
+    /**
+     * Replaces the cards: each enrollment goes to the column of its status.
+     */
     public void setEnrollments(List<EnrollmentMinDto> enrollments) {
         columns.values().forEach(Column::clear);
         if (enrollments != null) {
@@ -117,107 +148,21 @@ public class EnrollmentBoard extends Div {
         }
     }
 
-    /** While a card is dragged: columns it may go to are lit, the others dimmed. */
+    // ── Column ───────────────────────────────────────────────────────────────
+
+    /**
+     * While a card is dragged: columns it may go to are lit, the others dimmed.
+     */
     private void markTargets(IEnumEnrollmentStatus.Types from) {
         columns.forEach((status, column) -> column.markTarget(status == from ? null
                 : IEnumEnrollmentStatus.canTransition(from, status)));
     }
 
+    // ── Card ─────────────────────────────────────────────────────────────────
+
     private void clearTargets() {
         columns.values().forEach(column -> column.markTarget(null));
     }
-
-    private static String tone(IEnumEnrollmentStatus.Types status) {
-        return IEnumEnrollmentStatus.tone(status).name().toLowerCase();
-    }
-
-    // ── Column ───────────────────────────────────────────────────────────────
-
-    private final class Column extends Div {
-
-        private final IEnumEnrollmentStatus.Types status;
-        private final Div body = new Div();
-        private final Span count = new Span("0");
-        private final List<EnrollmentMinDto> items = new ArrayList<>();
-
-        Column(IEnumEnrollmentStatus.Types status) {
-            this.status = status;
-            addClassNames("kanban__column", "kanban__column--" + tone(status));
-
-            Span name = new Span(I18n.t("enrollment.status." + status.name()));
-            name.addClassName("kanban__column-name");
-            name.getElement().setAttribute("title", name.getText());
-            count.addClassName("kanban__count");
-            Div header = new Div(name, count);
-            header.addClassName("kanban__column-header");
-
-            body.addClassName("kanban__column-body");
-            add(header, body);
-
-            DropTarget<Div> target = DropTarget.create(body);
-            target.setDropEffect(DropEffect.MOVE);
-            target.addDropListener(event -> event.getDragData().ifPresent(data -> {
-                if (data instanceof EnrollmentMinDto enrollment) {
-                    drop(enrollment);
-                }
-            }));
-            // the "dragged over" highlight is toggled in the browser: no server round trip per mouse move
-            body.getElement().executeJs(
-                    "const column = this.parentElement;"
-                            + "this.addEventListener('dragenter', () => column.classList.add('kanban__column--over'));"
-                            + "this.addEventListener('dragleave', e => {"
-                            + "  if (!this.contains(e.relatedTarget)) column.classList.remove('kanban__column--over'); });"
-                            + "this.addEventListener('drop', () => column.classList.remove('kanban__column--over'));");
-        }
-
-        int size() {
-            return items.size();
-        }
-
-        void clear() {
-            items.clear();
-            body.removeAll();
-        }
-
-        void add(EnrollmentMinDto enrollment) {
-            items.add(enrollment);
-            body.add(card(enrollment));
-        }
-
-        /** Updates the count and shows the placeholder of an empty column. */
-        void refresh() {
-            count.setText(String.valueOf(items.size()));
-            if (items.isEmpty()) {
-                Span label = new Span(I18n.t("enrollment.board.column.empty"));
-                Div empty = new Div(VaadinIcon.DOWNLOAD_ALT.create(), label);
-                empty.addClassName("kanban__empty");
-                body.add(empty);
-            }
-        }
-
-        /** {@code true} lit as a possible target, {@code false} dimmed, {@code null} neutral. */
-        void markTarget(Boolean possible) {
-            setClassName("kanban__column--possible", Boolean.TRUE.equals(possible));
-            setClassName("kanban__column--blocked", Boolean.FALSE.equals(possible));
-            removeClassName("kanban__column--over");
-        }
-
-        private void drop(EnrollmentMinDto enrollment) {
-            removeClassName("kanban__column--over");
-            IEnumEnrollmentStatus.Types from = enrollment.getStatus();
-            if (from == status) {
-                return;
-            }
-            if (!IEnumEnrollmentStatus.canTransition(from, status)) {
-                AppNotifications.warning(I18n.t("enrollment.board.move.notAllowed",
-                        I18n.t("enrollment.status." + from.name()), I18n.t("enrollment.status." + status.name())));
-                return;
-            }
-            onMove.accept(enrollment, status);
-        }
-    }
-
-    // ── Card ─────────────────────────────────────────────────────────────────
 
     private Component card(EnrollmentMinDto enrollment) {
         Div card = new Div();
@@ -291,28 +236,91 @@ public class EnrollmentBoard extends Div {
         return card;
     }
 
-    private static Component metaItem(VaadinIcon icon, String text) {
-        Div item = new Div(icon.create(), new Span(text));
-        item.addClassName("kanban__meta-item");
-        return item;
-    }
+    private final class Column extends Div {
 
-    /**
-     * The student photo, read when the browser asks for the image. A student without a photo (or a failed read)
-     * gives an empty image, which the avatar replaces with the initials.
-     */
-    private static InputStream photo(Long studentId) {
-        try {
-            var response = SpringContextUtil.getBean(StudentFacadeServiceApi.class).downloadImage(studentId);
-            if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                byte[] bytes = response.getBody().getContentAsByteArray();
-                if (bytes != null && bytes.length > 0) {
-                    return new ByteArrayInputStream(bytes);
+        private final IEnumEnrollmentStatus.Types status;
+        private final Div body = new Div();
+        private final Span count = new Span("0");
+        private final List<EnrollmentMinDto> items = new ArrayList<>();
+
+        Column(IEnumEnrollmentStatus.Types status) {
+            this.status = status;
+            addClassNames("kanban__column", "kanban__column--" + tone(status));
+
+            Span name = new Span(I18n.t("enrollment.status." + status.name()));
+            name.addClassName("kanban__column-name");
+            name.getElement().setAttribute("title", name.getText());
+            count.addClassName("kanban__count");
+            Div header = new Div(name, count);
+            header.addClassName("kanban__column-header");
+
+            body.addClassName("kanban__column-body");
+            add(header, body);
+
+            DropTarget<Div> target = DropTarget.create(body);
+            target.setDropEffect(DropEffect.MOVE);
+            target.addDropListener(event -> event.getDragData().ifPresent(data -> {
+                if (data instanceof EnrollmentMinDto enrollment) {
+                    drop(enrollment);
                 }
-            }
-        } catch (Exception noPhoto) {
-            // no photo: the initials are shown
+            }));
+            // the "dragged over" highlight is toggled in the browser: no server round trip per mouse move
+            body.getElement().executeJs(
+                    "const column = this.parentElement;"
+                            + "this.addEventListener('dragenter', () => column.classList.add('kanban__column--over'));"
+                            + "this.addEventListener('dragleave', e => {"
+                            + "  if (!this.contains(e.relatedTarget)) column.classList.remove('kanban__column--over'); });"
+                            + "this.addEventListener('drop', () => column.classList.remove('kanban__column--over'));");
         }
-        return new ByteArrayInputStream(new byte[0]);
+
+        int size() {
+            return items.size();
+        }
+
+        void clear() {
+            items.clear();
+            body.removeAll();
+        }
+
+        void add(EnrollmentMinDto enrollment) {
+            items.add(enrollment);
+            body.add(card(enrollment));
+        }
+
+        /**
+         * Updates the count and shows the placeholder of an empty column.
+         */
+        void refresh() {
+            count.setText(String.valueOf(items.size()));
+            if (items.isEmpty()) {
+                Span label = new Span(I18n.t("enrollment.board.column.empty"));
+                Div empty = new Div(VaadinIcon.DOWNLOAD_ALT.create(), label);
+                empty.addClassName("kanban__empty");
+                body.add(empty);
+            }
+        }
+
+        /**
+         * {@code true} lit as a possible target, {@code false} dimmed, {@code null} neutral.
+         */
+        void markTarget(Boolean possible) {
+            setClassName("kanban__column--possible", Boolean.TRUE.equals(possible));
+            setClassName("kanban__column--blocked", Boolean.FALSE.equals(possible));
+            removeClassName("kanban__column--over");
+        }
+
+        private void drop(EnrollmentMinDto enrollment) {
+            removeClassName("kanban__column--over");
+            IEnumEnrollmentStatus.Types from = enrollment.getStatus();
+            if (from == status) {
+                return;
+            }
+            if (!IEnumEnrollmentStatus.canTransition(from, status)) {
+                AppNotifications.warning(I18n.t("enrollment.board.move.notAllowed",
+                        I18n.t("enrollment.status." + from.name()), I18n.t("enrollment.status." + status.name())));
+                return;
+            }
+            onMove.accept(enrollment, status);
+        }
     }
 }
