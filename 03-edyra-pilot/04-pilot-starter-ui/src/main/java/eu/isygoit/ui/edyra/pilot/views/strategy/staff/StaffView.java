@@ -341,7 +341,7 @@ public class StaffView extends AbstractPaginatedView<StaffMinDto> {
 
     public void openCreateIncident(StaffMinDto dto) {
         new CreateIncidentDialog(incidentService, annexService, this::refresh,
-                IncidentOwnerType.STAFF, dto.getId()).open();
+                IncidentOwnerType.Types.STAFF, dto.getId()).open();
     }
 
     private StaffDto fetchFull(StaffMinDto dto) {

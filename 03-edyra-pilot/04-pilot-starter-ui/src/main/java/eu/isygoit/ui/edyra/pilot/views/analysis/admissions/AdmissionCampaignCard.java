@@ -30,7 +30,7 @@ public class AdmissionCampaignCard extends Div {
 
         Div stages = new Div();
         stages.addClassName("admission-funnel-card__stages");
-        for (IEnumAdmissionStage stage : IEnumAdmissionStage.values()) {
+        for (IEnumAdmissionStage.Types stage : IEnumAdmissionStage.Types.values()) {
             Div stageCard = new Div(
                     new Span(I18n.t("admissions.stage." + stage.name().toLowerCase())),
                     new Span(stageMetricLabel(row, stage)));
@@ -41,7 +41,7 @@ public class AdmissionCampaignCard extends Div {
         add(title, metadata, stages);
     }
 
-    public static String stageMetricLabel(CampaignSourceFunnel row, IEnumAdmissionStage stage) {
+    public static String stageMetricLabel(CampaignSourceFunnel row, IEnumAdmissionStage.Types stage) {
         StageMetric metric = requireNonNullElse(row.getStages(), List.<StageMetric>of()).stream()
                 .filter(Objects::nonNull)
                 .filter(item -> item.getStage() == stage)

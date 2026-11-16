@@ -41,7 +41,7 @@ public class IncidentController
     @Override
     @PostMapping(path = "/related/{ownerType}/{ownerId}")
     public ResponseEntity<IncidentDto> createRelated(
-            @PathVariable("ownerType") IncidentOwnerType ownerType,
+            @PathVariable("ownerType") IncidentOwnerType.Types ownerType,
             @PathVariable("ownerId") Long ownerId,
             @Valid @RequestBody IncidentDto incidentDto) {
         String tenant = requestContextService().getCurrentContext().getSenderTenant();

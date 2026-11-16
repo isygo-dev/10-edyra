@@ -44,7 +44,7 @@ public class AdmissionCampaignAnalysisDto {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class StageMetric {
-        private IEnumAdmissionStage stage;
+        private IEnumAdmissionStage.Types stage;
         private long reachedCount;
         private Double conversionFromPreviousPercent;
     }

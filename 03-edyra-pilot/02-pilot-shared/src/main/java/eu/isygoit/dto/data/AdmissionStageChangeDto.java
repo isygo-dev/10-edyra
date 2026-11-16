@@ -11,5 +11,5 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AdmissionStageChangeDto {
     @NotNull
-    private IEnumAdmissionStage stage;
+    private IEnumAdmissionStage.Types stage;
 }

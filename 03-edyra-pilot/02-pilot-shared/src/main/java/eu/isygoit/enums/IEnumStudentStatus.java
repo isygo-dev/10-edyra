@@ -41,18 +41,18 @@ public interface IEnumStudentStatus {
         };
     }
 
-    static StatusTone tone(Types status) {
+    static StatusTone.Types tone(Types status) {
         if (status == null) {
-            return StatusTone.NEUTRAL;
+            return StatusTone.Types.NEUTRAL;
         }
         return switch (status) {
-            case PROSPECT -> StatusTone.NEUTRAL;
-            case CANDIDATE -> StatusTone.INFO;
-            case ENROLLED -> StatusTone.SUCCESS;
-            case ON_LEAVE, SUSPENDED, BLOCKED -> StatusTone.WARNING;
-            case WITHDRAWN, TRANSFERRED_OUT -> StatusTone.NEUTRAL;
-            case EXPELLED, DECEASED -> StatusTone.DANGER;
-            case ALUMNI -> StatusTone.INFO;
+            case PROSPECT -> StatusTone.Types.NEUTRAL;
+            case CANDIDATE -> StatusTone.Types.INFO;
+            case ENROLLED -> StatusTone.Types.SUCCESS;
+            case ON_LEAVE, SUSPENDED, BLOCKED -> StatusTone.Types.WARNING;
+            case WITHDRAWN, TRANSFERRED_OUT -> StatusTone.Types.NEUTRAL;
+            case EXPELLED, DECEASED -> StatusTone.Types.DANGER;
+            case ALUMNI -> StatusTone.Types.INFO;
         };
     }
 

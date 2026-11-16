@@ -65,7 +65,7 @@ public class IncidentService
 
     @Transactional
     public Incident createRelated(String tenant,
-                                  IncidentOwnerType ownerType,
+                                  IncidentOwnerType.Types ownerType,
                                   Long ownerId,
                                   Incident incident) {
         if (ownerType == null || ownerId == null) {

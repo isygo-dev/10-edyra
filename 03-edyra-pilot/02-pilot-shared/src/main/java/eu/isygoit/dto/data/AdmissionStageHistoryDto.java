@@ -13,8 +13,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AdmissionStageHistoryDto {
-    private IEnumAdmissionStage fromStage;
-    private IEnumAdmissionStage toStage;
+    private IEnumAdmissionStage.Types   fromStage;
+    private IEnumAdmissionStage.Types   toStage;
     private LocalDateTime changedAt;
     private String changedBy;
 }

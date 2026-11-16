@@ -47,17 +47,17 @@ public interface IEnumEnrollmentStatus {
         };
     }
 
-    static StatusTone tone(Types status) {
+    static StatusTone.Types tone(Types status) {
         if (status == null) {
-            return StatusTone.NEUTRAL;
+            return StatusTone.Types.NEUTRAL;
         }
         return switch (status) {
-            case PROMISE -> StatusTone.NEUTRAL;
-            case APPLICATION, UNDER_REVIEW, ACCEPTED, PRE_ENROLLED -> StatusTone.INFO;
-            case WAITING_LIST, EXCHANGE, EXPIRED -> StatusTone.WARNING;
-            case CONFIRMED, ACTIVE, COMPLETED -> StatusTone.SUCCESS;
-            case REJECTED, DECLINED, EXPELLED, CANCELLED, WITHDRAWN -> StatusTone.DANGER;
-            case TRANSFERRED -> StatusTone.NEUTRAL;
+            case PROMISE -> StatusTone.Types.NEUTRAL;
+            case APPLICATION, UNDER_REVIEW, ACCEPTED, PRE_ENROLLED -> StatusTone.Types.INFO;
+            case WAITING_LIST, EXCHANGE, EXPIRED -> StatusTone.Types.WARNING;
+            case CONFIRMED, ACTIVE, COMPLETED -> StatusTone.Types.SUCCESS;
+            case REJECTED, DECLINED, EXPELLED, CANCELLED, WITHDRAWN -> StatusTone.Types.DANGER;
+            case TRANSFERRED -> StatusTone.Types.NEUTRAL;
         };
     }
 

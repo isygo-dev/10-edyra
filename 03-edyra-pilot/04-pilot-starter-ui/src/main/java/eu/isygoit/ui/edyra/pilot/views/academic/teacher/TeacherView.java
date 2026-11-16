@@ -403,7 +403,7 @@ public class TeacherView extends AbstractPaginatedView<TeacherMinDto> {
 
     public void openCreateIncident(TeacherMinDto dto) {
         new CreateIncidentDialog(incidentService, annexService, this::refresh,
-                IncidentOwnerType.TEACHER, dto.getId()).open();
+                IncidentOwnerType.Types.TEACHER, dto.getId()).open();
     }
 
     private TeacherDto fetchFull(TeacherMinDto dto) {

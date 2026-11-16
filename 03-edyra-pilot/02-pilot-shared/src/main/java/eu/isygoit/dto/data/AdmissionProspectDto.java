@@ -22,13 +22,13 @@ public class AdmissionProspectDto extends AuditableDto {
     private String source;
     private String campaign;
     private LocalDate inquiryDate;
-    private IEnumAdmissionStage currentStage;
+    private IEnumAdmissionStage.Types currentStage;
     private Boolean contactConsent;
     private LocalDateTime consentDate;
     private String applicantName;
     private String contactEmail;
     private String contactPhone;
-    private IEnumAdmissionContactPreference contactPreference;
+    private IEnumAdmissionContactPreference.Types contactPreference;
 
     @Builder.Default
     private List<AdmissionStageHistoryDto> history = new ArrayList<>();

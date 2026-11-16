@@ -45,13 +45,13 @@ class AdmissionCampaignServiceTest {
                 .findByTenantIgnoreCaseAndProspectIdInAndChangedAtLessThanEqualOrderByChangedAtAscIdAsc(
                         anyString(), anyCollection(), any(LocalDateTime.class)))
                 .thenReturn(List.of(
-                        event(1L, null, IEnumAdmissionStage.REQUEST, 1),
-                        event(2L, null, IEnumAdmissionStage.REQUEST, 2),
-                        event(1L, IEnumAdmissionStage.REQUEST, IEnumAdmissionStage.REQUEST, 3),
-                        event(1L, IEnumAdmissionStage.REQUEST, IEnumAdmissionStage.VISIT, 4),
-                        event(2L, IEnumAdmissionStage.REQUEST, IEnumAdmissionStage.VISIT, 5),
-                        event(1L, IEnumAdmissionStage.VISIT, IEnumAdmissionStage.APPLICATION, 6),
-                        event(2L, IEnumAdmissionStage.REQUEST, IEnumAdmissionStage.APPLICATION, 7)));
+                        event(1L, null, IEnumAdmissionStage.Types.REQUEST, 1),
+                        event(2L, null, IEnumAdmissionStage.Types.REQUEST, 2),
+                        event(1L, IEnumAdmissionStage.Types.REQUEST, IEnumAdmissionStage.Types.REQUEST, 3),
+                        event(1L, IEnumAdmissionStage.Types.REQUEST, IEnumAdmissionStage.Types.VISIT, 4),
+                        event(2L, IEnumAdmissionStage.Types.REQUEST, IEnumAdmissionStage.Types.VISIT, 5),
+                        event(1L, IEnumAdmissionStage.Types.VISIT, IEnumAdmissionStage.Types.APPLICATION, 6),
+                        event(2L, IEnumAdmissionStage.Types.REQUEST, IEnumAdmissionStage.Types.APPLICATION, 7)));
 
         var result = service.analyze("school-a", from, to, "2026");
 
@@ -77,7 +77,7 @@ class AdmissionCampaignServiceTest {
         prospect.setApplicantName("Applicant");
         prospect.setContactEmail("applicant@example.test");
         prospect.setContactPhone("+33123456789");
-        prospect.setContactPreference(IEnumAdmissionContactPreference.EMAIL);
+        prospect.setContactPreference(IEnumAdmissionContactPreference.Types.EMAIL);
         prospect.setConsentDate(LocalDateTime.now());
         when(prospectRepository.findByIdAndTenantIgnoreCase(3L, "school-a")).thenReturn(Optional.of(prospect));
         when(prospectRepository.save(any(AdmissionProspect.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -86,14 +86,14 @@ class AdmissionCampaignServiceTest {
 
         var result = service.updateContact("school-a", 3L,
                 new AdmissionContactUpdateDto(false, "Applicant", "applicant@example.test",
-                        "+33123456789", IEnumAdmissionContactPreference.EMAIL)).orElseThrow();
+                        "+33123456789", IEnumAdmissionContactPreference.Types.EMAIL)).orElseThrow();
 
         assertFalse(result.getContactConsent());
         assertNull(result.getApplicantName());
         assertNull(result.getContactEmail());
         assertNull(result.getContactPhone());
         assertNull(result.getConsentDate());
-        assertEquals(IEnumAdmissionContactPreference.NONE, result.getContactPreference());
+        assertEquals(IEnumAdmissionContactPreference.Types.NONE, result.getContactPreference());
         assertNull(prospect.getApplicantName());
         assertNull(prospect.getContactEmail());
     }
@@ -113,9 +113,9 @@ class AdmissionCampaignServiceTest {
         var result = service.createProspect("school-a",
                 new AdmissionProspectCreateDto("2026", "Website", "Landing page",
                         LocalDate.of(2026, 10, 3), "Applicant", "applicant@example.test",
-                        null, IEnumAdmissionContactPreference.EMAIL, false), "admissions-user");
+                        null, IEnumAdmissionContactPreference.Types.EMAIL, false), "admissions-user");
 
-        assertEquals(IEnumAdmissionStage.REQUEST, result.getCurrentStage());
+        assertEquals(IEnumAdmissionStage.Types.REQUEST, result.getCurrentStage());
         assertFalse(result.getContactConsent());
         assertNull(result.getApplicantName());
         verify(eventRepository).save(any(AdmissionStageEvent.class));
@@ -131,8 +131,8 @@ class AdmissionCampaignServiceTest {
         when(eventRepository.findByTenantIgnoreCaseAndProspectIdOrderByChangedAtAscIdAsc("school-a", 4L))
                 .thenReturn(List.of());
 
-        service.changeStage("school-a", 4L, IEnumAdmissionStage.VISIT, "admissions-user").orElseThrow();
-        service.changeStage("school-a", 4L, IEnumAdmissionStage.VISIT, "admissions-user").orElseThrow();
+        service.changeStage("school-a", 4L, IEnumAdmissionStage.Types.VISIT, "admissions-user").orElseThrow();
+        service.changeStage("school-a", 4L, IEnumAdmissionStage.Types.VISIT, "admissions-user").orElseThrow();
 
         verify(eventRepository, times(1)).save(any(AdmissionStageEvent.class));
     }
@@ -140,11 +140,11 @@ class AdmissionCampaignServiceTest {
     private AdmissionProspect prospect(Long id, String cohort, String source, String campaign, LocalDate inquiryDate) {
         return AdmissionProspect.builder()
                 .id(id).tenant("school-a").cohort(cohort).source(source).campaign(campaign)
-                .inquiryDate(inquiryDate).currentStage(IEnumAdmissionStage.REQUEST).build();
+                .inquiryDate(inquiryDate).currentStage(IEnumAdmissionStage.Types.REQUEST).build();
     }
 
-    private AdmissionStageEvent event(Long prospectId, IEnumAdmissionStage fromStage,
-                                      IEnumAdmissionStage toStage, int day) {
+    private AdmissionStageEvent event(Long prospectId, IEnumAdmissionStage.Types fromStage,
+                                      IEnumAdmissionStage.Types toStage, int day) {
         return AdmissionStageEvent.builder()
                 .id((long) day).tenant("school-a").prospectId(prospectId).fromStage(fromStage).toStage(toStage)
                 .changedAt(LocalDateTime.of(2026, 1, day, 9, 0)).build();

@@ -63,7 +63,7 @@ public class AdmissionProspect extends AuditableEntity<Long> implements ITenantA
 
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_ADMISSION_STAGE, length = 20, nullable = false)
-    private IEnumAdmissionStage currentStage;
+    private IEnumAdmissionStage.Types currentStage;
 
     @Column(name = SchemaColumnConstantName.C_APPLICANT_NAME, length = 120)
     private String applicantName;
@@ -77,7 +77,7 @@ public class AdmissionProspect extends AuditableEntity<Long> implements ITenantA
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_CONTACT_PREFERENCE, length = 10, nullable = false)
     @Builder.Default
-    private IEnumAdmissionContactPreference contactPreference = IEnumAdmissionContactPreference.NONE;
+    private IEnumAdmissionContactPreference.Types contactPreference = IEnumAdmissionContactPreference.Types.NONE;
 
     @ColumnDefault("'false'")
     @Column(name = SchemaColumnConstantName.C_CONTACT_CONSENT, nullable = false)

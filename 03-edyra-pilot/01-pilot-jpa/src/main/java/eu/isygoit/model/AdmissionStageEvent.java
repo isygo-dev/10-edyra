@@ -42,11 +42,11 @@ public class AdmissionStageEvent extends AuditableEntity<Long> implements ITenan
 
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_FROM_STAGE, length = 20, updatable = false)
-    private IEnumAdmissionStage fromStage;
+    private IEnumAdmissionStage.Types fromStage;
 
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_TO_STAGE, length = 20, nullable = false, updatable = false)
-    private IEnumAdmissionStage toStage;
+    private IEnumAdmissionStage.Types toStage;
 
     @Column(name = SchemaColumnConstantName.C_CHANGED_AT, nullable = false, updatable = false)
     private LocalDateTime changedAt;

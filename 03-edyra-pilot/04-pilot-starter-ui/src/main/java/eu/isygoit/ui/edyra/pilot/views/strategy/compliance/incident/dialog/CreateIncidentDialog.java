@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
  */
 public class CreateIncidentDialog extends AbstractIncidentFormDialog {
 
-    private final IncidentOwnerType ownerType;
+    private final IncidentOwnerType.Types ownerType;
     private final Long ownerId;
 
     public CreateIncidentDialog(IncidentServiceApi service,
@@ -29,7 +29,7 @@ public class CreateIncidentDialog extends AbstractIncidentFormDialog {
     public CreateIncidentDialog(IncidentServiceApi service,
                                 AnnexServiceApi annexService,
                                 Runnable onSuccess,
-                                IncidentOwnerType ownerType,
+                                IncidentOwnerType.Types ownerType,
                                 Long ownerId) {
         super(I18n.t("incident.dialog.create.title"), onSuccess, "incident.dialog.create",
                 service, annexService);

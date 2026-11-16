@@ -332,7 +332,7 @@ public class StudentView extends AbstractPaginatedView<StudentMinDto> {
 
     public void openCreateIncident(StudentMinDto dto) {
         new CreateIncidentDialog(incidentService, annexService, this::refresh,
-                IncidentOwnerType.STUDENT, dto.getId()).open();
+                IncidentOwnerType.Types.STUDENT, dto.getId()).open();
     }
 
     private StudentDto fetchFull(StudentMinDto dto) {

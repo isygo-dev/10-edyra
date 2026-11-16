@@ -38,7 +38,8 @@ public class AdmissionProspectCreateDto {
 
     @Size(max = 30)
     private String contactPhone;
-    private IEnumAdmissionContactPreference contactPreference;
+
+    private IEnumAdmissionContactPreference.Types contactPreference;
 
     @NotNull
     private Boolean contactConsent;

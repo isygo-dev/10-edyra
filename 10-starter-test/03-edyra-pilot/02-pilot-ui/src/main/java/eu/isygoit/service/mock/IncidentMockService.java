@@ -132,7 +132,7 @@ public class IncidentMockService implements IncidentServiceApi {
     }
 
     @Override
-    public ResponseEntity<IncidentDto> createRelated(IncidentOwnerType ownerType,
+    public ResponseEntity<IncidentDto> createRelated(IncidentOwnerType.Types ownerType,
                                                      Long ownerId,
                                                      IncidentDto incident) {
         incident.setId(null);

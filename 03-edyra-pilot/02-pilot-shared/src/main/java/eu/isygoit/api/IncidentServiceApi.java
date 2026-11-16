@@ -14,7 +14,7 @@ public interface IncidentServiceApi extends IMappedCrudApi<Long, IncidentMinDto,
 
     @PostMapping(path = "/related/{ownerType}/{ownerId}")
     ResponseEntity<IncidentDto> createRelated(
-            @PathVariable("ownerType") IncidentOwnerType ownerType,
+            @PathVariable("ownerType") IncidentOwnerType.Types ownerType,
             @PathVariable("ownerId") Long ownerId,
             @Valid @RequestBody IncidentDto incident);
 }

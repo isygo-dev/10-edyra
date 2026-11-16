@@ -3,7 +3,7 @@ server:
     max-swallow-size: -1
     max-http-form-post-size: -1
   #valid range 0–65535
-  port: 60600
+  port: 60608
 
 eureka:
   instance:

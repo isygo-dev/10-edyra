@@ -34,12 +34,12 @@ public class AdmissionCampaignService {
                 .campaign(required(request.getCampaign(), "campaign"))
                 .inquiryDate(Optional.ofNullable(request.getInquiryDate())
                         .orElseThrow(() -> new IllegalArgumentException("inquiryDate is required")))
-                .currentStage(IEnumAdmissionStage.REQUEST)
+                .currentStage(IEnumAdmissionStage.Types.REQUEST)
                 .build();
         applyContactConsent(prospect, request.getContactConsent(), request.getApplicantName(),
                 request.getContactEmail(), request.getContactPhone(), request.getContactPreference(), true);
         prospect = prospectRepository.save(prospect);
-        recordStage(prospect, null, IEnumAdmissionStage.REQUEST, actor);
+        recordStage(prospect, null, IEnumAdmissionStage.Types.REQUEST, actor);
         return toDto(prospect, historyFor(tenant, prospect.getId()));
     }
 
@@ -63,12 +63,12 @@ public class AdmissionCampaignService {
 
     @Transactional
     public Optional<AdmissionProspectDto> changeStage(
-            String tenant, Long id, IEnumAdmissionStage stage, String actor) {
+            String tenant, Long id, IEnumAdmissionStage.Types stage, String actor) {
         if (stage == null) {
             throw new IllegalArgumentException("stage is required");
         }
         return prospectRepository.findByIdAndTenantIgnoreCase(id, tenant).map(prospect -> {
-            IEnumAdmissionStage from = prospect.getCurrentStage();
+            IEnumAdmissionStage.Types from = prospect.getCurrentStage();
             if (from != stage) {
                 prospect.setCurrentStage(stage);
                 prospectRepository.save(prospect);
@@ -94,16 +94,16 @@ public class AdmissionCampaignService {
         List<AdmissionStageEvent> events = eventRepository
                 .findByTenantIgnoreCaseAndProspectIdInAndChangedAtLessThanEqualOrderByChangedAtAscIdAsc(
                         tenant, prospectIds, to.atTime(LocalTime.MAX));
-        Map<Long, Set<IEnumAdmissionStage>> reachedStages = new LinkedHashMap<>();
-        Map<Long, Set<IEnumAdmissionStage>> convertedStagesByProspect = new LinkedHashMap<>();
+        Map<Long, Set<IEnumAdmissionStage.Types>> reachedStages = new LinkedHashMap<>();
+        Map<Long, Set<IEnumAdmissionStage.Types>> convertedStagesByProspect = new LinkedHashMap<>();
         for (AdmissionStageEvent event : events) {
             if (event.getToStage() != null) {
                 reachedStages.computeIfAbsent(event.getProspectId(), ignored -> new TreeSet<>(
-                        Comparator.comparingInt(IEnumAdmissionStage::ordinal))).add(event.getToStage());
+                        Comparator.comparingInt(IEnumAdmissionStage.Types::ordinal))).add(event.getToStage());
                 if (event.getFromStage() != null
                         && event.getToStage().ordinal() == event.getFromStage().ordinal() + 1) {
                     convertedStagesByProspect.computeIfAbsent(event.getProspectId(), ignored -> new TreeSet<>(
-                            Comparator.comparingInt(IEnumAdmissionStage::ordinal))).add(event.getToStage());
+                            Comparator.comparingInt(IEnumAdmissionStage.Types::ordinal))).add(event.getToStage());
                 }
             }
         }
@@ -113,10 +113,10 @@ public class AdmissionCampaignService {
             BreakdownKey key = new BreakdownKey(prospect.getCohort(), prospect.getSource(), prospect.getCampaign());
             FunnelAccumulator funnel = grouped.computeIfAbsent(key, ignored -> new FunnelAccumulator());
             funnel.prospectIds.add(prospect.getId());
-            for (IEnumAdmissionStage stage : reachedStages.getOrDefault(prospect.getId(), Set.of())) {
+            for (IEnumAdmissionStage.Types stage : reachedStages.getOrDefault(prospect.getId(), Set.of())) {
                 funnel.reachedByStage.get(stage).add(prospect.getId());
             }
-            for (IEnumAdmissionStage stage :
+            for (IEnumAdmissionStage.Types stage :
                     convertedStagesByProspect.getOrDefault(prospect.getId(), Set.of())) {
                 funnel.convertedFromPrevious.get(stage).add(prospect.getId());
             }
@@ -160,8 +160,8 @@ public class AdmissionCampaignService {
                 .toList();
     }
 
-    private void recordStage(AdmissionProspect prospect, IEnumAdmissionStage from,
-                             IEnumAdmissionStage to, String actor) {
+    private void recordStage(AdmissionProspect prospect, IEnumAdmissionStage.Types from,
+                             IEnumAdmissionStage.Types to, String actor) {
         eventRepository.save(AdmissionStageEvent.builder()
                 .tenant(prospect.getTenant())
                 .prospectId(prospect.getId())
@@ -173,7 +173,7 @@ public class AdmissionCampaignService {
     }
 
     private void applyContactConsent(AdmissionProspect prospect, Boolean requestedConsent, String name,
-                                     String email, String phone, IEnumAdmissionContactPreference preference,
+                                     String email, String phone, IEnumAdmissionContactPreference.Types preference,
                                      boolean grant) {
         boolean consent = Boolean.TRUE.equals(requestedConsent);
         prospect.setContactConsent(consent);
@@ -181,7 +181,7 @@ public class AdmissionCampaignService {
             prospect.setApplicantName(null);
             prospect.setContactEmail(null);
             prospect.setContactPhone(null);
-            prospect.setContactPreference(IEnumAdmissionContactPreference.NONE);
+            prospect.setContactPreference(IEnumAdmissionContactPreference.Types.NONE);
             prospect.setConsentDate(null);
             return;
         }
@@ -192,7 +192,7 @@ public class AdmissionCampaignService {
         prospect.setContactEmail(optionalText(email));
         prospect.setContactPhone(optionalText(phone));
         prospect.setContactPreference(preference != null
-                ? preference : IEnumAdmissionContactPreference.NONE);
+                ? preference : IEnumAdmissionContactPreference.Types.NONE);
     }
 
     private AdmissionProspectDto toDto(AdmissionProspect prospect, List<AdmissionStageHistoryDto> history) {
@@ -209,7 +209,7 @@ public class AdmissionCampaignService {
                 .applicantName(consent ? prospect.getApplicantName() : null)
                 .contactEmail(consent ? prospect.getContactEmail() : null)
                 .contactPhone(consent ? prospect.getContactPhone() : null)
-                .contactPreference(consent ? prospect.getContactPreference() : IEnumAdmissionContactPreference.NONE)
+                .contactPreference(consent ? prospect.getContactPreference() : IEnumAdmissionContactPreference.Types.NONE)
                 .history(history)
                 .build();
     }
@@ -230,12 +230,12 @@ public class AdmissionCampaignService {
 
     private static class FunnelAccumulator {
         private final Set<Long> prospectIds = new TreeSet<>();
-        private final Map<IEnumAdmissionStage, Set<Long>> reachedByStage = new EnumMap<>(IEnumAdmissionStage.class);
-        private final Map<IEnumAdmissionStage, Set<Long>> convertedFromPrevious =
-                new EnumMap<>(IEnumAdmissionStage.class);
+        private final Map<IEnumAdmissionStage.Types, Set<Long>> reachedByStage = new EnumMap<>(IEnumAdmissionStage.Types.class);
+        private final Map<IEnumAdmissionStage.Types, Set<Long>> convertedFromPrevious =
+                new EnumMap<>(IEnumAdmissionStage.Types.class);
 
         private FunnelAccumulator() {
-            for (IEnumAdmissionStage stage : IEnumAdmissionStage.values()) {
+            for (IEnumAdmissionStage.Types stage : IEnumAdmissionStage.Types.values()) {
                 reachedByStage.put(stage, new TreeSet<>());
                 convertedFromPrevious.put(stage, new TreeSet<>());
             }
@@ -245,7 +245,7 @@ public class AdmissionCampaignService {
             List<AdmissionCampaignAnalysisDto.StageMetric> stages = new ArrayList<>();
             long previousCount = 0;
             boolean first = true;
-            for (IEnumAdmissionStage stage : IEnumAdmissionStage.values()) {
+            for (IEnumAdmissionStage.Types stage : IEnumAdmissionStage.Types.values()) {
                 long reached = reachedByStage.get(stage).size();
                 Double conversion = first || previousCount == 0
                         ? null : convertedFromPrevious.get(stage).size() * 100.0 / previousCount;

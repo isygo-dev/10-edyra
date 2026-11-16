@@ -22,5 +22,5 @@ public class AdmissionContactUpdateDto {
 
     @Size(max = 30)
     private String contactPhone;
-    private IEnumAdmissionContactPreference contactPreference;
+    private IEnumAdmissionContactPreference.Types contactPreference;
 }

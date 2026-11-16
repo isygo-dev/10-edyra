@@ -127,7 +127,7 @@ public class AdmissionCampaignView extends VerticalLayout implements HasDynamicT
                 .setHeader(I18n.t("admissions.column.campaign")).setAutoWidth(true).setFlexGrow(1);
         grid.addColumn(CampaignSourceFunnel::getProspectCount)
                 .setHeader(I18n.t("admissions.column.prospects")).setAutoWidth(true);
-        for (IEnumAdmissionStage stage : IEnumAdmissionStage.values()) {
+        for (IEnumAdmissionStage.Types stage : IEnumAdmissionStage.Types.values()) {
             grid.addColumn(row -> AdmissionCampaignCard.stageMetricLabel(row, stage))
                     .setHeader(I18n.t("admissions.stage." + stage.name().toLowerCase()))
                     .setAutoWidth(true);
