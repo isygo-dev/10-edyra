@@ -9,12 +9,13 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
-import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.MessageFacadeServiceApi;
 import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.MessageDto;
+import eu.isygoit.dto.data.MessageLinkedFileDto;
 import eu.isygoit.dto.data.RecipientGroupMinDto;
 import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumMessagePriority;
@@ -23,30 +24,40 @@ import eu.isygoit.enums.IEnumMessageType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.RichTextEditor;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 
 import java.util.*;
+
+import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
 /**
  * Shared form of the message create/update dialogs.
  *
- * <p>The form is organized into three tabs — <em>Content</em> (title, sender
- * picker, rich-text body), <em>Delivery</em> (dates, priority / type / status)
- * and <em>Targeting</em> (recipient groups + attachments).
+ * <p>The form is organized into four tabs — <em>Content</em> (title, sender
+ * picker, rich-text body), <em>Delivery</em> (dates, priority / type / status),
+ * <em>Targeting</em> (recipient groups) and <em>Files</em> (attachments).
  *
  * <p>The content field is a {@link RichTextEditor}: the value round-trips as
  * HTML, so bold / underline / colors / font sizes survive save + reload. The
  * editor validates on the <b>plain-text</b> projection — a body containing
  * only empty tags is rejected as missing content.
+ *
+ * <p>Subclasses implement {@link #persist(MessageDto)} to return the stored
+ * message id (create) or the existing id (update). After a successful persist,
+ * pending attachments staged in {@link #filesManager} are uploaded against the
+ * returned id — the same pattern used by {@code AbstractStudentFormDialog}.
  */
 @Slf4j
 abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
 
     final MessageView parentView;
-    final MessageServiceApi service;
+    final MessageFacadeServiceApi service;
     final RecipientGroupServiceApi recipientGroupService;
     final StaffFacadeServiceApi staffService;
     private final String messagePrefix;
@@ -61,13 +72,15 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
     ComboBox<IEnumMessageStatus.Types> statusCombo;
 
     MultiSelectComboBox<RecipientGroupMinDto> targetGroupsCombo;
-    TextArea attachmentsField;
+
+    /* Files */
+    AdditionalFilesManager<MessageLinkedFileDto> filesManager;
 
     AbstractMessageFormDialog(String title,
                               Runnable onSuccess,
                               String messagePrefix,
                               MessageView parentView,
-                              MessageServiceApi service,
+                              MessageFacadeServiceApi service,
                               RecipientGroupServiceApi recipientGroupService,
                               StaffFacadeServiceApi staffService) {
         super(title, onSuccess);
@@ -76,14 +89,6 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
         this.service = service;
         this.recipientGroupService = recipientGroupService;
         this.staffService = staffService;
-    }
-
-    private static List<String> parseList(String value) {
-        if (value == null || value.isBlank()) return new ArrayList<>();
-        return Arrays.stream(value.split("[,\\r\\n]"))
-                .map(String::trim)
-                .filter(item -> !item.isEmpty())
-                .toList();
     }
 
     private static String groupLabel(RecipientGroupMinDto g) {
@@ -106,7 +111,11 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
 
     abstract MessageDto target();
 
-    abstract boolean persist(MessageDto dto);
+    /**
+     * Persists the DTO and returns its stored id, or {@code null} after
+     * appending an error. Called before attachments are uploaded.
+     */
+    abstract Long persist(MessageDto dto);
 
     /* ══════════════════════════════════════════════════════════════
      * Layout — one tab per section
@@ -120,6 +129,7 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
         tabs.add(new Tab(I18n.t("message.tab.content")), buildContentSection());
         tabs.add(new Tab(I18n.t("message.tab.delivery")), buildDeliverySection());
         tabs.add(new Tab(I18n.t("message.tab.targeting")), buildTargetingSection());
+        tabs.add(new Tab(I18n.t("message.tab.files")), buildFilesSection());
         add(tabs);
     }
 
@@ -149,7 +159,7 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
         contentField.setMaxHeight("480px");
         contentField.setRequiredIndicatorVisible(true);
         contentField.setAllowInlineImages(true);
-        contentField.setMaxImageBytes(1_000_000L);       // ~750 KB image per payload
+        contentField.setMaxImageBytes(1_000_000L);
         contentField.setWidthFull();
 
         form.add(titleField, senderCombo);
@@ -206,13 +216,33 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
         targetGroupsCombo.setPlaceholder(I18n.t("message.field.targetGroups.placeholder"));
         targetGroupsCombo.setWidthFull();
 
-        attachmentsField = PilotDialogLayout.tall(new TextArea(I18n.t("calendar.field.documents")));
-        attachmentsField.setPlaceholder(I18n.t("calendar.field.documents.placeholder"));
-
         form.add(targetGroupsCombo, 2);
-        form.add(attachmentsField, 2);
         section.add(form);
         return section;
+    }
+
+    private Component buildFilesSection() {
+        VerticalLayout section = PilotDialogLayout.section(
+                I18n.t("message.dialog.section.files"), VaadinIcon.FILE);
+
+        filesManager = customizeMultiFile(AdditionalFilesManager.<MessageLinkedFileDto>empty()
+                .dropLabel(I18n.t("message.upload.drop.multi"))
+                .staging(true)
+                .maxFileSize(PilotUploads.MAX_FILE_BYTES)
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .build();
+
+        section.add(PilotDialogLayout.help(I18n.t("message.field.files.help")), filesManager);
+        return section;
+    }
+
+    /**
+     * Lets the subclass wire download / delete handlers and a callback into the
+     * DTO (needed on update, no-op on create).
+     */
+    AdditionalFilesManager<MessageLinkedFileDto> customizeMultiFile(
+            AdditionalFilesManager<MessageLinkedFileDto> manager) {
+        return manager;
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -256,9 +286,6 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
 
         selectSender(dto.getSender());
         selectRecipientGroups(dto.getTargetGroups());
-
-        attachmentsField.setValue(dto.getAttachments() == null
-                ? "" : String.join(", ", dto.getAttachments()));
     }
 
     private void selectSender(String code) {
@@ -318,8 +345,6 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
                 .filter(Objects::nonNull)
                 .toList()));
         dto.setTargetGroups(codes);
-
-        dto.setAttachments(parseList(attachmentsField.getValue()));
     }
 
     private boolean isValid() {
@@ -327,8 +352,6 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
             append(I18n.t("message.error.title.required"));
             return false;
         }
-        // Rich-text body: emptiness is measured on the plain-text projection,
-        // so a body containing only empty tags is rejected.
         if (contentField.isEffectivelyEmpty()) {
             append(I18n.t("message.error.content.required"));
             return false;
@@ -356,6 +379,10 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
         return true;
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Save
+     * ══════════════════════════════════════════════════════════════ */
+
     @Override
     protected final boolean onOk() {
         if (!isValid()) return false;
@@ -364,8 +391,15 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
         try {
             MessageDto dto = target();
             applyTo(dto);
-            if (!persist(dto)) return false;
-            append(I18n.t(messagePrefix + ".success"));
+            Long messageId = persist(dto);
+            if (messageId == null) return false;
+
+            int failures = uploadAttachments(messageId);
+            if (failures == 0) {
+                append(I18n.t(messagePrefix + ".success"));
+            } else {
+                append(I18n.t(messagePrefix + ".success.with.warnings", failures));
+            }
             return true;
         } catch (Exception e) {
             log.error("Error saving message", e);
@@ -374,5 +408,32 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
         } finally {
             parentView.showLoading(false);
         }
+    }
+
+    /**
+     * Uploads every pending attachment against the freshly persisted message
+     * id. Returns the number of failures so the dialog can degrade the
+     * success message accordingly.
+     */
+    private int uploadAttachments(Long messageId) {
+        int failures = 0;
+        if (filesManager == null) return failures;
+        for (PendingFile pending : filesManager.getPendingFiles()) {
+            try {
+                ResponseEntity<List<MessageLinkedFileDto>> response =
+                        service.uploadAdditionalFile(messageId, pending.toMultipartFile());
+                if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                    failures++;
+                    append(I18n.t("message.file.upload.error",
+                            response == null ? "no response" : "HTTP " + response.getStatusCode().value()));
+                }
+            } catch (Exception ex) {
+                failures++;
+                log.error("Message file upload failed for {}", messageId, ex);
+                append(I18n.t("message.file.upload.error", ex.getMessage()));
+            }
+        }
+        filesManager.clearPendingFiles();
+        return failures;
     }
 }

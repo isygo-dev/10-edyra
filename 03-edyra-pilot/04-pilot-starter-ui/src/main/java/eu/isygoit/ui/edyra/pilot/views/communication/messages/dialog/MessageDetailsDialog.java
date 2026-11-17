@@ -1,7 +1,10 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.messages.dialog;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.api.MessageFacadeServiceApi;
+import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.MessageDto;
@@ -11,6 +14,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.RichTextViewer;
+import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDetailsDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
@@ -24,18 +28,24 @@ import java.util.stream.Collectors;
 /**
  * Read-only view of a {@link MessageDto}.
  *
- * <p>Tabs: <b>General</b>, <b>Content</b>, <b>Targeting</b>, <b>Audit</b>.
+ * <p>Tabs: <b>General</b>, <b>Content</b>, <b>Targeting</b>, <b>Files</b>,
+ * <b>Audit</b>.
  *
  * <p>{@code sender} (a staff code) and {@code targetGroups} (recipient-group
  * codes) are both rendered as <b>{@code Name (CODE)}</b>, resolved lazily via
  * {@link StaffFacadeServiceApi} / {@link RecipientGroupServiceApi}. A code
  * that has no matching record (historic / archived) falls back to the raw
  * value so the dialog always shows something meaningful.
+ *
+ * <p>{@code additionalFiles} is rendered through the read-only
+ * {@link AdditionalFilesManager}; download goes through
+ * {@link MessageFacadeServiceApi#download(Long, Long, Long)}.
  */
 @Slf4j
 public class MessageDetailsDialog extends PilotDetailsDialog {
 
     private final MessageDto dto;
+    private final MessageFacadeServiceApi service;
     private final StaffFacadeServiceApi staffService;
     private final RecipientGroupServiceApi recipientGroupService;
 
@@ -44,11 +54,13 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
     private Map<String, String> groupNameByCode = Map.of();
 
     public MessageDetailsDialog(MessageDto dto,
+                                MessageFacadeServiceApi service,
                                 StaffFacadeServiceApi staffService,
                                 RecipientGroupServiceApi recipientGroupService) {
         super(I18n.t("message.dialog.details.title",
                 dto.getTitle() != null ? dto.getTitle() : ""));
         this.dto = dto;
+        this.service = service;
         this.staffService = staffService;
         this.recipientGroupService = recipientGroupService;
         applyWidth(PilotDialogLayout.WIDTH_M);
@@ -62,10 +74,6 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
 
     private static String dateTime(LocalDateTime value) {
         return value != null ? BidiLtr.wrap(LocaleAwareDateFormat.format(value)) : "-";
-    }
-
-    private static String joinOrDash(List<String> list) {
-        return list == null || list.isEmpty() ? "-" : String.join(", ", list);
     }
 
     private void ensureLookups() {
@@ -98,9 +106,6 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
         }
     }
 
-    /**
-     * {@code firstName lastName (CODE)} — fallback to raw code.
-     */
     private String formatStaff(String code) {
         if (code == null || code.isBlank()) return "-";
         StaffMinDto s = staffByCode.get(code);
@@ -111,9 +116,6 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
         return name.isEmpty() ? code : name + " (" + code + ")";
     }
 
-    /**
-     * {@code name (CODE)} — fallback to raw code.
-     */
     private String formatGroup(String code) {
         if (code == null || code.isBlank()) return "-";
         String name = groupNameByCode.get(code);
@@ -155,11 +157,25 @@ public class MessageDetailsDialog extends PilotDetailsDialog {
         Div targetGrid = createDetailGrid();
         addFieldToGrid(targetGrid, VaadinIcon.USERS, I18n.t("message.field.targetGroups"),
                 formatGroups(dto.getTargetGroups()));
-        addFieldToGrid(targetGrid, VaadinIcon.FILE, I18n.t("calendar.field.documents"),
-                joinOrDash(dto.getAttachments()));
         addTab(I18n.t("message.dialog.details.section.targeting"),
                 createSection(I18n.t("message.dialog.details.section.targeting"), targetGrid));
 
+        // Files (read-only)
+        addTab(I18n.t("message.dialog.details.section.files"),
+                createSection(I18n.t("message.dialog.details.section.files"), buildFilesSection()));
+
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());
+    }
+
+    /**
+     * Read-only attachment manager: every file row offers a download link
+     * proxied through {@link MessageServiceApi#download(Long, Long, Long)}.
+     */
+    private Component buildFilesSection() {
+        return AdditionalFilesManager.from(dto.getAdditionalFiles())
+                .emptyMessage(I18n.t("message.dialog.details.files.empty"))
+                .readOnly(true)
+                .downloader((fileId, version) -> service.download(dto.getId(), fileId, version))
+                .build();
     }
 }

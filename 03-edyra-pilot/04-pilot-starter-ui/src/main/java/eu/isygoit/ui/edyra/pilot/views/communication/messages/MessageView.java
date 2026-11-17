@@ -11,6 +11,7 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
+import eu.isygoit.api.MessageFacadeServiceApi;
 import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
@@ -50,7 +51,7 @@ import java.util.stream.Collectors;
 @PermitAll
 public class MessageView extends AbstractPaginatedView<MessageMinDto> {
 
-    private final MessageServiceApi service;
+    private final MessageFacadeServiceApi service;
     private final RecipientGroupServiceApi recipientGroupService;
     private final StaffFacadeServiceApi staffService;
     // ─── Stats ─────────────────────────────────────────────────────
@@ -69,7 +70,7 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     private DateRangeFilter sendDateFilter;
 
     @Autowired
-    public MessageView(MessageServiceApi service,
+    public MessageView(MessageFacadeServiceApi service,
                        RecipientGroupServiceApi recipientGroupService,
                        StaffFacadeServiceApi staffService) {
         this.service = service;
@@ -340,7 +341,7 @@ public class MessageView extends AbstractPaginatedView<MessageMinDto> {
     public void openDetailsDialog(MessageMinDto dto) {
         MessageDto full = fetchFull(dto);
         if (full != null) {
-            new MessageDetailsDialog(full, staffService, recipientGroupService).open();
+            new MessageDetailsDialog(full, service, staffService, recipientGroupService).open();
         }
     }
 

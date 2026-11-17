@@ -41,7 +41,6 @@ public class MessageMockService implements MessageServiceApi {
                 e.setPriority(m.getPriority());
                 e.setType(m.getType());
                 e.setStatus(m.getStatus());
-                e.setAttachments(m.getAttachments());
             });
         }
         return m;

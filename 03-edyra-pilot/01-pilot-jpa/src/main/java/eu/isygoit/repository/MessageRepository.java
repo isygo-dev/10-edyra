@@ -2,6 +2,7 @@ package eu.isygoit.repository;
 
 import eu.isygoit.enums.IEnumMessageStatus;
 import eu.isygoit.model.Message;
+import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableRepository;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface MessageRepository extends JpaPagingAndSortingTenantAssignableRepository<Message, Long> {
+public interface MessageRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Message, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Message> findByTenantIgnoreCaseAndId(String tenant, Long id);

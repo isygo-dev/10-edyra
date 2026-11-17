@@ -16,6 +16,9 @@ import java.util.List;
  * a group's materialized {@code emails} are resolved server-side at delivery
  * time. Stored as codes (snapshot) so that editing a group later does not
  * retroactively change the audience of already-sent messages.
+ *
+ * <p>{@code additionalFiles} is the attachment list managed by
+ * {@code AdditionalFilesManager} in the form/detail dialogs.
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -32,6 +35,9 @@ public class MessageDto extends MessageMinDto {
     @Builder.Default
     private List<String> targetGroups = new ArrayList<>();
 
+    /**
+     * Attachments managed through the multi-file upload widget.
+     */
     @Builder.Default
-    private List<String> attachments = new ArrayList<>();
+    private List<MessageLinkedFileDto> additionalFiles = new ArrayList<>();
 }

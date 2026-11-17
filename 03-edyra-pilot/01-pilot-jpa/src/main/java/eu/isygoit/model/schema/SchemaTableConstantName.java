@@ -217,4 +217,5 @@ public interface SchemaTableConstantName extends ComSchemaTableConstantName {
     String T_RECIPIENT_GROUP_SCHOOL_CLASSES = "T_RECIPIENT_GROUP_SCHOOL_CLASSES";
     String T_MESSAGE_TARGET_GROUPS = "T_MESSAGE_TARGET_GROUPS";
     String T_STATUS_CHANGE = "T_STATUS_CHANGE";
+    String T_MESSAGE_LINKED_FILE = "T_MESSAGE_LINKED_FILE";
 }

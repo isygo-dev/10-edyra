@@ -1,5 +1,6 @@
 package eu.isygoit.model;
 
+import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumMessagePriority;
 import eu.isygoit.enums.IEnumMessageStatus;
@@ -7,6 +8,7 @@ import eu.isygoit.enums.IEnumMessageType;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
+import eu.isygoit.model.schema.SchemaFkConstantName;
 import eu.isygoit.model.schema.SchemaTableConstantName;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -26,8 +28,8 @@ import java.util.List;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_MESSAGE)
-public class Message extends AuditableEntity<Long> implements ITenantAssignable,
-        IStatusAssignable<IEnumMessageStatus.Types> {
+public class Message extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable,
+        IStatusAssignable<IEnumMessageStatus.Types>, IMultiFileEntity<MessageLinkedFile>{
 
     @Id
     @SequenceGenerator(name = "message_seq_generator", sequenceName = "message_sequence", allocationSize = 1)
@@ -38,6 +40,11 @@ public class Message extends AuditableEntity<Long> implements ITenantAssignable,
     @ColumnDefault("'" + TenantConstants.DEFAULT_TENANT_NAME + "'")
     @Column(name = SchemaColumnConstantName.C_TENANT, length = SchemaConstantSize.TENANT, updatable = false, nullable = false)
     private String tenant;
+
+    //@Convert(converter = LowerCaseConverter.class)
+    @Criteria
+    @Column(name = SchemaColumnConstantName.C_CODE, length = SchemaConstantSize.CODE, updatable = false, nullable = false)
+    private String code;
 
     @Column(name = SchemaColumnConstantName.C_TITLE, nullable = false, length = 200)
     private String title;
@@ -75,9 +82,13 @@ public class Message extends AuditableEntity<Long> implements ITenantAssignable,
     @Column(name = SchemaColumnConstantName.C_TARGET_GROUP, length = SchemaConstantSize.CODE)
     private List<String> targetGroups;
 
-    @ElementCollection
-    @CollectionTable(name = SchemaTableConstantName.T_MESSAGE_ATTACHMENTS,
-            joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_MESSAGE))
-    @Column(name = SchemaColumnConstantName.C_ATTACHMENT_URL, length = 500)
-    private List<String> attachments;
+    /* ---- IMultiFileEntity ---- */
+
+    @OneToMany(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JoinColumn(
+            name = SchemaColumnConstantName.C_MESSAGE,
+            referencedColumnName = SchemaColumnConstantName.C_CODE,
+            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ADD_FILES_REF_MESSAGE)
+    )
+    private List<MessageLinkedFile> additionalFiles;
 }
