@@ -28,6 +28,7 @@ import java.time.LocalDateTime;
 public class MessageMinDto extends AuditableIdAssignableDto<Long> {
 
     private Long id;
+    private String code;
     private String title;
     private String sender;
     private LocalDateTime sendDate;

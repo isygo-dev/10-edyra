@@ -4,6 +4,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
+import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -54,6 +55,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * returned id — the same pattern used by {@code AbstractStudentFormDialog}.
  */
 @Slf4j
+@CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
 
     final MessageView parentView;
@@ -339,25 +341,33 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
 
         Set<RecipientGroupMinDto> groups = targetGroupsCombo.getValue();
         List<String> codes = groups == null || groups.isEmpty()
-                ? new ArrayList<>()
-                : new ArrayList<>(new LinkedHashSet<>(groups.stream()
+                ? List.of()
+                : groups.stream()
                 .map(RecipientGroupMinDto::getCode)
                 .filter(Objects::nonNull)
-                .toList()));
+                .toList();
         dto.setTargetGroups(codes);
     }
 
+    /* ══════════════════════════════════════════════════════════════
+     * Validation & save (mirror of AbstractStudentFormDialog)
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Validation of the required fields. Content is checked on the plain
+     * text projection so a body containing only empty tags is rejected.
+     */
     private boolean isValid() {
         if (titleField.getValue() == null || titleField.getValue().isBlank()) {
             append(I18n.t("message.error.title.required"));
             return false;
         }
-        if (contentField.isEffectivelyEmpty()) {
-            append(I18n.t("message.error.content.required"));
-            return false;
-        }
         if (senderCombo.getValue() == null) {
             append(I18n.t("message.error.sender.required"));
+            return false;
+        }
+        if (contentField.getValue() == null || contentField.getValue().isBlank()) {
+            append(I18n.t("message.error.content.required"));
             return false;
         }
         if (sendDatePicker.getValue() == null) {
@@ -372,27 +382,33 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
             append(I18n.t("message.error.type.required"));
             return false;
         }
-        if (targetGroupsCombo.getValue() == null || targetGroupsCombo.getValue().isEmpty()) {
-            append(I18n.t("message.error.audience.required"));
+        if (statusCombo.getValue() == null) {
+            append(I18n.t("message.error.status.required"));
             return false;
         }
         return true;
     }
 
-    /* ══════════════════════════════════════════════════════════════
-     * Save
-     * ══════════════════════════════════════════════════════════════ */
-
+    /**
+     * Save flow: validate → copy to the target DTO → persist (create/update)
+     * → upload staged attachments against the persisted id → report. Mirrors
+     * {@code AbstractStudentFormDialog.onOk()}.
+     */
     @Override
     protected final boolean onOk() {
-        if (!isValid()) return false;
+        if (!isValid()) {
+            return false;
+        }
 
         parentView.showLoading(true);
         try {
             MessageDto dto = target();
             applyTo(dto);
+
             Long messageId = persist(dto);
-            if (messageId == null) return false;
+            if (messageId == null) {
+                return false;
+            }
 
             int failures = uploadAttachments(messageId);
             if (failures == 0) {
@@ -411,26 +427,27 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
     }
 
     /**
-     * Uploads every pending attachment against the freshly persisted message
-     * id. Returns the number of failures so the dialog can degrade the
-     * success message accordingly.
+     * Uploads the staged attachments against the persisted message id and
+     * returns the number of failures. Messages have no single primary document
+     * nor profile photo, so only the multi-file manager contributes here.
      */
     private int uploadAttachments(Long messageId) {
         int failures = 0;
-        if (filesManager == null) return failures;
         for (PendingFile pending : filesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<MessageLinkedFileDto>> response =
                         service.uploadAdditionalFile(messageId, pending.toMultipartFile());
                 if (response == null || !response.getStatusCode().is2xxSuccessful()) {
                     failures++;
-                    append(I18n.t("message.file.upload.error",
-                            response == null ? "no response" : "HTTP " + response.getStatusCode().value()));
+                    String reason = response == null
+                            ? "no response"
+                            : "HTTP " + response.getStatusCode().value();
+                    append(I18n.t("message.upload.error", reason));
                 }
             } catch (Exception ex) {
                 failures++;
-                log.error("Message file upload failed for {}", messageId, ex);
-                append(I18n.t("message.file.upload.error", ex.getMessage()));
+                log.error("Multi-file upload failed for message {}", messageId, ex);
+                append(I18n.t("message.upload.error", ex.getMessage()));
             }
         }
         filesManager.clearPendingFiles();

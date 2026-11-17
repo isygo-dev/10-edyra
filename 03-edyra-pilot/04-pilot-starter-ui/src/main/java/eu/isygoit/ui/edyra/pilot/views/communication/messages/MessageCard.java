@@ -24,8 +24,12 @@ import java.util.List;
 /**
  * Card view of a {@link MessageMinDto}.
  *
- * <p>Header: envelope icon + title + priority badge + status badge.
- * Body: sender, send date, type. The sender is resolved by the parent view
+ * <p>Header: envelope icon + <b>code chip</b> + title + priority badge + status badge.
+ * The code sits at the top of the card, right after the leading icon — the same
+ * slot {@code StudentCard} uses to surface the student code, so the two card
+ * types stay visually aligned.
+ *
+ * <p>Body: sender, send date, type. The sender is resolved by the parent view
  * ({@link MessageView#senderName(String)}) so the card always shows
  * {@code firstName lastName (CODE)} even though the DTO stores the code.
  */
@@ -63,6 +67,11 @@ public class MessageCard extends BaseCard<MessageView, Void> {
         Icon msgIcon = VaadinIcon.ENVELOPE.create();
         msgIcon.addClassName("message-icon");
 
+        // Code chip at the top of the card — same slot as StudentCard (code
+        // next to the leading icon, before the title).
+        Span codeSpan = new Span(nz(message.getCode()));
+        codeSpan.addClassName("card__code");
+
         Span titleSpan = buildTitleSpan(nz(message.getTitle()), nz(message.getTitle()));
         titleSpan.addClassName("card__title-text");
 
@@ -76,7 +85,7 @@ public class MessageCard extends BaseCard<MessageView, Void> {
 
         // shown at the left of the footer, not in the title
         footerStatusTag = statusChip;
-        header.add(msgIcon, titleSpan, priorityChip);
+        header.add(msgIcon, codeSpan, titleSpan, priorityChip);
         return header;
     }
 

@@ -80,8 +80,6 @@ public class TimeTableConfiguration extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_SITE, length = SchemaConstantSize.CODE)
     private String site;
 
-    @Getter(AccessLevel.NONE)
-    @Setter(AccessLevel.NONE)
     @Column(name = C_SITE_SCOPE_KEY, nullable = false, length = SchemaConstantSize.CODE + 5)
     private String siteScopeKey;
 
