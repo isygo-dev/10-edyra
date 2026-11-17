@@ -39,7 +39,6 @@ import java.util.Map;
 @SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/enrollments", layout = EdyraPilotMainLayout.class)
-@RolesAllowed({"DIRECTOR", "ADMIN"})
 public class EnrollmentView extends AbstractPaginatedView<EnrollmentMinDto> {
 
     private final EnrollmentServiceApi service;

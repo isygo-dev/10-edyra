@@ -37,7 +37,6 @@ import java.util.List;
 @SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/performance", layout = EdyraPilotMainLayout.class)
-@RolesAllowed({"DIRECTOR", "ADMIN", "PEDAGOGICAL_MANAGER"})
 public class PerformanceView extends VerticalLayout implements HasDynamicTitle {
 
     private final PedagogicalFeignService service;

@@ -32,7 +32,6 @@ import java.util.List;
 @SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/transport", layout = EdyraPilotMainLayout.class)
-@RolesAllowed({"DIRECTOR", "ADMIN", "TRANSPORT_MANAGER"})
 public class TransportAssignmentsView extends AbstractPaginatedView<StudentTransportAssignmentMinDto> {
 
     private final StudentTransportAssignmentServiceApi service;

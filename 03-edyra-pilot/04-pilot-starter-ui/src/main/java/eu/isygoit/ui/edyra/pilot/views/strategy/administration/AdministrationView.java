@@ -34,7 +34,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 @SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/administration", layout = EdyraPilotMainLayout.class)
-@RolesAllowed({"DIRECTOR", "ADMIN"})
 public class AdministrationView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final Tabs tabs;

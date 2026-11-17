@@ -44,7 +44,6 @@ import java.util.Map;
 @SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/enrollment-capacity", layout = EdyraPilotMainLayout.class)
-@RolesAllowed({"DIRECTOR", "ADMIN"})
 public class EnrollmentCapacityView extends ManagementVerticalView implements HasDynamicTitle {
 
     private final DashboardStatsServiceApi dashboardStatsService;

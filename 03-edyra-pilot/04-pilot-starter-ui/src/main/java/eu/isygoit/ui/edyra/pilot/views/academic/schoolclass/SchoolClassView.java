@@ -47,7 +47,6 @@ import java.util.*;
 @SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/school-classes", layout = EdyraPilotMainLayout.class)
-@RolesAllowed({"DIRECTOR", "ADMIN"})
 public class SchoolClassView extends AbstractPaginatedView<SchoolClassMinDto> {
 
     private final SchoolClassServiceApi service;

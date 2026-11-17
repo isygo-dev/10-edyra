@@ -35,7 +35,6 @@ import java.util.stream.Collectors;
 @SpringComponent
 @RouteScope
 @Route(value = "edyra-pilot/transport/safety", layout = EdyraPilotMainLayout.class)
-@RolesAllowed({"DIRECTOR", "ADMIN", "TRANSPORT_MANAGER"})
 public class TransportSafetyView extends VerticalLayout implements HasDynamicTitle {
 
     private final StudentTransportAssignmentServiceApi assignmentService;
