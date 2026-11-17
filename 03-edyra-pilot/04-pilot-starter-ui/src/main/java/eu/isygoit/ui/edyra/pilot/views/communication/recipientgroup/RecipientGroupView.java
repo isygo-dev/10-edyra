@@ -17,6 +17,7 @@ import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.RecipientGroupDto;
 import eu.isygoit.dto.data.RecipientGroupMinDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumAudienceScope;
 import eu.isygoit.enums.IEnumRecipientKind;
 import eu.isygoit.i18n.I18n;
@@ -34,6 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * EDYRA Pilot — Groupes destinataires (pagination côté serveur).
@@ -66,6 +68,10 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
     /* ─── Stats ───────────────────────────────────────────────────── */
     private final HorizontalLayout statsRow = new HorizontalLayout();
     private final Div statsContainer = new Div();
+
+    /* ─── School-year code → name cache (for card display) ────────── */
+    private Map<String, String> schoolYearNameByCode = Map.of();
+    private boolean schoolYearLookupsLoaded = false;
 
     @Autowired
     public RecipientGroupView(RecipientGroupServiceApi service,
@@ -146,7 +152,8 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
                         ? I18n.t("recipient.group.scope." + g.getScope().name()) : "-")
                 .setHeader(I18n.t("grid.col.scope")).setAutoWidth(true);
 
-        grid.addColumn(g -> g.getSchoolYear() != null ? g.getSchoolYear() : "-")
+        // Resolve the display name (falls back to the raw code if unknown).
+        grid.addColumn(g -> g.getSchoolYear() != null ? schoolYearName(g.getSchoolYear()) : "-")
                 .setHeader(I18n.t("grid.col.school.year")).setAutoWidth(true);
 
         addCardActionsColumn(grid);
@@ -168,6 +175,44 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
     protected void openCreateDialog() {
         new CreateRecipientGroupDialog(this, service, levelService, classService, schoolYearService,
                 this::refresh).open();
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  School-year name resolution (used by the card and the grid)
+    // ══════════════════════════════════════════════════════════════
+
+    /**
+     * Resolves a stored {@code schoolYear} code to its display name.
+     * Falls back to the raw code when the year is not (or no longer) in the
+     * catalogue, so the card/grid always shows something meaningful.
+     *
+     * <p>Mirrors {@link eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView#senderName(String)}:
+     * the lookup is loaded lazily once and cached for the view's lifetime.
+     */
+    public String schoolYearName(String code) {
+        if (code == null || code.isBlank()) return null;
+        ensureSchoolYearLookups();
+        String name = schoolYearNameByCode.get(code);
+        return (name != null && !name.isBlank()) ? name : code;
+    }
+
+    private void ensureSchoolYearLookups() {
+        if (schoolYearLookupsLoaded) return;
+        schoolYearLookupsLoaded = true;
+        if (schoolYearService == null) return;
+        try {
+            var r = schoolYearService.findAllList();
+            if (r != null && r.getBody() != null) {
+                schoolYearNameByCode = r.getBody().stream()
+                        .filter(y -> y.getCode() != null)
+                        .collect(Collectors.toMap(
+                                SchoolYearMinDto::getCode,
+                                y -> y.getName() != null ? y.getName() : "",
+                                (a, b) -> a));
+            }
+        } catch (Exception e) {
+            log.warn("Cannot load school years for the recipient-group card", e);
+        }
     }
 
     // ══════════════════════════════════════════════════════════════

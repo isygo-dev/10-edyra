@@ -27,7 +27,10 @@ import java.util.List;
  * at exactly the same x-position on every row.
  *
  * <p>Facts: <b>kind</b>, <b>scope</b>, and — for LEVEL / CLASS scopes — the
- * <b>school year</b> the group is pinned to. The full audience list
+ * <b>school year</b> the group is pinned to. The school year is shown by its
+ * <b>display name</b> (resolved through
+ * {@link RecipientGroupView#schoolYearName(String)}), falling back to the raw
+ * code when the year is not in the catalogue. The full audience list
  * (levels / classes / emails) is on the details dialog; the min DTO does not
  * carry it.
  */
@@ -119,10 +122,13 @@ public class RecipientGroupCard extends BaseCodeAssignableCard<RecipientGroupVie
                         : PilotEnumTag.ofLabel("-", "UNKNOWN"));
 
         // School year is part of the targeting for LEVEL and CLASS scopes.
+        // Show its display name (resolved by the view), falling back to the
+        // raw code when the year is not in the catalogue.
         if (group.getSchoolYear() != null && !group.getSchoolYear().isBlank()) {
+            String yearName = parentView.schoolYearName(group.getSchoolYear());
             addFactCells(facts, VaadinIcon.CALENDAR,
                     I18n.t("recipient.group.field.school.year"),
-                    new Span(group.getSchoolYear()));
+                    new Span(nz(yearName)));
         }
 
         bodyContainer.add(facts);
