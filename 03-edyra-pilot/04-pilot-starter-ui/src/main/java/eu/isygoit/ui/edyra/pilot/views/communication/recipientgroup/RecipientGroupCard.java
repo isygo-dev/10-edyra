@@ -18,19 +18,18 @@ import java.util.List;
 /**
  * Card view of a {@link RecipientGroupMinDto}.
  *
- * <p><b>Header</b> — code badge + name (the kind / scope chips that used to
- * sit next to the title duplicated the body and have been removed).
+ * <p><b>Header</b> — code badge + name.
  *
  * <p><b>Body</b> — a shared {@code .wams-card__facts-grid} lays out
- * {@code [icon] [label:] [tag]} as three columns. Because both facts
+ * {@code [icon] [label:] [tag]} as three columns. Because all facts
  * contribute their cells to the <b>same grid container</b>, the label column
- * sizes itself to the widest label across both rows ({@code "Type:"} /
- * {@code "Scope:"} in EN, {@code "النوع:"} / {@code "النطاق:"} in AR), and
- * the tag column starts at exactly the same x-position on every row — in
- * every language, without hard-coded pixel widths.
+ * sizes itself to the widest label across all rows and the tag column starts
+ * at exactly the same x-position on every row.
  *
- * <p>The full audience list (levels / classes / emails) is on the details
- * dialog; the min DTO does not carry it.
+ * <p>Facts: <b>kind</b>, <b>scope</b>, and — for LEVEL / CLASS scopes — the
+ * <b>school year</b> the group is pinned to. The full audience list
+ * (levels / classes / emails) is on the details dialog; the min DTO does not
+ * carry it.
  */
 public class RecipientGroupCard extends BaseCodeAssignableCard<RecipientGroupView, Void, RecipientGroupMinDto> {
 
@@ -118,6 +117,13 @@ public class RecipientGroupCard extends BaseCodeAssignableCard<RecipientGroupVie
                 group.getScope() != null
                         ? PilotEnumTag.of(group.getScope(), "recipient.group.scope")
                         : PilotEnumTag.ofLabel("-", "UNKNOWN"));
+
+        // School year is part of the targeting for LEVEL and CLASS scopes.
+        if (group.getSchoolYear() != null && !group.getSchoolYear().isBlank()) {
+            addFactCells(facts, VaadinIcon.CALENDAR,
+                    I18n.t("recipient.group.field.school.year"),
+                    new Span(group.getSchoolYear()));
+        }
 
         bodyContainer.add(facts);
     }

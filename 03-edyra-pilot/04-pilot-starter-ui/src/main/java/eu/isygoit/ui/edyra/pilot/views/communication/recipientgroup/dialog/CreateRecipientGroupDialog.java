@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.communication.recipientgroup.dialog;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.RecipientGroupDto;
 import eu.isygoit.enums.IEnumAudienceScope;
 import eu.isygoit.enums.IEnumRecipientKind;
@@ -16,10 +17,11 @@ public class CreateRecipientGroupDialog extends AbstractRecipientGroupFormDialog
                                       RecipientGroupServiceApi service,
                                       SchoolLevelServiceApi levelService,
                                       SchoolClassServiceApi classService,
+                                      SchoolYearServiceApi schoolYearService,
                                       Runnable onSuccess) {
         super(I18n.t("recipient.group.dialog.create.title"), onSuccess,
                 "recipient.group.dialog.create",
-                parentView, service, levelService, classService);
+                parentView, service, levelService, classService, schoolYearService);
         setOkButtonText(I18n.t("recipient.group.dialog.create.button"));
 
         buildForm();

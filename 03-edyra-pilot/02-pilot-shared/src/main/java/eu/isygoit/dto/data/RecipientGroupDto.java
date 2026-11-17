@@ -15,12 +15,17 @@ import java.util.List;
  * at a time, according to {@code (kind, scope)}:
  *
  * <table>
- *   <tr><th>kind</th><th>scope</th><th>populated list</th></tr>
- *   <tr><td>STUDENT / PARENT / STAFF</td><td>ALL</td><td>none</td></tr>
- *   <tr><td>STUDENT / PARENT / STAFF</td><td>LEVEL</td><td>schoolLevels</td></tr>
- *   <tr><td>STUDENT / PARENT / STAFF</td><td>CLASS</td><td>schoolClasses</td></tr>
- *   <tr><td>CUSTOM_EMAIL</td><td>NONE</td><td>emails</td></tr>
+ *   <tr><th>kind</th><th>scope</th><th>schoolYear</th><th>populated list</th></tr>
+ *   <tr><td>STUDENT / PARENT / STAFF</td><td>ALL</td><td>—</td><td>none</td></tr>
+ *   <tr><td>STUDENT / PARENT / STAFF</td><td>LEVEL</td><td>required</td><td>schoolLevels</td></tr>
+ *   <tr><td>STUDENT / PARENT / STAFF</td><td>CLASS</td><td>required</td><td>schoolClasses</td></tr>
+ *   <tr><td>CUSTOM_EMAIL</td><td>NONE</td><td>—</td><td>emails</td></tr>
  * </table>
+ *
+ * <p>{@code schoolYear} is inherited from {@link RecipientGroupMinDto} — it is
+ * the <b>code</b> of the targeted {@link eu.isygoit.model.SchoolYear}, not the
+ * entity, so it round-trips as a plain string alongside the other audience
+ * codes.
  *
  * <p>{@code emails} is server-computed for non-{@code CUSTOM_EMAIL} kinds —
  * the server recomputes it from {@code (kind, scope, lists)} on every save,

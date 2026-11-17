@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.communication.recipientgroup.dialog;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.RecipientGroupDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.pilot.views.communication.recipientgroup.RecipientGroupView;
@@ -16,12 +17,13 @@ public class UpdateRecipientGroupDialog extends AbstractRecipientGroupFormDialog
                                       RecipientGroupServiceApi service,
                                       SchoolLevelServiceApi levelService,
                                       SchoolClassServiceApi classService,
+                                      SchoolYearServiceApi schoolYearService,
                                       RecipientGroupDto original,
                                       Runnable onSuccess) {
         super(I18n.t("recipient.group.dialog.update.title",
                         original.getName() != null ? original.getName() : ""),
                 onSuccess, "recipient.group.dialog.update",
-                parentView, service, levelService, classService);
+                parentView, service, levelService, classService, schoolYearService);
         this.original = original;
         setOkButtonText(I18n.t("recipient.group.dialog.update.button"));
 

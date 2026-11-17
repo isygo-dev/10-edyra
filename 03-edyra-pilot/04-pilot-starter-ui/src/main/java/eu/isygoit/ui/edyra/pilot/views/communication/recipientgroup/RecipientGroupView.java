@@ -12,6 +12,7 @@ import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.RecipientGroupDto;
@@ -38,7 +39,7 @@ import java.util.Map;
  * EDYRA Pilot — Groupes destinataires (pagination côté serveur).
  *
  * <p>A group is a named audience whose shape is
- * {@code (kind, scope) → one of schoolLevels / schoolClasses / emails}.
+ * {@code (kind, scope, schoolYear) → one of schoolLevels / schoolClasses / emails}.
  * This view manages the catalogue; the sending pipeline resolves a group
  * into concrete recipient emails when it delivers a message.
  *
@@ -60,6 +61,7 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
     private final RecipientGroupServiceApi service;
     private final SchoolLevelServiceApi levelService;
     private final SchoolClassServiceApi classService;
+    private final SchoolYearServiceApi schoolYearService;
 
     /* ─── Stats ───────────────────────────────────────────────────── */
     private final HorizontalLayout statsRow = new HorizontalLayout();
@@ -68,10 +70,12 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
     @Autowired
     public RecipientGroupView(RecipientGroupServiceApi service,
                               SchoolLevelServiceApi levelService,
-                              SchoolClassServiceApi classService) {
+                              SchoolClassServiceApi classService,
+                              SchoolYearServiceApi schoolYearService) {
         this.service = service;
         this.levelService = levelService;
         this.classService = classService;
+        this.schoolYearService = schoolYearService;
         initPaginatedView();
     }
 
@@ -142,6 +146,9 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
                         ? I18n.t("recipient.group.scope." + g.getScope().name()) : "-")
                 .setHeader(I18n.t("grid.col.scope")).setAutoWidth(true);
 
+        grid.addColumn(g -> g.getSchoolYear() != null ? g.getSchoolYear() : "-")
+                .setHeader(I18n.t("grid.col.school.year")).setAutoWidth(true);
+
         addCardActionsColumn(grid);
         return true;
     }
@@ -159,7 +166,8 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
 
     @Override
     protected void openCreateDialog() {
-        new CreateRecipientGroupDialog(this, service, levelService, classService, this::refresh).open();
+        new CreateRecipientGroupDialog(this, service, levelService, classService, schoolYearService,
+                this::refresh).open();
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -330,20 +338,21 @@ public class RecipientGroupView extends AbstractPaginatedView<RecipientGroupMinD
     }
 
     /**
-     * Opens the read-only details dialog. Passes the level / class services
-     * so the dialog can render the audience as {@code Name (CODE)}.
+     * Opens the read-only details dialog. Passes the level / class / year
+     * services so the dialog can render the audience as {@code Name (CODE)}.
      */
     public void openDetailsDialog(RecipientGroupMinDto dto) {
         RecipientGroupDto full = fetchFull(dto);
         if (full != null) {
-            new RecipientGroupDetailsViewDialog(full, levelService, classService).open();
+            new RecipientGroupDetailsViewDialog(full, levelService, classService, schoolYearService).open();
         }
     }
 
     public void openUpdateDialog(RecipientGroupMinDto dto) {
         RecipientGroupDto full = fetchFull(dto);
         if (full != null) {
-            new UpdateRecipientGroupDialog(this, service, levelService, classService, full, this::refresh).open();
+            new UpdateRecipientGroupDialog(this, service, levelService, classService, schoolYearService,
+                    full, this::refresh).open();
         }
     }
 

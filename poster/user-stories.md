@@ -6,5 +6,5 @@ Groupe destinataire :
 
 **User story 002**
 Messages et annonces :
-- Create/Edit message : permettre le upload multi documents (Similaire a Student create dialog)
+- (DONE) Create/Edit message : permettre le upload multi documents (Similaire a Student create dialog)
 - Envoi de message => construire la liste des email destinataire

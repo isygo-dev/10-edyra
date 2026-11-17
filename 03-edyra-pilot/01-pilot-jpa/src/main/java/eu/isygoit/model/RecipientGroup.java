@@ -71,6 +71,9 @@ public class RecipientGroup extends AuditableEntity<Long>
             nullable = false, length = IEnumAudienceScope.STR_ENUM_SIZE)
     private IEnumAudienceScope.Types scope;
 
+    @Column(name = SchemaColumnConstantName.C_SCHOOL_YEAR, length = SchemaConstantSize.CODE)
+    private String schoolYear;
+
     @Builder.Default
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(

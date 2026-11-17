@@ -30,4 +30,5 @@ public class RecipientGroupMinDto extends AuditableIdAssignableDto<Long> {
 
     private IEnumRecipientKind.Types kind;
     private IEnumAudienceScope.Types scope;
+    private String schoolYear;
 }

@@ -10,9 +10,11 @@ import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolLevelServiceApi;
+import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.dto.data.RecipientGroupDto;
 import eu.isygoit.dto.data.SchoolClassMinDto;
 import eu.isygoit.dto.data.SchoolLevelMinDto;
+import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.enums.IEnumAudienceScope;
 import eu.isygoit.enums.IEnumRecipientKind;
 import eu.isygoit.i18n.I18n;
@@ -29,12 +31,14 @@ import java.util.stream.Collectors;
  *
  * <p>Cascading shape:
  * <ul>
- *   <li>{@code kind = CUSTOM_EMAIL} → {@code scope = NONE} forced;
+ *   <li>{@code kind = CUSTOM_EMAIL} → {@code scope = ALL} forced;
  *       {@code emails} becomes an editable free-text chip field;
- *       level/class pickers hidden.</li>
+ *       level / class / school-year pickers hidden.</li>
  *   <li>{@code kind ∈ {STUDENT, PARENT, STAFF}} → {@code scope ∈ {ALL, LEVEL,
  *       CLASS}}; {@code emails} hidden; exactly one of the level or class
- *       picker visible based on {@code scope}.</li>
+ *       pickers visible based on {@code scope}. The <b>school year</b> picker
+ *       is shown and required for both LEVEL and CLASS scopes — it pins the
+ *       audience to a specific academic year.</li>
  * </ul>
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
@@ -54,6 +58,7 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
     final RecipientGroupServiceApi service;
     private final SchoolLevelServiceApi levelService;
     private final SchoolClassServiceApi classService;
+    private final SchoolYearServiceApi schoolYearService;
     private final String messagePrefix;
 
     /* ── identity ─────────────────────────────────────────────────── */
@@ -65,6 +70,7 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
     ComboBox<IEnumAudienceScope.Types> scopeCombo;
     MultiSelectComboBox<SchoolLevelMinDto> schoolLevelsPicker;
     MultiSelectComboBox<SchoolClassMinDto> schoolClassesPicker;
+    ComboBox<SchoolYearMinDto> schoolYearPicker;
     MultiSelectComboBox<String> emailsField;
 
     AbstractRecipientGroupFormDialog(String title,
@@ -73,13 +79,15 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
                                      RecipientGroupView parentView,
                                      RecipientGroupServiceApi service,
                                      SchoolLevelServiceApi levelService,
-                                     SchoolClassServiceApi classService) {
+                                     SchoolClassServiceApi classService,
+                                     SchoolYearServiceApi schoolYearService) {
         super(title, onSuccess);
         this.messagePrefix = messagePrefix;
         this.parentView = parentView;
         this.service = service;
         this.levelService = levelService;
         this.classService = classService;
+        this.schoolYearService = schoolYearService;
     }
 
     private static String label(String code, String name) {
@@ -118,7 +126,6 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("recipient.group.dialog.section.identity"), VaadinIcon.USERS);
         FormLayout form = PilotDialogLayout.responsiveForm();
-
 
         nameField = new TextField(I18n.t("recipient.group.field.name"));
         nameField.setRequired(true);
@@ -169,6 +176,16 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
         schoolClassesPicker.setWidthFull();
         schoolClassesPicker.setVisible(false);
 
+        /* ── school year picker (single select, required for LEVEL/CLASS) */
+        schoolYearPicker = new ComboBox<>(I18n.t("recipient.group.field.school.year"));
+        schoolYearPicker.setItems(loadSchoolYears());
+        schoolYearPicker.setItemLabelGenerator(y -> label(y.getCode(), y.getName()));
+        schoolYearPicker.setPlaceholder(I18n.t("recipient.group.field.school.year.placeholder"));
+        schoolYearPicker.setClearButtonVisible(true);
+        schoolYearPicker.setRequired(true);
+        schoolYearPicker.setWidthFull();
+        schoolYearPicker.setVisible(false);
+
         /* ── emails picker — free text ────────────────────────────── */
         emailsField = new MultiSelectComboBox<>(I18n.t("recipient.group.field.emails"));
         emailsField.setAllowCustomValue(true);
@@ -190,7 +207,7 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
         });
 
         form.add(kindCombo, scopeCombo);
-        form.add(schoolLevelsPicker, 2);
+        form.add(schoolLevelsPicker, schoolYearPicker);
         form.add(schoolClassesPicker, 2);
         form.add(emailsField, 2);
 
@@ -211,6 +228,7 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
             scopeCombo.setValue(IEnumAudienceScope.Types.ALL);
             schoolLevelsPicker.clear();
             schoolClassesPicker.clear();
+            schoolYearPicker.clear();
         } else {
             scopeCombo.setItems(ENTITY_SCOPES);
             if (scopeCombo.getValue() == null
@@ -232,6 +250,10 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
 
         schoolLevelsPicker.setVisible(isLevel);
         schoolClassesPicker.setVisible(isClass);
+        // School year is part of the targeting for both level-scoped and
+        // class-scoped groups — it pins the audience to a specific year.
+        schoolYearPicker.setVisible(isLevel || isClass);
+        schoolYearPicker.setRequiredIndicatorVisible(isLevel || isClass);
         emailsField.setVisible(isCustom);
     }
 
@@ -257,6 +279,17 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
             return resp != null && resp.getBody() != null ? resp.getBody() : List.of();
         } catch (Exception e) {
             log.warn("Cannot load school classes for the recipient-group form", e);
+            return List.of();
+        }
+    }
+
+    private List<SchoolYearMinDto> loadSchoolYears() {
+        if (schoolYearService == null) return List.of();
+        try {
+            var resp = schoolYearService.findAllList();
+            return resp != null && resp.getBody() != null ? resp.getBody() : List.of();
+        } catch (Exception e) {
+            log.warn("Cannot load school years for the recipient-group form", e);
             return List.of();
         }
     }
@@ -305,7 +338,30 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
                     .toList());
         }
 
+        // School year: select the stored code; keep legacy / unknown codes
+        // visible by appending a synthetic item.
+        selectSchoolYear(dto.getSchoolYear());
+
         updateAudienceVisibility();
+    }
+
+    private void selectSchoolYear(String code) {
+        if (code == null || code.isBlank()) {
+            schoolYearPicker.clear();
+            return;
+        }
+        SchoolYearMinDto match = schoolYearPicker.getListDataView().getItems()
+                .filter(y -> code.equals(y.getCode()))
+                .findFirst()
+                .orElse(null);
+        if (match == null) {
+            match = SchoolYearMinDto.builder().code(code).name(code).build();
+            List<SchoolYearMinDto> items = new ArrayList<>(
+                    schoolYearPicker.getListDataView().getItems().toList());
+            items.add(match);
+            schoolYearPicker.setItems(items);
+        }
+        schoolYearPicker.setValue(match);
     }
 
     private void applyTo(RecipientGroupDto dto) {
@@ -314,12 +370,16 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
         dto.setKind(kindCombo.getValue());
         dto.setScope(scopeCombo.getValue());
 
-        if (kindCombo.getValue() == IEnumRecipientKind.Types.CUSTOM_EMAIL) {
+        IEnumRecipientKind.Types kind = kindCombo.getValue();
+        IEnumAudienceScope.Types scope = scopeCombo.getValue();
+
+        if (kind == IEnumRecipientKind.Types.CUSTOM_EMAIL) {
             Set<String> selected = emailsField.getValue() == null ? Set.of() : emailsField.getValue();
             dto.setEmails(new ArrayList<>(selected));
             dto.setSchoolLevels(List.of());
             dto.setSchoolClasses(List.of());
-        } else if (scopeCombo.getValue() == IEnumAudienceScope.Types.LEVEL) {
+            dto.setSchoolYear(null);
+        } else if (scope == IEnumAudienceScope.Types.LEVEL) {
             dto.setSchoolLevels(schoolLevelsPicker.getValue() == null ? List.of()
                     : schoolLevelsPicker.getValue().stream()
                     .map(SchoolLevelMinDto::getCode)
@@ -327,7 +387,8 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
                     .collect(Collectors.toList()));
             dto.setSchoolClasses(List.of());
             dto.setEmails(List.of());
-        } else if (scopeCombo.getValue() == IEnumAudienceScope.Types.CLASS) {
+            dto.setSchoolYear(selectedSchoolYearCode());
+        } else if (scope == IEnumAudienceScope.Types.CLASS) {
             dto.setSchoolClasses(schoolClassesPicker.getValue() == null ? List.of()
                     : schoolClassesPicker.getValue().stream()
                     .map(SchoolClassMinDto::getCode)
@@ -335,11 +396,18 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
                     .collect(Collectors.toList()));
             dto.setSchoolLevels(List.of());
             dto.setEmails(List.of());
+            dto.setSchoolYear(selectedSchoolYearCode());
         } else {
             dto.setSchoolLevels(List.of());
             dto.setSchoolClasses(List.of());
             dto.setEmails(List.of());
+            dto.setSchoolYear(null);
         }
+    }
+
+    private String selectedSchoolYearCode() {
+        SchoolYearMinDto year = schoolYearPicker.getValue();
+        return year == null ? null : year.getCode();
     }
 
     private boolean isValid() {
@@ -367,9 +435,17 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
                 append(I18n.t("recipient.group.error.levels.required"));
                 return false;
             }
+            if (schoolYearPicker.getValue() == null) {
+                append(I18n.t("recipient.group.error.school.year.required"));
+                return false;
+            }
         } else if (scopeCombo.getValue() == IEnumAudienceScope.Types.CLASS) {
             if (schoolClassesPicker.getValue() == null || schoolClassesPicker.getValue().isEmpty()) {
                 append(I18n.t("recipient.group.error.classes.required"));
+                return false;
+            }
+            if (schoolYearPicker.getValue() == null) {
+                append(I18n.t("recipient.group.error.school.year.required"));
                 return false;
             }
         }
