@@ -41,6 +41,13 @@ import java.util.stream.Collectors;
  *       audience to a specific academic year.</li>
  * </ul>
  *
+ * <p><b>Auto-generated name.</b> {@code name} is optional: when left blank,
+ * the group name is derived from the targeting configuration
+ * ({@link #generateName()}) at save time. A live preview of that generated
+ * name is shown as the field's helper text while the targeting changes, so the
+ * user always knows what will be stored. When the user types a name, the
+ * generated one is ignored.
+ *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
 @Slf4j
@@ -114,8 +121,26 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
         root.add(buildIdentitySection(), buildTargetingSection());
         add(root);
 
-        kindCombo.addValueChangeListener(e -> onKindChanged(e.getValue()));
-        scopeCombo.addValueChangeListener(e -> updateAudienceVisibility());
+        kindCombo.addValueChangeListener(e -> {
+            onKindChanged(e.getValue());
+            updateNamePreview();
+        });
+        scopeCombo.addValueChangeListener(e -> {
+            updateAudienceVisibility();
+            updateNamePreview();
+        });
+
+        // Targeting pickers affect the generated name too — refresh the
+        // preview as they change so the user sees it live.
+        schoolLevelsPicker.addValueChangeListener(e -> updateNamePreview());
+        schoolClassesPicker.addValueChangeListener(e -> updateNamePreview());
+        schoolYearPicker.addValueChangeListener(e -> updateNamePreview());
+        emailsField.addValueChangeListener(e -> updateNamePreview());
+
+        // Clearing / re-typing the name switches the helper text between the
+        // preview and the "leave blank" hint.
+        nameField.addValueChangeListener(e -> updateNamePreview());
+        updateNamePreview();
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -127,10 +152,14 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
                 I18n.t("recipient.group.dialog.section.identity"), VaadinIcon.USERS);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
+        // Name is optional — when blank, generateName() derives it from the
+        // targeting configuration on save. The helper text (see
+        // updateNamePreview()) shows the generated value live.
         nameField = new TextField(I18n.t("recipient.group.field.name"));
-        nameField.setRequired(true);
-        nameField.setRequiredIndicatorVisible(true);
-        nameField.setPlaceholder(I18n.t("recipient.group.field.name.placeholder"));
+        nameField.setRequired(false);
+        nameField.setRequiredIndicatorVisible(false);
+        nameField.setPlaceholder(I18n.t("recipient.group.field.name.optional.placeholder"));
+        nameField.setClearButtonVisible(true);
         nameField.setWidthFull();
 
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("recipient.group.field.description")));
@@ -269,7 +298,7 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
     }
 
     /* ══════════════════════════════════════════════════════════════
-     * DTO ↔ form
+     * Name generation
      * ══════════════════════════════════════════════════════════════ */
 
     private List<SchoolClassMinDto> loadSchoolClasses() {
@@ -293,6 +322,98 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
             return List.of();
         }
     }
+
+    /**
+     * Builds a readable group name from the current targeting selection.
+     *
+     * <p>Shapes:
+     * <ul>
+     *   <li>{@code CUSTOM_EMAIL} → {@code "Emails personnalisés (3 destinataire(s))"}</li>
+     *   <li>entity kind + {@code ALL} → {@code "Étudiants — Tous"}</li>
+     *   <li>entity kind + {@code LEVEL} → {@code "Étudiants — Niveau: Primaire, Collège (2024-2025)"}</li>
+     *   <li>entity kind + {@code CLASS} → {@code "Étudiants — Classe: CP-A, CP-B (2024-2025)"}</li>
+     * </ul>
+     *
+     * <p>Missing pieces render as {@code "-"} so the preview stays informative
+     * while the user is still filling the form.
+     *
+     * @return the generated name, or {@code null} if {@code kind} is unset.
+     */
+    private String generateName() {
+        IEnumRecipientKind.Types kind = kindCombo.getValue();
+        if (kind == null) return null;
+
+        String kindLabel = I18n.t("recipient.group.kind." + kind.name());
+
+        // Custom-email groups: derive the count from the chip field.
+        if (kind == IEnumRecipientKind.Types.CUSTOM_EMAIL) {
+            int count = emailsField.getValue() == null ? 0 : emailsField.getValue().size();
+            return I18n.t("recipient.group.generated.name.custom", kindLabel, count);
+        }
+
+        IEnumAudienceScope.Types scope = scopeCombo.getValue();
+        String scopeLabel = scope == null
+                ? ""
+                : I18n.t("recipient.group.scope." + scope.name());
+
+        // All-scope: kind + scope label only.
+        if (scope == null || scope == IEnumAudienceScope.Types.ALL) {
+            return I18n.t("recipient.group.generated.name.all", kindLabel, scopeLabel);
+        }
+
+        // Level / class-scope: kind + scope + items + year.
+        String items = "-";
+        if (scope == IEnumAudienceScope.Types.LEVEL) {
+            Set<SchoolLevelMinDto> levels = schoolLevelsPicker.getValue();
+            if (levels != null && !levels.isEmpty()) {
+                items = levels.stream()
+                        .map(l -> label(l.getCode(), l.getName()))
+                        .collect(Collectors.joining(", "));
+            }
+        } else if (scope == IEnumAudienceScope.Types.CLASS) {
+            Set<SchoolClassMinDto> classes = schoolClassesPicker.getValue();
+            if (classes != null && !classes.isEmpty()) {
+                items = classes.stream()
+                        .map(c -> label(c.getCode(), c.getName()))
+                        .collect(Collectors.joining(", "));
+            }
+        }
+
+        SchoolYearMinDto year = schoolYearPicker.getValue();
+        String yearLabel = year == null ? "-" : label(year.getCode(), year.getName());
+
+        return I18n.t("recipient.group.generated.name.scoped",
+                kindLabel, scopeLabel, items, yearLabel);
+    }
+
+    /**
+     * Refreshes the name field's helper text:
+     * <ul>
+     *   <li>name filled → the "leave blank to auto-generate" hint;</li>
+     *   <li>name blank, generated available → live preview;</li>
+     *   <li>name blank, nothing to generate yet → the hint.</li>
+     * </ul>
+     */
+    private void updateNamePreview() {
+        if (nameField == null) return;
+
+        String current = nameField.getValue();
+        if (current != null && !current.isBlank()) {
+            nameField.setHelperText(I18n.t("recipient.group.field.name.optional.hint"));
+            return;
+        }
+        String generated = generateName();
+        if (generated != null && !generated.isBlank()) {
+            nameField.setHelperText(
+                    I18n.t("recipient.group.field.name.generated.preview", generated));
+        } else {
+            nameField.setHelperText(I18n.t("recipient.group.field.name.optional.hint"));
+        }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * DTO ↔ form
+     * ══════════════════════════════════════════════════════════════ */
 
     final void fillFrom(RecipientGroupDto dto) {
         nameField.setValue(dto.getName() != null ? dto.getName() : "");
@@ -343,6 +464,7 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
         selectSchoolYear(dto.getSchoolYear());
 
         updateAudienceVisibility();
+        updateNamePreview();
     }
 
     private void selectSchoolYear(String code) {
@@ -365,7 +487,14 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
     }
 
     private void applyTo(RecipientGroupDto dto) {
-        dto.setName(nameField.getValue() == null ? null : nameField.getValue().trim());
+        // Name: keep the user's value if any; otherwise derive it from the
+        // targeting configuration (the form made the field optional).
+        String name = nameField.getValue() == null ? null : nameField.getValue().trim();
+        if (name == null || name.isBlank()) {
+            name = generateName();
+        }
+        dto.setName(name);
+
         dto.setDescription(blankToNull(descriptionField.getValue()));
         dto.setKind(kindCombo.getValue());
         dto.setScope(scopeCombo.getValue());
@@ -411,10 +540,7 @@ abstract class AbstractRecipientGroupFormDialog extends AbstractEditionDialog {
     }
 
     private boolean isValid() {
-        if (nameField.getValue() == null || nameField.getValue().isBlank()) {
-            append(I18n.t("recipient.group.error.name.required"));
-            return false;
-        }
+        // `name` is optional — auto-generated from the targeting on save.
         if (kindCombo.getValue() == null) {
             append(I18n.t("recipient.group.error.kind.required"));
             return false;
