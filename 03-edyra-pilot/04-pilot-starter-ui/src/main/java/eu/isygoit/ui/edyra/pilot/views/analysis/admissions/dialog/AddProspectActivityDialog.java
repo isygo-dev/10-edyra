@@ -55,9 +55,9 @@ public class AddProspectActivityDialog extends AbstractEditionDialog {
         occurredAtField.setMax(LocalDateTime.now().plusMinutes(1));
 
         FormLayout form = PilotDialogLayout.responsiveForm();
-        form.add(typeCombo, occurredAtField);
-        form.add(subjectField, 2);
-        form.add(contentField, 2);
+        form.add(AdmissionFieldHelp.of(typeCombo, "admission.prospect.help.activity.type"), AdmissionFieldHelp.of(occurredAtField, "admission.prospect.help.activity.occurred.at"));
+        form.add(AdmissionFieldHelp.of(subjectField, "admission.prospect.help.activity.subject"), 2);
+        form.add(AdmissionFieldHelp.of(contentField, "admission.prospect.help.activity.content"), 2);
         add(form);
     }
 

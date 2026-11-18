@@ -106,8 +106,20 @@ abstract class AbstractAdmissionProspectGroupFormDialog extends AbstractEditionD
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("admission.group.field.notes")));
         notesField.setMaxLength(2000);
 
-        form.add(groupNameField, organizationField, cohortField, sourceField, campaignField, inquiryDateField, visitDateField, expectedSizeField, coordinatorNameField, coordinatorEmailField, coordinatorPhoneField, ownerCombo, statusCombo);
-        form.add(notesField, 2);
+        form.add(AdmissionFieldHelp.of(groupNameField, "admission.group.help.name"),
+                AdmissionFieldHelp.of(organizationField, "admission.group.help.organization"),
+                AdmissionFieldHelp.of(cohortField, "admission.group.help.cohort"),
+                AdmissionFieldHelp.of(sourceField, "admission.group.help.source"),
+                AdmissionFieldHelp.of(campaignField, "admission.group.help.campaign"),
+                AdmissionFieldHelp.of(inquiryDateField, "admission.group.help.inquiry.date"),
+                AdmissionFieldHelp.of(visitDateField, "admission.group.help.visit.date"),
+                AdmissionFieldHelp.of(expectedSizeField, "admission.group.help.expected.size"),
+                AdmissionFieldHelp.of(coordinatorNameField, "admission.group.help.coordinator.name"),
+                AdmissionFieldHelp.of(coordinatorEmailField, "admission.group.help.coordinator.email"),
+                AdmissionFieldHelp.of(coordinatorPhoneField, "admission.group.help.coordinator.phone"),
+                AdmissionFieldHelp.of(ownerCombo, "admission.group.help.owner"),
+                AdmissionFieldHelp.of(statusCombo, "admission.group.help.status"));
+        form.add(AdmissionFieldHelp.of(notesField, "admission.group.help.notes"), 2);
         add(form);
     }
 

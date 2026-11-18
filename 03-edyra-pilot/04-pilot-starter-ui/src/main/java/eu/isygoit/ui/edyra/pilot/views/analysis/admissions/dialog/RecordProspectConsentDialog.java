@@ -46,9 +46,9 @@ public class RecordProspectConsentDialog extends AbstractEditionDialog {
         channelField.setMaxLength(30);
 
         FormLayout form = PilotDialogLayout.responsiveForm();
-        form.add(typeCombo, 2);
-        form.add(decision, 2);
-        form.add(channelField, 2);
+        form.add(AdmissionFieldHelp.of(typeCombo, "admission.prospect.help.consent.type"), 2);
+        form.add(AdmissionFieldHelp.of(decision, "admission.prospect.help.consent.decision"), 2);
+        form.add(AdmissionFieldHelp.of(channelField, "admission.prospect.help.consent.channel"), 2);
         add(form);
     }
 

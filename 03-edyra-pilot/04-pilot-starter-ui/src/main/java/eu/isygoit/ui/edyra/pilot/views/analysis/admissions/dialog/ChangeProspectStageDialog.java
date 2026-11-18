@@ -57,8 +57,8 @@ public class ChangeProspectStageDialog extends AbstractEditionDialog {
         reasonField.setMaxLength(500);
 
         FormLayout form = PilotDialogLayout.responsiveForm();
-        form.add(stageCombo, 2);
-        form.add(reasonField, 2);
+        form.add(AdmissionFieldHelp.of(stageCombo, "admission.prospect.help.stage.target"), 2);
+        form.add(AdmissionFieldHelp.of(reasonField, "admission.prospect.help.stage.reason"), 2);
         add(form);
     }
 

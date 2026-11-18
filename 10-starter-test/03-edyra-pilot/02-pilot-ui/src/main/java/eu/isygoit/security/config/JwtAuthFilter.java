@@ -25,6 +25,12 @@ public class JwtAuthFilter extends JwtKmsClientAuthFilter {
         return List.of("/",
                 "/images/leaflet/**",
                 "/login/**",
-                "/VAADIN/**");
+                "/VAADIN/**",
+                // PWA: the browser fetches these without credentials, a redirect to /login makes them unusable
+                "/manifest.webmanifest",
+                "/sw.js",
+                "/sw-runtime-resources-precache.js",
+                "/offline.html",
+                "/icons/**");
     }
 }

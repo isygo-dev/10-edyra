@@ -40,8 +40,8 @@ public class MarkProspectLostDialog extends AbstractEditionDialog {
         PilotDialogLayout.tall(commentField);
 
         FormLayout form = PilotDialogLayout.responsiveForm();
-        form.add(reasonCombo, 2);
-        form.add(commentField, 2);
+        form.add(AdmissionFieldHelp.of(reasonCombo, "admission.prospect.help.lose.reason"), 2);
+        form.add(AdmissionFieldHelp.of(commentField, "admission.prospect.help.lose.comment"), 2);
         add(form);
     }
 

@@ -49,8 +49,8 @@ public class AdvanceGroupMembersDialog extends AbstractEditionDialog {
 
         FormLayout form = PilotDialogLayout.responsiveForm();
         form.add(PilotDialogLayout.help(I18n.t("admission.group.dialog.advance.help")));
-        form.add(stageCombo, 2);
-        form.add(reasonField, 2);
+        form.add(AdmissionFieldHelp.of(stageCombo, "admission.group.help.advance.target"), 2);
+        form.add(AdmissionFieldHelp.of(reasonField, "admission.group.help.advance.reason"), 2);
         add(form);
     }
 

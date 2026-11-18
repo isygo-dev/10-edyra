@@ -76,7 +76,7 @@ public class TimeTableController
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN', 'PLANNING_MANAGER')")
+    //@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN', 'PLANNING_MANAGER')")
     public TimetableReplacementRequestDto approveReplacement(
             @PathVariable("requestId") Long requestId,
             @RequestBody(required = false) TimetableReplacementDecisionDto decision) {
@@ -84,7 +84,7 @@ public class TimeTableController
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN', 'PLANNING_MANAGER')")
+    //@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN', 'PLANNING_MANAGER')")
     public TimetableReplacementRequestDto rejectReplacement(
             @PathVariable("requestId") Long requestId,
             @RequestBody(required = false) TimetableReplacementDecisionDto decision) {

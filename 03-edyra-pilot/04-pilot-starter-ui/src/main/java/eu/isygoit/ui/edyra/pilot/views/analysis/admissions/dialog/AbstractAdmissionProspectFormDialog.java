@@ -140,13 +140,26 @@ abstract class AbstractAdmissionProspectFormDialog extends AbstractEditionDialog
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("admission.prospect.field.notes")));
         notesField.setMaxLength(2000);
 
-        form.add(firstNameField, lastNameField, dateOfBirthField, genderCombo, emailField, phoneField,
-                contactPreferenceCombo, levelCombo, cohortField, intakeField, sourceField, campaignField,
-                inquiryDateField, nextFollowUpField, ownerCombo, groupCombo);
-        form.add(notesField, 2);
+        form.add(AdmissionFieldHelp.of(firstNameField, "admission.prospect.help.first.name"),
+                AdmissionFieldHelp.of(lastNameField, "admission.prospect.help.last.name"),
+                AdmissionFieldHelp.of(dateOfBirthField, "admission.prospect.help.date.of.birth"),
+                AdmissionFieldHelp.of(genderCombo, "admission.prospect.help.gender"),
+                AdmissionFieldHelp.of(emailField, "admission.prospect.help.email"),
+                AdmissionFieldHelp.of(phoneField, "admission.prospect.help.phone"),
+                AdmissionFieldHelp.of(contactPreferenceCombo, "admission.prospect.help.contact.preference"),
+                AdmissionFieldHelp.of(levelCombo, "admission.prospect.help.intended.level"),
+                AdmissionFieldHelp.of(cohortField, "admission.prospect.help.cohort"),
+                AdmissionFieldHelp.of(intakeField, "admission.prospect.help.intake"),
+                AdmissionFieldHelp.of(sourceField, "admission.prospect.help.source"),
+                AdmissionFieldHelp.of(campaignField, "admission.prospect.help.campaign"),
+                AdmissionFieldHelp.of(inquiryDateField, "admission.prospect.help.inquiry.date"),
+                AdmissionFieldHelp.of(nextFollowUpField, "admission.prospect.help.next.follow.up"),
+                AdmissionFieldHelp.of(ownerCombo, "admission.prospect.help.owner"),
+                AdmissionFieldHelp.of(groupCombo, "admission.prospect.help.group"));
+        form.add(AdmissionFieldHelp.of(notesField, "admission.prospect.help.notes"), 2);
         if (consentAtRegistration) {
             consentCheckbox = new Checkbox(I18n.t("admission.prospect.field.consent"));
-            form.add(consentCheckbox, 2);
+            form.add(AdmissionFieldHelp.of(consentCheckbox, "admission.prospect.help.consent"), 2);
         }
         add(form);
     }

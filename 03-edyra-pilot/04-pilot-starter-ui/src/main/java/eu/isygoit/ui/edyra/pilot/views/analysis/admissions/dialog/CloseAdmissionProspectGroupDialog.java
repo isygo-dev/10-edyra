@@ -55,9 +55,9 @@ public class CloseAdmissionProspectGroupDialog extends AbstractEditionDialog {
         FormLayout form = PilotDialogLayout.responsiveForm();
         form.add(PilotDialogLayout.help(I18n.t("admission.group.dialog.close.help",
                 group.getOpenMemberCount() == null ? 0 : group.getOpenMemberCount())));
-        form.add(statusCombo, 2);
-        form.add(reasonCombo, 2);
-        form.add(commentField, 2);
+        form.add(AdmissionFieldHelp.of(statusCombo, "admission.group.help.close.status"), 2);
+        form.add(AdmissionFieldHelp.of(reasonCombo, "admission.group.help.close.reason"), 2);
+        form.add(AdmissionFieldHelp.of(commentField, "admission.group.help.close.comment"), 2);
         add(form);
     }
 

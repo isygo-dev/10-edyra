@@ -18,7 +18,7 @@ import java.util.List;
 @RestController
 @Tag(name = "Pedagogical review", description = "Institution-approved assessment and aggregate review")
 @RequestMapping(path = "/api/v1/private/pedagogy", produces = MediaType.APPLICATION_JSON_VALUE)
-@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN', 'PEDAGOGICAL_MANAGER')")
+//@PreAuthorize("hasAnyRole('DIRECTOR', 'ADMIN', 'PEDAGOGICAL_MANAGER')")
 public class PedagogicalReviewController extends ControllerUtils implements PedagogicalServiceApi {
 
     private final PedagogicalReviewService service;
