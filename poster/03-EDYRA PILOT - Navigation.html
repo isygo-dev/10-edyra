@@ -600,13 +600,17 @@
                     <span class="name">Élèves</span></div>
                 <div class="route">/edyra-pilot/students</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer et consulter les informations élève disponibles dans le référentiel et les
-                    vues de dossier. L'historique complet, les documents et le suivi individualisé dépendent des
-                    données raccordées et des habilitations déployées.
+                <div class="desc">Gérer le référentiel élève (identité, coordonnées, niveaux et classes, besoins
+                    particuliers, bourse, notes, photo, pièces jointes multiples) et ouvrir le dossier complet
+                    (<code>/edyra-pilot/students/{id}</code>) : sections modifiables séparément et export PDF imprimable.
+                    Le cycle de vie de l'élève est géré par statut (prospect, candidat, inscrit, en congé, suspendu,
+                    retiré, transféré, exclu, décédé, ancien élève, bloqué) avec historique des changements et motif.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Consultation des dossiers, gestion des affectations, suivi
                     des parcours. La direction s'y réfère notamment lors de l'examen des situations individuelles
-                    signalées par les équipes pédagogiques.
+                    signalées par les équipes pédagogiques. Les liens parent-élève (responsabilités, responsable
+                    financier) sont portés par la fiche parent. L'import en masse, la détection de doublons, la
+                    fusion de dossiers et le dossier de pièces obligatoires ne sont pas couverts.
                 </div>
             </div>
             <div class="menu-card">
@@ -654,7 +658,7 @@
                 </div>
                 <div class="usage"><strong>Usage :</strong> Réservé aux rôles DIRECTOR et ADMIN. Les effectifs
                     distinguent les statuts confirmés (CONFIRMED, PARTIALLY_PAID, PAID) et en attente (PROMISE,
-                    PRE_ENROLLED, WAITING_LIST) ; les dossiers en attente sans affectation sont signalés. Le seuil
+                    ACCEPTED, PRE_ENROLLED, WAITING_LIST) ; les dossiers en attente sans affectation sont signalés. Le seuil
                     « proche de la capacité » est configurable dans les propriétés de l’application.
                 </div>
             </div>
@@ -725,18 +729,67 @@
             <div class="menu-card">
                 <span class="section-badge gold">Organisation</span>
                 <div class="head">
+                    <div class="icon">🏢</div>
+                    <span class="name">Sites scolaires</span></div>
+                <div class="route">/edyra-pilot/school-sites</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Gérer les sites de l'établissement (nom, adresse, ville, fuseau horaire) auxquels
+                    sont rattachés le personnel, les services et les salles.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Établissements multi-sites. Les calendriers, jours
+                    fermés et responsables par site ne sont pas modélisés au-delà de ce rattachement.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge gold">Organisation</span>
+                <div class="head">
+                    <div class="icon">🧩</div>
+                    <span class="name">Configuration des emplois du temps</span></div>
+                <div class="route">/edyra-pilot/timetable-configuration</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Paramétrer par année scolaire les journées, pauses et exceptions de calendrier,
+                    les besoins d'enseignement, groupes d'enseignement et profils de planification des enseignants
+                    (jours travaillés, règles horaires, indisponibilités datées).
+                </div>
+                <div class="usage"><strong>Usage :</strong> Préparer la construction de la grille. Les emplois du temps
+                    suivent les statuts brouillon, publié, clôturé, remplacement approuvé ; une demande de remplacement
+                    d'enseignant ou de salle passe par une validation (en attente, approuvée, refusée) tracée dans
+                    l'historique des changements.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge gold">Organisation</span>
+                <div class="head">
+                    <div class="icon">📐</div>
+                    <span class="name">Occupation des salles</span></div>
+                <div class="route">/edyra-pilot/room-utilization</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Mesurer l'utilisation des salles par capacité et créneau à partir des emplois du
+                    temps, des périodes de disponibilité et des jours de fermeture par année scolaire.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Arbitrer l'affectation ou la réaffectation de locaux. La
+                    fiabilité dépend de la capacité renseignée et de la publication des emplois du temps.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge gold">Organisation</span>
+                <div class="head">
                     <div class="icon">📋</div>
                     <span class="name">Inscriptions / Affectations</span></div>
                 <div class="route">/edyra-pilot/enrollments</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer les inscriptions et affectations disponibles par élève, classe et option. Le
-                    suivi dédié des effectifs et capacités est disponible dans « Suivi des inscriptions et capacités ».
-                    Les détails d'inscription et l'historique des affectations restent accessibles selon les rôles
-                    autorisés.
+                <div class="desc">Piloter le cycle d'une inscription annuelle par workflow contrôlé par le serveur :
+                    promesse → candidature → étude → acceptée → pré-inscrite → confirmée → active → terminée, avec
+                    liste d'attente, échange, et sorties (refusée, déclinée, expirée, transférée, retirée, exclue,
+                    annulée). Un motif est exigé pour les refus, annulations, transferts, retraits et exclusions ;
+                    les changements de statut peuvent être appliqués en masse et sont historisés. Les paiements
+                    d'inscription (montant, date, mode, référence) et les affectations classe/option sont rattachés
+                    au dossier.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Gestion des flux d'élèves, répartition par niveau, suivi des
                     départs/arrivées. Particulièrement sollicité lors des campagnes de réinscription et des mouvements
-                    en cours d'année.
+                    en cours d'année. Les échéanciers de frais, factures, remises (fratrie, bourse), relances
+                    d'impayés, pièces obligatoires et la campagne de réinscription en masse ne sont pas couverts.
                 </div>
             </div>
         </div>
@@ -770,7 +823,21 @@
                     Cette page ne gère pas encore les véhicules, les capacités ou les incidents de transport.
                 </div>
                 <div class="children-hint">
-                    Sous-menu : <code>address-map</code> · <code>simulation</code>
+                    Sous-menu : <code>address-map</code> · <code>simulation</code> · <code>safety</code>
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge blue">Transport</span>
+                <div class="head">
+                    <div class="icon">🦺</div>
+                    <span class="name">Sécurité du transport</span></div>
+                <div class="route">/edyra-pilot/transport/safety</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Revoir les circuits (revue de sécurité) et consulter les incidents liés au
+                    transport.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Suivi sécurité par circuit. La liste des personnes
+                    autorisées à récupérer l'enfant n'est pas gérée.
                 </div>
             </div>
             <div class="menu-card">
@@ -976,12 +1043,17 @@
                     <span class="name">Administration</span></div>
                 <div class="route">/edyra-pilot/administration</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Paramétrer les données de base : structure, cycles, périodes scolaires, règlements.
-                    Ces paramètres conditionnent le fonctionnement de l'ensemble des autres modules de l'établissement.
+                <div class="desc">Hub à neuf onglets : <strong>Général</strong> (profil de l'établissement, devise),
+                    <strong>Années scolaires</strong> (planifiée, active, clôturée…), <strong>Niveaux</strong>,
+                    <strong>Périodes</strong> (trimestres, semestres…), <strong>Règlements</strong> (règles
+                    paramétrables par portée et dates d'effet, valeur ou script), <strong>Départements</strong>,
+                    <strong>Services</strong>, <strong>Sections</strong> et <strong>Annexes</strong> (tables de
+                    référence). Chaque entité accepte des pièces jointes.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Configuration initiale, gestion des années scolaires,
                     options générales. Généralement pris en main par la direction et l'équipe administrative lors de
-                    l'ouverture d'un nouvel exercice.
+                    l'ouverture d'un nouvel exercice. L'ouverture d'une année par recopie de la précédente, la clôture
+                    avec contrôles bloquants et le passage de classe en masse ne sont pas couverts.
                 </div>
             </div>
             <div class="menu-card">
@@ -1029,9 +1101,11 @@
                     <span class="name">Personnel</span></div>
                 <div class="route">/edyra-pilot/staff</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Gérer les dossiers du personnel et les informations disponibles. La gestion des
-                    contrats, congés, formations, compétences et charges de travail doit être confirmée pour chaque
-                    établissement et intégration.
+                <div class="desc">Gérer les dossiers du personnel : identité, rôle (enseignant, direction,
+                    administratif, santé, etc.), statut (actif, essai, congés, suspendu, démission…), poste, grade,
+                    service, site, manager, type et dates de contrat, fin de période d'essai, quotité (ETP, heures
+                    hebdomadaires), solde de congés, langues, certifications, compétences et qualifications. Le suivi
+                    de la charge de travail, des demandes de congé et des formations n'est pas un parcours dédié.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Référentiel du personnel et point de départ pour le
                     pilotage des effectifs. Les décisions de recrutement ou de répartition de charge nécessitent des
@@ -1078,26 +1152,73 @@
                 </div>
             </div>
             <div class="menu-card">
-                <span class="section-badge green">Analyse</span>
+                <span class="section-badge green">Admissions</span>
                 <div class="head">
                     <div class="icon">🎓</div>
-                    <span class="name">Campagnes d’admission</span></div>
+                    <span class="name">Prospects d’admission</span></div>
                 <div class="route">/edyra-pilot/admissions</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Analyser le parcours des prospects par cohorte, source et campagne, de la demande à
-                    la visite, la candidature, l’offre, la confirmation et le paiement. Le filtre de période porte sur
-                    la date de demande ; l’étape est mesurée jusqu’à la date de fin choisie. Chaque prospect est
-                    compté une seule fois par étape. Pour une étape donnée, le taux divise les transitions observées
-                    depuis l’étape précédente par le nombre de prospects distincts ayant atteint cette étape
-                    précédente, dans la même population filtrée.
+                <div class="desc">Suivre chaque famille <strong>avant le dossier</strong> : un prospect est enregistré par
+                    cohorte, source et campagne, puis avance dans trois étapes — demande, visite, candidature (dossier
+                    déposé). Il ne fait qu’avancer (les étapes peuvent être sautées) ; il est clos comme « perdu » avec un
+                    motif obligatoire, ou « converti » une fois la candidature déposée. Chaque changement d’étape est
+                    historisé (auteur, date, commentaire) ; les appels, e-mails, rendez-vous et visites sont consignés
+                    comme activités. <strong>Frontière avec l’inscription :</strong> le prospect possède l’avant-dossier ;
+                    à partir de la candidature, l’inscription possède tout le reste (étude, offre,
+                    place réservée, paiement, confirmation, présence, sorties) et le paiement n’existe que sur
+                    l’inscription.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Vue agrégée accessible aux rôles DIRECTOR, ADMIN,
-                    ADMISSIONS et COMMUNICATION. La création des prospects, les transitions et la gestion du
-                    consentement sont exposées par l’API admissions ; les sources, campagnes, cohortes et dates de
-                    demande sont conservées. Les coordonnées et préférences ne sont retournées que si le consentement
-                    est actif, et sont effacées à sa révocation. Les rôles ADMISSIONS et COMMUNICATION doivent être
-                    provisionnés dans le service d’identité. Le coût par inscription et le ROI restent indisponibles
-                    tant que les dépenses ne sont pas rapprochées et la règle d’attribution approuvée.
+                <div class="usage"><strong>Usage :</strong> Un bandeau affiche les prospects ouverts, convertis,
+                    perdus, les relances en retard et le nombre de prospects ouverts par étape. Un prospect est unique
+                    par cohorte, e-mail et nom (les frères et sœurs peuvent partager l’e-mail du responsable). Le
+                    consentement au traitement des données est enregistré comme événement ; son retrait efface les
+                    coordonnées. Un prospect clos n’est plus modifiable et un prospect converti n’est jamais supprimé.
+                    Le genre et la date de naissance sont obligatoires dès l’étape « candidature » : le passage à cette
+                    étape est refusé tant qu’ils manquent, et ils ne peuvent plus être vidés ensuite.
+                    <em>Conversion</em> : elle crée l’élève et son inscription (statut candidature) en une seule
+                    opération, avec le nom, le genre, la date de naissance, les coordonnées et le niveau visé ;
+                    l’année scolaire est celle de la rentrée visée, sinon l’année ouverte, et la conversion est refusée
+                    sans rien créer si aucune n’est trouvée. Un élève de même nom et même date de naissance est
+                    <strong>réutilisé</strong> (plusieurs correspondances : conversion refusée), et une inscription
+                    vivante de la même année est <strong>reliée</strong> au lieu d’être doublée. Le prospect garde le
+                    lien vers l’élève et l’inscription. <em>Dans l’autre sens</em> : une inscription créée
+                    directement (réinscription, famille déjà connue) clôt d’elle-même, comme convertis, les prospects
+                    ouverts de même nom et de même date de naissance ou e-mail, avec une trace dans leur historique ; la
+                    création directe reste libre. Le statut d’élève « prospect » désigne une fiche élève pas encore
+                    admise, distincte du prospect (contact commercial). Un mode Kanban s’ajoute aux modes cartes et
+                    tableau : une colonne par étape, puis « converti » et « perdu » ; un prospect ouvert se déplace par
+                    glisser-déposer, qui ouvre le dialogue habituel. L’entonnoir par cohorte se lit sur les prospects
+                    avant le dossier et sur les statuts d’inscription après. Le coût par inscription et le ROI ne sont
+                    pas calculés.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge green">Admissions</span>
+                <div class="head">
+                    <div class="icon">👥</div>
+                    <span class="name">Groupes de prospects</span></div>
+                <div class="route">/edyra-pilot/admissions/groups</div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Traiter en une fois les prospects approchés ensemble (classe d’une école partenaire,
+                    association, entreprise), par exemple pour une journée de visite : organisation, cohorte, source,
+                    campagne, date de visite, effectif attendu, coordinateur et responsable du suivi. La fiche du groupe
+                    liste ses membres avec leur étape et affiche le nombre de membres par rapport à l’effectif attendu, la
+                    répartition par étape et le nombre de membres sans consentement ; les échanges avec le groupe
+                    (appel au coordinateur, invitation, visite collective) y sont consignés comme activités.
+                </div>
+                <div class="usage"><strong>Usage :</strong> <em>Ajouter des membres</em> : une personne par ligne
+                    (nom ; prénom ; e-mail ; téléphone, les deux derniers facultatifs, 200 lignes au plus) ; la cohorte, la
+                    source, la campagne, la date de demande et le responsable viennent du groupe. Une personne déjà
+                    enregistrée pour la cohorte est ignorée et comptée, une ligne inutilisable est signalée avec son numéro
+                    et les autres sont créées. <em>Faire avancer</em> : tous les membres ouverts passent à l’étape choisie
+                    (par exemple « visite » après la journée) ; ceux déjà plus loin sont laissés, et à partir de la candidature
+                    ceux sans genre ou sans date de naissance sont laissés et nommés. <em>Clore le groupe</em> : annulé
+                    (visite annulée par l’établissement) ou perdu (le groupe a choisi ailleurs, motif obligatoire) ;
+                    les membres ouverts sont clos comme perdus avec le groupe, après confirmation du nombre concerné, et
+                    un groupe clos est en lecture seule. Un groupe nouveau devient actif avec son premier membre ; le
+                    statut « confirmé » se pose à la main, une fois le groupe peuplé. Le consentement reste individuel,
+                    famille par famille, et la conversion en élève reste individuelle. Un groupe qui a encore des
+                    prospects ne peut pas être supprimé.
                 </div>
             </div>
             <div class="menu-card">

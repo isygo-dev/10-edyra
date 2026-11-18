@@ -31,9 +31,10 @@ public interface IEnumEnrollmentStatus {
      */
     Set<Types> CAPACITY_COMMITTED = Set.of(Types.CONFIRMED, Types.ACTIVE, Types.EXCHANGE);
     /**
-     * Seats reserved or hoped for: shown next to the committed ones, never counted as full.
+     * Seats reserved, offered or hoped for: shown next to the committed ones, never counted as full. An accepted
+     * enrollment (the school made an offer) holds a seat as much as a pre-enrolled one.
      */
-    Set<Types> CAPACITY_PENDING = Set.of(Types.PROMISE, Types.PRE_ENROLLED, Types.WAITING_LIST);
+    Set<Types> CAPACITY_PENDING = Set.of(Types.PROMISE, Types.ACCEPTED, Types.PRE_ENROLLED, Types.WAITING_LIST);
 
     static Phase phase(Types status) {
         if (status == null) {

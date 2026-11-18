@@ -9,6 +9,7 @@ public final class EdyraPilotNavRegistry implements INavRegistry {
 
     private static final String TRANSPORT = "edyra-pilot/transport";
     private static final String CANTEEN = "edyra-pilot/canteen";
+    private static final String ADMISSIONS = "edyra-pilot/admissions";
 
     public static final List<NavTarget> ALL = List.of(
             // ═══════════════════════════════════════════════════════════
@@ -98,8 +99,10 @@ public final class EdyraPilotNavRegistry implements INavRegistry {
             // ═══════════════════════════════════════════════════════════
             new NavTarget("edyra.pilot.nav.reports", "edyra-pilot/reports",
                     VaadinIcon.FILE_TREE, "edyra-pilot", PilotSection.ANALYSIS.labelKey, null),
-            new NavTarget("edyra.pilot.nav.admissions", "edyra-pilot/admissions",
-                    VaadinIcon.CHART_LINE, "edyra-pilot", PilotSection.ANALYSIS.labelKey, null),
+            new NavTarget("edyra.pilot.nav.admissions", ADMISSIONS,
+                    VaadinIcon.USER_CHECK, "edyra-pilot", PilotSection.ANALYSIS.labelKey, null),
+            new NavTarget("edyra.pilot.nav.admissions-groups", ADMISSIONS + "/groups",
+                    VaadinIcon.GROUP, "edyra-pilot", PilotSection.ANALYSIS.labelKey, ADMISSIONS),
             new NavTarget("edyra.pilot.nav.performance", "edyra-pilot/performance",
                     VaadinIcon.CHART_LINE, "edyra-pilot", PilotSection.ANALYSIS.labelKey, null),
             new NavTarget("edyra.pilot.nav.projects", "edyra-pilot/projects",

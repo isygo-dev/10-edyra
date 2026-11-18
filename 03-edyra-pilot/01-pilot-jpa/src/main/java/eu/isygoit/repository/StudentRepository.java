@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -110,6 +111,15 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
     @Query("select s from Student s where lower(s.tenant) = lower(coalesce(:tenant, '')) "
             + "and lower(s.code) = lower(coalesce(:code, ''))")
     Optional<Student> findForWorkflowByCode(@Param("tenant") String tenant, @Param("code") String code);
+
+    /**
+     * Students that are the given person: same first name, last name and date of birth (case-insensitive).
+     */
+    @Query("select s from Student s where lower(s.tenant) = lower(coalesce(:tenant, '')) "
+            + "and lower(s.firstName) = lower(:firstName) and lower(s.lastName) = lower(:lastName) "
+            + "and s.birthDate = :birthDate")
+    List<Student> findAllByIdentity(@Param("tenant") String tenant, @Param("firstName") String firstName,
+                                    @Param("lastName") String lastName, @Param("birthDate") java.time.LocalDate birthDate);
 
     interface StudentLocationCountView {
         String getCity();

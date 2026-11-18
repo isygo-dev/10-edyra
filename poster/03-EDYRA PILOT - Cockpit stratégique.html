@@ -429,8 +429,8 @@
                         d’audit et des plans correctifs doit être vérifiée pour chaque établissement.</p></div>
                 <div class="card"><h3>Analyse et communication</h3>
                     <p>Les vues de performance, rapports, projets, KPI, messages, groupes de destinataires et enquêtes
-                        sont proposées. L’analyse des campagnes d’admission est disponible par source, campagne et
-                        cohorte ; l’alimentation des prospects et leurs transitions passent par l’API dédiée. La
+                        sont proposées. Le suivi des prospects d’admission (entonnoir, activités, consentements) et de leurs
+                        groupes est disponible ; l’analyse de conversion par cohorte reste à reprendre. La
                         génération, la diffusion, les alertes et les accusés de lecture dépendent des fonctions
                         effectivement activées.</p></div>
             </div>
@@ -614,7 +614,8 @@
                         Étendre cette boucle aux incidents, à la conformité et aux projets pour que le tableau de bord
                         conduise à des actions contrôlables, pas seulement à l’affichage d’un chiffre.</p></div>
                 <div class="card"><h3>5. Mesurer les admissions et la communication</h3>
-                    <p>L’analyse des admissions par source, campagne, cohorte et étape est disponible. La mesure des
+                    <p>Le suivi des prospects par étape, source et campagne est disponible ; la comparaison de conversion par
+                        cohorte reste à reprendre sur ce parcours. La mesure des
                         dépenses marketing reste conditionnée à leur rapprochement et à l’approbation d’une règle
                         d’attribution. La livraison des communications et les actions prises après les enquêtes
                         restent à développer.</p></div>
@@ -627,8 +628,8 @@
 
         <section class="section">
             <h2>💡 Scénarios prioritaires pour la direction <span class="line"></span></h2>
-            <p class="desc">US-02 (brief quotidien), US-03 (suivi des absences répétées) et US-07 (analyse des
-                campagnes d’admission) sont implémentées. Leur usage réel reste conditionné aux habilitations et aux
+            <p class="desc">US-02 (brief quotidien), US-03 (suivi des absences répétées) et US-07 (suivi des
+                prospects d’admission) sont implémentées. Leur usage réel reste conditionné aux habilitations et aux
                 données disponibles ; les autres scénarios ci-dessous restent des parcours cibles, pas une déclaration
                 de disponibilité complète.</p>
             <div class="grid-3">
@@ -654,24 +655,29 @@
                     <h3>📌 Admissions et capacité</h3>
                     <p>Dans le suivi des inscriptions et capacités, les rôles DIRECTOR et ADMIN consultent, par année
                         scolaire et niveau ou classe, les inscriptions confirmées (CONFIRMED, PARTIALLY_PAID, PAID),
-                        les dossiers en attente (PROMISE, PRE_ENROLLED, WAITING_LIST), les réinscriptions et les
+                        les dossiers en attente (PROMISE, ACCEPTED, PRE_ENROLLED, WAITING_LIST), les réinscriptions et les
                         alertes de capacité. Les capacités affichent leur source ; une valeur inconnue reste inconnue.
                         Les dossiers en attente non affectés et l’historique des affectations sont accessibles aux
                         rôles autorisés pour préparer les arbitrages.</p>
                 </div>
                 <div class="card">
-                    <h3>📌 Campagnes d’admission</h3>
-                    <p><strong>US-07 · Analyse des campagnes.</strong> L’écran PILOT
-                        <code>/edyra-pilot/admissions</code> compare, par cohorte, source et campagne, les demandes,
-                        visites, candidatures, offres, confirmations et paiements. La population est définie par la date
-                        de demande ; chaque prospect n’est compté qu’une fois par étape et le taux mesure les passages
-                        observés avant la date de fin. Pour chaque étape, le taux divise les transitions enregistrées
-                        depuis l’étape précédente par le nombre de prospects distincts ayant atteint cette étape
-                        précédente, dans la même population filtrée. Les coordonnées et préférences ne
-                        sont accessibles qu’aux rôles autorisés lorsque le consentement est actif ; sa révocation
-                        efface ces données. La création des prospects et les changements d’étape sont enregistrés via
-                        l’API avec leur historique horodaté. Le coût par inscription et le ROI ne sont pas affichés :
-                        ils attendent le rapprochement des dépenses et l’approbation d’une règle d’attribution.</p>
+                    <h3>📌 Prospects d’admission</h3>
+                    <p><strong>US-07 · Suivi des prospects.</strong> L’écran PILOT
+                        <code>/edyra-pilot/admissions</code> suit chaque famille <strong>avant le dossier</strong> : un
+                        prospect est enregistré par cohorte, source et campagne, puis avance (sans retour possible) de la
+                        demande à la visite et à la candidature. Il est clos comme perdu, avec un motif obligatoire, ou
+                        converti une fois la candidature déposée : la conversion crée (ou réutilise) l’élève et crée (ou
+                        relie) son inscription au statut candidature, avec le genre et la date de naissance obligatoires
+                        dès cette étape. À partir de là, l’<strong>inscription</strong> porte tout le reste (étude, offre,
+                        place réservée, paiement, confirmation) : le prospect et l’inscription ne suivent jamais le même
+                        événement, et une inscription créée directement clôt d’elle-même le prospect correspondant. Chaque
+                        étape est historisée (auteur, date, commentaire), les échanges sont consignés, un mode Kanban
+                        permet de déplacer les prospects par glisser-déposer, et les prospects approchés ensemble (école,
+                        association, entreprise) se regroupent dans <code>/edyra-pilot/admissions/groups</code> : saisie
+                        des membres en lot, avancement de tous les membres après une visite, clôture du groupe qui clôt aussi
+                        ses membres ouverts ; le consentement reste individuel. Le coût par inscription et le ROI ne sont
+                        pas calculés : ils attendent le rapprochement des dépenses et l’approbation d’une règle
+                        d’attribution.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Revue pédagogique trimestrielle</h3>

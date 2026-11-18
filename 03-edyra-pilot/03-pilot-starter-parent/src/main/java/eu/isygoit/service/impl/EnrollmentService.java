@@ -15,7 +15,10 @@ import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.remote.kms.KmsIncrementalKeyService;
 import eu.isygoit.repository.EnrollmentRepository;
 import eu.isygoit.service.IEnrollmentService;
+import eu.isygoit.service.event.EnrollmentCreatedEvent;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -43,6 +46,9 @@ public class EnrollmentService
         implements IEnrollmentService {
 
     static final String ENTITY = Enrollment.class.getSimpleName();
+
+    @Autowired
+    private ApplicationEventPublisher events;
     private static final String CODE_PREFIX = "REG-";
 
     /**
@@ -85,7 +91,10 @@ public class EnrollmentService
             if (SUBSCRIBED_YEARS.add(year)) {
                 registerIncrementalNextCode();   // the sequence of a year that starts after the application did
             }
-            return super.create(tenant, enrollment);
+            Enrollment created = super.create(tenant, enrollment);
+            // the admissions close the open prospect that is this person (see EnrollmentCreatedEvent)
+            events.publishEvent(new EnrollmentCreatedEvent(tenant, created.getCode(), created.getStudent()));
+            return created;
         } finally {
             CODE_YEAR.remove();
         }
