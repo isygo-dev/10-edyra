@@ -75,6 +75,14 @@ abstract class AbstractAdmissionProspectFormDialog extends AbstractEditionDialog
         this.consentAtRegistration = consentAtRegistration;
     }
 
+    private static String nz(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
     /**
      * The DTO that receives the form values on save.
      */
@@ -203,10 +211,6 @@ abstract class AbstractAdmissionProspectFormDialog extends AbstractEditionDialog
         notesField.setValue(nz(dto.getNotes()));
     }
 
-    private static String nz(String value) {
-        return value == null ? "" : value;
-    }
-
     private <T> void select(ComboBox<T> combo, String key, Function<T, String> keyOf) {
         if (key == null) {
             return;
@@ -241,10 +245,6 @@ abstract class AbstractAdmissionProspectFormDialog extends AbstractEditionDialog
         if (consentCheckbox != null) {
             dto.setContactConsent(consentCheckbox.getValue());
         }
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private boolean isValid() {

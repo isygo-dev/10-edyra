@@ -109,6 +109,12 @@
             <version>WC-1.0.261007-T1703</version>
         </dependency>
 
+        <dependency>
+            <groupId>eu.isygo-it.services</groupId>
+            <artifactId>document-management-shared</artifactId>
+            <version>WC-1.0.261007-T1703</version>
+        </dependency>
+
         <!-- PDF generation reuses the AGPL library already used by the UI. -->
         <dependency>
             <groupId>com.itextpdf</groupId>

@@ -62,6 +62,13 @@ public final class AdmissionLookups {
                 .map(nameOf).filter(name -> !name.isBlank()).orElse(key);
     }
 
+    public static String staffName(StaffMinDto member) {
+        String first = member.getFirstName() == null ? "" : member.getFirstName();
+        String last = member.getLastName() == null ? "" : member.getLastName();
+        String name = (first + " " + last).trim();
+        return name.isEmpty() ? (member.getCode() == null ? "" : member.getCode()) : name;
+    }
+
     /**
      * Reloads the groups, so a group created since the screen opened is offered (the staff and the levels change
      * rarely and are not reloaded).
@@ -93,12 +100,5 @@ public final class AdmissionLookups {
     public String groupLabel(Long id) {
         return id == null ? "-" : label(groups, group -> String.valueOf(group.getId()),
                 group -> group.getGroupName() == null ? "" : group.getGroupName(), String.valueOf(id));
-    }
-
-    public static String staffName(StaffMinDto member) {
-        String first = member.getFirstName() == null ? "" : member.getFirstName();
-        String last = member.getLastName() == null ? "" : member.getLastName();
-        String name = (first + " " + last).trim();
-        return name.isEmpty() ? (member.getCode() == null ? "" : member.getCode()) : name;
     }
 }

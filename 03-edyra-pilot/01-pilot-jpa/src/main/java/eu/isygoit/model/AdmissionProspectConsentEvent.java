@@ -26,7 +26,7 @@ import java.time.LocalDateTime;
                                 + SchemaColumnConstantName.C_CONSENT_TYPE + ","
                                 + SchemaColumnConstantName.C_OCCURRED_AT)
         })
-public class AdmissionProspectConsentEvent extends AuditableEntity<Long>  implements ITenantAssignable{
+public class AdmissionProspectConsentEvent extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
     @EqualsAndHashCode.Include

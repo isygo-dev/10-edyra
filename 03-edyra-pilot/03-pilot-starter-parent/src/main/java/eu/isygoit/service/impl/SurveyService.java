@@ -8,7 +8,7 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Survey;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.SurveyRepository;
 import eu.isygoit.service.ISurveyService;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
 @InjectRepository(value = SurveyRepository.class)
 public class SurveyService
         extends CodeAssignableTenantService<Long, Survey, SurveyRepository>

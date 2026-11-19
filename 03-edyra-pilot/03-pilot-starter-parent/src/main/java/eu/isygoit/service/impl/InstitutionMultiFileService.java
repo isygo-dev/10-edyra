@@ -1,16 +1,14 @@
 package eu.isygoit.service.impl;
 
-import eu.isygoit.annotation.InjectCodeGen;
-import eu.isygoit.annotation.InjectCodeGenKms;
-import eu.isygoit.annotation.InjectLinkedFileRepository;
-import eu.isygoit.annotation.InjectRepository;
+import eu.isygoit.annotation.*;
 import eu.isygoit.com.rest.service.tenancy.MultiFileTenantService;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Institution;
 import eu.isygoit.model.InstitutionLinkedFile;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.dms.DmsLinkedFileFeignService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.InstitutionLinkedFileRepository;
 import eu.isygoit.repository.InstitutionRepository;
 import eu.isygoit.service.IInstitutionMultiFileService;
@@ -22,7 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
+@InjectDmsLinkedFileService(value = DmsLinkedFileFeignService.class)
 @InjectRepository(value = InstitutionRepository.class)
 @InjectLinkedFileRepository(value = InstitutionLinkedFileRepository.class)
 public class InstitutionMultiFileService

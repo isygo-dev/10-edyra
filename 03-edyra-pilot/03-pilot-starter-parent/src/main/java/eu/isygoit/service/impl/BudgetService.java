@@ -9,7 +9,7 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Budget;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.BudgetRepository;
 import eu.isygoit.service.IBudgetService;
 import lombok.extern.slf4j.Slf4j;
@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
 @InjectRepository(value = BudgetRepository.class)
 public class BudgetService
         extends CodeAssignableTenantService<Long, Budget, BudgetRepository>

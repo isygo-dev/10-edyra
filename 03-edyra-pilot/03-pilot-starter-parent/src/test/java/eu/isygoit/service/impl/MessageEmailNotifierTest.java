@@ -2,7 +2,7 @@ package eu.isygoit.service.impl;
 
 import eu.isygoit.dto.data.MailMessageDto;
 import eu.isygoit.enums.IEnumEmailTemplate;
-import eu.isygoit.remote.mms.MmsMailMessageService;
+import eu.isygoit.remote.mms.MmsMailMessageFeignService;
 import eu.isygoit.types.MsgTemplateVariables;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,7 +22,7 @@ import static org.mockito.Mockito.*;
 class MessageEmailNotifierTest {
 
     @Mock
-    private MmsMailMessageService mailMessageService;
+    private MmsMailMessageFeignService mailMessageService;
 
     @Test
     void sendsOneEmailToEachQueuedRecipient() throws Exception {

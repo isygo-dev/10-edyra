@@ -2,6 +2,7 @@ package eu.isygoit.service.impl;
 
 import eu.isygoit.annotation.InjectCodeGen;
 import eu.isygoit.annotation.InjectCodeGenKms;
+import eu.isygoit.annotation.InjectDmsLinkedFileService;
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
 import eu.isygoit.constants.TenantConstants;
@@ -12,7 +13,8 @@ import eu.isygoit.model.SchoolYear;
 import eu.isygoit.model.Teacher;
 import eu.isygoit.model.TeacherPlanningProfile;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.dms.DmsLinkedFileFeignService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.SchoolYearRepository;
 import eu.isygoit.repository.TeacherPlanningProfileRepository;
 import eu.isygoit.repository.TeacherRepository;
@@ -28,7 +30,8 @@ import java.util.Set;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
+@InjectDmsLinkedFileService(value = DmsLinkedFileFeignService.class)
 @InjectRepository(value = TeacherPlanningProfileRepository.class)
 public class TeacherPlanningProfileService
         extends CodeAssignableTenantService<Long, TeacherPlanningProfile, TeacherPlanningProfileRepository>

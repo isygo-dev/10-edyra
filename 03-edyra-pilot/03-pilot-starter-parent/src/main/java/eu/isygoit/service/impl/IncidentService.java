@@ -9,7 +9,7 @@ import eu.isygoit.enums.IncidentOwnerType;
 import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.model.*;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.IncidentRepository;
 import eu.isygoit.repository.StaffRepository;
 import eu.isygoit.repository.StudentRepository;
@@ -25,7 +25,7 @@ import org.springframework.util.StringUtils;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
 @InjectRepository(value = IncidentRepository.class)
 public class IncidentService
         extends CodeAssignableTenantService<Long, Incident, IncidentRepository>

@@ -29,8 +29,8 @@ public final class PilotCardTable<T> {
     private final Div cardsContainer;
     private final Grid<T> grid = new Grid<>();
     private final ManagementViewModeSwitch modeSwitch;
-    private List<T> allItems = List.of();    private final PagerBar pager = new PagerBar(this::goToPage);
-    private Function<T, Component> cardFactory;
+    private List<T> allItems = List.of();
+    private Function<T, Component> cardFactory;    private final PagerBar pager = new PagerBar(this::goToPage);
     private Component emptyState;
     private int page;
     private boolean supported;
@@ -164,6 +164,7 @@ public final class PilotCardTable<T> {
             return ManagementGridSupport.buildActionsCell(actions);
         }).setHeader("").setAutoWidth(true).setFlexGrow(0);
     }
+
 
 
 

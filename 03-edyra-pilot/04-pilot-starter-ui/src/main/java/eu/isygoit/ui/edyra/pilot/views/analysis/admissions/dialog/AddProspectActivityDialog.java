@@ -61,6 +61,10 @@ public class AddProspectActivityDialog extends AbstractEditionDialog {
         add(form);
     }
 
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
     @Override
     protected boolean onOk() {
         if (typeCombo.getValue() == null) {
@@ -86,9 +90,5 @@ public class AddProspectActivityDialog extends AbstractEditionDialog {
             append(I18n.t("admission.prospect.dialog.activity.error", e.getMessage()));
             return false;
         }
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 }

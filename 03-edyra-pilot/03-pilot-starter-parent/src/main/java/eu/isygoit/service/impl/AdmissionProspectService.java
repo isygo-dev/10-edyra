@@ -3,36 +3,13 @@ package eu.isygoit.service.impl;
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.CrudTenantService;
 import eu.isygoit.dto.data.AdmissionProspectStatsDto;
-import eu.isygoit.enums.IEnumAdmissionContactPreference;
-import eu.isygoit.enums.IEnumAdmissionStage;
-import eu.isygoit.enums.IEnumProspectConsentType;
-import eu.isygoit.enums.IEnumProspectLostReason;
-import eu.isygoit.enums.IEnumProspectStatus;
-import eu.isygoit.enums.IEnumEnrollmentStatus;
-import eu.isygoit.enums.IEnumSchoolYearStatus;
+import eu.isygoit.enums.*;
 import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.exception.ObjectNotFoundException;
-import eu.isygoit.model.AdmissionProspect;
-import eu.isygoit.model.Enrollment;
-import eu.isygoit.model.SchoolLevel;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.Student;
-import eu.isygoit.repository.AdmissionProspectActivityRepository;
-import eu.isygoit.repository.AdmissionProspectConsentEventRepository;
-import eu.isygoit.repository.AdmissionProspectGroupRepository;
-import eu.isygoit.repository.AdmissionProspectRepository;
-import eu.isygoit.repository.AdmissionProspectStageHistoryRepository;
-import eu.isygoit.repository.EnrollmentRepository;
-import eu.isygoit.repository.SchoolLevelRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.StudentRepository;
-import eu.isygoit.service.IAdmissionProspectConsentEventService;
-import eu.isygoit.service.IAdmissionProspectService;
-import eu.isygoit.service.IEnrollmentService;
-import eu.isygoit.service.IStudentService;
+import eu.isygoit.model.*;
+import eu.isygoit.repository.*;
+import eu.isygoit.service.*;
 import eu.isygoit.service.event.EnrollmentCreatedEvent;
-import eu.isygoit.service.IAdmissionProspectStageHistoryService;
-import eu.isygoit.service.StatusWorkflowService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
@@ -46,12 +23,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * CRUD and pipeline workflow of {@link AdmissionProspect}.
@@ -70,6 +42,11 @@ public class AdmissionProspectService
         extends CrudTenantService<Long, AdmissionProspect, AdmissionProspectRepository>
         implements IAdmissionProspectService {
 
+    /**
+     * Prospect being converted by the current thread: the enrollment it creates must not close it a second time
+     * through the {@link EnrollmentCreatedEvent} listener.
+     */
+    private static final ThreadLocal<Long> CONVERTING = new ThreadLocal<>();
     @Autowired
     private IAdmissionProspectStageHistoryService stageHistoryService;
     @Autowired
@@ -260,12 +237,6 @@ public class AdmissionProspectService
                 "LOST: " + reason.name() + (StringUtils.hasText(comment) ? " - " + comment.trim() : ""));
         return saved;
     }
-
-    /**
-     * Prospect being converted by the current thread: the enrollment it creates must not close it a second time
-     * through the {@link EnrollmentCreatedEvent} listener.
-     */
-    private static final ThreadLocal<Long> CONVERTING = new ThreadLocal<>();
 
     @Override
     public AdmissionProspect convertToStudent(String tenant, Long prospectId) {

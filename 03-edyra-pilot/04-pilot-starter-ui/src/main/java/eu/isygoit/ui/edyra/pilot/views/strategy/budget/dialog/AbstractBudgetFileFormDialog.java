@@ -4,7 +4,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.NumberField;
-import eu.isygoit.dto.common.LinkedFileMinDto;
+import eu.isygoit.dto.common.LinkedFileDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
@@ -30,7 +30,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * the prefix is e.g. {@code budget.dialog.create}.
  */
 @Slf4j
-abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileMinDto<Long>> extends AbstractEditionDialog {
+abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileDto<Long>> extends AbstractEditionDialog {
 
     private final String messagePrefix;
     private final boolean creating;
@@ -53,7 +53,7 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileMinDto<Long>>
     /**
      * Attachments manager preconfigured for staged uploads (not built yet).
      */
-    static <T extends LinkedFileMinDto<Long>> AdditionalFilesManager<T> stagedFiles() {
+    static <T extends LinkedFileDto<Long>> AdditionalFilesManager<T> stagedFiles() {
         return AdditionalFilesManager.<T>empty()
                 .dropLabel(I18n.t("budget.upload.drop.label"))
                 .staging(true)

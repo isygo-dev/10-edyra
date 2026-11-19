@@ -718,28 +718,28 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_STATUS_COMMENT = "STATUS_COMMENT";
 
     // SchemaColumnConstantName — additions
-    String C_GROUP_ID            = "GROUP_ID";
-    String C_GROUP_NAME          = "GROUP_NAME";
-    String C_ORGANIZATION_NAME   = "ORGANIZATION_NAME";
-    String C_DATE_OF_BIRTH       = "DATE_OF_BIRTH";
-    String C_INTENDED_LEVEL      = "INTENDED_LEVEL";
-    String C_INTAKE              = "INTAKE";
+    String C_GROUP_ID = "GROUP_ID";
+    String C_GROUP_NAME = "GROUP_NAME";
+    String C_ORGANIZATION_NAME = "ORGANIZATION_NAME";
+    String C_DATE_OF_BIRTH = "DATE_OF_BIRTH";
+    String C_INTENDED_LEVEL = "INTENDED_LEVEL";
+    String C_INTAKE = "INTAKE";
     String C_NEXT_FOLLOW_UP_DATE = "NEXT_FOLLOW_UP_DATE";
-    String C_LOST_REASON         = "LOST_REASON";
-    String C_LOST_DATE           = "LOST_DATE";
-    String C_CONVERTED_STUDENT_ID= "CONVERTED_STUDENT_ID";
-    String C_CONVERSION_DATE     = "CONVERSION_DATE";
+    String C_LOST_REASON = "LOST_REASON";
+    String C_LOST_DATE = "LOST_DATE";
+    String C_CONVERTED_STUDENT_ID = "CONVERTED_STUDENT_ID";
+    String C_CONVERSION_DATE = "CONVERSION_DATE";
     String C_CONVERTED_ENROLLMENT = "CONVERTED_ENROLLMENT";
-    String C_ACTIVITY_TYPE       = "ACTIVITY_TYPE";
+    String C_ACTIVITY_TYPE = "ACTIVITY_TYPE";
 
-    String C_OCCURRED_AT         = "OCCURRED_AT";
-    String C_CONSENT_TYPE        = "CONSENT_TYPE";
-    String C_GRANTED             = "GRANTED";
-    String C_CHANNEL             = "CHANNEL";
-    String C_SOURCE_IP           = "SOURCE_IP";
-    String C_EXPECTED_SIZE       = "EXPECTED_SIZE";
-    String C_COORDINATOR_NAME    = "COORDINATOR_NAME";
-    String C_COORDINATOR_EMAIL   = "COORDINATOR_EMAIL";
-    String C_COORDINATOR_PHONE   = "COORDINATOR_PHONE";
-    String C_VISIT_DATE          = "VISIT_DATE";
+    String C_OCCURRED_AT = "OCCURRED_AT";
+    String C_CONSENT_TYPE = "CONSENT_TYPE";
+    String C_GRANTED = "GRANTED";
+    String C_CHANNEL = "CHANNEL";
+    String C_SOURCE_IP = "SOURCE_IP";
+    String C_EXPECTED_SIZE = "EXPECTED_SIZE";
+    String C_COORDINATOR_NAME = "COORDINATOR_NAME";
+    String C_COORDINATOR_EMAIL = "COORDINATOR_EMAIL";
+    String C_COORDINATOR_PHONE = "COORDINATOR_PHONE";
+    String C_VISIT_DATE = "VISIT_DATE";
 }

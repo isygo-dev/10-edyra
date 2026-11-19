@@ -11,7 +11,7 @@ import eu.isygoit.exception.ObjectNotFoundException;
 import eu.isygoit.mapper.TimeTableConfigurationMapper;
 import eu.isygoit.model.*;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.*;
 import eu.isygoit.service.ITimeTableConfigurationService;
 import jakarta.validation.ConstraintViolation;
@@ -28,7 +28,7 @@ import java.util.*;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
 @InjectRepository(value = TimeTableConfigurationRepository.class)
 public class TimeTableConfigurationService
         extends CodeAssignableTenantService<Long, TimeTableConfiguration, TimeTableConfigurationRepository>

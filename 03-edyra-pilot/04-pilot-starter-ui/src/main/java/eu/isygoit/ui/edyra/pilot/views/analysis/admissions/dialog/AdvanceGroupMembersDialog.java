@@ -40,7 +40,7 @@ public class AdvanceGroupMembersDialog extends AbstractEditionDialog {
         // every stage after the first one: nobody can be moved to the stage everyone starts in
         stageCombo = new ComboBox<>(I18n.t("admission.group.dialog.advance.target"));
         stageCombo.setItems(Arrays.stream(IEnumAdmissionStage.Types.values()).filter(stage -> stage != IEnumAdmissionStage.INITIAL)
-                        .toList());
+                .toList());
         stageCombo.setItemLabelGenerator(stage -> I18n.t("admission.stage." + stage.name()));
         stageCombo.setRequired(true);
         stageCombo.setRequiredIndicatorVisible(true);

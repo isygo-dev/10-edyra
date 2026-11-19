@@ -44,7 +44,9 @@ public class AdmissionProspectActivity extends AuditableEntity<Long> implements 
             updatable = false, nullable = false)
     private String tenant;
 
-    /** Exactly one of prospectId / groupId is set. */
+    /**
+     * Exactly one of prospectId / groupId is set.
+     */
     @Column(name = SchemaColumnConstantName.C_PROSPECT_ID)
     private Long prospectId;
 

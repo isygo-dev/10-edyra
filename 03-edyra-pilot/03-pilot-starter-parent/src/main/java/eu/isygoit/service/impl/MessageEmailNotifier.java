@@ -2,7 +2,7 @@ package eu.isygoit.service.impl;
 
 import eu.isygoit.dto.data.MailMessageDto;
 import eu.isygoit.enums.IEnumEmailTemplate;
-import eu.isygoit.remote.mms.MmsMailMessageService;
+import eu.isygoit.remote.mms.MmsMailMessageFeignService;
 import eu.isygoit.types.MsgTemplateVariables;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +19,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class MessageEmailNotifier {
 
-    private final MmsMailMessageService mailMessageService;
+    private final MmsMailMessageFeignService mailMessageService;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

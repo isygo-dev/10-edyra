@@ -121,9 +121,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
     private final Button createSlotButton = new Button(
             I18n.t("timetable.view.create.slot"), new Icon(VaadinIcon.PLUS));
     private final Button publishButton = new Button(
-            I18n.t("timetable.view.publish"), new Icon(VaadinIcon.CHECK_CIRCLE));    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::reloadFromFilters);
+            I18n.t("timetable.view.publish"), new Icon(VaadinIcon.CHECK_CIRCLE));
     private final Button closeVersionButton = new Button(
-            I18n.t("timetable.view.close.version"), new Icon(VaadinIcon.ARCHIVE));
+            I18n.t("timetable.view.close.version"), new Icon(VaadinIcon.ARCHIVE));    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::reloadFromFilters);
     private final Button requestReplacementButton = new Button(
             I18n.t("timetable.replacement.request.button"), new Icon(VaadinIcon.EXCHANGE));
     private final Button reviewReplacementsButton = new Button(
@@ -206,18 +206,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 && tt.getEndDate().isBefore(LocalDate.now());
     }
 
-    /* ==================================================================
-     * Editability — status AND period.
-     *
-     * A version is editable iff:
-     *   1) status ∈ { ACTIVE, DRAFT }               (not CLOSED / ARCHIVED)
-     *   2) endDate == null  OR  endDate >= today    (period not ended)
-     *
-     * Rationale: even an ACTIVE/DRAFT version becomes frozen once its
-     * period has elapsed. We never modify a timetable whose window has
-     * already passed.
-     * ================================================================== */
-
     /**
      * Human-readable label for the version combo.
      * Includes an "expiré" marker for ACTIVE / DRAFT versions whose period
@@ -251,6 +239,18 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         return range + suffix;
     }
+
+    /* ==================================================================
+     * Editability — status AND period.
+     *
+     * A version is editable iff:
+     *   1) status ∈ { ACTIVE, DRAFT }               (not CLOSED / ARCHIVED)
+     *   2) endDate == null  OR  endDate >= today    (period not ended)
+     *
+     * Rationale: even an ACTIVE/DRAFT version becomes frozen once its
+     * period has elapsed. We never modify a timetable whose window has
+     * already passed.
+     * ================================================================== */
 
     /**
      * True when the currently loaded version may be modified.
@@ -344,10 +344,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         if (duration <= 0) return 1;
         return Math.max(1, (int) Math.round(duration / (double) step));
     }
-
-    /* ==================================================================
-     * Grid configuration
-     * ================================================================== */
 
     private Component buildToolbar() {
         // ─── School year selector ───────────────────────────────────
@@ -449,6 +445,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         return toolbar;
     }
 
+    /* ==================================================================
+     * Grid configuration
+     * ================================================================== */
+
     private void loadSchoolYears() {
         showLoading(true);
         try {
@@ -483,16 +483,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             showLoading(false);
         }
     }
-
-    /* ==================================================================
-     * Toolbar — selectors (school year + class + version) on the left,
-     *           actions on the right.
-     *           Same layout contract as ResourcesView's toolbar:
-     *           filters play the role of the search area.
-     *
-     * Cascade: school year → class → version.
-     * Actions: refresh | add slot | publish (DRAFT only) | close (ACTIVE only).
-     * ================================================================== */
 
     /**
      * Rebuilds the class list for the selected school year and — if classes
@@ -544,7 +534,13 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
     }
 
     /* ==================================================================
-     * Data loading — cascade
+     * Toolbar — selectors (school year + class + version) on the left,
+     *           actions on the right.
+     *           Same layout contract as ResourcesView's toolbar:
+     *           filters play the role of the search area.
+     *
+     * Cascade: school year → class → version.
+     * Actions: refresh | add slot | publish (DRAFT only) | close (ACTIVE only).
      * ================================================================== */
 
     private void loadVersionsForClass(SchoolClassMinDto cls) {
@@ -630,6 +626,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             showLoading(false);
         }
     }
+
+    /* ==================================================================
+     * Data loading — cascade
+     * ================================================================== */
 
     private void loadTimetable(TimetableMinDto dto) {
         showLoading(true);
@@ -732,10 +732,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         timetableService.update(timetableId, tt);
     }
 
-    /* ==================================================================
-     * Write helpers — update the parent timetable DTO
-     * ================================================================== */
-
     public void removeSlot(Long timetableId, Long slotId) {
         var getResp = timetableService.findById(timetableId);
         TimetableDto tt = getResp.getBody();
@@ -748,6 +744,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         timetableService.update(timetableId, tt);
     }
+
+    /* ==================================================================
+     * Write helpers — update the parent timetable DTO
+     * ================================================================== */
 
     public void openCreateSlotDialog() {
         if (!isCurrentEditable()) {
@@ -767,10 +767,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 this::refreshCurrentTimetable).open();
     }
 
-    /* ==================================================================
-     * Actions — all gated by the status/period rules
-     * ================================================================== */
-
     public void openUpdateSlotDialog(TimetableSlotDto slot) {
         if (!isCurrentEditable()) {
             notifyNotEditable();
@@ -779,6 +775,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         new TimetableSlotUpdateDialog(this, timetableService, currentTimetable, slot,
                 this::refreshCurrentTimetable).open();
     }
+
+    /* ==================================================================
+     * Actions — all gated by the status/period rules
+     * ================================================================== */
 
     private void openReplacementRequestDialog() {
         if (!isCurrentClosable()) {
@@ -915,10 +915,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 .addThemeVariants(NotificationVariant.LUMO_WARNING);
     }
 
-    /* ==================================================================
-     * Publish — DRAFT → ACTIVE
-     * ================================================================== */
-
     private void openCloseVersionDialog() {
         if (!isCurrentClosable()) {
             notifyNotClosable();
@@ -1021,6 +1017,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         dialog.open();
     }
 
+    /* ==================================================================
+     * Publish — DRAFT → ACTIVE
+     * ================================================================== */
+
     // Omit slot IDs and the old timetable code so persistence creates new slots
     // linked to the successor version instead of moving the closed version's slots.
     private List<TimetableSlotDto> copySlotsForSuccessor(List<TimetableSlotDto> sourceSlots) {
@@ -1047,10 +1047,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    /* ==================================================================
-     * Close version — ACTIVE only
-     * ================================================================== */
-
     /**
      * Feedback shown when {@code Clôturer} was clicked on a version that
      * cannot be closed (DRAFT not yet published, CLOSED, ARCHIVED, or expired).
@@ -1069,6 +1065,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         Notification.show(message, 3000, Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_WARNING);
     }
+
+    /* ==================================================================
+     * Close version — ACTIVE only
+     * ================================================================== */
 
     @Override
     public String getPageTitle() {

@@ -2,7 +2,7 @@ package eu.isygoit.service.impl;
 
 import eu.isygoit.dto.data.MailMessageDto;
 import eu.isygoit.enums.IEnumEmailTemplate;
-import eu.isygoit.remote.mms.MmsMailMessageService;
+import eu.isygoit.remote.mms.MmsMailMessageFeignService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +23,7 @@ public class TimetablePublicationNotifier {
 
     private static final String ATTACHMENT_CONTENT_TYPE = "application/pdf";
 
-    private final MmsMailMessageService mailMessageService;
+    private final MmsMailMessageFeignService mailMessageService;
     private final TimetablePublicationDataService publicationDataService;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

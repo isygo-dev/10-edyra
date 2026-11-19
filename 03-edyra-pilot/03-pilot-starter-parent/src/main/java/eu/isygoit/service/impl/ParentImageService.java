@@ -9,7 +9,7 @@ import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Parent;
 import eu.isygoit.model.ParentFile;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.ParentRepository;
 import eu.isygoit.service.IParentImageService;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
 @InjectRepository(value = ParentRepository.class)
 public class ParentImageService
         extends ImageTenantService<Long, Parent, ParentRepository>

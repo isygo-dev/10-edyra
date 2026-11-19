@@ -6,9 +6,9 @@ package eu.isygoit.service.event;
  * the source of truth from the application on, and publishing an event keeps the two services from depending on each
  * other.
  *
- * @param tenant          tenant of the enrollment
- * @param enrollmentCode  registration number of the new enrollment
- * @param studentCode     code of the student the enrollment is for
+ * @param tenant         tenant of the enrollment
+ * @param enrollmentCode registration number of the new enrollment
+ * @param studentCode    code of the student the enrollment is for
  */
 public record EnrollmentCreatedEvent(String tenant, String enrollmentCode, String studentCode) {
 }

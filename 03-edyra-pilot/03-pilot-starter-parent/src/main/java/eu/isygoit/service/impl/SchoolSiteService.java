@@ -9,7 +9,7 @@ import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.SchoolSite;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.SchoolSiteRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,7 +22,7 @@ import java.time.ZoneId;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
 @InjectRepository(value = SchoolSiteRepository.class)
 public class SchoolSiteService
         extends CodeAssignableTenantService<Long, SchoolSite, SchoolSiteRepository> {

@@ -11,7 +11,7 @@ import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.TimeTable;
 import eu.isygoit.model.TimeTableSlot;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.TimeTableRepository;
 import eu.isygoit.service.ITimeTableService;
 import eu.isygoit.service.TimetablePlanningService;
@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
 @InjectRepository(value = TimeTableRepository.class)
 public class TimeTableService
         extends CodeAssignableTenantService<Long, TimeTable, TimeTableRepository>

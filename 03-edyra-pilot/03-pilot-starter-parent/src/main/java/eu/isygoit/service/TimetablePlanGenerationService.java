@@ -1,5 +1,6 @@
 package eu.isygoit.service;
 
+import eu.isygoit.api.PlanJobServiceApi;
 import eu.isygoit.dto.data.PlanJobDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.data.TimeTablePlanRunDto;
@@ -14,7 +15,6 @@ import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.model.*;
-import eu.isygoit.remote.plan.PlanJobClient;
 import eu.isygoit.repository.SchoolClassRepository;
 import eu.isygoit.repository.SchoolYearRepository;
 import eu.isygoit.repository.TimeTablePlanRunRepository;
@@ -40,20 +40,20 @@ public class TimetablePlanGenerationService {
     private final TimeTablePlanRunRepository runRepository;
     private final SchoolYearRepository schoolYearRepository;
     private final SchoolClassRepository schoolClassRepository;
-    private final PlanJobClient planJobClient;
+    private final PlanJobServiceApi planJobClientFeignService;
     private final TimeTableService timeTableService;
     private final TimetablePlanRequestFactory requestFactory;
 
     public TimetablePlanGenerationService(TimeTablePlanRunRepository runRepository,
                                           SchoolYearRepository schoolYearRepository,
                                           SchoolClassRepository schoolClassRepository,
-                                          PlanJobClient planJobClient,
+                                          PlanJobServiceApi planJobClientFeignService,
                                           TimeTableService timeTableService,
                                           TimetablePlanRequestFactory requestFactory) {
         this.runRepository = runRepository;
         this.schoolYearRepository = schoolYearRepository;
         this.schoolClassRepository = schoolClassRepository;
-        this.planJobClient = planJobClient;
+        this.planJobClientFeignService = planJobClientFeignService;
         this.timeTableService = timeTableService;
         this.requestFactory = requestFactory;
     }
@@ -88,7 +88,7 @@ public class TimetablePlanGenerationService {
             }
         }
 
-        ResponseEntity<PlanJobDto> response = planJobClient.findById(run.getPlanJobId());
+        ResponseEntity<PlanJobDto> response = planJobClientFeignService.findById(run.getPlanJobId());
         PlanJobDto job = response == null ? null : response.getBody();
         if (response == null || !response.getStatusCode().is2xxSuccessful()
                 || job == null || job.getStatus() == null) {
@@ -117,7 +117,7 @@ public class TimetablePlanGenerationService {
 
     private TimeTablePlanRunDto submit(String tenant, TimeTablePlanGenerationRequestDto input, String clientRef) {
         PlanningRequest request = requestFactory.create(tenant, input);
-        ResponseEntity<PlanJobDto> response = planJobClient.submit(request);
+        ResponseEntity<PlanJobDto> response = planJobClientFeignService.submit(request);
         PlanJobDto job = response == null ? null : response.getBody();
         if (response == null || !response.getStatusCode().is2xxSuccessful()
                 || job == null || job.getId() == null || job.getStatus() == null) {

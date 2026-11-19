@@ -28,7 +28,7 @@ import java.time.LocalDateTime;
                         columnList = SchemaColumnConstantName.C_TENANT + ","
                                 + SchemaColumnConstantName.C_TO_STAGE)
         })
-public class AdmissionProspectStageHistory extends AuditableEntity<Long>  implements ITenantAssignable {
+public class AdmissionProspectStageHistory extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
     @EqualsAndHashCode.Include

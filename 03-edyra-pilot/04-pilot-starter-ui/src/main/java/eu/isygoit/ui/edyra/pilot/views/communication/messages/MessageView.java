@@ -12,7 +12,6 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.MessageFacadeServiceApi;
-import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;

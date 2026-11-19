@@ -29,7 +29,7 @@ import java.util.List;
 @Entity
 @Table(name = SchemaTableConstantName.T_MESSAGE)
 public class Message extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable,
-        IStatusAssignable<IEnumMessageStatus.Types>, IMultiFileEntity<MessageLinkedFile>{
+        IStatusAssignable<IEnumMessageStatus.Types>, IMultiFileEntity<MessageLinkedFile> {
 
     @Id
     @SequenceGenerator(name = "message_seq_generator", sequenceName = "message_sequence", allocationSize = 1)

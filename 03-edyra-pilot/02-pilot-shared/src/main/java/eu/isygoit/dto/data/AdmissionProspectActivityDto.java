@@ -1,9 +1,11 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.dto.extendable.AuditableDto;
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
 import eu.isygoit.enums.IEnumProspectActivityType;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDateTime;
@@ -18,7 +20,9 @@ public class AdmissionProspectActivityDto extends AuditableIdAssignableDto<Long>
     private Long id;
     private String tenant;
 
-    /** Exactly one of prospectId / groupId is set. */
+    /**
+     * Exactly one of prospectId / groupId is set.
+     */
     private Long prospectId;
     private Long groupId;
 

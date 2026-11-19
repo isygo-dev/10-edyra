@@ -1,7 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.communication.messages.dialog;
 
 import eu.isygoit.api.MessageFacadeServiceApi;
-import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.MessageDto;

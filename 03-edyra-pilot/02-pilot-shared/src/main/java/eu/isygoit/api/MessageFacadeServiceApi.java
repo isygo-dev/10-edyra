@@ -6,5 +6,5 @@ package eu.isygoit.api;
  * Mirrors {@link InstitutionFacadeServiceApi} for consistency across the pilot domain.
  */
 public interface MessageFacadeServiceApi extends MessageServiceApi,
-        MessageMultiFileServiceApi{
+        MessageMultiFileServiceApi {
 }

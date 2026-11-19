@@ -1,11 +1,7 @@
 package eu.isygoit.service.impl;
 
 import eu.isygoit.enums.IEnumMessageStatus;
-import eu.isygoit.exception.MessageNoRecipientEmailsException;
-import eu.isygoit.exception.MessageNoRecipientGroupsException;
-import eu.isygoit.exception.MessageNotFoundException;
-import eu.isygoit.exception.MessageNotReadyException;
-import eu.isygoit.exception.RecipientGroupNotFoundException;
+import eu.isygoit.exception.*;
 import eu.isygoit.model.Message;
 import eu.isygoit.model.RecipientGroup;
 import eu.isygoit.repository.MessageRepository;

@@ -44,6 +44,7 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
             new EdyraPilotGeographicMapComponent(
                     EdyraPilotGeographicMapComponent.Presentation.FULL_PAGE);
     private int pendingTasks = 0;
+
     @Autowired
     public AddressMapView(DashboardStatsServiceApi dashboardStatsService) {
         this.dashboardStatsService = dashboardStatsService;
@@ -72,13 +73,13 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
         expand(panel);
 
         addAttachListener(event -> loadLocations(event.getUI()));
-    }    private final FloatingRefreshButton refreshFab =
-            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
+    }
 
     @Override
     public String getPageTitle() {
         return I18n.t("edyra.pilot.dashboard.locations.title");
-    }
+    }    private final FloatingRefreshButton refreshFab =
+            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
 
     private void loadLocations(UI ui) {
         mapComponent.setLoading(true);

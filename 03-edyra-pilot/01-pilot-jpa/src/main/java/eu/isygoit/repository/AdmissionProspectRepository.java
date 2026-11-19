@@ -1,9 +1,9 @@
 package eu.isygoit.repository;
 
-import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableRepository;
 import eu.isygoit.enums.IEnumAdmissionStage;
 import eu.isygoit.enums.IEnumProspectStatus;
 import eu.isygoit.model.AdmissionProspect;
+import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableRepository;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;

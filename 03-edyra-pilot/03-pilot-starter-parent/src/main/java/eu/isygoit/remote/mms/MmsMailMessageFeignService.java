@@ -8,5 +8,5 @@ import org.springframework.cloud.openfeign.FeignClient;
  * The interface Mms mail message service.
  */
 @FeignClient(configuration = FeignConfig.class, name = "messaging-service", contextId = "mms-email", path = "/api/v1/private/mail")
-public interface MmsMailMessageService extends MailMessageServiceApi {
+public interface MmsMailMessageFeignService extends MailMessageServiceApi {
 }

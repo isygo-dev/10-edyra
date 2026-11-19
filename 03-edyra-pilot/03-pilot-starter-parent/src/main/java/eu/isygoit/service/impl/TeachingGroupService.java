@@ -9,7 +9,7 @@ import eu.isygoit.exception.BadRequestException;
 import eu.isygoit.exception.ObjectNotFoundException;
 import eu.isygoit.model.*;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.SchoolClassRepository;
 import eu.isygoit.repository.SchoolYearRepository;
 import eu.isygoit.repository.StudentRepository;
@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
 @InjectRepository(value = TeachingGroupRepository.class)
 public class TeachingGroupService
         extends CodeAssignableTenantService<Long, TeachingGroup, TeachingGroupRepository>

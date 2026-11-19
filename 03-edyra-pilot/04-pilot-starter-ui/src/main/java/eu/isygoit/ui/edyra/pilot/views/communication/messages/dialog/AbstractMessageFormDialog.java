@@ -12,7 +12,6 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.MessageFacadeServiceApi;
-import eu.isygoit.api.MessageServiceApi;
 import eu.isygoit.api.RecipientGroupServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.dto.data.MessageDto;
@@ -33,7 +32,10 @@ import eu.isygoit.ui.edyra.pilot.views.communication.messages.MessageView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 

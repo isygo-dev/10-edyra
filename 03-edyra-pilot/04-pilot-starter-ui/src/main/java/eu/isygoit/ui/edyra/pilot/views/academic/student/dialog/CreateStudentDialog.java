@@ -20,6 +20,7 @@ public class CreateStudentDialog extends AbstractStudentFormDialog {
     private final com.vaadin.flow.component.checkbox.Checkbox enrollAfter =
             new com.vaadin.flow.component.checkbox.Checkbox(I18n.t("student.dialog.create.enrollAfter"));
     private String createdCode;
+
     public CreateStudentDialog(StudentView parentView,
                                StudentFacadeServiceApi service,
                                ParentFacadeServiceApi parentService,

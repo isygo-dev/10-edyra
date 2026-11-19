@@ -1,7 +1,7 @@
 package eu.isygoit.repository;
 
-import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableRepository;
 import eu.isygoit.model.AdmissionProspectStageHistory;
+import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;

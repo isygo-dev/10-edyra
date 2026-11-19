@@ -6,11 +6,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
-import eu.isygoit.api.AdmissionProspectActivityServiceApi;
-import eu.isygoit.api.AdmissionProspectGroupServiceApi;
-import eu.isygoit.api.AdmissionProspectServiceApi;
-import eu.isygoit.api.SchoolLevelServiceApi;
-import eu.isygoit.api.StaffServiceApi;
+import eu.isygoit.api.*;
 import eu.isygoit.dto.common.CriteriaFieldDto;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.AdmissionProspectDto;
@@ -28,22 +24,12 @@ import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import eu.isygoit.ui.edyra.pilot.views.analysis.admissions.dialog.AdmissionProspectDetailsViewDialog;
-import eu.isygoit.ui.edyra.pilot.views.analysis.admissions.dialog.ChangeProspectStageDialog;
-import eu.isygoit.ui.edyra.pilot.views.analysis.admissions.dialog.ConvertProspectDialog;
-import eu.isygoit.ui.edyra.pilot.views.analysis.admissions.dialog.CreateAdmissionProspectDialog;
-import eu.isygoit.ui.edyra.pilot.views.analysis.admissions.dialog.DeleteAdmissionProspectDialog;
-import eu.isygoit.ui.edyra.pilot.views.analysis.admissions.dialog.MarkProspectLostDialog;
-import eu.isygoit.ui.edyra.pilot.views.analysis.admissions.dialog.UpdateAdmissionProspectDialog;
+import eu.isygoit.ui.edyra.pilot.views.analysis.admissions.dialog.*;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import java.util.ArrayList;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * EDYRA Pilot — admission prospects: the pipeline from first inquiry to enrollment (server-side pagination).

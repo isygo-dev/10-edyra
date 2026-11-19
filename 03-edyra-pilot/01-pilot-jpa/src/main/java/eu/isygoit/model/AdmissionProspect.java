@@ -2,11 +2,7 @@ package eu.isygoit.model;
 
 import eu.isygoit.annotation.Criteria;
 import eu.isygoit.constants.TenantConstants;
-import eu.isygoit.enums.IEnumAdmissionContactPreference;
-import eu.isygoit.enums.IEnumAdmissionStage;
-import eu.isygoit.enums.IEnumGender;
-import eu.isygoit.enums.IEnumProspectLostReason;
-import eu.isygoit.enums.IEnumProspectStatus;
+import eu.isygoit.enums.*;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;

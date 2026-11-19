@@ -57,6 +57,14 @@ abstract class AbstractAdmissionProspectGroupFormDialog extends AbstractEditionD
         this.lookups = lookups;
     }
 
+    private static String nz(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
     /**
      * The DTO that receives the form values on save.
      */
@@ -151,14 +159,6 @@ abstract class AbstractAdmissionProspectGroupFormDialog extends AbstractEditionD
         }
         statusCombo.setValue(dto.getStatus());
         notesField.setValue(nz(dto.getNotes()));
-    }
-
-    private static String nz(String value) {
-        return value == null ? "" : value;
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private void applyTo(AdmissionProspectGroupDto dto) {

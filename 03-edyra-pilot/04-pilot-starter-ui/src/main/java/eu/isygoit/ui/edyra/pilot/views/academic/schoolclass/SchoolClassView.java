@@ -25,7 +25,6 @@ import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.dialog.DeleteSchoolC
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.dialog.SchoolClassDetailsViewDialog;
 import eu.isygoit.ui.edyra.pilot.views.academic.schoolclass.dialog.UpdateSchoolClassDialog;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
-import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 

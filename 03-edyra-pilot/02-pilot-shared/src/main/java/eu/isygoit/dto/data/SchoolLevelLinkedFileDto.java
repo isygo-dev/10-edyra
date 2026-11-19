@@ -1,6 +1,6 @@
 package eu.isygoit.dto.data;
 
-import eu.isygoit.dto.common.LinkedFileMinDto;
+import eu.isygoit.dto.common.LinkedFileDto;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.experimental.SuperBuilder;
@@ -12,5 +12,5 @@ import lombok.experimental.SuperBuilder;
 @Getter
 @AllArgsConstructor
 @SuperBuilder
-public class SchoolLevelLinkedFileDto extends LinkedFileMinDto<Long> {
+public class SchoolLevelLinkedFileDto extends LinkedFileDto<Long> {
 }

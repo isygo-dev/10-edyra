@@ -2,7 +2,7 @@ package eu.isygoit.service;
 
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.model.TimeTablePlanRun;
-import eu.isygoit.remote.plan.PlanJobClient;
+import eu.isygoit.remote.plan.PlanJobFeignService;
 import eu.isygoit.repository.SchoolClassRepository;
 import eu.isygoit.repository.SchoolYearRepository;
 import eu.isygoit.repository.TimeTablePlanRunRepository;
@@ -20,17 +20,17 @@ import static org.mockito.Mockito.*;
 class TimetablePlanGenerationServiceTest {
 
     private TimeTablePlanRunRepository runRepository;
-    private PlanJobClient planJobClient;
+    private PlanJobFeignService planJobFeignService;
     private TimetablePlanRequestFactory requestFactory;
     private TimetablePlanGenerationService service;
 
     @BeforeEach
     void setUp() {
         runRepository = mock(TimeTablePlanRunRepository.class);
-        planJobClient = mock(PlanJobClient.class);
+        planJobFeignService = mock(PlanJobFeignService.class);
         requestFactory = mock(TimetablePlanRequestFactory.class);
         service = new TimetablePlanGenerationService(runRepository, mock(SchoolYearRepository.class),
-                mock(SchoolClassRepository.class), planJobClient, mock(TimeTableService.class), requestFactory);
+                mock(SchoolClassRepository.class), planJobFeignService, mock(TimeTableService.class), requestFactory);
     }
 
     @Test
@@ -42,7 +42,7 @@ class TimetablePlanGenerationServiceTest {
                 new TimeTablePlanGenerationRequestDto("2026-2027", null, " request-1 ");
 
         assertEquals(existing.getId(), service.generate("school-a", request).getId());
-        verifyNoInteractions(planJobClient, requestFactory);
+        verifyNoInteractions(planJobFeignService, requestFactory);
     }
 
     @Test
@@ -56,7 +56,7 @@ class TimetablePlanGenerationServiceTest {
                 () -> service.generate("school-a", request));
 
         assertEquals(409, exception.getStatusCode().value());
-        verifyNoInteractions(planJobClient, requestFactory);
+        verifyNoInteractions(planJobFeignService, requestFactory);
     }
 
     private TimeTablePlanRun existingRun(String schoolYear) {

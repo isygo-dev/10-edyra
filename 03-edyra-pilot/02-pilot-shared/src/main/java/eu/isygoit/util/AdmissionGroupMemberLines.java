@@ -27,12 +27,6 @@ public final class AdmissionGroupMemberLines {
     private AdmissionGroupMemberLines() {
     }
 
-    /**
-     * The lines of a text, and the lines refused.
-     */
-    public record Parsed(List<AdmissionGroupMemberLineDto> lines, List<AdmissionGroupLineErrorDto> errors) {
-    }
-
     public static Parsed parse(String text) {
         List<AdmissionGroupMemberLineDto> lines = new ArrayList<>();
         List<AdmissionGroupLineErrorDto> errors = new ArrayList<>();
@@ -95,5 +89,11 @@ public final class AdmissionGroupMemberLines {
 
     private static AdmissionGroupLineErrorDto error(int line, String cause) {
         return new AdmissionGroupLineErrorDto(line, cause);
+    }
+
+    /**
+     * The lines of a text, and the lines refused.
+     */
+    public record Parsed(List<AdmissionGroupMemberLineDto> lines, List<AdmissionGroupLineErrorDto> errors) {
     }
 }

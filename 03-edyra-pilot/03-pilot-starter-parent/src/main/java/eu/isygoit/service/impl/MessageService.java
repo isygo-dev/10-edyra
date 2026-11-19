@@ -2,11 +2,9 @@ package eu.isygoit.service.impl;
 
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
-import eu.isygoit.com.rest.service.tenancy.CrudTenantService;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.Message;
-import eu.isygoit.model.Student;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.repository.MessageRepository;
 import eu.isygoit.service.IMessageService;

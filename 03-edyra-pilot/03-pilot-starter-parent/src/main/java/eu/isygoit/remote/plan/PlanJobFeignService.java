@@ -6,5 +6,5 @@ import org.springframework.cloud.openfeign.FeignClient;
 
 @FeignClient(configuration = FeignConfig.class, name = "plan-service",
         contextId = "plan-job", path = "/api/v1/private/plan/job")
-public interface PlanJobClient extends PlanJobServiceApi {
+public interface PlanJobFeignService extends PlanJobServiceApi {
 }

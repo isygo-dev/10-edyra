@@ -49,15 +49,15 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
     private final DatePicker validFrom = new DatePicker(I18n.t("room.field.availability.valid.from"));
     private final DatePicker validUntil = new DatePicker(I18n.t("room.field.availability.valid.until"));
     private final Span periodError = errorText();
-    private final Grid<RoomAvailabilityPeriodDto> periodGrid = new Grid<>();    private final Button savePeriod = new Button(I18n.t("room.availability.period.add"),
-            event -> savePeriod());
+    private final Grid<RoomAvailabilityPeriodDto> periodGrid = new Grid<>();
     private final VerticalLayout periodEmptyState = emptyState(
-            "room.availability.empty.periods", "room.availability.empty.periods.hint");
+            "room.availability.empty.periods", "room.availability.empty.periods.hint");    private final Button savePeriod = new Button(I18n.t("room.availability.period.add"),
+            event -> savePeriod());
     private final MaskedDatePicker closedDatePicker =
-            new MaskedDatePicker(I18n.t("room.closed.date.input"));    private final Button cancelPeriodEdit = new Button(I18n.t("common.cancel"),
-            event -> clearPeriodEditor());
+            new MaskedDatePicker(I18n.t("room.closed.date.input"));
     private final Span closedDateError = errorText();
-    private final Grid<RoomClosedDateDto> closedDateGrid = new Grid<>();
+    private final Grid<RoomClosedDateDto> closedDateGrid = new Grid<>();    private final Button cancelPeriodEdit = new Button(I18n.t("common.cancel"),
+            event -> clearPeriodEditor());
     private final VerticalLayout closedDateEmptyState = emptyState(
             "room.closed.dates.empty", "room.closed.dates.empty.hint");
     private RoomAvailabilityPeriodDto editingPeriod;
@@ -93,8 +93,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         addContent(content);
         refreshPeriodGrid();
         refreshClosedDateGrid();
-    }    private final Button saveClosedDate = new Button(I18n.t("room.closed.date.add"),
-            event -> saveClosedDate());
+    }
 
     private Component createHero() {
         Icon icon = VaadinIcon.CALENDAR.create();
@@ -122,14 +121,14 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         tabs.add(I18n.t("room.availability.tab.periods"), createAvailabilityTab());
         tabs.add(I18n.t("room.availability.tab.closures"), createClosuresTab());
         return tabs;
-    }    private final Button cancelClosedDateEdit = new Button(I18n.t("common.cancel"),
-            event -> clearClosedDateEditor());
+    }
 
     private Component createAvailabilityTab() {
         VerticalLayout tab = PilotDialogLayout.stack();
         tab.add(availabilityEditorSection(), periodSummarySection());
         return tab;
-    }
+    }    private final Button saveClosedDate = new Button(I18n.t("room.closed.date.add"),
+            event -> saveClosedDate());
 
     private Component availabilityEditorSection() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -151,7 +150,8 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         VerticalLayout tab = PilotDialogLayout.stack();
         tab.add(closureEditorSection(), closureSummarySection());
         return tab;
-    }
+    }    private final Button cancelClosedDateEdit = new Button(I18n.t("common.cancel"),
+            event -> clearClosedDateEditor());
 
     private Component closureEditorSection() {
         VerticalLayout section = PilotDialogLayout.section(

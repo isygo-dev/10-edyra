@@ -11,7 +11,7 @@ import eu.isygoit.model.Room;
 import eu.isygoit.model.RoomAvailabilityPeriod;
 import eu.isygoit.model.RoomSchoolYearClosedDate;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.remote.kms.KmsIncrementalKeyService;
+import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
 import eu.isygoit.repository.RoomRepository;
 import eu.isygoit.repository.SchoolSiteRepository;
 import eu.isygoit.repository.SchoolYearRepository;
@@ -27,7 +27,7 @@ import java.util.List;
 @Service
 @Transactional
 @InjectCodeGen(value = NextCodeService.class)
-@InjectCodeGenKms(value = KmsIncrementalKeyService.class)
+@InjectCodeGenKms(value = KmsIncrementalKeyFeignService.class)
 @InjectRepository(value = RoomRepository.class)
 public class RoomService
         extends CodeAssignableTenantService<Long, Room, RoomRepository>

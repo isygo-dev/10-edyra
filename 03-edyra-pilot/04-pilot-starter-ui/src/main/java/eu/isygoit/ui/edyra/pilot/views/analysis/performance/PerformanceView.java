@@ -25,7 +25,6 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.FloatingRefreshButton;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
-import jakarta.annotation.security.RolesAllowed;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
