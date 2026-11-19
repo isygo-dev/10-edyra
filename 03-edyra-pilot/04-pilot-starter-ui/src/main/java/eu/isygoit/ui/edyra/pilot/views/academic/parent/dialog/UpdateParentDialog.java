@@ -39,7 +39,7 @@ public class UpdateParentDialog extends AbstractParentFormDialog {
         buildForm();
         fillFrom(original);
         if (original.getOriginalFileName() != null && !original.getOriginalFileName().isBlank()) {
-            singleFileManager.setFile(original.getOriginalFileName(), original.getType(), original.getId());
+            singleFileManager.setFile(original.getOriginalFileName(), original.getMimetype(), original.getId());
         }
         loadExistingFiles();
     }

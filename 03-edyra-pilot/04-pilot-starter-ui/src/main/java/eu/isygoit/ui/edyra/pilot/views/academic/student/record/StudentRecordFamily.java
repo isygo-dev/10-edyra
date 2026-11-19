@@ -127,7 +127,7 @@ final class StudentRecordFamily {
             return null;
         }
         String primaryName = full.getOriginalFileName();
-        String primaryType = full.getType();
+        String primaryType = full.getMimetype();
         List<FileEntry> additional = new ArrayList<>();
         if (full.getAdditionalFiles() != null) {
             for (var f : full.getAdditionalFiles()) {

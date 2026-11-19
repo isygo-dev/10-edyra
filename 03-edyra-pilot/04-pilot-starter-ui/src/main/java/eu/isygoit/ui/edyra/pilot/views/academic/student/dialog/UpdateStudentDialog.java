@@ -46,7 +46,7 @@ public class UpdateStudentDialog extends AbstractStudentFormDialog {
         buildForm();
         fillFrom(original);
         if (original.getOriginalFileName() != null && !original.getOriginalFileName().isBlank()) {
-            singleFileManager.setFile(original.getOriginalFileName(), original.getType(), original.getId());
+            singleFileManager.setFile(original.getOriginalFileName(), original.getMimetype(), original.getId());
         }
         loadExistingFiles();
     }

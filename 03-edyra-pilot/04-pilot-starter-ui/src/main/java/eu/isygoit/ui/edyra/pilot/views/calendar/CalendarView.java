@@ -79,9 +79,9 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private final ProgressBar loadingBar = new ProgressBar();
     // ── Header labels (updated on every loadView) ────────────────────────
     private final Span navTitle = new Span();
-    private final Span navSubtitle = new Span();    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
+    private final Span navSubtitle = new Span();
     // ── Views ────────────────────────────────────────────────────────────
-    private final Tabs viewTabs;
+    private final Tabs viewTabs;    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
     private final Div viewContainer = new Div();
     private MonthlyView monthlyView;
     private WeeklyView weeklyView;
@@ -254,10 +254,6 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         dailyView.setVisible(false);
     }
 
-    /* ================================================================== */
-    /*  Header card                                                       */
-    /* ================================================================== */
-
     private void navigate(int delta) {
         switch (currentMode) {
             case MONTH -> currentDate = currentDate.plusMonths(delta);
@@ -269,7 +265,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     }
 
     /* ================================================================== */
-    /*  Navigation bar                                                    */
+    /*  Header card                                                       */
     /* ================================================================== */
 
     private void loadView() {
@@ -306,7 +302,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     }
 
     /* ================================================================== */
-    /*  Views + loading                                                   */
+    /*  Navigation bar                                                    */
     /* ================================================================== */
 
     /**
@@ -330,6 +326,10 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
             case DAY -> BidiLtr.wrap(LocaleAwareDateFormat.format(currentDate));
         });
     }
+
+    /* ================================================================== */
+    /*  Views + loading                                                   */
+    /* ================================================================== */
 
     public void refreshCurrentView() {
         loadView();
@@ -368,14 +368,14 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
                 .open();
     }
 
-    /* ================================================================== */
-    /*  Actions                                                           */
-    /* ================================================================== */
-
     @Override
     public String getPageTitle() {
         return I18n.t("calendar.view.title");
     }
+
+    /* ================================================================== */
+    /*  Actions                                                           */
+    /* ================================================================== */
 
     @Override
     public void afterNavigation(AfterNavigationEvent event) {

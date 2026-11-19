@@ -30,8 +30,8 @@ public final class PilotCardTable<T> {
     private final Grid<T> grid = new Grid<>();
     private final ManagementViewModeSwitch modeSwitch;
     private List<T> allItems = List.of();
-    private Function<T, Component> cardFactory;    private final PagerBar pager = new PagerBar(this::goToPage);
-    private Component emptyState;
+    private Function<T, Component> cardFactory;
+    private Component emptyState;    private final PagerBar pager = new PagerBar(this::goToPage);
     private int page;
     private boolean supported;
     private boolean tableMode;

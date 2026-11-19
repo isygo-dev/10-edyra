@@ -803,7 +803,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
         String name = institution.getOriginalFileName();
         if (singleFileManager != null) {
             singleFileManager.setFile(
-                    name, institution.getType(), name == null || name.isBlank()
+                    name, institution.getMimetype(), name == null || name.isBlank()
                             ? null : institution.getId());
         }
     }

@@ -223,7 +223,7 @@ public class ParentDetailsViewDialog extends PilotDetailsDialog {
                 .readOnly(true)
                 .downloader((fileId, version) -> service.downloadFile(dto.getId(), null))
                 .build();
-        fileManager.setFile(name, dto.getType(), dto.getId());
+        fileManager.setFile(name, dto.getMimetype(), dto.getId());
         return fileManager;
     }
 

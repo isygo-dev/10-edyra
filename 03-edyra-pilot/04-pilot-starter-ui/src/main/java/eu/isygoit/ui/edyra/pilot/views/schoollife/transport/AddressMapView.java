@@ -78,8 +78,7 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
     @Override
     public String getPageTitle() {
         return I18n.t("edyra.pilot.dashboard.locations.title");
-    }    private final FloatingRefreshButton refreshFab =
-            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
+    }
 
     private void loadLocations(UI ui) {
         mapComponent.setLoading(true);
@@ -117,7 +116,8 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
                     }
                     checkAllLoaded(ui);
                 }));
-    }
+    }    private final FloatingRefreshButton refreshFab =
+            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
 
     private synchronized void checkAllLoaded(UI ui) {
         pendingTasks++;

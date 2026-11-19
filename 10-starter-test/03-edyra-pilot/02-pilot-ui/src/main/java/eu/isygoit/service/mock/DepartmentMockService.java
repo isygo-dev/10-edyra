@@ -309,7 +309,7 @@ public class DepartmentMockService implements DepartmentFacadeServiceApi {
                 .id(d.getId())
                 .code(d.getCode())
                 .name(d.getName())
-                .type(d.getType())
+                .mimetype(d.getMimetype())
                 .status(d.getStatus())
                 .responsibleStaffCode(d.getResponsibleStaffCode())
                 .site(d.getSite())

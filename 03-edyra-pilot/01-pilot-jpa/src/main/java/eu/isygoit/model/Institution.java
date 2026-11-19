@@ -13,8 +13,11 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Institution general information.
@@ -102,15 +105,15 @@ public class Institution extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_EXTENSION, table = SchemaTableConstantName.T_INSTITUTION_FILE)
     private String extension;
     @Column(name = SchemaColumnConstantName.C_TYPE, table = SchemaTableConstantName.T_INSTITUTION_FILE)
-    private String type;
+    private String mimetype;
 
-    @ElementCollection
-    @CollectionTable(name = SchemaTableConstantName.T_INSTITUTION_FILE_TAGS
-            , joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_INSTITUTION,
-            referencedColumnName = SchemaColumnConstantName.C_ID,
-            foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_TAGS_REF_INSTITUTION_FILE)))
-    @Column(name = SchemaColumnConstantName.C_TAG_OWNER)
-    private List<String> tags;
+    /**
+     * Stored as a single JSON column (e.g. {"mimetype":"…","category":"…","extension":"…"}).
+     * Keeps the existing C_TAG column — no join table required.
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = ComSchemaColumnConstantName.C_TAG, columnDefinition = "jsonb")
+    private Map<String, String> tags;
 
     /*
     IMultiFileEntity

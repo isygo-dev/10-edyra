@@ -265,7 +265,7 @@ public class ServiceMockService implements ServiceFacadeServiceApi {
                 .id(s.getId())
                 .code(s.getCode())
                 .name(s.getName())
-                .type(s.getType())
+                .mimetype(s.getMimetype())
                 .status(s.getStatus())
                 .responsibleStaffCode(s.getResponsibleStaffCode())
                 .site(s.getSite())
