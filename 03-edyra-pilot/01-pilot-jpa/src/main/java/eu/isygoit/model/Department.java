@@ -164,11 +164,13 @@ public class Department extends AuditableEntity<Long>
             table = SchemaTableConstantName.T_DEPARTMENT_FILE)
     private String mimetype;
 
-    /**
-     * Stored as a single JSON column (e.g. {"mimetype":"…","category":"…","extension":"…"}).
-     * Keeps the existing C_TAG column — no join table required.
-     */
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = ComSchemaColumnConstantName.C_TAG, columnDefinition = "jsonb")
+    @Column(name = ComSchemaColumnConstantName.C_TAG,
+            table = SchemaTableConstantName.T_DEPARTMENT_FILE)
     private Map<String, String> tags;
+
+    @Criteria(1)
+    @Column(name = ComSchemaColumnConstantName.C_CATEGORY,
+            table = SchemaTableConstantName.T_DEPARTMENT_FILE)
+    private String category;
 }
