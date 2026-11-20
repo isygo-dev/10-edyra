@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -32,7 +33,7 @@ public class OperationsStatsDto {
         private String actor;
         private String action;
         private String description;
-        private java.time.LocalDateTime occurredAt;
+        private LocalDateTime occurredAt;
         private List<String> targetGroups;
     }
 }

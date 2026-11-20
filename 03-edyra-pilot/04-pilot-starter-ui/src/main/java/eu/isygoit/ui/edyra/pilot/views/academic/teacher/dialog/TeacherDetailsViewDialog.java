@@ -439,7 +439,7 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
                     .readOnly(true)
                     .downloader((fileId, version) -> staffService.downloadFile(staff.getId(), null))
                     .build();
-            primaryFile.setFile(primaryName, staff.getMimetype(), staff.getId());
+            primaryFile.setFile(staff);
             primary.add(primaryFile);
             tab.add(primary);
         }

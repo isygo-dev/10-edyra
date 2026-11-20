@@ -584,7 +584,7 @@ final class TeacherStaffEditor {
                         : staffService.downloadFile(sourceId(), null))
                 .build();
         if (source != null && source.getOriginalFileName() != null && !source.getOriginalFileName().isBlank()) {
-            primaryFile.setFile(source.getOriginalFileName(), source.getMimetype(), source.getId());
+            primaryFile.setFile(source);
         }
         primary.add(PilotDialogLayout.help(I18n.t("staff.field.primary.document.help")), primaryFile);
 

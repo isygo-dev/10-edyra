@@ -1,7 +1,6 @@
 package eu.isygoit.model;
 
-import eu.isygoit.model.extendable.FileEntity;
-import eu.isygoit.model.schema.ComSchemaColumnConstantName;
+import eu.isygoit.model.extendable.FileModel;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaTableConstantName;
 import jakarta.persistence.*;
@@ -10,10 +9,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.DynamicUpdate;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
-import java.util.Map;
 
 /**
  * Institution general information.
@@ -32,7 +27,7 @@ import java.util.Map;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_INSTITUTION_FILE)
-public class InstitutionFile extends FileEntity<Long> implements IFileEntity {
+public class InstitutionFile extends FileModel<Long> implements IFileEntity {
 
     @Id
     @SequenceGenerator(name = "institution_file_sequence_generator", sequenceName = "institution_file_sequence", allocationSize = 1)

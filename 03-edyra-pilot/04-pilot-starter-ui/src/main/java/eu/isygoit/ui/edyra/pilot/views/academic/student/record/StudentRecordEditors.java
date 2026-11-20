@@ -316,7 +316,7 @@ final class StudentRecordEditors {
                 .downloader((fileId, version) -> service.downloadFile(id, null))
                 .build();
         if (StringUtils.hasText(s.getOriginalFileName())) {
-            single.setFile(s.getOriginalFileName(), s.getMimetype(), id);
+            single.setFile(s);
         }
 
         AdditionalFilesManager<StudentLinkedFileDto> multi = AdditionalFilesManager.<StudentLinkedFileDto>empty()

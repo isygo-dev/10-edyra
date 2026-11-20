@@ -303,7 +303,7 @@ public class StudentParentsDialog extends DetailsViewDialog {
                     .readOnly(true)
                     .downloader((fileId, version) -> parentService.downloadFile(full.getId(), null))
                     .build();
-            primaryFile.setFile(full.getOriginalFileName(), full.getMimetype(), full.getId());
+            primaryFile.setFile(full);
 
             primary.add(primaryFile);
             card.add(primary);

@@ -802,9 +802,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private void renderExistingSingleFile() {
         String name = institution.getOriginalFileName();
         if (singleFileManager != null) {
-            singleFileManager.setFile(
-                    name, institution.getMimetype(), name == null || name.isBlank()
-                            ? null : institution.getId());
+            if (name == null || name.isBlank()) {
+                singleFileManager.clearFile();
+            } else {
+                singleFileManager.setFile(institution);
+            }
         }
     }
 
