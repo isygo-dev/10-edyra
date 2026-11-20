@@ -14,4 +14,13 @@ public class TimeTablePlanGenerationRequestDto {
     private String schoolYear;
     private String site;
     private String clientRef = UUID.randomUUID().toString();
+    /**
+     * Optional search time limit in seconds (default 120, kept between 10 and 900): a longer search can give a
+     * better timetable on a large school.
+     */
+    private Integer maxTimeSeconds;
+
+    public TimeTablePlanGenerationRequestDto(String schoolYear, String site, String clientRef) {
+        this(schoolYear, site, clientRef, null);
+    }
 }

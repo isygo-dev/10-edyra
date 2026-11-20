@@ -18,7 +18,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 import java.text.MessageFormat;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The type Kms exception handler.
@@ -26,6 +31,8 @@ import java.util.Map;
 @Slf4j
 @Component
 public class PilotExceptionHandler extends ControllerExceptionHandler {
+
+    private static final int MAX_LISTED = 25;
 
     private final AppProperties appProperties;
 
@@ -44,19 +51,65 @@ public class PilotExceptionHandler extends ControllerExceptionHandler {
         this.appProperties = appProperties;
         // Coded refusals (timetable Plan, status workflow, ...): the bundle text of the exception code, with its
         // {n} placeholders filled.
-        registerHandler(CodedManagedException.class, ex -> {
-            CodedManagedException coded = (CodedManagedException) ex;
-            String text = getLocaleService().getMessage(coded.getMsgLocale(), LocaleContextHolder.getLocale());
-            // An argument written "i18n:<key>" is a value (an enum constant, ...) to translate, not to print.
-            Object[] args = coded.getArgs().stream()
-                    .map(arg -> arg.startsWith(CodedManagedException.TRANSLATED_ARG_PREFIX)
-                            ? getLocaleService().getMessage(
-                            arg.substring(CodedManagedException.TRANSLATED_ARG_PREFIX.length()),
-                            LocaleContextHolder.getLocale())
-                            : arg)
-                    .toArray();
-            return args.length == 0 ? text : MessageFormat.format(text, args);
-        });
+        registerHandler(CodedManagedException.class, ex -> render((CodedManagedException) ex));
+    }
+
+    /**
+     * The translated text of a coded refusal. A refusal that groups others lists their first lines as facts and
+     * merges their corrections (without repeats), in the structure the screen displays.
+     */
+    private String render(CodedManagedException coded) {
+        String own = renderOne(coded);
+        if (coded.getCauses().isEmpty()) {
+            return own;
+        }
+        Locale locale = LocaleContextHolder.getLocale();
+        List<String> facts = new ArrayList<>();
+        Set<String> fixes = new LinkedHashSet<>();
+        for (CodedManagedException cause : coded.getCauses()) {
+            boolean inFix = false;
+            boolean summaryTaken = false;
+            for (String raw : render(cause).split("\\R")) {
+                String line = raw.strip();
+                if (line.isEmpty()) {
+                    continue;
+                }
+                if (line.startsWith("#")) {
+                    inFix = line.startsWith("#>");
+                    summaryTaken = true;
+                } else if (inFix) {
+                    fixes.add(line.startsWith("- ") ? line.substring(2).strip() : line);
+                } else if (!summaryTaken) {
+                    facts.add(line);
+                    summaryTaken = true;
+                }
+            }
+        }
+        StringBuilder text = new StringBuilder(own).append("\n# ")
+                .append(getLocaleService().getMessage(coded.getMsgLocale() + ".facts", locale));
+        facts.stream().limit(MAX_LISTED).forEach(fact -> text.append("\n- ").append(fact));
+        if (facts.size() > MAX_LISTED) {
+            text.append("\n- ").append(MessageFormat.format(
+                    getLocaleService().getMessage(coded.getMsgLocale() + ".more", locale), facts.size() - MAX_LISTED));
+        }
+        if (!fixes.isEmpty()) {
+            text.append("\n#> ").append(getLocaleService().getMessage(coded.getMsgLocale() + ".fixes", locale));
+            fixes.forEach(fix -> text.append("\n- ").append(fix));
+        }
+        return text.toString();
+    }
+
+    private String renderOne(CodedManagedException coded) {
+        String text = getLocaleService().getMessage(coded.getMsgLocale(), LocaleContextHolder.getLocale());
+        // An argument written "i18n:<key>" is a value (an enum constant, ...) to translate, not to print.
+        Object[] args = coded.getArgs().stream()
+                .map(arg -> arg.startsWith(CodedManagedException.TRANSLATED_ARG_PREFIX)
+                        ? getLocaleService().getMessage(
+                        arg.substring(CodedManagedException.TRANSLATED_ARG_PREFIX.length()),
+                        LocaleContextHolder.getLocale())
+                        : arg)
+                .toArray();
+        return args.length == 0 ? text : MessageFormat.format(text, args);
     }
 
     @Override

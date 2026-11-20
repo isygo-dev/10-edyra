@@ -5,6 +5,8 @@ import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.request.PrecedenceRef;
 import eu.isygoit.enums.*;
+import eu.isygoit.exception.TimetablePlanException;
+import org.springframework.http.HttpStatus;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
 import org.junit.jupiter.api.Test;
@@ -138,6 +140,89 @@ class TimetablePlanRequestFactoryTest {
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("teacher:TEACHER-2")));
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("room:ROOM-NONE")));
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("room:ROOM-OTHER-YEAR")));
+
+        // quality: one objective that prefers early start slots; the cost of a slot is its rank in the day
+        assertEquals(1, request.objectives().size());
+        assertEquals("minimize_slot_cost", request.objectives().get(0).type());
+        assertEquals(1, request.objectives().get(0).tier());
+        assertEquals(0.0, request.slots().get(0).cost(), 1e-9);
+        assertEquals(0.1, request.slots().get(1).cost(), 1e-9);
+        // tolerance: the search stops within 1% of the best timetable, within the default time limit
+        assertEquals(120, request.solverOptions().maxTimeSeconds());
+        assertEquals(0.01, request.solverOptions().gapTolerance(), 1e-9);
+        // a lesson belongs to its (requirement, class) group, the scope of the per-class rules
+        assertTrue(request.tasks().get(0).tags().contains("requirement-TRQ000008-class-SCLS000001"));
+        // the full parallel search, not the reproducible one that often ends without any solution
+        assertEquals(false, request.solverOptions().deterministic());
+
+        // the simplified request: no objective, twice the time, same lessons
+        PlanningRequest essential = requestFactory.create("school-a",
+                new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref"), true);
+        assertTrue(essential.objectives().isEmpty());
+        assertEquals(240, essential.solverOptions().maxTimeSeconds());
+        assertEquals(request.tasks().size(), essential.tasks().size());
+    }
+
+    @Test
+    void theDemandLevelSetsTheRulesTheTimeAndTheGap() {
+        TimetablePlanRequestFactory.Profile flexible = TimetablePlanRequestFactory.profile(1);
+        assertEquals(false, flexible.comfort());
+        assertEquals(60, flexible.seconds());
+        TimetablePlanRequestFactory.Profile balanced = TimetablePlanRequestFactory.profile(2);
+        assertEquals(true, balanced.comfort());
+        assertEquals(false, balanced.strict());
+        assertEquals(120, balanced.seconds());
+        assertEquals(300, TimetablePlanRequestFactory.profile(3).seconds());
+        TimetablePlanRequestFactory.Profile strict = TimetablePlanRequestFactory.profile(4);
+        assertEquals(true, strict.strict());
+        assertEquals(600, strict.seconds());
+        assertEquals(0.0, strict.gap(), 1e-9);
+        // an unknown level is the balanced one
+        assertEquals(balanced, TimetablePlanRequestFactory.profile(9));
+    }
+
+    @Test
+    void onlyTheComfortRequestsOfTheLevels2And3AreRetriedInASimplifiedForm() {
+        PlanningRequest balanced = new PlanningRequest(null, null, null, List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of(), List.of(new eu.isygoit.dto.request.Objective(
+                "early-compact-days", "minimize_slot_cost", 1)), null, null);
+        PlanningRequest strict = new PlanningRequest(null, null, null, List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of(), List.of(new eu.isygoit.dto.request.Objective(
+                "early-compact-days-strict", "minimize_slot_cost", 1)), null, null);
+        PlanningRequest simplified = new PlanningRequest(null, null, null, List.of(), List.of(), List.of(),
+                List.of(), List.of(), List.of(), List.of(), null, null);
+
+        assertTrue(TimetablePlanRequestFactory.retryable(balanced));
+        assertEquals(false, TimetablePlanRequestFactory.retryable(strict));
+        assertEquals(false, TimetablePlanRequestFactory.retryable(simplified));
+        assertEquals(false, TimetablePlanRequestFactory.retryable(null));
+    }
+
+    @Test
+    void theTimeLimitAskedForStaysWithinBounds() {
+        assertEquals(120, TimetablePlanRequestFactory.timeLimitSeconds(null));
+        assertEquals(120, TimetablePlanRequestFactory.timeLimitSeconds(
+                new TimeTablePlanGenerationRequestDto("Y", null, "r")));
+        assertEquals(10, TimetablePlanRequestFactory.timeLimitSeconds(request(1)));
+        assertEquals(300, TimetablePlanRequestFactory.timeLimitSeconds(request(300)));
+        assertEquals(900, TimetablePlanRequestFactory.timeLimitSeconds(request(100000)));
+    }
+
+    @Test
+    void severalProblemsAreGroupedInOneRefusal() {
+        TimetablePlanException first = new TimetablePlanException(HttpStatus.BAD_REQUEST, "requirement.noRoom", "a");
+        TimetablePlanException second = new TimetablePlanException(HttpStatus.BAD_REQUEST, "requirement.noTeacher", "b");
+
+        TimetablePlanException grouped = TimetablePlanException.problems(List.of(first, second));
+
+        assertEquals("timetable.plan.error.requirements.problems", grouped.getMsgLocale());
+        assertEquals(List.of("2"), grouped.getArgs());
+        assertEquals(List.of(first, second), grouped.getCauses());
+        assertEquals(HttpStatus.BAD_REQUEST, grouped.getHttpStatus());
+    }
+
+    private static TimeTablePlanGenerationRequestDto request(int seconds) {
+        return new TimeTablePlanGenerationRequestDto("Y", null, "r", seconds);
     }
 
     private Room room(String code, List<RoomAvailabilityPeriod> availability) {

@@ -58,6 +58,9 @@ public class TeachingPlanningSection extends VerticalLayout {
     private final TimeTableServiceApi timetableService;
     private final Button refreshPlanButton =
             new Button(I18n.t("timetable.planning.generation.refresh"), VaadinIcon.REFRESH.create());
+    // opens the full explanation (what is in conflict and how to fix it) of a failed generation
+    private final Button planDetailButton =
+            new Button(I18n.t("timetable.planning.generation.detail"), VaadinIcon.SEARCH.create());
     private final Paragraph planStatus = new Paragraph(I18n.t("timetable.planning.generation.idle"));
     private final TimetablePlanResultsPanel planResults = new TimetablePlanResultsPanel();
     private final TextField groupName = new TextField(I18n.t("timetable.planning.group.name"));
@@ -193,6 +196,12 @@ public class TeachingPlanningSection extends VerticalLayout {
         this.timetableService = timetableService;
 
         refreshPlanButton.addClickListener(event -> refreshPlan());
+        planDetailButton.setVisible(false);
+        planDetailButton.addClickListener(event -> {
+            if (currentPlanRun != null) {
+                showPlanError(currentPlanRun.getMessage());
+            }
+        });
         planResults.setRetryHandler(() -> loadPlanResults(planRunId));
         planResults.setVisible(false);
         applyProposalButton.addClickListener(event -> confirmApplyProposal());
@@ -452,6 +461,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         planStatus.setText(I18n.t("timetable.planning.generation.idle"));
         planStatus.addClassName("timetable-plan-status");
         planStatus.removeClassNames("is-error", "is-success", "is-pending");
+        planDetailButton.setVisible(false);
         refreshPlanButton.setEnabled(false);
         if (!StringUtils.hasText(schoolYear)) {
             return;
@@ -518,7 +528,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         VerticalLayout panel = new VerticalLayout();
         panel.setPadding(false);
         panel.setSpacing(true);
-        HorizontalLayout actions = new HorizontalLayout(refreshPlanButton);
+        HorizontalLayout actions = new HorizontalLayout(refreshPlanButton, planDetailButton);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
         panel.add(new Paragraph(I18n.t("timetable.planning.generation.description")),
                 actions, planStatus, planResults);
@@ -627,6 +637,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         } else {
             planStatus.addClassName("is-pending");
         }
+        planDetailButton.setVisible(failed && message != null);
         boolean terminal = isPlanTerminal(run);
         refreshPlanButton.setEnabled(!terminal);
         if (terminal) {

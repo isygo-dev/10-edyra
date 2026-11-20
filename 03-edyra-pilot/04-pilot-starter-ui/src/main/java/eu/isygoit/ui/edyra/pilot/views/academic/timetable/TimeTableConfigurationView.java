@@ -9,6 +9,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Input;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
@@ -18,6 +19,7 @@ import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.timepicker.TimePicker;
+import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -105,6 +107,14 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private TimetableAccordionSection scopeSection;
     private TimetableAccordionSection weeklySection;
     private TimetableAccordionSection exceptionSection;
+    private TimetableAccordionSection generationSection;
+    // Vaadin 24 has no slider component: a native range input (1 to 4) does the job
+    private final Input generationLevelSlider = new Input();
+    private final Span generationLevelLabel = new Span(I18n.t("timetable.configuration.generation.level"));
+    private final Span generationLevelName = new Span();
+    private final Paragraph generationLevelHelp = new Paragraph();
+    private final Checkbox generationReproducible =
+            new Checkbox(I18n.t("timetable.configuration.generation.reproducible"));
     private List<SchoolYearMinDto> schoolYears = List.of();
     private InstitutionProfileDto institutionProfile;
     private LocalDate yearStart;
@@ -154,7 +164,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         buildScopeFields();
         buildWeeklyCalendar();
         buildExceptions();
-        add(teachingPlanningSection, buildErrorFooter(), buildActionBar());
+        buildGeneration();
+        add(teachingPlanningSection, generationSection, buildErrorFooter(), buildActionBar());
         refreshDerived();
     }
 
@@ -386,6 +397,54 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         add(exceptionSection);
     }
 
+    /**
+     * The demand level of the generation (slider from flexible to strict) and the reproducible search, in a card of
+     * their own at the end of the page.
+     */
+    private void buildGeneration() {
+        generationLevelSlider.setType("range");
+        generationLevelSlider.getElement().setAttribute("min", "1");
+        generationLevelSlider.getElement().setAttribute("max", "4");
+        generationLevelSlider.getElement().setAttribute("step", "1");
+        generationLevelSlider.getElement().setAttribute("aria-label",
+                I18n.t("timetable.configuration.generation.level"));
+        generationLevelSlider.setWidthFull();
+        generationLevelSlider.setValueChangeMode(ValueChangeMode.ON_CHANGE);
+        generationLevelSlider.setValue("2");
+        generationLevelSlider.addValueChangeListener(event -> {
+            showGenerationLevel();
+            onFormChanged();
+        });
+        generationLevelName.addClassName("timetable-section-title");
+        generationLevelHelp.addClassName("timetable-defaults-notice");
+        setInputTooltip(generationReproducible, "generation.reproducible");
+        generationReproducible.addValueChangeListener(event -> onFormChanged());
+        VerticalLayout content = new VerticalLayout(generationLevelLabel, generationLevelSlider, generationLevelName,
+                generationLevelHelp, generationReproducible);
+        content.setPadding(false);
+        generationSection = section("timetable.configuration.generation.title", "generation",
+                TimetableAccordionSection.Requirement.OPTIONAL, content);
+        showGenerationLevel();
+    }
+
+    /**
+     * The level chosen on the slider, 1 to 4; 2 (balanced) when the value is missing or unreadable.
+     */
+    private int generationLevel() {
+        try {
+            int level = Integer.parseInt(generationLevelSlider.getValue());
+            return level < 1 || level > 4 ? 2 : level;
+        } catch (NumberFormatException e) {
+            return 2;
+        }
+    }
+
+    private void showGenerationLevel() {
+        int level = generationLevel();
+        generationLevelName.setText(I18n.t("timetable.configuration.generation.level." + level));
+        generationLevelHelp.setText(I18n.t("timetable.configuration.generation.level." + level + ".help"));
+    }
+
     private void loadReferenceData() {
         loading = true;
         try {
@@ -506,6 +565,10 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             nameField.setValue(configuration.getName() == null ? "" : configuration.getName());
             timeZoneField.setValue(configuration.getTimeZone());
             slotDurationField.setValue(configuration.getSlotDurationMinutes());
+            generationLevelSlider.setValue(String.valueOf(configuration.getGenerationLevel() == null
+                    ? 2 : configuration.getGenerationLevel()));
+            generationReproducible.setValue(Boolean.TRUE.equals(configuration.getGenerationReproducible()));
+            showGenerationLevel();
             Map<DayOfWeek, TimeTableConfigurationDto.DaySchedule> schedules = new EnumMap<>(DayOfWeek.class);
             if (configuration.getDaySchedules() != null) {
                 configuration.getDaySchedules().forEach(schedule -> schedules.put(schedule.getDayOfWeek(), schedule));
@@ -576,6 +639,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         request.setSite(siteCombo.getValue() == null ? null : siteCombo.getValue().getCode());
         request.setTimeZone(timeZoneField.getValue() == null ? "" : timeZoneField.getValue().trim());
         request.setSlotDurationMinutes(slotDurationField.getValue());
+        request.setGenerationLevel(generationLevel());
+        request.setGenerationReproducible(generationReproducible.getValue());
         request.setDaySchedules(weeklyEditors.stream().map(DayEditor::toDto).toList());
         request.setExceptions(calendarEditors.stream().map(ExceptionEditor::toDto).toList());
         return request;
@@ -583,6 +648,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
 
     private String fingerprint(TimeTableConfigurationDto dto) {
         return dto.getName() + "|" + dto.getTimeZone() + "|" + dto.getSlotDurationMinutes()
+                + "|" + dto.getGenerationLevel() + "|" + dto.getGenerationReproducible()
                 + "|" + dto.getDaySchedules() + "|" + dto.getExceptions();
     }
 

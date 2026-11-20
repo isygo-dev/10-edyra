@@ -28,12 +28,36 @@ public abstract class CodedManagedException extends ManagedException {
     private final String code;
     private final HttpStatus status;
     private final List<String> args;
+    private final List<CodedManagedException> causes;
 
     protected CodedManagedException(HttpStatus status, String code, String reason, Object... args) {
         super(reason);
         this.status = status;
         this.code = code;
         this.args = Arrays.stream(args == null ? new Object[0] : args).map(String::valueOf).toList();
+        this.causes = List.of();
+    }
+
+    /**
+     * A refusal that groups several others (every problem found in one pass, not only the first one).
+     *
+     * @param args   placeholder values of the grouping message
+     * @param causes the individual refusals; the handler lists their summaries and merges their corrections
+     */
+    protected CodedManagedException(HttpStatus status, String code, String reason, List<String> args,
+                                    List<? extends CodedManagedException> causes) {
+        super(reason);
+        this.status = status;
+        this.code = code;
+        this.args = List.copyOf(args);
+        this.causes = List.copyOf(causes);
+    }
+
+    /**
+     * The individual refusals grouped by this one (empty for an ordinary refusal).
+     */
+    public List<CodedManagedException> getCauses() {
+        return causes;
     }
 
     /**

@@ -66,7 +66,8 @@ public class TimeTablePlanRun extends AuditableEntity<Long> implements ITenantAs
     @Column(name = SchemaColumnConstantName.C_PLAN_RESULT_STATUS, length = 24)
     private String resultStatus;
 
-    @Column(name = SchemaColumnConstantName.C_PLAN_MESSAGE, length = 1000)
+    // the explanation of a Plan answer (what is in conflict and how to fix it) is longer than a sentence
+    @Column(name = SchemaColumnConstantName.C_PLAN_MESSAGE, columnDefinition = "text")
     private String message;
 
     @Column(name = SchemaColumnConstantName.C_GENERATED_TIMETABLE_COUNT, nullable = false)

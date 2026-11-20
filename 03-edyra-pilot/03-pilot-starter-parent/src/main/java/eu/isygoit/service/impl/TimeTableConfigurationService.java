@@ -166,6 +166,10 @@ public class TimeTableConfigurationService
     }
 
     private void validateConfiguration(TimeTableConfigurationDto request) {
+        if (request.getGenerationLevel() != null
+                && (request.getGenerationLevel() < 1 || request.getGenerationLevel() > 4)) {
+            throw new BadRequestException("generationLevel must be between 1 and 4.");
+        }
         requiredText(request.getName(), "name");
         if (request.getSlotDurationMinutes() == null
                 || request.getSlotDurationMinutes() < 1

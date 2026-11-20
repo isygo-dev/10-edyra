@@ -26,6 +26,28 @@ public class TimetablePlanRequestFactory {
     private static final String TEACHER_RESOURCE = "teacher:";
     private static final String ROOM_RESOURCE = "room:";
     private static final String CLASS_RESOURCE = "class:";
+    /**
+     * Id prefix of the relaxable rule "one teacher per class and requirement".
+     */
+    static final String SAME_TEACHER_PREFIX = "same-teacher-";
+    static final String OBJECTIVE_EARLY_COMPACT_DAYS = "early-compact-days";
+    /**
+     * Objective id of the strict level: its request is never retried in a simplified form.
+     */
+    static final String OBJECTIVE_EARLY_COMPACT_DAYS_STRICT = "early-compact-days-strict";
+    static final int DEFAULT_LEVEL = 2;
+    /**
+     * Soft preferences and relaxations live in tier 0 and below: comfort objectives come after them.
+     */
+    private static final int OBJECTIVE_TIER_COMFORT = 1;
+    private static final double SOLVER_GAP_TOLERANCE = 0.01;
+    static final int DEFAULT_TIME_LIMIT_SECONDS = 120;
+    static final int MIN_TIME_LIMIT_SECONDS = 10;
+    static final int MAX_TIME_LIMIT_SECONDS = 900;
+    /**
+     * Cost of one rank in the day of a start slot; the objective scale (100) turns it into 10 per rank.
+     */
+    private static final double SLOT_RANK_COST = 0.1;
 
     private final ITimeTableConfigurationService configurationService;
     private final SchoolYearRepository schoolYearRepository;
@@ -116,6 +138,15 @@ public class TimetablePlanRequestFactory {
     }
 
     public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input) {
+        return create(tenant, input, false);
+    }
+
+    /**
+     * @param essential {@code true} builds the simplified request used when the full one found no timetable in time:
+     *                  only the hard rules remain (no comfort objective, no soft preference, no relaxable rule) and the
+     *                  search may last twice as long. A request without objective is how a job is recognised as simplified.
+     */
+    public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input, boolean essential) {
         if (input == null || !StringUtils.hasText(input.getSchoolYear())
                 || !StringUtils.hasText(input.getClientRef())) {
             throw badRequest("request.invalid", "schoolYear and clientRef are required.");
@@ -158,6 +189,9 @@ public class TimetablePlanRequestFactory {
         if (configuration.getSlotDurationMinutes() == null || configuration.getSlotDurationMinutes() < 1) {
             throw badRequest("slot.invalid", "The school-wide timetable configuration has no valid slot duration.");
         }
+        Profile levelProfile = profile(levelOf(configuration));
+        // the retry replaces the comfort of the level by the bare hard rules
+        boolean simplified = essential || !levelProfile.comfort();
         Map<DayOfWeek, DayPlan> dayPlans = dayPlans(configuration);
         if (dayPlans.isEmpty()) {
             throw badRequest("week.noActiveDay", "The DEFAULT week pattern has no active school days.");
@@ -209,7 +243,7 @@ public class TimetablePlanRequestFactory {
             String calendarId = "calendar-class-" + safeId(schoolClass.getCode());
             calendars.add(calendar(calendarId, "Class " + schoolClass.getCode(), zone,
                     dayPlansToRecurringWindows(dayPlans, Set.of())));
-            resources.add(resource(resourceId, "class", schoolClass.getName(), calendarId,
+            resources.add(resource(resourceId, "class", label(schoolClass.getName(), schoolClass.getCode()), calendarId,
                     null, null, Set.of("class")));
         }
 
@@ -228,7 +262,7 @@ public class TimetablePlanRequestFactory {
             calendars.add(calendar(calendarId, "Teacher " + teacher.getCode(), zone, windows));
             teacherCalendarIds.put(normalize(teacher.getCode()), calendarId);
             Integer maxWeeklyTicks = profile == null ? null : profile.getMaxWeeklyMinutes();
-            resources.add(resource(resourceId, "teacher", teacher.getCode(), calendarId,
+            resources.add(resource(resourceId, "teacher", teacherLabel(teacher), calendarId,
                     maxWeeklyTicks, null, Set.of("teacher")));
         }
 
@@ -243,7 +277,7 @@ public class TimetablePlanRequestFactory {
             String calendarId = "calendar-room-" + safeId(room.getCode());
             calendars.add(calendar(calendarId, "Room " + room.getCode(), zone, windows));
             roomCalendarIds.put(normalize(room.getCode()), calendarId);
-            resources.add(resource(resourceId, "room", room.getName(), calendarId,
+            resources.add(resource(resourceId, "room", label(room.getName(), room.getCode()), calendarId,
                     null, null, Set.of("room")));
         }
 
@@ -288,24 +322,17 @@ public class TimetablePlanRequestFactory {
                             0,
                             null));
                 }
-                addTeacherPreferredWindowConstraints(profile, teacherId, dayPlans, weekStartDate, zone, constraints);
+                if (!simplified) {
+                    addTeacherPreferredWindowConstraints(profile, teacherId, dayPlans, weekStartDate, zone, constraints);
+                }
             }
         }
 
+        // Every problem of the requirements is collected and reported together: fixing them one run at a time is slow.
+        List<TimetablePlanException> problems = new ArrayList<>();
         for (TeachingRequirement requirement : requirements) {
             String requirementTag = "requirement-" + safeId(requirement.getCode());
-            if (requirement.getMaxSessionsPerDay() != null) {
-                constraints.add(new Constraint(
-                        "max-sessions-per-day-" + safeId(requirement.getCode()),
-                        "max_tasks_per_period",
-                        null,
-                        new ConstraintScope("tag", requirementTag),
-                        Map.of("period", Map.of("unit", "DAY"), "max", requirement.getMaxSessionsPerDay()),
-                        null,
-                        0,
-                        null));
-            }
-            if (requirement.getPreferredPeriod() != null) {
+            if (!simplified && requirement.getPreferredPeriod() != null) {
                 List<PreferredWindowsParams.Window> windows = preferredPeriodWindows(
                         requirement.getPreferredPeriod(), configuration, dayPlans, weekStartDate, zone);
                 if (!windows.isEmpty()) {
@@ -324,12 +351,13 @@ public class TimetablePlanRequestFactory {
                     .filter(schoolClass -> same(schoolClass.getSchoolLevel(), requirement.getSchoolLevel()))
                     .toList();
             if (targetClasses.isEmpty()) {
-                throw badRequest("requirement.noClass",
+                problems.add(badRequest("requirement.noClass",
                         new Object[]{label(requirement.getName(), requirement.getCode()),
                                 levelLabel(tenant, requirement.getSchoolLevel()), label(year.getName(), year.getCode())},
                         "Teaching requirement " + requirement.getCode()
                                 + " does not target an active class at school level "
-                                + requirement.getSchoolLevel() + " in the selected year.");
+                                + requirement.getSchoolLevel() + " in the selected year."));
+                continue;
             }
             targetClasses.forEach(schoolClass -> scheduledClassCodes.add(normalize(schoolClass.getCode())));
             for (SchoolClass targetClass : targetClasses) {
@@ -337,41 +365,46 @@ public class TimetablePlanRequestFactory {
                 List<String> teacherIds = eligibleTeachers(requirement, List.of(targetClass), teachersByCode,
                         teacherCalendarIds);
                 if (teacherIds.isEmpty()) {
-                    throw badRequest("requirement.noTeacher",
+                    problems.add(badRequest("requirement.noTeacher",
                             teacherEligibilityArgs(tenant, requirement, targetClass, teachersByCode, teacherCalendarIds),
                             "No available qualified teacher matches teaching requirement "
-                                    + requirement.getCode() + " for class " + targetClass.getCode() + ".");
+                                    + requirement.getCode() + " for class " + targetClass.getCode() + "."));
+                    continue;
                 }
                 List<String> roomIds = eligibleRooms(requirement, expectedHeadcount, rooms, roomCalendarIds,
                         equipmentCodesByRoom);
                 if (roomIds.isEmpty()) {
-                    throw badRequest("requirement.noRoom",
+                    problems.add(badRequest("requirement.noRoom",
                             roomEligibilityArgs(tenant, requirement, targetClass, expectedHeadcount, rooms, roomCalendarIds,
                                     equipmentCodesByRoom),
                             "No available room matches teaching requirement " + requirement.getCode()
-                                    + " for class " + targetClass.getCode() + ".");
+                                    + " for class " + targetClass.getCode() + "."));
+                    continue;
                 }
+                int duration = requirement.getSessionDurationMinutes();
+                List<String> eligibleSlots = slotsByDay.values().stream().flatMap(Collection::stream)
+                        .filter(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) >= duration * 60L)
+                        .map(Slot::id)
+                        .toList();
+                if (eligibleSlots.isEmpty()) {
+                    long longestSlotMinutes = slotsByDay.values().stream().flatMap(Collection::stream)
+                            .mapToLong(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) / 60)
+                            .max().orElse(0);
+                    problems.add(badRequest("requirement.noSlot",
+                            new Object[]{label(requirement.getName(), requirement.getCode()),
+                                    label(targetClass.getName(), targetClass.getCode()), duration,
+                                    longestSlotMinutes},
+                            "No school-day slot can fit the duration of teaching requirement "
+                                    + requirement.getCode() + "."));
+                    continue;
+                }
+                String pairTag = requirementTag + "-class-" + safeId(targetClass.getCode());
+                addPairConstraints(requirement, targetClass, pairTag, constraints, simplified, levelProfile.strict());
                 for (int session = 1; session <= requirement.getSessionsPerWeek(); session++) {
                     String taskId = "requirement-" + requirement.getId() + "-session-" + session
                             + "-class-" + safeId(targetClass.getCode());
                     List<PrecedenceRef> predecessors = consecutiveSessionPredecessors(
                             requirement, session, targetClass.getCode());
-                    int duration = requirement.getSessionDurationMinutes();
-                    List<String> eligibleSlots = slotsByDay.values().stream().flatMap(Collection::stream)
-                            .filter(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) >= duration * 60L)
-                            .map(Slot::id)
-                            .toList();
-                    if (eligibleSlots.isEmpty()) {
-                        long longestSlotMinutes = slotsByDay.values().stream().flatMap(Collection::stream)
-                                .mapToLong(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) / 60)
-                                .max().orElse(0);
-                        throw badRequest("requirement.noSlot",
-                                new Object[]{label(requirement.getName(), requirement.getCode()),
-                                        label(targetClass.getName(), targetClass.getCode()), duration,
-                                        longestSlotMinutes},
-                                "No school-day slot can fit the duration of teaching requirement "
-                                        + requirement.getCode() + ".");
-                    }
                     List<ResourceRequirement> taskRequirements = new ArrayList<>();
                     taskRequirements.add(new ResourceRequirement("teacher",
                             new ResourceSelector(teacherIds, null, null, null, null, null), 1, null));
@@ -384,11 +417,13 @@ public class TimetablePlanRequestFactory {
                     attributes.put("requirementCode", requirement.getCode());
                     attributes.put("subjectCode", requirement.getSubject());
                     attributes.put("subjectName", requirement.getName());
+                    attributes.put("requirementLabel", label(requirement.getName(), requirement.getCode()));
+                    attributes.put("classLabel", label(targetClass.getName(), targetClass.getCode()));
                     attributes.put("classes", List.of(targetClass.getCode()));
                     attributes.put("expectedHeadcount", expectedHeadcount);
                     tasks.add(new Task(taskId, "lesson", requirement.getName(), duration, null,
                             1, 0, true, null, taskRequirements, null, null, null,
-                            eligibleSlots, null, predecessors, null, Set.of("school-lesson", requirementTag),
+                            eligibleSlots, null, predecessors, null, Set.of("school-lesson", requirementTag, pairTag),
                             List.of(), attributes));
                 }
             }
@@ -399,16 +434,129 @@ public class TimetablePlanRequestFactory {
                         + levelLabel(tenant, schoolClass.getSchoolLevel()))
                 .toList();
         if (!missingClasses.isEmpty()) {
-            throw badRequest("classes.uncovered", new Object[]{String.join(", ", missingClasses)}, "Every active class needs at least one teaching requirement before generation. "
-                    + "Missing class codes and levels: " + String.join(", ", missingClasses));
+            problems.add(badRequest("classes.uncovered", new Object[]{String.join("\n- ", missingClasses)}, "Every active class needs at least one teaching requirement before generation. "
+                    + "Missing class codes and levels: " + String.join(", ", missingClasses)));
+        }
+        if (problems.size() == 1) {
+            throw problems.get(0);
+        }
+        if (!problems.isEmpty()) {
+            throw TimetablePlanException.problems(problems);
         }
 
         PlanningMeta meta = new PlanningMeta(input.getClientRef().trim(), "2.0", "school-timetable", "en",
                 configuration.getTimeZone());
-        SolverOptions options = new SolverOptions(SolverOptions.ENGINE_CP_SAT, 120, 8, 42L,
-                false, List.of(), true, null, null, null, null, null, null, false);
+        // Quality of the timetable: among the valid ones prefer short, early, evenly spread school days. The cost of a
+        // start slot grows with its rank in the day (see createSchoolSlots), so a lesson moves to an earlier free
+        // slot, which both removes the gaps and spreads the lessons over the days. It sits in a lower tier than the
+        // soft preferences and the relaxations: it never wins over a preference of a teacher or a requirement.
+        List<Objective> objectives = simplified ? List.of()
+                : List.of(new Objective(levelProfile.strict() ? OBJECTIVE_EARLY_COMPACT_DAYS_STRICT
+                : OBJECTIVE_EARLY_COMPACT_DAYS, "minimize_slot_cost", 1,
+                OBJECTIVE_TIER_COMFORT, null, null, Map.of()));
+        // The gap tolerance stops the search once the timetable is proven within 1% of the best possible one:
+        // proving the very last percent can take the whole time limit for no visible gain.
+        // Reproducible only when the school asks for it: the reproducible mode of CP-SAT runs a single interleaved
+        // search bounded by a deterministic time; on a tight timetable it often ends with no solution at all (UNKNOWN).
+        // The default full parallel search finds a valid timetable much more reliably, at the price of two runs that
+        // may give two different (equally valid) timetables.
+        int levelSeconds = timeLimitSeconds(input, levelProfile.seconds());
+        int seconds = essential ? Math.min(MAX_TIME_LIMIT_SECONDS, 2 * levelSeconds) : levelSeconds;
+        double gap = essential ? SOLVER_GAP_TOLERANCE : levelProfile.gap();
+        boolean reproducible = Boolean.TRUE.equals(configuration.getGenerationReproducible());
+        SolverOptions options = new SolverOptions(SolverOptions.ENGINE_CP_SAT, seconds, 8, 42L,
+                false, List.of(), reproducible, null, gap, null, null, null, null, false);
         return new PlanningRequest(meta, null, horizon, slots, calendars, List.of(), resources, tasks,
-                constraints, List.of(), options, null);
+                constraints, objectives, options, null);
+    }
+
+    /**
+     * What a demand level of the configuration means for the request (see {@link #profile(int)}).
+     *
+     * @param comfort     the comfort objective and the soft preferences are sent
+     * @param sameTeacher one teacher for all the sessions of a class and requirement
+     * @param strict      that rule is mandatory instead of relaxable, and the request is never simplified afterwards
+     * @param seconds     default time limit
+     * @param gap         relative gap at which the search stops
+     */
+    record Profile(boolean comfort, boolean sameTeacher, boolean strict, int seconds, double gap) {
+    }
+
+    /**
+     * 1 flexible: hard rules only, fast. 2 balanced (default): preferences, comfort objective, relaxable one-teacher
+     * rule. 3 demanding: same as 2 with a longer search that proves optimality. 4 strict: the one-teacher rule is
+     * mandatory, long search, no simplified retry (a failure is explained instead).
+     */
+    static Profile profile(int level) {
+        return switch (level) {
+            case 1 -> new Profile(false, false, false, 60, 0.05);
+            case 3 -> new Profile(true, true, false, 300, 0.0);
+            case 4 -> new Profile(true, true, true, 600, 0.0);
+            default -> new Profile(true, true, false, DEFAULT_TIME_LIMIT_SECONDS, SOLVER_GAP_TOLERANCE);
+        };
+    }
+
+    private static int levelOf(TimeTableConfigurationDto configuration) {
+        Integer level = configuration.getGenerationLevel();
+        return level == null || level < 1 || level > 4 ? DEFAULT_LEVEL : level;
+    }
+
+    /**
+     * A request that a simplified one may replace when it finds no timetable in time: it carries the comfort objective
+     * of the levels 2 and 3 (not the strict one of the level 4).
+     */
+    static boolean retryable(PlanningRequest request) {
+        return request != null && request.objectives().stream()
+                .anyMatch(objective -> OBJECTIVE_EARLY_COMPACT_DAYS.equals(objective.id()));
+    }
+
+    /**
+     * The time limit asked for, kept between {@link #MIN_TIME_LIMIT_SECONDS} and {@link #MAX_TIME_LIMIT_SECONDS}.
+     */
+    static int timeLimitSeconds(TimeTablePlanGenerationRequestDto input) {
+        return timeLimitSeconds(input, DEFAULT_TIME_LIMIT_SECONDS);
+    }
+
+    static int timeLimitSeconds(TimeTablePlanGenerationRequestDto input, int levelDefault) {
+        Integer asked = input == null ? null : input.getMaxTimeSeconds();
+        if (asked == null) {
+            return levelDefault;
+        }
+        return Math.max(MIN_TIME_LIMIT_SECONDS, Math.min(MAX_TIME_LIMIT_SECONDS, asked));
+    }
+
+    /**
+     * The rules of one class for one requirement: at most N sessions a day when the requirement says so (a hard
+     * rule, for that class only: the scope is the pair, not the requirement, which spans many classes) and the same
+     * teacher for all the sessions of the class (relaxable: kept whenever possible, dropped only when no timetable
+     * exists with it, in which case the explanation reports it).
+     */
+    private void addPairConstraints(TeachingRequirement requirement, SchoolClass schoolClass, String pairTag,
+                                    List<Constraint> constraints, boolean simplified, boolean strict) {
+        String suffix = safeId(requirement.getCode()) + "-" + safeId(schoolClass.getCode());
+        if (requirement.getMaxSessionsPerDay() != null) {
+            constraints.add(new Constraint(
+                    "max-sessions-per-day-" + suffix,
+                    "max_tasks_per_period",
+                    null,
+                    new ConstraintScope("tag", pairTag),
+                    Map.of("period", Map.of("unit", "DAY"), "max", requirement.getMaxSessionsPerDay()),
+                    null,
+                    0,
+                    null));
+        }
+        if (!simplified && requirement.getSessionsPerWeek() != null && requirement.getSessionsPerWeek() > 1) {
+            constraints.add(new Constraint(
+                    SAME_TEACHER_PREFIX + suffix,
+                    "same_resource",
+                    strict ? IEnumEnforcement.Types.STRICTLY_REQUIRED
+                            : IEnumEnforcement.Types.RELAXABLE_WITH_AUTHORIZATION,
+                    new ConstraintScope("tag", pairTag),
+                    Map.of("role", "teacher"),
+                    strict ? null : new RelaxationPolicy(true, 0, 1.0),
+                    0,
+                    null));
+        }
     }
 
     private void addTeacherPreferredWindowConstraints(TeacherPlanningProfile profile, String teacherId,
@@ -705,6 +853,7 @@ public class TimetablePlanRequestFactory {
             LocalDate date = weekStartDate.plusDays(Math.floorMod(entry.getKey().getValue()
                     - DayOfWeek.SUNDAY.getValue(), 7));
             List<Slot> daySlots = new ArrayList<>();
+            int rank = 0;
             for (TimeRange range : entry.getValue().windows()) {
                 for (LocalTime start = range.start(); !start.isAfter(range.end().minusMinutes(slotMinutes));
                      start = start.plusMinutes(slotMinutes)) {
@@ -713,7 +862,7 @@ public class TimetablePlanRequestFactory {
                     String id = entry.getKey().name().toLowerCase(Locale.ROOT) + "-"
                             + start.toString().replace(":", "");
                     Slot slot = new Slot(id, "lesson-start", start + " " + entry.getKey(),
-                            instantStart, instantEnd, 0.0, Map.of());
+                            instantStart, instantEnd, rank++ * SLOT_RANK_COST, Map.of());
                     daySlots.add(slot);
                     allSlots.add(slot);
                 }

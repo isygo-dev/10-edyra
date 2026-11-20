@@ -103,6 +103,20 @@ public class TimeTableConfiguration extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_SLOT_DURATION_MINUTES, nullable = false)
     private Integer slotDurationMinutes;
 
+    /**
+     * Demand level of the timetable generation, 1 (flexible) to 4 (strict); empty means the balanced level 2.
+     */
+    @Min(1)
+    @Max(4)
+    @Column(name = SchemaColumnConstantName.C_GENERATION_LEVEL)
+    private Integer generationLevel;
+
+    /**
+     * When true the search is reproducible (same data, same timetable) but less effective; empty means false.
+     */
+    @Column(name = SchemaColumnConstantName.C_GENERATION_REPRODUCIBLE)
+    private Boolean generationReproducible;
+
     @AssertTrue(message = "timeZone must be a valid IANA zone id")
     public boolean isTimeZoneValid() {
         if (timeZone == null || timeZone.isBlank()) {

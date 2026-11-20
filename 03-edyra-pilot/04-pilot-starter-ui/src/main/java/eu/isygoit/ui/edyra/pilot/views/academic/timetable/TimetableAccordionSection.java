@@ -37,7 +37,8 @@ public class TimetableAccordionSection extends HorizontalLayout {
         }
 
         details = new Details(summary, content);
-        details.setOpened(requirement == Requirement.REQUIRED);
+        // every section of the configuration page is expanded when the page opens
+        details.setOpened(true);
         details.setWidthFull();
         details.addClassName("timetable-section-accordion");
 

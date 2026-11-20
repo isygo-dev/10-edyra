@@ -36,7 +36,7 @@ class TimetablePlanGenerationServiceTest {
         requestFactory = mock(TimetablePlanRequestFactory.class);
         service = new TimetablePlanGenerationService(runRepository, mock(SchoolYearRepository.class),
                 mock(SchoolClassRepository.class), timeTableRepository, planJobFeignService,
-                mock(TimeTableService.class), requestFactory);
+                mock(TimeTableService.class), requestFactory, mock(TimetablePlanDiagnosis.class));
     }
 
     @Test

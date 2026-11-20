@@ -27,6 +27,16 @@ public class TimeTableConfigurationDto extends AuditableIdAssignableDto<Long> {
     private String timeZone;
     private Integer slotDurationMinutes;
 
+    /**
+     * Demand level of the generation, 1 (flexible) to 4 (strict); null means 2 (balanced).
+     */
+    private Integer generationLevel;
+
+    /**
+     * Reproducible (but less effective) search; null means false.
+     */
+    private Boolean generationReproducible;
+
     @Builder.Default
     private List<DaySchedule> daySchedules = new ArrayList<>();
 
