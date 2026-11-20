@@ -2,6 +2,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.AttachEvent;
+import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -20,6 +22,7 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.timepicker.TimePicker;
+import com.vaadin.flow.shared.Registration;
 import eu.isygoit.api.*;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.*;
@@ -41,6 +44,8 @@ import java.util.function.Consumer;
 @Slf4j
 public class TeachingPlanningSection extends VerticalLayout {
 
+    private static final int PLAN_POLL_INTERVAL_MILLIS = 5_000;
+
     private final TeachingGroupServiceApi groupService;
     private final TeachingRequirementServiceApi requirementService;
     private final SchoolClassServiceApi schoolClassService;
@@ -54,6 +59,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     private final Button refreshPlanButton =
             new Button(I18n.t("timetable.planning.generation.refresh"), VaadinIcon.REFRESH.create());
     private final Paragraph planStatus = new Paragraph(I18n.t("timetable.planning.generation.idle"));
+    private final TimetablePlanResultsPanel planResults = new TimetablePlanResultsPanel();
     private final TextField groupName = new TextField(I18n.t("timetable.planning.group.name"));
     private final ComboBox<TeachingGroupDto.Type> groupType =
             new ComboBox<>(I18n.t("timetable.planning.group.type"));
@@ -155,6 +161,13 @@ public class TeachingPlanningSection extends VerticalLayout {
     private String site;
     private String generationClientRef;
     private Long planRunId;
+    private TimeTablePlanRunDto currentPlanRun;
+    private Long resultsRunId;
+    private boolean planRefreshInFlight;
+    private boolean planResultsLoading;
+    private Registration planPollRegistration;
+    private UI planPollUi;
+    private int previousPollInterval = -1;
     private TimetableAccordionSection planningAccordion;
     private Consumer<String> errorReporter = AppNotifications::error;
 
@@ -180,6 +193,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         this.timetableService = timetableService;
 
         refreshPlanButton.addClickListener(event -> refreshPlan());
+        planResults.setRetryHandler(() -> loadPlanResults(planRunId));
+        planResults.setVisible(false);
         applyProposalButton.addClickListener(event -> confirmApplyProposal());
         proposalSummary.setVisible(false);
         applyProposalButton.setVisible(false);
@@ -424,9 +439,15 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (!scopeChanged) {
             return;
         }
+        stopPlanPolling();
         this.schoolYear = schoolYear;
         this.site = site;
-        planRunId = null;
+        planRunId = readPlanRunId();
+        currentPlanRun = null;
+        resultsRunId = null;
+        planRefreshInFlight = false;
+        planResultsLoading = false;
+        planResults.setVisible(false);
         generationClientRef = null;
         planStatus.setText(I18n.t("timetable.planning.generation.idle"));
         planStatus.addClassName("timetable-plan-status");
@@ -438,6 +459,24 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (scopeChanged) {
             loadData();
         }
+        if (planRunId != null) {
+            refreshPlan(true);
+        }
+    }
+
+    @Override
+    protected void onAttach(AttachEvent attachEvent) {
+        super.onAttach(attachEvent);
+        if (planRunId != null && currentPlanRun != null && !isPlanTerminal(currentPlanRun)) {
+            startPlanPolling();
+            refreshPlan(true);
+        }
+    }
+
+    @Override
+    protected void onDetach(DetachEvent detachEvent) {
+        stopPlanPolling();
+        super.onDetach(detachEvent);
     }
 
     public void setProposalContext(boolean newConfiguration, String previousSchoolYear,
@@ -481,7 +520,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         panel.setSpacing(true);
         HorizontalLayout actions = new HorizontalLayout(refreshPlanButton);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
-        panel.add(new Paragraph(I18n.t("timetable.planning.generation.description")), actions, planStatus);
+        panel.add(new Paragraph(I18n.t("timetable.planning.generation.description")),
+                actions, planStatus, planResults);
         return panel;
     }
 
@@ -525,17 +565,37 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private void refreshPlan() {
-        if (planRunId == null) {
+        refreshPlan(false);
+    }
+
+    private void refreshPlan(boolean automatic) {
+        if (planRunId == null || planRefreshInFlight) {
             return;
         }
+        Long requestedRunId = planRunId;
+        UI ui = getUI().orElse(null);
+        if (ui == null) {
+            return;
+        }
+        planRefreshInFlight = true;
         refreshPlanButton.setEnabled(false);
-        UI ui = UI.getCurrent();
-        ContextAwareAsync.supplyAsync(() -> timetableService.refreshPlan(planRunId))
+        ContextAwareAsync.supplyAsync(() -> timetableService.refreshPlan(requestedRunId))
                 .whenComplete((run, failure) -> ui.access(() -> {
-                    refreshPlanButton.setEnabled(true);
+                    planRefreshInFlight = false;
+                    if (!Objects.equals(planRunId, requestedRunId) || !isAttached()) {
+                        return;
+                    }
                     if (failure != null) {
-                        log.error("Failed to refresh timetable Plan run {}", planRunId, failure);
-                        showPlanError(failure);
+                        log.error("Failed to refresh timetable Plan run {}", requestedRunId, failure);
+                        refreshPlanButton.setEnabled(currentPlanRun == null
+                                || !isPlanTerminal(currentPlanRun));
+                        if (automatic) {
+                            planStatus.setText(I18n.t("timetable.planning.generation.poll.error"));
+                            planStatus.removeClassNames("is-success", "is-pending");
+                            planStatus.addClassName("is-error");
+                        } else {
+                            showPlanError(failure);
+                        }
                         return;
                     }
                     updatePlanRun(run);
@@ -548,7 +608,12 @@ public class TeachingPlanningSection extends VerticalLayout {
             showError(I18n.t("timetable.planning.generation.unavailable"));
             return;
         }
+        TimeTablePlanRunDto previousRun = currentPlanRun;
+        boolean justApplied = previousRun != null && previousRun.getAppliedAt() == null
+                && run.getAppliedAt() != null;
         planRunId = run.getId();
+        currentPlanRun = run;
+        rememberPlanRunInUrl(run.getId());
         boolean failed = isGenerationFailure(run);
         String message = StringUtils.hasText(run.getMessage()) ? run.getMessage().trim() : null;
         String details = message != null && !failed ? " — " + message : "";
@@ -562,19 +627,116 @@ public class TeachingPlanningSection extends VerticalLayout {
         } else {
             planStatus.addClassName("is-pending");
         }
-        refreshPlanButton.setEnabled(run.getAppliedAt() == null
-                && !"INFEASIBLE".equals(run.getStatus())
-                && !"FAILED".equals(run.getStatus())
-                && !"CANCELLED".equals(run.getStatus())
-                && !"SUCCEEDED".equals(run.getStatus())
-                && !"APPLY_FAILED".equals(run.getStatus()));
-        if (failed && message != null) {
+        boolean terminal = isPlanTerminal(run);
+        refreshPlanButton.setEnabled(!terminal);
+        if (terminal) {
+            stopPlanPolling();
+        } else {
+            startPlanPolling();
+        }
+        if (failed && message != null && previousRun != null && !isPlanTerminal(previousRun)) {
             showPlanError(message);
         }
         if (run.getAppliedAt() != null) {
-            AppNotifications.success(I18n.t("timetable.planning.generation.saved")
-                    + " (" + run.getGeneratedTimetableCount() + ")");
+            planResults.setVisible(true);
+            loadPlanResults(run.getId());
+            if (justApplied) {
+                AppNotifications.success(I18n.t("timetable.planning.generation.saved")
+                        + " (" + run.getGeneratedTimetableCount() + ")");
+            }
+        } else if (!Objects.equals(resultsRunId, run.getId())) {
+            planResults.setVisible(false);
         }
+    }
+
+    private void loadPlanResults(Long runId) {
+        if (runId == null || planResultsLoading || Objects.equals(resultsRunId, runId)) {
+            return;
+        }
+        UI ui = getUI().orElse(null);
+        if (ui == null) {
+            return;
+        }
+        planResultsLoading = true;
+        planResults.setVisible(true);
+        planResults.showLoading();
+        ContextAwareAsync.supplyAsync(() -> timetableService.planTimetables(runId))
+                .whenComplete((timetables, failure) -> ui.access(() -> {
+                    planResultsLoading = false;
+                    if (!Objects.equals(planRunId, runId) || !isAttached()) {
+                        return;
+                    }
+                    if (failure != null) {
+                        log.error("Failed to load timetables for Plan run {}", runId, failure);
+                        planResults.showError(PlanErrorMessages.detail(failure).orElse(null));
+                        return;
+                    }
+                    resultsRunId = runId;
+                    planResults.showResults(timetables);
+                }));
+    }
+
+    private void startPlanPolling() {
+        if (planPollRegistration != null || planRunId == null || !isAttached()) {
+            return;
+        }
+        UI ui = getUI().orElse(null);
+        if (ui == null) {
+            return;
+        }
+        planPollUi = ui;
+        previousPollInterval = ui.getPollInterval();
+        planPollRegistration = ui.addPollListener(event -> refreshPlan(true));
+        ui.setPollInterval(PLAN_POLL_INTERVAL_MILLIS);
+    }
+
+    private void stopPlanPolling() {
+        if (planPollRegistration == null) {
+            return;
+        }
+        planPollRegistration.remove();
+        planPollRegistration = null;
+        if (planPollUi != null) {
+            if (planPollUi.getPollInterval() == PLAN_POLL_INTERVAL_MILLIS) {
+                planPollUi.setPollInterval(previousPollInterval);
+            }
+            planPollUi = null;
+        }
+    }
+
+    private Long readPlanRunId() {
+        UI ui = UI.getCurrent();
+        if (ui == null) {
+            return null;
+        }
+        String value = ui.getInternals().getActiveViewLocation()
+                .getQueryParameters().getSingleParameter("planRunId").orElse(null);
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException exception) {
+            log.warn("Ignoring invalid timetable Plan run id in URL: {}", value);
+            return null;
+        }
+    }
+
+    private void rememberPlanRunInUrl(Long runId) {
+        getUI().ifPresent(ui -> ui.getPage().executeJs(
+                "const url = new URL(window.location.href); " +
+                        "url.searchParams.set('planRunId', $0); " +
+                        "window.history.replaceState(window.history.state, '', url);",
+                runId.toString()));
+    }
+
+    private static boolean isPlanTerminal(TimeTablePlanRunDto run) {
+        if (run == null) {
+            return false;
+        }
+        return run.getAppliedAt() != null || Set.of(
+                "SUCCEEDED", "INFEASIBLE", "FAILED", "CANCELLED", "APPLY_FAILED")
+                .contains(Objects.toString(run.getStatus(), "").toUpperCase(Locale.ROOT));
     }
 
     private void showPlanError(Throwable failure) {

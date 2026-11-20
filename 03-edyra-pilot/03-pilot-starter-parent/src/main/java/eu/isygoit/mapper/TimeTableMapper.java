@@ -3,6 +3,7 @@ package eu.isygoit.mapper;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.model.TimeTable;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.NullValueCheckStrategy;
 
 /**
@@ -13,4 +14,8 @@ import org.mapstruct.NullValueCheckStrategy;
  */
 @Mapper(nullValueCheckStrategy = NullValueCheckStrategy.ALWAYS, componentModel = "spring")
 public interface TimeTableMapper extends EntityMapper<TimeTable, TimetableDto> {
+
+    @Mapping(target = "schoolClassName", source = "schoolClassRef.name")
+    @Override
+    TimetableDto entityToDto(TimeTable object);
 }

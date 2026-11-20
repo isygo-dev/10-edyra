@@ -31,4 +31,12 @@ public interface TimeTableRepository extends JpaPagingAndSortingTenantAndCodeAss
     @Transactional(readOnly = true)
     Optional<TimeTable> findByTenantAndCodeForPublication(@Param("tenant") String tenant,
                                                           @Param("code") String code);
+
+    @Query("SELECT DISTINCT t FROM TimeTable t LEFT JOIN FETCH t.slots " +
+            "LEFT JOIN FETCH t.schoolClassRef " +
+            "WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) " +
+            "AND t.planningRunId = :runId ORDER BY lower(t.schoolClassRef.code)")
+    @Transactional(readOnly = true)
+    java.util.List<TimeTable> findByTenantAndPlanningRunIdWithSlots(@Param("tenant") String tenant,
+                                                                     @Param("runId") Long runId);
 }

@@ -378,6 +378,11 @@ public class TimeTableMockService implements TimeTableServiceApi {
         return copyPlanRun(run);
     }
 
+    @Override
+    public List<TimetableDto> planTimetables(Long runId) {
+        return List.of();
+    }
+
     // =====================================================================
     // Domain helpers kept from the original mock
     // =====================================================================

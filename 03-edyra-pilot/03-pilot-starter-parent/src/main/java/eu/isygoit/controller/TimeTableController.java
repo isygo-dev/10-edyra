@@ -54,6 +54,11 @@ public class TimeTableController
     }
 
     @Override
+    public List<TimetableDto> planTimetables(@PathVariable("runId") Long runId) {
+        return mapper().listEntityToDto(planGenerationService.findTimetablesForRun(tenant(), runId));
+    }
+
+    @Override
     public TimetableValidationDto validate(Long id) {
         return planningService.validate(tenant(), id);
     }

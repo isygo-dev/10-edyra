@@ -17,6 +17,7 @@ import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.SchoolClassRepository;
 import eu.isygoit.repository.SchoolYearRepository;
+import eu.isygoit.repository.TimeTableRepository;
 import eu.isygoit.repository.TimeTablePlanRunRepository;
 import eu.isygoit.service.impl.TimeTableService;
 import org.springframework.http.HttpStatus;
@@ -40,6 +41,7 @@ public class TimetablePlanGenerationService {
     private final TimeTablePlanRunRepository runRepository;
     private final SchoolYearRepository schoolYearRepository;
     private final SchoolClassRepository schoolClassRepository;
+    private final TimeTableRepository timeTableRepository;
     private final PlanJobServiceApi planJobClientFeignService;
     private final TimeTableService timeTableService;
     private final TimetablePlanRequestFactory requestFactory;
@@ -47,12 +49,14 @@ public class TimetablePlanGenerationService {
     public TimetablePlanGenerationService(TimeTablePlanRunRepository runRepository,
                                           SchoolYearRepository schoolYearRepository,
                                           SchoolClassRepository schoolClassRepository,
+                                          TimeTableRepository timeTableRepository,
                                           PlanJobServiceApi planJobClientFeignService,
                                           TimeTableService timeTableService,
                                           TimetablePlanRequestFactory requestFactory) {
         this.runRepository = runRepository;
         this.schoolYearRepository = schoolYearRepository;
         this.schoolClassRepository = schoolClassRepository;
+        this.timeTableRepository = timeTableRepository;
         this.planJobClientFeignService = planJobClientFeignService;
         this.timeTableService = timeTableService;
         this.requestFactory = requestFactory;
@@ -113,6 +117,17 @@ public class TimetablePlanGenerationService {
             }
         }
         return toDto(runRepository.save(run));
+    }
+
+    @Transactional(readOnly = true)
+    public List<TimeTable> findTimetablesForRun(String tenant, Long runId) {
+        TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId)
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
+                        "Timetable Plan run not found."));
+        if (run.getAppliedAt() == null) {
+            return List.of();
+        }
+        return timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId);
     }
 
     private TimeTablePlanRunDto submit(String tenant, TimeTablePlanGenerationRequestDto input, String clientRef) {

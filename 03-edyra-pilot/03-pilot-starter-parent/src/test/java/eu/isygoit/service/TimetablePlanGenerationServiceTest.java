@@ -5,6 +5,7 @@ import eu.isygoit.model.TimeTablePlanRun;
 import eu.isygoit.remote.plan.PlanJobFeignService;
 import eu.isygoit.repository.SchoolClassRepository;
 import eu.isygoit.repository.SchoolYearRepository;
+import eu.isygoit.repository.TimeTableRepository;
 import eu.isygoit.repository.TimeTablePlanRunRepository;
 import eu.isygoit.service.impl.TimeTableService;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
+import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -20,6 +23,7 @@ import static org.mockito.Mockito.*;
 class TimetablePlanGenerationServiceTest {
 
     private TimeTablePlanRunRepository runRepository;
+    private TimeTableRepository timeTableRepository;
     private PlanJobFeignService planJobFeignService;
     private TimetablePlanRequestFactory requestFactory;
     private TimetablePlanGenerationService service;
@@ -27,10 +31,12 @@ class TimetablePlanGenerationServiceTest {
     @BeforeEach
     void setUp() {
         runRepository = mock(TimeTablePlanRunRepository.class);
+        timeTableRepository = mock(TimeTableRepository.class);
         planJobFeignService = mock(PlanJobFeignService.class);
         requestFactory = mock(TimetablePlanRequestFactory.class);
         service = new TimetablePlanGenerationService(runRepository, mock(SchoolYearRepository.class),
-                mock(SchoolClassRepository.class), planJobFeignService, mock(TimeTableService.class), requestFactory);
+                mock(SchoolClassRepository.class), timeTableRepository, planJobFeignService,
+                mock(TimeTableService.class), requestFactory);
     }
 
     @Test
@@ -57,6 +63,27 @@ class TimetablePlanGenerationServiceTest {
 
         assertEquals(409, exception.getStatusCode().value());
         verifyNoInteractions(planJobFeignService, requestFactory);
+    }
+
+    @Test
+    void planTimetablesReturnsSchedulesOnlyAfterRunWasApplied() {
+        TimeTablePlanRun run = existingRun("2026-2027");
+        run.setAppliedAt(Instant.now());
+        when(runRepository.findByTenantAndId("school-a", 1L)).thenReturn(Optional.of(run));
+        when(timeTableRepository.findByTenantAndPlanningRunIdWithSlots("school-a", 1L))
+                .thenReturn(List.of());
+
+        assertEquals(List.of(), service.findTimetablesForRun("school-a", 1L));
+        verify(timeTableRepository).findByTenantAndPlanningRunIdWithSlots("school-a", 1L);
+    }
+
+    @Test
+    void planTimetablesDoesNotQuerySchedulesWhileRunIsPending() {
+        when(runRepository.findByTenantAndId("school-a", 1L))
+                .thenReturn(Optional.of(existingRun("2026-2027")));
+
+        assertEquals(List.of(), service.findTimetablesForRun("school-a", 1L));
+        verifyNoInteractions(timeTableRepository);
     }
 
     private TimeTablePlanRun existingRun(String schoolYear) {
