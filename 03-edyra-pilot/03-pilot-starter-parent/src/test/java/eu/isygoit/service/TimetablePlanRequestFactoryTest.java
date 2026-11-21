@@ -148,7 +148,7 @@ class TimetablePlanRequestFactoryTest {
         assertEquals(0.0, request.slots().get(0).cost(), 1e-9);
         assertEquals(0.1, request.slots().get(1).cost(), 1e-9);
         // tolerance: the search stops within 1% of the best timetable, within the default time limit
-        assertEquals(120, request.solverOptions().maxTimeSeconds());
+        assertEquals(600, request.solverOptions().maxTimeSeconds());
         assertEquals(0.01, request.solverOptions().gapTolerance(), 1e-9);
         // a lesson belongs to its (requirement, class) group, the scope of the per-class rules
         assertTrue(request.tasks().get(0).tags().contains("requirement-TRQ000008-class-SCLS000001"));
@@ -159,7 +159,7 @@ class TimetablePlanRequestFactoryTest {
         PlanningRequest essential = requestFactory.create("school-a",
                 new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref"), true);
         assertTrue(essential.objectives().isEmpty());
-        assertEquals(240, essential.solverOptions().maxTimeSeconds());
+        assertEquals(1200, essential.solverOptions().maxTimeSeconds());
         assertEquals(request.tasks().size(), essential.tasks().size());
     }
 
@@ -167,15 +167,15 @@ class TimetablePlanRequestFactoryTest {
     void theDemandLevelSetsTheRulesTheTimeAndTheGap() {
         TimetablePlanRequestFactory.Profile flexible = TimetablePlanRequestFactory.profile(1);
         assertEquals(false, flexible.comfort());
-        assertEquals(60, flexible.seconds());
+        assertEquals(300, flexible.seconds());
         TimetablePlanRequestFactory.Profile balanced = TimetablePlanRequestFactory.profile(2);
         assertEquals(true, balanced.comfort());
         assertEquals(false, balanced.strict());
-        assertEquals(120, balanced.seconds());
-        assertEquals(300, TimetablePlanRequestFactory.profile(3).seconds());
+        assertEquals(600, balanced.seconds());
+        assertEquals(1200, TimetablePlanRequestFactory.profile(3).seconds());
         TimetablePlanRequestFactory.Profile strict = TimetablePlanRequestFactory.profile(4);
         assertEquals(true, strict.strict());
-        assertEquals(600, strict.seconds());
+        assertEquals(1800, strict.seconds());
         assertEquals(0.0, strict.gap(), 1e-9);
         // an unknown level is the balanced one
         assertEquals(balanced, TimetablePlanRequestFactory.profile(9));
@@ -200,12 +200,12 @@ class TimetablePlanRequestFactoryTest {
 
     @Test
     void theTimeLimitAskedForStaysWithinBounds() {
-        assertEquals(120, TimetablePlanRequestFactory.timeLimitSeconds(null));
-        assertEquals(120, TimetablePlanRequestFactory.timeLimitSeconds(
+        assertEquals(600, TimetablePlanRequestFactory.timeLimitSeconds(null));
+        assertEquals(600, TimetablePlanRequestFactory.timeLimitSeconds(
                 new TimeTablePlanGenerationRequestDto("Y", null, "r")));
         assertEquals(10, TimetablePlanRequestFactory.timeLimitSeconds(request(1)));
         assertEquals(300, TimetablePlanRequestFactory.timeLimitSeconds(request(300)));
-        assertEquals(900, TimetablePlanRequestFactory.timeLimitSeconds(request(100000)));
+        assertEquals(3600, TimetablePlanRequestFactory.timeLimitSeconds(request(100000)));
     }
 
     @Test

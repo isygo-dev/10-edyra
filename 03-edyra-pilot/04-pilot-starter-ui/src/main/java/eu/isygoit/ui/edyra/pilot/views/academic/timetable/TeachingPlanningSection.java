@@ -31,6 +31,7 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.room.dialog.UpdateRoomDialog;
+import eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog.TeachingRequirementEditorDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
@@ -72,31 +73,9 @@ public class TeachingPlanningSection extends VerticalLayout {
             new MultiSelectComboBox<>(I18n.t("timetable.planning.group.students"));
     private final StudentServiceApi studentService;
     private final Div groupsCards = cardList();
-    private final TextField requirementName = new TextField(I18n.t("timetable.planning.requirement.name"));
-    private final ComboBox<SchoolLevelMinDto> requirementSchoolLevel =
-            new ComboBox<>(I18n.t("timetable.planning.requirement.schoolLevel"));
-    private final ComboBox<SubjectMinDto> requirementSubject =
-            new ComboBox<>(I18n.t("timetable.planning.requirement.subject"));
-    private final IntegerField sessionsPerWeek =
-            new IntegerField(I18n.t("timetable.planning.requirement.sessions"));
-    private final IntegerField sessionDuration =
-            new IntegerField(I18n.t("timetable.planning.requirement.duration"));
-    private final IntegerField consecutiveSlots =
-            new IntegerField(I18n.t("timetable.planning.requirement.consecutive"));
-    private final ComboBox<TeachingRequirementDto.PreferredPeriod> preferredPeriod =
-            new ComboBox<>(I18n.t("timetable.planning.requirement.period"));
-    private final IntegerField maxSessionsPerDay =
-            new IntegerField(I18n.t("timetable.planning.requirement.maxPerDay"));
-    private final ComboBox<IEnumRoomType.Types> requiredRoomType =
-            new ComboBox<>(I18n.t("timetable.planning.requirement.roomType"));
-    private final MultiSelectComboBox<ResourceMinDto> requiredEquipment =
-            new MultiSelectComboBox<>(I18n.t("timetable.planning.requirement.equipment"));
-    private final Checkbox requiresAccessibleRoom =
-            new Checkbox(I18n.t("timetable.planning.requirement.accessibleRoom"));
-    private final MultiSelectComboBox<String> candidateTeachers =
-            new MultiSelectComboBox<>(I18n.t("timetable.planning.requirement.candidates"));
     private final Div requirementsCards = cardList();
     private final Paragraph proposalSummary = new Paragraph();
+    private final TeachingRequirementEditorDialog requirementDialog;
     private final Button applyProposalButton =
             new Button(I18n.t("timetable.planning.requirement.proposal.apply"), VaadinIcon.CHECK.create());
     private final Div roomsCards = cardList();
@@ -152,7 +131,6 @@ public class TeachingPlanningSection extends VerticalLayout {
     private List<TeacherPlanningProfileDto.WeeklyRule> weeklyRules = new ArrayList<>();
     private List<TeacherPlanningProfileDto.DatedUnavailability> datedUnavailabilities = new ArrayList<>();
     private TeachingGroupDto editingGroup;
-    private TeachingRequirementDto editingRequirement;
     private TeacherPlanningProfileDto editingProfile;
     private String schoolYear;
     private String previousSchoolYear;
@@ -194,6 +172,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         this.profileService = profileService;
         this.roomService = roomService;
         this.timetableService = timetableService;
+        this.requirementDialog = new TeachingRequirementEditorDialog(
+                () -> schoolYear, this::saveRequirement, message -> showError(message));
 
         refreshPlanButton.addClickListener(event -> refreshPlan());
         planDetailButton.setVisible(false);
@@ -846,83 +826,11 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     private VerticalLayout buildRequirementsPanel() {
-        setInputTooltip(requirementName, "requirement.name");
-        setInputTooltip(requirementSchoolLevel, "requirement.schoolLevel");
-        setInputTooltip(requirementSubject, "requirement.subject");
-        setInputTooltip(sessionsPerWeek, "requirement.sessions");
-        setInputTooltip(sessionDuration, "requirement.duration");
-        setInputTooltip(consecutiveSlots, "requirement.consecutive");
-        setInputTooltip(preferredPeriod, "requirement.period");
-        setInputTooltip(maxSessionsPerDay, "requirement.maxPerDay");
-        setInputTooltip(requiredRoomType, "requirement.roomType");
-        setInputTooltip(requiredEquipment, "requirement.equipment");
-        setInputTooltip(requiresAccessibleRoom, "requirement.accessibleRoom");
-        setInputTooltip(candidateTeachers, "requirement.candidates");
-        requirementName.setRequiredIndicatorVisible(true);
-        requirementSchoolLevel.setItemLabelGenerator(level ->
-                referenceLabel(level.getName(), level.getCode()));
-        requirementSchoolLevel.setRequiredIndicatorVisible(true);
-        requirementSubject.setItemLabelGenerator(subject ->
-                referenceLabel(subject.getName(), subject.getCode()));
-        requirementSubject.setRequiredIndicatorVisible(true);
-        sessionsPerWeek.setMin(1);
-        sessionsPerWeek.setMax(40);
-        sessionsPerWeek.setStepButtonsVisible(true);
-        sessionsPerWeek.setRequiredIndicatorVisible(true);
-        sessionDuration.setMin(1);
-        sessionDuration.setMax(1440);
-        sessionDuration.setStepButtonsVisible(true);
-        sessionDuration.setRequiredIndicatorVisible(true);
-        consecutiveSlots.setMin(1);
-        consecutiveSlots.setMax(12);
-        consecutiveSlots.setStepButtonsVisible(true);
-        maxSessionsPerDay.setMin(1);
-        maxSessionsPerDay.setMax(12);
-        maxSessionsPerDay.setStepButtonsVisible(true);
-        preferredPeriod.setItems(TeachingRequirementDto.PreferredPeriod.values());
-        preferredPeriod.setItemLabelGenerator(value ->
-                I18n.t("timetable.planning.requirement.period." + value.name()));
-        requiredRoomType.setItems(IEnumRoomType.Types.values());
-        requiredRoomType.setItemLabelGenerator(type -> I18n.t("room.type." + type.name()));
-        requiredRoomType.setClearButtonVisible(true);
-        requiredRoomType.setPlaceholder(I18n.t("timetable.planning.requirement.roomType.any"));
-        requiredEquipment.setItemLabelGenerator(resource ->
-                referenceLabel(resource.getName(), resource.getCode()));
-        requiredEquipment.setHelperText(I18n.t("timetable.planning.requirement.equipment.hint"));
-        requiredEquipment.setWidthFull();
-        requiresAccessibleRoom.setHelperText(I18n.t("timetable.planning.requirement.accessibleRoom.hint"));
-        candidateTeachers.setItemLabelGenerator(this::teacherLabel);
-        candidateTeachers.setWidthFull();
-        candidateTeachers.setHelperText(I18n.t("timetable.planning.requirement.candidates.hint"));
-
-        HorizontalLayout targetRow = new HorizontalLayout(
-                requirementSchoolLevel, requirementSubject);
-        targetRow.addClassName("timetable-input-row");
-        targetRow.setWidthFull();
-        targetRow.setAlignItems(FlexComponent.Alignment.END);
-        targetRow.setFlexGrow(1, requirementSchoolLevel);
-        targetRow.setFlexGrow(1, requirementSubject);
-
-        HorizontalLayout scheduleRow = new HorizontalLayout(
-                sessionsPerWeek, sessionDuration, consecutiveSlots, preferredPeriod, maxSessionsPerDay);
-        scheduleRow.addClassName("timetable-input-row");
-        scheduleRow.setWidthFull();
-        scheduleRow.setAlignItems(FlexComponent.Alignment.END);
-        HorizontalLayout roomRow = new HorizontalLayout(requiredRoomType, requiredEquipment);
-        roomRow.addClassName("timetable-input-row");
-        roomRow.setWidthFull();
-        roomRow.setAlignItems(FlexComponent.Alignment.END);
-        roomRow.setFlexGrow(1, requiredRoomType);
-        roomRow.setFlexGrow(2, requiredEquipment);
-        Button save = new Button(I18n.t("timetable.planning.requirement.save"), VaadinIcon.CHECK.create(),
-                event -> saveRequirement());
-        Button clear = new Button(I18n.t("timetable.planning.requirement.new"), VaadinIcon.PLUS.create(),
-                event -> clearRequirementForm());
-
+        Button create = new Button(I18n.t("timetable.planning.requirement.new"), VaadinIcon.PLUS.create(),
+                event -> requirementDialog.openForCreate());
+        create.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         VerticalLayout panel = new VerticalLayout(
-                proposalSummary, applyProposalButton, requirementName, targetRow, scheduleRow, roomRow,
-                requiresAccessibleRoom, candidateTeachers,
-                new HorizontalLayout(save, clear), requirementsCards);
+                proposalSummary, applyProposalButton, create, requirementsCards);
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;
@@ -1493,11 +1401,7 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private void refreshChoices() {
         groupClasses.setItems(classes);
-        requirementSchoolLevel.setItems(schoolLevels);
-        requirementSubject.setItems(subjects);
-        candidateTeachers.setItems(teachers.stream().map(TeacherMinDto::getCode)
-                .filter(StringUtils::hasText).toList());
-        requiredEquipment.setItems(equipment);
+        requirementDialog.setOptions(schoolLevels, subjects, equipment, teachers, this::teacherLabel);
         profileTeacher.setItems(teachers);
     }
 
@@ -1553,148 +1457,31 @@ public class TeachingPlanningSection extends VerticalLayout {
         groupStudents.clear();
     }
 
-    private void saveRequirement() {
-        List<String> missingFields = new ArrayList<>();
-        if (!StringUtils.hasText(schoolYear)) {
-            missingFields.add(I18n.t("teacher.planning.schoolYear"));
-        }
-        if (requirementSchoolLevel.getValue() == null) {
-            missingFields.add(I18n.t("timetable.planning.requirement.schoolLevel"));
-        }
-        if (requirementSubject.getValue() == null) {
-            missingFields.add(I18n.t("timetable.planning.requirement.subject"));
-        }
-        if (!StringUtils.hasText(requirementName.getValue())) {
-            missingFields.add(I18n.t("timetable.planning.requirement.name"));
-        }
-        if (sessionsPerWeek.getValue() == null) {
-            missingFields.add(I18n.t("timetable.planning.requirement.sessions"));
-        }
-        if (sessionDuration.getValue() == null) {
-            missingFields.add(I18n.t("timetable.planning.requirement.duration"));
-        }
-        if (!missingFields.isEmpty()) {
-            showError(I18n.t("timetable.planning.requirement.required", String.join(", ", missingFields)));
-            return;
-        }
-        // Same rules as the server (TeachingRequirementService.prepareRequirement): say which field is wrong.
-        Integer weekly = sessionsPerWeek.getValue();
-        if (consecutiveSlots.getValue() != null && consecutiveSlots.getValue() > weekly) {
-            showError(I18n.t("timetable.planning.requirement.consecutive.tooMany",
-                    consecutiveSlots.getValue(), weekly));
-            return;
-        }
-        if (maxSessionsPerDay.getValue() != null && maxSessionsPerDay.getValue() > weekly) {
-            showError(I18n.t("timetable.planning.requirement.maxPerDay.tooMany",
-                    maxSessionsPerDay.getValue(), weekly));
-            return;
-        }
-        boolean proposalEdit = isProposal(editingRequirement);
+    private boolean saveRequirement(TeachingRequirementDto request) {
+        boolean proposalEdit = isProposal(request);
         try {
-            TeachingRequirementDto request = editingRequirement == null
-                    ? new TeachingRequirementDto() : editingRequirement;
-            request.setName(requirementName.getValue().trim());
-            request.setSchoolYear(schoolYear);
-            request.setSchoolLevel(requirementSchoolLevel.getValue().getCode());
-            request.setSubject(requirementSubject.getValue().getCode());
-            request.setSessionsPerWeek(sessionsPerWeek.getValue());
-            request.setSessionDurationMinutes(sessionDuration.getValue());
-            request.setConsecutiveSlots(consecutiveSlots.getValue());
-            request.setPreferredPeriod(preferredPeriod.getValue());
-            request.setMaxSessionsPerDay(maxSessionsPerDay.getValue());
-            request.setRequiredRoomType(requiredRoomType.getValue() == null
-                    ? null : requiredRoomType.getValue().name());
-            request.setRequiredEquipmentCodes(requiredEquipment.getValue().stream()
-                    .map(ResourceMinDto::getCode).filter(StringUtils::hasText)
-                    .sorted(String.CASE_INSENSITIVE_ORDER)
-                    .collect(java.util.stream.Collectors.toCollection(ArrayList::new)));
-            request.setRequiresAccessibleRoom(Boolean.TRUE.equals(requiresAccessibleRoom.getValue()));
-            request.setCandidateTeacherCodes(candidateTeachers.getValue().stream()
-                    .filter(StringUtils::hasText).sorted(String.CASE_INSENSITIVE_ORDER).toList());
             if (proposalEdit) {
                 refreshRequirementCards();
-                clearRequirementForm();
                 showSuccess(I18n.t("timetable.planning.requirement.proposal.updated"));
-                return;
+                return true;
             }
-            if (editingRequirement == null || editingRequirement.getId() == null) {
+            if (request.getId() == null) {
                 requireBody(requirementService.create(request), "create teaching requirement");
             } else {
                 requireBody(requirementService.update(request.getId(), request), "update teaching requirement");
             }
-            clearRequirementForm();
             loadData();
             showSuccess(I18n.t("timetable.planning.save.success"));
+            return true;
         } catch (Exception exception) {
             log.error("Failed to save teaching requirement for school year {}", schoolYear, exception);
             showError(I18n.t("timetable.planning.save.error"), exception);
+            return false;
         }
     }
 
     private void editRequirement(TeachingRequirementDto requirement) {
-        editingRequirement = requirement;
-        requirementName.setValue(requirement.getName() == null ? "" : requirement.getName());
-        SchoolLevelMinDto selectedLevel = findSchoolLevel(requirement.getSchoolLevel());
-        if (selectedLevel == null && StringUtils.hasText(requirement.getSchoolLevel())) {
-            selectedLevel = new SchoolLevelMinDto();
-            selectedLevel.setCode(requirement.getSchoolLevel());
-            selectedLevel.setName(requirement.getSchoolLevel());
-        }
-        requirementSchoolLevel.setItems(withItem(schoolLevels, selectedLevel));
-        requirementSchoolLevel.setValue(selectedLevel);
-        requirementSubject.setValue(subjects.stream()
-                .filter(subject -> Objects.equals(subject.getCode(), requirement.getSubject()))
-                .findFirst().orElse(null));
-        sessionsPerWeek.setValue(requirement.getSessionsPerWeek());
-        sessionDuration.setValue(requirement.getSessionDurationMinutes());
-        consecutiveSlots.setValue(requirement.getConsecutiveSlots());
-        preferredPeriod.setValue(requirement.getPreferredPeriod());
-        maxSessionsPerDay.setValue(requirement.getMaxSessionsPerDay());
-        requiredRoomType.setValue(parseRoomType(requirement.getRequiredRoomType()));
-        Set<String> equipmentCodes = requirement.getRequiredEquipmentCodes() == null
-                ? Set.of() : Set.copyOf(requirement.getRequiredEquipmentCodes());
-        List<ResourceMinDto> equipmentOptions = new ArrayList<>(equipment);
-        for (String code : equipmentCodes) {
-            if (equipmentOptions.stream().noneMatch(resource -> Objects.equals(
-                    normalizeCode(resource.getCode()), normalizeCode(code)))) {
-                ResourceMinDto placeholder = new ResourceMinDto();
-                placeholder.setCode(code);
-                placeholder.setName(code);
-                equipmentOptions.add(placeholder);
-            }
-        }
-        requiredEquipment.setItems(equipmentOptions);
-        requiredEquipment.setValue(equipmentOptions.stream()
-                .filter(resource -> equipmentCodes.stream().anyMatch(code -> Objects.equals(
-                        normalizeCode(resource.getCode()), normalizeCode(code))))
-                .collect(java.util.stream.Collectors.toSet()));
-        requiresAccessibleRoom.setValue(Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom()));
-        Set<String> selectedTeacherCodes = requirement.getCandidateTeacherCodes() == null
-                ? Set.of() : Set.copyOf(requirement.getCandidateTeacherCodes());
-        List<String> teacherOptions = teachers.stream().map(TeacherMinDto::getCode)
-                .filter(StringUtils::hasText).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
-        selectedTeacherCodes.stream().filter(code -> teacherOptions.stream().noneMatch(
-                        item -> Objects.equals(normalizeCode(item), normalizeCode(code))))
-                .forEach(teacherOptions::add);
-        candidateTeachers.setItems(teacherOptions);
-        candidateTeachers.setValue(new HashSet<>(selectedTeacherCodes));
-    }
-
-    private void clearRequirementForm() {
-        editingRequirement = null;
-        requirementName.clear();
-        requirementSchoolLevel.clear();
-        requirementSchoolLevel.setItems(schoolLevels);
-        requirementSubject.clear();
-        sessionsPerWeek.clear();
-        sessionDuration.clear();
-        consecutiveSlots.clear();
-        preferredPeriod.clear();
-        maxSessionsPerDay.clear();
-        requiredRoomType.clear();
-        requiredEquipment.clear();
-        requiresAccessibleRoom.setValue(false);
-        candidateTeachers.clear();
+        requirementDialog.openForEdit(requirement);
     }
 
     private void saveProfile() {
@@ -1887,9 +1674,6 @@ public class TeachingPlanningSection extends VerticalLayout {
             confirmDelete(I18n.t("timetable.planning.requirement.delete.confirm"), () -> {
                 proposedRequirements.removeIf(proposal -> proposal == requirement);
                 requirements.removeIf(item -> item == requirement);
-                if (editingRequirement == requirement) {
-                    clearRequirementForm();
-                }
                 refreshRequirementCards();
                 updateProposalControls();
             });
@@ -1897,7 +1681,6 @@ public class TeachingPlanningSection extends VerticalLayout {
         }
         confirmDelete(I18n.t("timetable.planning.requirement.delete.confirm"), () -> {
             requireSuccess(requirementService.delete(requirement.getId()), "delete teaching requirement");
-            clearRequirementForm();
             loadData();
             showSuccess(I18n.t("timetable.planning.delete.success"));
         });

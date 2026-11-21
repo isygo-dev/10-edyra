@@ -41,9 +41,9 @@ public class TimetablePlanRequestFactory {
      */
     private static final int OBJECTIVE_TIER_COMFORT = 1;
     private static final double SOLVER_GAP_TOLERANCE = 0.01;
-    static final int DEFAULT_TIME_LIMIT_SECONDS = 120;
+    static final int DEFAULT_TIME_LIMIT_SECONDS = 600;
     static final int MIN_TIME_LIMIT_SECONDS = 10;
-    static final int MAX_TIME_LIMIT_SECONDS = 900;
+    static final int MAX_TIME_LIMIT_SECONDS = 3600;
     /**
      * Cost of one rank in the day of a start slot; the objective scale (100) turns it into 10 per rank.
      */
@@ -224,7 +224,6 @@ public class TimetablePlanRequestFactory {
                 teacherRepository.findScheduleCandidatesByTenant(tenant), Teacher::getCode);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant).stream()
                 .filter(room -> room.getStatus() == IEnumRoomStatus.Types.AVAILABLE)
-                .filter(this::roomAvailabilityValid)
                 .toList();
         Map<Long, Set<String>> equipmentCodesByRoom = roomEquipmentCodesByRoom(tenant);
 
@@ -269,7 +268,7 @@ public class TimetablePlanRequestFactory {
         Map<String, String> roomCalendarIds = new HashMap<>();
         Map<String, Integer> sizeCache = classSizes(classes, tenant);
         for (Room room : rooms) {
-            List<RecurringWindow> windows = roomWindows(room, dayPlans, year, zone);
+            List<RecurringWindow> windows = roomWindows(room, dayPlans, year);
             if (windows.isEmpty()) {
                 continue;
             }
@@ -489,9 +488,9 @@ public class TimetablePlanRequestFactory {
      */
     static Profile profile(int level) {
         return switch (level) {
-            case 1 -> new Profile(false, false, false, 60, 0.05);
-            case 3 -> new Profile(true, true, false, 300, 0.0);
-            case 4 -> new Profile(true, true, true, 600, 0.0);
+            case 1 -> new Profile(false, false, false, 300, 0.05);
+            case 3 -> new Profile(true, true, false, 1200, 0.0);
+            case 4 -> new Profile(true, true, true, 1800, 0.0);
             default -> new Profile(true, true, false, DEFAULT_TIME_LIMIT_SECONDS, SOLVER_GAP_TOLERANCE);
         };
     }
@@ -809,18 +808,6 @@ public class TimetablePlanRequestFactory {
         return result;
     }
 
-    private boolean roomAvailabilityValid(Room room) {
-        List<RoomAvailabilityPeriod> periods = room.getAvailabilityPeriods();
-        if (periods != null && periods.stream().anyMatch(period -> period == null
-                || period.getDayOfWeek() == null || period.getStartTime() == null || period.getEndTime() == null
-                || !period.getStartTime().isBefore(period.getEndTime())
-                || period.getValidFrom() != null && period.getValidUntil() != null
-                && period.getValidFrom().isAfter(period.getValidUntil()))) {
-            return false;
-        }
-        return room.getClosedDates() == null || room.getClosedDates().stream().noneMatch(Objects::isNull);
-    }
-
     private int studentCount(String tenant, SchoolClass schoolClass) {
         List<String> students = studentRepository.findCodesInClass(tenant, schoolClass.getCode());
         return students == null ? 0 : students.size();
@@ -903,19 +890,7 @@ public class TimetablePlanRequestFactory {
                             .map(rule -> new TimeRange(rule.getStartTime(), rule.getEndTime()))
                             .forEach(blocked::add);
                 }
-                for (LocalDate occurrence : occurrences(year, day)) {
-                    if (profile.getDatedUnavailabilities() == null) {
-                        continue;
-                    }
-                    for (TeacherDatedUnavailability unavailable : profile.getDatedUnavailabilities()) {
-                        if (!occurrence.isBefore(unavailable.getDateFrom())
-                                && !occurrence.isAfter(unavailable.getDateUntil())) {
-                            blocked.add(new TimeRange(
-                                    unavailable.getStartTime() == null ? LocalTime.MIN : unavailable.getStartTime(),
-                                    unavailable.getEndTime() == null ? LocalTime.MAX : unavailable.getEndTime()));
-                        }
-                    }
-                }
+                // Dated unavailabilities (leave, absence) are not part of the recurring weekly template.
                 available = subtract(available, blocked);
             }
             available.forEach(window -> result.add(recurring(day, window)));
@@ -923,54 +898,32 @@ public class TimetablePlanRequestFactory {
         return result;
     }
 
-    private List<RecurringWindow> roomWindows(Room room, Map<DayOfWeek, DayPlan> dayPlans,
-                                              SchoolYear year, ZoneId zone) {
-        List<RecurringWindow> result = new ArrayList<>();
-        List<RoomAvailabilityPeriod> configuredPeriods = room.getAvailabilityPeriods() == null
-                ? List.of() : room.getAvailabilityPeriods();
-        List<RoomAvailabilityPeriod> periods = configuredPeriods.stream()
-                .filter(period -> period.getSchoolYear() != null
+    /**
+     * The timetable is a recurring weekly template: a room follows its configured weekly ranges (day, start, end)
+     * of the school year. Without any range the room is available on every active school day. Validity dates,
+     * closed dates and public holidays are deliberately not part of the weekly plan.
+     */
+    private List<RecurringWindow> roomWindows(Room room, Map<DayOfWeek, DayPlan> dayPlans, SchoolYear year) {
+        List<RoomAvailabilityPeriod> periods = room.getAvailabilityPeriods() == null ? List.of()
+                : room.getAvailabilityPeriods().stream()
+                .filter(period -> period != null && period.getDayOfWeek() != null
+                        && period.getStartTime() != null && period.getEndTime() != null
+                        && period.getStartTime().isBefore(period.getEndTime())
+                        && period.getSchoolYear() != null
                         && period.getSchoolYear().equalsIgnoreCase(year.getCode()))
                 .toList();
-        Set<LocalDate> closedDates = new HashSet<>();
-        if (room.getSchoolYearClosedDates() != null) {
-            room.getSchoolYearClosedDates().stream()
-                    .filter(closedDate -> closedDate != null && closedDate.getDate() != null
-                            && closedDate.getSchoolYear() != null
-                            && closedDate.getSchoolYear().equalsIgnoreCase(year.getCode()))
-                    .map(eu.isygoit.model.RoomSchoolYearClosedDate::getDate)
-                    .forEach(closedDates::add);
-        }
-        for (Map.Entry<DayOfWeek, DayPlan> entry : dayPlans.entrySet()) {
-            DayOfWeek day = entry.getKey();
-            List<TimeRange> common = new ArrayList<>(entry.getValue().windows());
-            for (LocalDate occurrence : occurrences(year, day)) {
-                if (closedDates.contains(occurrence)) {
-                    common.clear();
-                    break;
-                }
-                if (!periods.isEmpty()) {
-                    List<TimeRange> dailyAvailability = periods.stream()
-                            .filter(period -> period.getDayOfWeek() == day
-                                    && (period.getValidFrom() == null || !occurrence.isBefore(period.getValidFrom()))
-                                    && (period.getValidUntil() == null || !occurrence.isAfter(period.getValidUntil())))
-                            .map(period -> new TimeRange(period.getStartTime(), period.getEndTime()))
-                            .toList();
-                    common = intersect(common, dailyAvailability);
-                }
+        List<RecurringWindow> result = new ArrayList<>();
+        dayPlans.forEach((day, plan) -> {
+            List<TimeRange> windows = plan.windows();
+            if (!periods.isEmpty()) {
+                windows = intersect(windows, periods.stream()
+                        .filter(period -> period.getDayOfWeek() == day)
+                        .map(period -> new TimeRange(period.getStartTime(), period.getEndTime()))
+                        .toList());
             }
-            common.forEach(window -> result.add(recurring(day, window)));
-        }
+            windows.forEach(window -> result.add(recurring(day, window)));
+        });
         return result;
-    }
-
-    private List<LocalDate> occurrences(SchoolYear year, DayOfWeek day) {
-        List<LocalDate> dates = new ArrayList<>();
-        for (LocalDate date = year.getStartDate().with(TemporalAdjusters.nextOrSame(day));
-             !date.isAfter(year.getEndDate()); date = date.plusWeeks(1)) {
-            dates.add(date);
-        }
-        return dates;
     }
 
     private List<TimeRange> intersect(List<TimeRange> first, List<TimeRange> second) {
