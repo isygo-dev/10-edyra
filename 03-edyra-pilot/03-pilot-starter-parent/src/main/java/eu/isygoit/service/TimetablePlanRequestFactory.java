@@ -13,6 +13,7 @@ import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.util.StringUtils;
 
 import java.time.*;
@@ -171,12 +172,6 @@ public class TimetablePlanRequestFactory {
         if (configuration == null) {
             throw badRequest("config.required", "A school-wide timetable configuration is required before generation.");
         }
-        if (configuration.getExceptions() != null
-                && configuration.getExceptions().stream().anyMatch(exception ->
-                exception != null
-                        && exception.getType() == TimeTableConfigurationDto.CalendarExceptionType.SPECIAL_HOURS)) {
-            throw badRequest("exceptions.specialHours", "DEFAULT week generation cannot represent one-off special school hours.");
-        }
         if (!StringUtils.hasText(configuration.getTimeZone())) {
             throw badRequest("timezone.missing", "The school-wide timetable configuration has no valid time zone.");
         }
@@ -186,13 +181,15 @@ public class TimetablePlanRequestFactory {
         } catch (DateTimeException exception) {
             throw badRequest("timezone.invalid", "The school-wide timetable configuration has an invalid time zone.");
         }
-        if (configuration.getSlotDurationMinutes() == null || configuration.getSlotDurationMinutes() < 1) {
+        if (configuration.getSlotDurationMinutes() == null
+                || configuration.getSlotDurationMinutes() < 1
+                || configuration.getSlotDurationMinutes() > 1440) {
             throw badRequest("slot.invalid", "The school-wide timetable configuration has no valid slot duration.");
         }
         Profile levelProfile = profile(levelOf(configuration));
         // the retry replaces the comfort of the level by the bare hard rules
         boolean simplified = essential || !levelProfile.comfort();
-        Map<DayOfWeek, DayPlan> dayPlans = dayPlans(configuration);
+        Map<DayOfWeek, DayPlan> dayPlans = dayPlans(configuration, configuration.getSlotDurationMinutes());
         if (dayPlans.isEmpty()) {
             throw badRequest("week.noActiveDay", "The DEFAULT week pattern has no active school days.");
         }
@@ -330,6 +327,19 @@ public class TimetablePlanRequestFactory {
         // Every problem of the requirements is collected and reported together: fixing them one run at a time is slow.
         List<TimetablePlanException> problems = new ArrayList<>();
         for (TeachingRequirement requirement : requirements) {
+            if (requirement.getSessionsPerWeek() == null || requirement.getSessionsPerWeek() < 1
+                    || requirement.getSessionDurationMinutes() == null
+                    || requirement.getSessionDurationMinutes() < 1
+                    || requirement.getConsecutiveSlots() != null
+                    && requirement.getConsecutiveSlots() > requirement.getSessionsPerWeek()
+                    || requirement.getMaxSessionsPerDay() != null
+                    && requirement.getMaxSessionsPerDay() > requirement.getSessionsPerWeek()) {
+                problems.add(badRequest("requirement.invalid",
+                        new Object[]{label(requirement.getName(), requirement.getCode())},
+                        "Teaching requirement " + requirement.getCode()
+                                + " has invalid weekly session counts or duration."));
+                continue;
+            }
             String requirementTag = "requirement-" + safeId(requirement.getCode());
             if (!simplified && requirement.getPreferredPeriod() != null) {
                 List<PreferredWindowsParams.Window> windows = preferredPeriodWindows(
@@ -443,7 +453,8 @@ public class TimetablePlanRequestFactory {
             throw TimetablePlanException.problems(problems);
         }
 
-        PlanningMeta meta = new PlanningMeta(input.getClientRef().trim(), "2.0", "school-timetable", "en",
+        PlanningMeta meta = new PlanningMeta(input.getClientRef().trim(), "2.0", "school-timetable",
+                requestLanguage(),
                 configuration.getTimeZone());
         // Quality of the timetable: among the valid ones prefer short, early, evenly spread school days. The cost of a
         // start slot grows with its rank in the day (see createSchoolSlots), so a lesson moves to an earlier free
@@ -787,23 +798,65 @@ public class TimetablePlanRequestFactory {
                 .sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", "));
     }
 
-    private Map<DayOfWeek, DayPlan> dayPlans(TimeTableConfigurationDto configuration) {
+    private Map<DayOfWeek, DayPlan> dayPlans(TimeTableConfigurationDto configuration, int slotMinutes) {
         Map<DayOfWeek, DayPlan> result = new LinkedHashMap<>();
-        for (TimeTableConfigurationDto.DaySchedule schedule : configuration.getDaySchedules()) {
-            if (!Boolean.TRUE.equals(schedule.getActive())
-                    || !"DEFAULT".equalsIgnoreCase(defaultPattern(schedule.getWeekPattern()))) {
+        List<TimeTableConfigurationDto.DaySchedule> schedules = configuration.getDaySchedules();
+        if (schedules == null || schedules.isEmpty()) {
+            throw badRequest("week.invalidDay", "The school-wide timetable configuration has no weekly schedules.");
+        }
+        Set<DayOfWeek> configuredDays = EnumSet.noneOf(DayOfWeek.class);
+        for (TimeTableConfigurationDto.DaySchedule schedule : schedules) {
+            if (schedule == null || schedule.getDayOfWeek() == null) {
+                throw badRequest("week.invalidDay", "Every weekly schedule must specify a day of week.");
+            }
+            if (!"DEFAULT".equalsIgnoreCase(defaultPattern(schedule.getWeekPattern()))) {
+                throw badRequest("week.patternUnsupported",
+                        "Plan generation supports only the DEFAULT weekly pattern; " + schedule.getWeekPattern()
+                                + " requires alternating-week planning.");
+            }
+            if (!configuredDays.add(schedule.getDayOfWeek())) {
+                throw badRequest("week.invalidDay", "The DEFAULT week pattern contains more than one schedule for "
+                        + schedule.getDayOfWeek() + ".");
+            }
+            if (schedule.getActive() == null) {
+                throw badRequest("week.invalidDay", "The DEFAULT schedule for " + schedule.getDayOfWeek()
+                        + " must specify whether the day is active.");
+            }
+            if (!schedule.getActive()) {
+                if (schedule.getStartTime() != null || schedule.getEndTime() != null
+                        || schedule.getBreaks() != null && !schedule.getBreaks().isEmpty()) {
+                    throw badRequest("week.invalidDay", "Inactive DEFAULT day " + schedule.getDayOfWeek()
+                            + " has configured hours or breaks.");
+                }
                 continue;
             }
-            if (schedule.getDayOfWeek() == null || schedule.getStartTime() == null
+            if (schedule.getStartTime() == null
                     || schedule.getEndTime() == null || !schedule.getStartTime().isBefore(schedule.getEndTime())) {
-                throw badRequest("week.invalidDay", "The DEFAULT week pattern contains an invalid active day schedule.");
+                throw badRequest("week.invalidDay", "Active DEFAULT day " + schedule.getDayOfWeek()
+                        + " must have start and end times with start before end; configured "
+                        + schedule.getStartTime() + "–" + schedule.getEndTime() + ".");
             }
-            List<TimeRange> windows = splitAroundBreaks(schedule.getStartTime(), schedule.getEndTime(),
+            List<TimeRange> windows = splitAroundBreaks(schedule.getDayOfWeek(),
+                    schedule.getStartTime(), schedule.getEndTime(),
                     schedule.getBreaks());
-            if (!windows.isEmpty()) {
-                result.put(schedule.getDayOfWeek(), new DayPlan(schedule.getStartTime(),
-                        schedule.getEndTime(), windows));
+            int longestWindow = windows.stream()
+                    .mapToInt(window -> (int) ChronoUnit.MINUTES.between(window.start(), window.end()))
+                    .max().orElse(0);
+            if (longestWindow < slotMinutes) {
+                throw badRequest("week.noSlot", "No teaching period on " + schedule.getDayOfWeek()
+                        + " is long enough for a " + slotMinutes + "-minute slot.");
             }
+            result.put(schedule.getDayOfWeek(), new DayPlan(schedule.getStartTime(),
+                    schedule.getEndTime(), windows));
+        }
+        if (configuredDays.size() != DayOfWeek.values().length) {
+            Set<DayOfWeek> missingDays = EnumSet.allOf(DayOfWeek.class);
+            missingDays.removeAll(configuredDays);
+            throw badRequest("week.invalidDay",
+                    "The DEFAULT week pattern is missing day schedules for " + missingDays + ".");
+        }
+        if (result.isEmpty()) {
+            throw badRequest("week.noActiveDay", "The DEFAULT week pattern has no active school days.");
         }
         return result;
     }
@@ -813,14 +866,28 @@ public class TimetablePlanRequestFactory {
         return students == null ? 0 : students.size();
     }
 
-    private List<TimeRange> splitAroundBreaks(LocalTime start, LocalTime end,
+    private List<TimeRange> splitAroundBreaks(DayOfWeek day, LocalTime start, LocalTime end,
                                               List<TimeTableConfigurationDto.BreakPeriod> breaks) {
         List<TimeRange> result = new ArrayList<>();
         LocalTime cursor = start;
         List<TimeTableConfigurationDto.BreakPeriod> ordered = breaks == null ? List.of()
-                : breaks.stream().filter(Objects::nonNull)
-                .sorted(Comparator.comparing(TimeTableConfigurationDto.BreakPeriod::getStartTime)).toList();
-        for (TimeTableConfigurationDto.BreakPeriod period : ordered) {
+                : breaks.stream().sorted(Comparator.comparing(
+                TimeTableConfigurationDto.BreakPeriod::getStartTime,
+                Comparator.nullsFirst(Comparator.naturalOrder()))).toList();
+        for (int index = 0; index < ordered.size(); index++) {
+            TimeTableConfigurationDto.BreakPeriod period = ordered.get(index);
+            if (period == null || period.getType() == null
+                    || period.getStartTime() == null || period.getEndTime() == null
+                    || !period.getStartTime().isBefore(period.getEndTime())
+                    || period.getStartTime().isBefore(start) || period.getEndTime().isAfter(end)
+                    || period.getStartTime().isBefore(cursor)) {
+                throw badRequest("week.invalidDay", "Break " + (index + 1) + " on DEFAULT day " + day
+                        + " is invalid or overlaps another interval: "
+                        + (period == null ? "missing break data"
+                        : Objects.toString(period.getStartTime(), "missing start") + "–"
+                        + Objects.toString(period.getEndTime(), "missing end"))
+                        + " within " + start + "–" + end + ".");
+            }
             if (cursor.isBefore(period.getStartTime())) {
                 result.add(new TimeRange(cursor, period.getStartTime()));
             }
@@ -1096,11 +1163,108 @@ public class TimetablePlanRequestFactory {
     }
 
     private TimetablePlanException badRequest(String code, String message) {
-        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message);
+        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, withCorrection(code, message));
     }
 
     private TimetablePlanException badRequest(String code, Object[] args, String message) {
-        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message, args);
+        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, withCorrection(code, message), args);
+    }
+
+    private String withCorrection(String code, String message) {
+        String language = requestLanguage();
+        String correction = switch (code) {
+            case "request.invalid" -> translated(language, "Provide a schoolYear and a unique clientRef, then retry.",
+                    "Renseignez schoolYear et une référence client (clientRef) unique, puis réessayez.",
+                    "أدخل schoolYear ومرجع عميل فريداً (clientRef)، ثم أعد المحاولة.");
+            case "scope.siteSpecific" -> translated(language,
+                    "Select the school-wide scope; site-specific timetable generation is not supported.",
+                    "Sélectionnez le périmètre de l'établissement ; la génération par site n'est pas prise en charge.",
+                    "اختر نطاق المدرسة بالكامل؛ إنشاء الجداول لنطاق موقع محدد غير مدعوم.");
+            case "year.unknown" -> translated(language, "Choose an existing school year belonging to this school.",
+                    "Choisissez une année scolaire existante de cet établissement.",
+                    "اختر سنة دراسية موجودة تابعة لهذه المدرسة.");
+            case "year.dates" -> translated(language, "Set valid start and end dates for the school year.",
+                    "Renseignez des dates de début et de fin valides pour l'année scolaire.",
+                    "حدّد تاريخي بداية ونهاية صالحين للسنة الدراسية.");
+            case "config.required" -> translated(language,
+                    "Create and save the school-wide recurring timetable configuration first.",
+                    "Créez et enregistrez d'abord la configuration hebdomadaire récurrente de l'établissement.",
+                    "أنشئ واحفظ أولاً إعداد الجدول الأسبوعي المتكرر للمدرسة.");
+            case "timezone.missing", "timezone.invalid" -> translated(language,
+                    "Set a valid IANA time-zone identifier on the school-wide configuration.",
+                    "Renseignez un identifiant de fuseau horaire IANA valide dans la configuration de l'établissement.",
+                    "عيّن معرّف منطقة زمنية صالحاً وفق IANA في إعداد المدرسة.");
+            case "slot.invalid" -> translated(language,
+                    "Set the slot duration to a whole number of minutes from 1 through 1440.",
+                    "Définissez une durée de créneau entière comprise entre 1 et 1440 minutes.",
+                    "حدّد مدة فترة بعدد صحيح من الدقائق بين 1 و1440.");
+            case "week.patternUnsupported" -> translated(language,
+                    "Use a single DEFAULT weekly pattern; alternating A/B patterns require a separate planning cycle.",
+                    "Utilisez un seul modèle hebdomadaire DEFAULT ; les semaines A/B nécessitent un cycle de planification distinct.",
+                    "استخدم نمطاً أسبوعياً واحداً من نوع DEFAULT؛ يتطلب التناوب A/B دورة تخطيط منفصلة.");
+            case "week.invalidDay" -> translated(language,
+                    "Define each DEFAULT weekday exactly once and correct its active hours and non-overlapping breaks.",
+                    "Définissez chaque jour DEFAULT une seule fois et corrigez ses horaires actifs et pauses sans chevauchement.",
+                    "عرّف كل يوم ضمن DEFAULT مرة واحدة، وصحّح ساعات العمل والاستراحات دون تداخل.");
+            case "week.noActiveDay" -> translated(language,
+                    "Mark at least one DEFAULT weekday as active and give it valid teaching hours.",
+                    "Activez au moins un jour DEFAULT et renseignez des horaires de cours valides.",
+                    "فعّل يوماً واحداً على الأقل ضمن DEFAULT وحدّد ساعات تدريس صالحة.");
+            case "week.noSlot" -> translated(language,
+                    "Lengthen a teaching window, shorten its breaks, or reduce the configured slot duration.",
+                    "Allongez une plage de cours, raccourcissez ses pauses ou réduisez la durée de créneau configurée.",
+                    "وسّع فترة التدريس أو قصّر الاستراحات أو قلّل مدة الفترة المحددة.");
+            case "classes.none" -> translated(language, "Add or activate at least one class in the selected school year.",
+                    "Ajoutez ou activez au moins une classe pour l'année scolaire sélectionnée.",
+                    "أضف أو فعّل صفاً واحداً على الأقل في السنة الدراسية المحددة.");
+            case "requirements.none" -> translated(language,
+                    "Add at least one valid teaching requirement for the selected school year.",
+                    "Ajoutez au moins une exigence d'enseignement valide pour l'année scolaire sélectionnée.",
+                    "أضف متطلب تدريس صالحاً واحداً على الأقل للسنة الدراسية المحددة.");
+            case "requirement.invalid" -> translated(language,
+                    "Set positive weekly session counts and a positive session duration; session limits must not exceed the weekly count.",
+                    "Renseignez un nombre hebdomadaire et une durée de séance positifs ; les limites ne doivent pas dépasser le nombre hebdomadaire.",
+                    "حدّد عدداً أسبوعياً ومدة حصة موجبين؛ يجب ألا تتجاوز الحدود العدد الأسبوعي.");
+            case "requirement.noClass" -> translated(language,
+                    "Add an active class at the requirement's school level or correct the requirement's level.",
+                    "Ajoutez une classe active au niveau scolaire de l'exigence ou corrigez le niveau de celle-ci.",
+                    "أضف صفاً نشطاً في المستوى الدراسي للمتطلب أو صحّح مستوى المتطلب.");
+            case "requirement.noTeacher" -> translated(language,
+                    "Activate a qualified teacher, match the subject and school level, and check teacher candidates and recurring availability.",
+                    "Activez un enseignant qualifié, vérifiez la matière et le niveau, puis contrôlez les candidats et disponibilités récurrentes.",
+                    "فعّل معلماً مؤهلاً، وطابق المادة والمستوى، وتحقق من المرشحين والتوافر المتكرر.");
+            case "requirement.noRoom" -> translated(language,
+                    "Provide an available room matching the required type, capacity, accessibility, equipment, and recurring availability.",
+                    "Mettez à disposition une salle correspondant au type, à la capacité, à l'accessibilité, aux équipements et aux disponibilités récurrentes requis.",
+                    "وفّر قاعة متاحة تطابق النوع والسعة وإمكانية الوصول والتجهيزات والتوافر المتكرر المطلوب.");
+            case "requirement.noSlot" -> translated(language,
+                    "Increase the teaching window or reduce the requirement's session duration so at least one slot can contain it.",
+                    "Allongez la plage de cours ou réduisez la durée de séance afin qu'au moins un créneau puisse la contenir.",
+                    "وسّع فترة التدريس أو قلّل مدة الحصة ليتمكن نطاق زمني واحد على الأقل من استيعابها.");
+            case "classes.uncovered" -> translated(language,
+                    "Add a teaching requirement for every active class at its school level.",
+                    "Ajoutez une exigence d'enseignement pour chaque classe active, au niveau scolaire correspondant.",
+                    "أضف متطلب تدريس لكل صف نشط في مستواه الدراسي.");
+            default -> translated(language,
+                    "Correct the indicated value and review the field path and constraints in the error detail.",
+                    "Corrigez la valeur indiquée et vérifiez le chemin du champ et les contraintes dans le détail.",
+                    "صحّح القيمة المشار إليها وراجع مسار الحقل والقيود في تفاصيل الخطأ.");
+        };
+        return message + "\n#> " + translated(language, "How to fix", "Comment corriger", "طريقة التصحيح")
+                + "\n- " + correction;
+    }
+
+    private static String requestLanguage() {
+        String language = LocaleContextHolder.getLocale().getLanguage();
+        return language.startsWith("fr") ? "fr" : language.startsWith("ar") ? "ar" : "en";
+    }
+
+    private static String translated(String language, String english, String french, String arabic) {
+        return switch (language) {
+            case "fr" -> french;
+            case "ar" -> arabic;
+            default -> english;
+        };
     }
 
     private record TimeRange(LocalTime start, LocalTime end) {

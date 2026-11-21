@@ -17,6 +17,7 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.NumberField;
@@ -64,6 +65,11 @@ public class TeachingPlanningSection extends VerticalLayout {
             new Button(I18n.t("timetable.planning.generation.detail"), VaadinIcon.SEARCH.create());
     private final Paragraph planStatus = new Paragraph(I18n.t("timetable.planning.generation.idle"));
     private final TimetablePlanResultsPanel planResults = new TimetablePlanResultsPanel();
+    private final Div generationOptions = new Div();
+    private final ProgressBar generationProgressBar = new ProgressBar();
+    private final Span generationProgressLabel =
+            new Span(I18n.t("timetable.planning.generation.progress"));
+    private final Div generationProgress = new Div(generationProgressLabel, generationProgressBar);
     private final TextField groupName = new TextField(I18n.t("timetable.planning.group.name"));
     private final ComboBox<TeachingGroupDto.Type> groupType =
             new ComboBox<>(I18n.t("timetable.planning.group.type"));
@@ -150,6 +156,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     private UI planPollUi;
     private int previousPollInterval = -1;
     private TimetableAccordionSection planningAccordion;
+    private Button activeGenerationButton;
     private Consumer<String> errorReporter = AppNotifications::error;
 
     public TeachingPlanningSection(TeachingGroupServiceApi groupService,
@@ -184,6 +191,17 @@ public class TeachingPlanningSection extends VerticalLayout {
         });
         planResults.setRetryHandler(() -> loadPlanResults(planRunId));
         planResults.setVisible(false);
+        generationOptions.setWidthFull();
+        generationProgressBar.setIndeterminate(true);
+        generationProgressBar.setWidthFull();
+        generationProgressBar.getElement().setAttribute("aria-label",
+                I18n.t("timetable.planning.generation.progress"));
+        generationProgressBar.addClassName("timetable-generation-progress__bar");
+        generationProgressLabel.addClassName("timetable-generation-progress__label");
+        generationProgress.addClassName("timetable-generation-progress");
+        generationProgress.getElement().setAttribute("role", "status");
+        generationProgress.getElement().setAttribute("aria-live", "polite");
+        setCalculationInProgress(false);
         applyProposalButton.addClickListener(event -> confirmApplyProposal());
         proposalSummary.setVisible(false);
         applyProposalButton.setVisible(false);
@@ -428,6 +446,11 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (!scopeChanged) {
             return;
         }
+        setCalculationInProgress(false);
+        if (activeGenerationButton != null) {
+            activeGenerationButton.setEnabled(true);
+            activeGenerationButton = null;
+        }
         stopPlanPolling();
         this.schoolYear = schoolYear;
         this.site = site;
@@ -458,6 +481,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
         if (planRunId != null && currentPlanRun != null && !isPlanTerminal(currentPlanRun)) {
+            setCalculationInProgress(true);
             startPlanPolling();
             refreshPlan(true);
         }
@@ -499,7 +523,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                         TimetableAccordionSection.Requirement.OPTIONAL, buildProfilesPanel()),
                 section("timetable.planning.rooms.title", "rooms",
                         TimetableAccordionSection.Requirement.OPTIONAL, buildRoomsPanel()),
-                section("timetable.planning.generation.section", "simulation",
+                section("timetable.configuration.generation.title", "simulation",
                         TimetableAccordionSection.Requirement.NONE, buildGenerationPanel()));
         return content;
     }
@@ -511,8 +535,17 @@ public class TeachingPlanningSection extends VerticalLayout {
         HorizontalLayout actions = new HorizontalLayout(refreshPlanButton, planDetailButton);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
         panel.add(new Paragraph(I18n.t("timetable.planning.generation.description")),
-                actions, planStatus, planResults);
+                generationOptions, generationProgress, actions, planStatus, planResults);
         return panel;
+    }
+
+    public void setGenerationOptions(Component options) {
+        generationOptions.removeAll();
+        generationOptions.add(Objects.requireNonNull(options));
+    }
+
+    private void setCalculationInProgress(boolean inProgress) {
+        generationProgress.setVisible(inProgress);
     }
 
     private TimetableAccordionSection section(String titleKey, String helpKey,
@@ -532,7 +565,9 @@ public class TeachingPlanningSection extends VerticalLayout {
             showError(I18n.t("timetable.planning.generation.proposal.pending", proposedRequirements.size()));
             return;
         }
+        activeGenerationButton = generateButton;
         generateButton.setEnabled(false);
+        setCalculationInProgress(true);
         if (!StringUtils.hasText(generationClientRef)) {
             generationClientRef = UUID.randomUUID().toString();
         }
@@ -541,8 +576,12 @@ public class TeachingPlanningSection extends VerticalLayout {
                 new TimeTablePlanGenerationRequestDto(schoolYear, site, generationClientRef);
         ContextAwareAsync.supplyAsync(() -> timetableService.generatePlan(request))
                 .whenComplete((run, failure) -> ui.access(() -> {
-                    generateButton.setEnabled(true);
                     if (failure != null) {
+                        if (activeGenerationButton == generateButton) {
+                            activeGenerationButton = null;
+                            generateButton.setEnabled(true);
+                            setCalculationInProgress(false);
+                        }
                         log.error("Failed to submit timetable generation for school year {}", schoolYear, failure);
                         showPlanError(failure);
                         return;
@@ -594,6 +633,11 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private void updatePlanRun(TimeTablePlanRunDto run) {
         if (run == null || run.getId() == null) {
+            setCalculationInProgress(false);
+            if (activeGenerationButton != null) {
+                activeGenerationButton.setEnabled(true);
+                activeGenerationButton = null;
+            }
             planStatus.setText(I18n.t("timetable.planning.generation.unavailable"));
             showError(I18n.t("timetable.planning.generation.unavailable"));
             return;
@@ -619,6 +663,11 @@ public class TeachingPlanningSection extends VerticalLayout {
         }
         planDetailButton.setVisible(failed && message != null);
         boolean terminal = isPlanTerminal(run);
+        setCalculationInProgress(!terminal);
+        if (terminal && activeGenerationButton != null) {
+            activeGenerationButton.setEnabled(true);
+            activeGenerationButton = null;
+        }
         refreshPlanButton.setEnabled(!terminal);
         if (terminal) {
             stopPlanPolling();

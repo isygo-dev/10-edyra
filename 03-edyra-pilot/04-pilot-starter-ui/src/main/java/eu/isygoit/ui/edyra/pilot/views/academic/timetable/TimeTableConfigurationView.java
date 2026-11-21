@@ -107,7 +107,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private TimetableAccordionSection scopeSection;
     private TimetableAccordionSection weeklySection;
     private TimetableAccordionSection exceptionSection;
-    private TimetableAccordionSection generationSection;
     // Vaadin 24 has no slider component: a native range input (1 to 4) does the job
     private final Input generationLevelSlider = new Input();
     private final Span generationLevelLabel = new Span(I18n.t("timetable.configuration.generation.level"));
@@ -164,8 +163,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         buildScopeFields();
         buildWeeklyCalendar();
         buildExceptions();
-        buildGeneration();
-        add(teachingPlanningSection, generationSection, buildErrorFooter(), buildActionBar());
+        teachingPlanningSection.setGenerationOptions(buildGeneration());
+        add(teachingPlanningSection, buildErrorFooter(), buildActionBar());
         refreshDerived();
     }
 
@@ -401,7 +400,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
      * The demand level of the generation (slider from flexible to strict) and the reproducible search, in a card of
      * their own at the end of the page.
      */
-    private void buildGeneration() {
+    private Component buildGeneration() {
         generationLevelSlider.setType("range");
         generationLevelSlider.getElement().setAttribute("min", "1");
         generationLevelSlider.getElement().setAttribute("max", "4");
@@ -422,9 +421,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         VerticalLayout content = new VerticalLayout(generationLevelLabel, generationLevelSlider, generationLevelName,
                 generationLevelHelp, generationReproducible);
         content.setPadding(false);
-        generationSection = section("timetable.configuration.generation.title", "generation",
-                TimetableAccordionSection.Requirement.OPTIONAL, content);
         showGenerationLevel();
+        return content;
     }
 
     /**
@@ -803,17 +801,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         refreshDerived();
         if (lastResult.hasErrors()) {
             showValidationErrors();
-            return;
-        }
-        List<TimeTableConfigurationDto.CalendarException> specialHours = draft.getExceptions() == null
-                ? List.of() : draft.getExceptions().stream().filter(Objects::nonNull)
-                .filter(exception -> exception.getType()
-                        == TimeTableConfigurationDto.CalendarExceptionType.SPECIAL_HOURS).toList();
-        if (!specialHours.isEmpty()) {
-            String dates = specialHours.stream()
-                    .map(exception -> Objects.toString(exception.getExceptionDate(), "-"))
-                    .collect(java.util.stream.Collectors.joining(", "));
-            showError(I18n.t(KEY + "exceptions.specialHours.blocksGeneration", dates));
             return;
         }
         if (saveConfiguration()) {

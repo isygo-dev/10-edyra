@@ -274,8 +274,7 @@ final class TimetableConfigurationValidator {
                 notAppliedDates.add(exceptionDescription(index, date, type));
             }
         }
-        // The Plan request is built from the recurring DEFAULT week only: dated closures are stored and shown but
-        // do not change the generated week, and one-off special hours make generation refuse the request.
+        // Plan generation uses only the recurring DEFAULT week; dated exceptions are retained but never affect it.
         if (notApplied > 0) {
             issues.add(warning(GENERAL, "exceptions.notApplied", notApplied,
                     String.join(", ", notAppliedDates)));

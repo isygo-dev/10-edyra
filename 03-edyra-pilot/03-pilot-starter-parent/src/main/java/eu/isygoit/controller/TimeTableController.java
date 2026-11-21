@@ -12,6 +12,7 @@ import eu.isygoit.service.TimetablePlanGenerationService;
 import eu.isygoit.service.TimetablePlanningService;
 import eu.isygoit.service.impl.TimeTableService;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -44,7 +45,7 @@ public class TimeTableController
     private TimetablePlanGenerationService planGenerationService;
 
     @Override
-    public TimeTablePlanRunDto generatePlan(@RequestBody TimeTablePlanGenerationRequestDto request) {
+    public TimeTablePlanRunDto generatePlan(@Valid @RequestBody TimeTablePlanGenerationRequestDto request) {
         return planGenerationService.generate(tenant(), request);
     }
 

@@ -9,6 +9,7 @@ import eu.isygoit.dto.request.Task;
 import eu.isygoit.dto.response.Assignment;
 import eu.isygoit.dto.response.ResourceAssignment;
 import eu.isygoit.dto.response.SolveResult;
+import eu.isygoit.dto.response.ValidationReportDto;
 import eu.isygoit.enums.IEnumJobStatusCode;
 import eu.isygoit.enums.IEnumSolverStatus;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
@@ -20,6 +21,7 @@ import eu.isygoit.repository.SchoolYearRepository;
 import eu.isygoit.repository.TimeTableRepository;
 import eu.isygoit.repository.TimeTablePlanRunRepository;
 import eu.isygoit.service.impl.TimeTableService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 
 @Service
+@Slf4j
 public class TimetablePlanGenerationService {
 
     private static final String TEACHER_ROLE = "teacher";
@@ -98,6 +101,8 @@ public class TimetablePlanGenerationService {
 
         ResponseEntity<PlanJobDto> response = planJobClientFeignService.findById(run.getPlanJobId());
         PlanJobDto job = response == null ? null : response.getBody();
+        log.info("Plan job response tenant={} planJobId={} httpStatus={} body={}",
+                tenant, run.getPlanJobId(), response == null ? null : response.getStatusCode(), job);
         if (response == null || !response.getStatusCode().is2xxSuccessful()
                 || job == null || job.getStatus() == null) {
             throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noJob",
@@ -143,9 +148,13 @@ public class TimetablePlanGenerationService {
     }
 
     private TimeTablePlanRunDto submit(String tenant, TimeTablePlanGenerationRequestDto input, String clientRef) {
-        PlanningRequest request = requestFactory.create(tenant, input);
+        PlanningRequest request = validateRequest(requestFactory.create(tenant, input));
+        log.info("Submitting timetable planning request to Plan tenant={} clientRef={} request={}",
+                tenant, clientRef, request);
         ResponseEntity<PlanJobDto> response = planJobClientFeignService.submit(request);
         PlanJobDto job = response == null ? null : response.getBody();
+        log.info("Plan submission response tenant={} clientRef={} httpStatus={} body={}",
+                tenant, clientRef, response == null ? null : response.getStatusCode(), job);
         if (response == null || !response.getStatusCode().is2xxSuccessful()
                 || job == null || job.getId() == null || job.getStatus() == null) {
             throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noResponse",
@@ -161,6 +170,156 @@ public class TimetablePlanGenerationService {
         run.setMessage(job.getMessage());
         run.setGeneratedTimetableCount(0);
         return toDto(runRepository.save(run));
+    }
+
+    /**
+     * Uses Plan's authoritative dry-run validator before a request is stored or queued for solving.
+     */
+    private PlanningRequest validateRequest(PlanningRequest request) {
+        log.info("Submitting timetable planning request to Plan validation clientRef={} request={}",
+                request.meta() == null ? null : request.meta().clientRef(), request);
+        ResponseEntity<ValidationReportDto> response = planJobClientFeignService.validate(request);
+        ValidationReportDto report = response == null ? null : response.getBody();
+        log.info("Plan validation response clientRef={} httpStatus={} body={}",
+                request.meta() == null ? null : request.meta().clientRef(),
+                response == null ? null : response.getStatusCode(), report);
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || report == null) {
+            throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.validationUnavailable",
+                    "Plan did not return a usable validation report for the generated timetable request.");
+        }
+        if (!report.isValid()) {
+            List<ValidationReportDto.Issue> errors = report.getErrors() == null ? List.of() : report.getErrors();
+            String language = languageOf(request);
+            String details = validationDetails(errors, language);
+            if (!StringUtils.hasText(details)) {
+                details = translated(language,
+                        "Plan rejected the generated timetable request without validation details."
+                                + "\n#> How to fix\n- Review the timetable configuration and its referenced classes, teachers, rooms, slots, and constraints, then retry.",
+                        "Plan a refusé la requête sans fournir de détail de validation."
+                                + "\n#> Comment corriger\n- Vérifiez la configuration et ses classes, enseignants, salles, créneaux et contraintes référencés, puis réessayez.",
+                        "رفض Plan طلب إنشاء الجدول دون تفاصيل تحقق."
+                                + "\n#> طريقة التصحيح\n- راجع إعداد الجدول والصفوف والمعلمين والقاعات والفترات والقيود المشار إليها، ثم أعد المحاولة.");
+            }
+            throw new TimetablePlanException(HttpStatus.BAD_REQUEST, "request.planValidation",
+                    details, details);
+        }
+        if (report.getNormalizedRequest() == null) {
+            throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.validationUnavailable",
+                    "Plan marked the generated timetable request valid but returned no normalized request.");
+        }
+        return report.getNormalizedRequest();
+    }
+
+    private String validationDetails(List<ValidationReportDto.Issue> errors, String language) {
+        List<ValidationReportDto.Issue> present = errors.stream().filter(Objects::nonNull).toList();
+        if (present.isEmpty()) {
+            return null;
+        }
+        StringBuilder details = new StringBuilder(translated(language,
+                "Plan rejected the generated timetable request. Review each error and apply its correction.",
+                "Plan a refusé la requête de génération. Examinez chaque erreur et appliquez la correction proposée.",
+                "رفض Plan طلب إنشاء الجدول. راجع كل خطأ وطبّق التصحيح المقترح."));
+        for (int index = 0; index < present.size(); index++) {
+            ValidationReportDto.Issue issue = present.get(index);
+            details.append("\n# ").append(translated(language, "Error ", "Erreur ", "الخطأ "))
+                    .append(index + 1);
+            if (StringUtils.hasText(issue.getCode())) {
+                details.append(" — ").append(issue.getCode());
+            }
+            details.append("\n- ");
+            if (StringUtils.hasText(issue.getPath())) {
+                details.append(issue.getPath()).append(": ");
+            }
+            details.append(localizedIssueMessage(language, issue));
+            if (StringUtils.hasText(issue.getRemediation())) {
+                details.append("\n#> ").append(translated(language, "How to fix", "Comment corriger",
+                        "طريقة التصحيح"))
+                        .append("\n- ").append(issue.getRemediation());
+            }
+            if (issue.getArgs() != null && !issue.getArgs().isEmpty()) {
+                details.append("\n#> ").append(translated(language, "Plan details",
+                        "Détails Plan", "تفاصيل Plan"))
+                        .append("\n- ").append(issue.getArgs());
+            }
+        }
+        return details.toString();
+    }
+
+    private String localizedIssueMessage(String language, ValidationReportDto.Issue issue) {
+        return switch (Objects.toString(issue.getCode(), "")) {
+            case "MISSING_REQUIRED_FIELD" -> translated(language, "A required value is missing.",
+                    "Une valeur obligatoire est manquante.", "قيمة مطلوبة غير موجودة.");
+            case "LIMIT_EXCEEDED" -> translated(language, "The request exceeds a configured Plan service limit.",
+                    "La requête dépasse une limite configurée du service Plan.",
+                    "يتجاوز الطلب أحد الحدود المهيأة في خدمة Plan.");
+            case "UNKNOWN_REFERENCE" -> translated(language, "A referenced item does not exist in the request.",
+                    "Un élément référencé n'existe pas dans la requête.",
+                    "العنصر المشار إليه غير موجود في الطلب.");
+            case "DUPLICATE_ID" -> translated(language, "An identifier is duplicated.",
+                    "Un identifiant est utilisé plusieurs fois.", "يوجد معرّف مكرر.");
+            case "TIME_NOT_ALIGNED" -> translated(language, "A time point is not aligned to the Plan time grid.",
+                    "Un point temporel n'est pas aligné sur la grille de temps Plan.",
+                    "إحدى نقاط الوقت غير متوافقة مع شبكة الزمن في Plan.");
+            case "TIME_OUT_OF_HORIZON" -> translated(language, "A time point is outside the planning horizon.",
+                    "Un point temporel se trouve hors de l'horizon de planification.",
+                    "إحدى نقاط الوقت خارج أفق التخطيط.");
+            case "INVALID_TIMEZONE" -> translated(language, "The time-zone identifier is invalid.",
+                    "L'identifiant du fuseau horaire est invalide.", "معرّف المنطقة الزمنية غير صالح.");
+            case "INVALID_HORIZON", "HORIZON_TOO_LARGE" -> translated(language,
+                    "The planning horizon is invalid or exceeds its configured limit.",
+                    "L'horizon de planification est invalide ou dépasse la limite configurée.",
+                    "أفق التخطيط غير صالح أو يتجاوز الحد المهيأ.");
+            case "CALENDAR_INVALID" -> translated(language, "A calendar interval or time zone is invalid.",
+                    "Un intervalle ou un fuseau horaire du calendrier est invalide.",
+                    "إحدى فترات التقويم أو منطقته الزمنية غير صالحة.");
+            case "INVALID_DURATION", "DURATION_REQUIRED" -> translated(language,
+                    "A task duration is missing or invalid.", "La durée d'une tâche est absente ou invalide.",
+                    "مدة إحدى المهام مفقودة أو غير صالحة.");
+            case "INVALID_CAPACITY", "INVALID_DEMAND" -> translated(language,
+                    "A resource capacity or task demand is invalid.",
+                    "La capacité d'une ressource ou la demande d'une tâche est invalide.",
+                    "سعة أحد الموارد أو طلب إحدى المهام غير صالح.");
+            case "UNKNOWN_SOLVER" -> translated(language, "The selected solver is not available.",
+                    "Le solveur sélectionné n'est pas disponible.", "المحلّل المحدد غير متاح.");
+            case "ENGINE_UNSUPPORTED_FEATURE", "ENGINE_UNSUPPORTED_CONSTRAINT",
+                    "ENGINE_UNSUPPORTED_ENFORCEMENT", "ENGINE_UNSUPPORTED_OBJECTIVE" ->
+                    translated(language, "The selected solver does not support a request feature.",
+                            "Le solveur sélectionné ne prend pas en charge une fonctionnalité de la requête.",
+                            "المحلّل المحدد لا يدعم إحدى ميزات الطلب.");
+            case "PRECEDENCE_CYCLE" -> translated(language, "Task precedence links form a cycle.",
+                    "Les liens de précédence entre tâches forment un cycle.",
+                    "روابط أسبقية المهام تشكّل دورة.");
+            case "INVALID_SCOPE" -> translated(language, "A constraint scope is invalid.",
+                    "La portée d'une contrainte est invalide.", "نطاق إحدى القواعد غير صالح.");
+            case "INVALID_REQUIREMENT" -> translated(language, "A task resource requirement is invalid.",
+                    "Une exigence de ressource d'une tâche est invalide.",
+                    "متطلب المورد لإحدى المهام غير صالح.");
+            case "INVALID_INITIAL_SOLUTION" -> translated(language, "The supplied initial assignment is invalid.",
+                    "L'affectation initiale fournie est invalide.",
+                    "التعيين الابتدائي المقدم غير صالح.");
+            case "UNSUPPORTED_SCHEMA_VERSION" -> translated(language,
+                    "The Plan request schema version is not supported.",
+                    "La version du schéma de requête Plan n'est pas prise en charge.",
+                    "إصدار مخطط طلب Plan غير مدعوم.");
+            default -> translated(language, "The Plan request contains an invalid value.",
+                    "La requête Plan contient une valeur invalide.",
+                    "يحتوي طلب Plan على قيمة غير صالحة.");
+        };
+    }
+
+    private String translated(String language, String english, String french, String arabic) {
+        String normalized = language == null ? "en" : language.trim().toLowerCase(Locale.ROOT);
+        if (normalized.startsWith("fr")) {
+            return french;
+        }
+        if (normalized.startsWith("ar")) {
+            return arabic;
+        }
+        return english;
+    }
+
+    private String languageOf(PlanningRequest request) {
+        return request == null || request.meta() == null ? "en" : request.meta().locale();
     }
 
     private void applyResult(String tenant, TimeTablePlanRun run, PlanJobDto job, SolveResult result) {
@@ -311,10 +470,16 @@ public class TimetablePlanGenerationService {
             return false;
         }
         try {
-            PlanningRequest request = requestFactory.create(tenant, new TimeTablePlanGenerationRequestDto(
-                    run.getSchoolYear(), null, run.getClientRef() + ESSENTIAL_SUFFIX), true);
+            PlanningRequest request = validateRequest(requestFactory.create(tenant,
+                    new TimeTablePlanGenerationRequestDto(
+                            run.getSchoolYear(), null, run.getClientRef() + ESSENTIAL_SUFFIX), true));
+            log.info("Submitting simplified timetable planning request to Plan tenant={} clientRef={} request={}",
+                    tenant, request.meta() == null ? null : request.meta().clientRef(), request);
             ResponseEntity<PlanJobDto> response = planJobClientFeignService.submit(request);
             PlanJobDto retry = response == null ? null : response.getBody();
+            log.info("Simplified Plan submission response tenant={} clientRef={} httpStatus={} body={}",
+                    tenant, request.meta() == null ? null : request.meta().clientRef(),
+                    response == null ? null : response.getStatusCode(), retry);
             if (response == null || !response.getStatusCode().is2xxSuccessful()
                     || retry == null || retry.getId() == null || retry.getStatus() == null) {
                 return false;

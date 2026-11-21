@@ -2,6 +2,7 @@ package eu.isygoit.api;
 
 import eu.isygoit.com.rest.api.IMappedCrudApi;
 import eu.isygoit.dto.data.*;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,7 +40,7 @@ public interface TimeTableServiceApi extends IMappedCrudApi<Long, TimetableMinDt
     List<TimetableChangeHistoryDto> history(@PathVariable("id") Long id);
 
     @PostMapping("/plan/generate")
-    TimeTablePlanRunDto generatePlan(@RequestBody TimeTablePlanGenerationRequestDto request);
+    TimeTablePlanRunDto generatePlan(@Valid @RequestBody TimeTablePlanGenerationRequestDto request);
 
     @PostMapping("/plan/{runId}/refresh")
     TimeTablePlanRunDto refreshPlan(@PathVariable("runId") Long runId);

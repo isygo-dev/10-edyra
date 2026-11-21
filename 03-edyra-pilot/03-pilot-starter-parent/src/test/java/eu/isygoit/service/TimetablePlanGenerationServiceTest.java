@@ -1,6 +1,10 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
+import eu.isygoit.dto.request.PlanningMeta;
+import eu.isygoit.dto.request.PlanningRequest;
+import eu.isygoit.dto.response.ValidationReportDto;
+import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.model.TimeTablePlanRun;
 import eu.isygoit.remote.plan.PlanJobFeignService;
 import eu.isygoit.repository.SchoolClassRepository;
@@ -10,7 +14,8 @@ import eu.isygoit.repository.TimeTablePlanRunRepository;
 import eu.isygoit.service.impl.TimeTableService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import java.util.Optional;
 import java.time.Instant;
@@ -18,6 +23,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 class TimetablePlanGenerationServiceTest {
@@ -58,11 +64,74 @@ class TimetablePlanGenerationServiceTest {
         TimeTablePlanGenerationRequestDto request =
                 new TimeTablePlanGenerationRequestDto("2027-2028", null, "request-1");
 
-        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+        TimetablePlanException exception = assertThrows(TimetablePlanException.class,
                 () -> service.generate("school-a", request));
 
-        assertEquals(409, exception.getStatusCode().value());
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        assertEquals("timetable.plan.error.clientRef.conflict", exception.getMsgLocale());
         verifyNoInteractions(planJobFeignService, requestFactory);
+    }
+
+    @Test
+    void invalidPlanValidationReportPreventsJobSubmissionAndShowsTheIssue() {
+        TimeTablePlanGenerationRequestDto input =
+                new TimeTablePlanGenerationRequestDto("2026-2027", null, "request-2");
+        PlanningRequest generated = new PlanningRequest(null, null, null, List.of(), List.of(), List.of(),
+                List.of(), List.of(), List.of(), List.of(), null, null);
+        ValidationReportDto report = new ValidationReportDto();
+        report.setValid(false);
+        report.setErrors(List.of(ValidationReportDto.Issue.builder()
+                .code("UNKNOWN_REFERENCE")
+                .severity("ERROR")
+                .path("tasks[0].requirements[0].selector")
+                .message("unknown resource")
+                .remediation("Use an identifier that exists in the request.")
+                .build()));
+        when(requestFactory.create("school-a", input)).thenReturn(generated);
+        when(planJobFeignService.validate(generated)).thenReturn(ResponseEntity.ok(report));
+
+        TimetablePlanException exception = assertThrows(TimetablePlanException.class,
+                () -> service.generate("school-a", input));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+        assertEquals("timetable.plan.error.request.planValidation", exception.getMsgLocale());
+        assertTrue(exception.getMessage().contains("tasks[0].requirements[0].selector"));
+        assertTrue(exception.getMessage().contains("Use an identifier that exists"));
+        verify(planJobFeignService).validate(generated);
+        verify(planJobFeignService, never()).submit(any(PlanningRequest.class));
+    }
+
+    @Test
+    void planValidationDetailsFollowFrenchAndArabicRequestLocales() {
+        for (String locale : List.of("fr-FR", "ar-SA")) {
+            TimeTablePlanGenerationRequestDto input =
+                    new TimeTablePlanGenerationRequestDto("2026-2027", null, "request-" + locale);
+            PlanningRequest generated = new PlanningRequest(
+                    new PlanningMeta(input.getClientRef(), "2.0", "school-timetable", locale, "UTC"),
+                    null, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, null);
+            ValidationReportDto report = new ValidationReportDto();
+            report.setValid(false);
+            report.setErrors(List.of(ValidationReportDto.Issue.builder()
+                    .code("UNKNOWN_REFERENCE")
+                    .severity("ERROR")
+                    .path("tasks[0].requirements[0].selector")
+                    .remediation(locale.startsWith("fr")
+                            ? "Utilisez un identifiant présent dans la requête."
+                            : "استخدم معرّفاً موجوداً في الطلب.")
+                    .build()));
+            when(requestFactory.create("school-a", input)).thenReturn(generated);
+            when(planJobFeignService.validate(generated)).thenReturn(ResponseEntity.ok(report));
+
+            TimetablePlanException exception = assertThrows(TimetablePlanException.class,
+                    () -> service.generate("school-a", input));
+
+            assertTrue(exception.getMessage().contains(locale.startsWith("fr")
+                    ? "Erreur 1" : "الخطأ 1"));
+            assertTrue(exception.getMessage().contains(locale.startsWith("fr")
+                    ? "Un élément référencé" : "العنصر المشار إليه"));
+            assertTrue(exception.getMessage().contains(locale.startsWith("fr")
+                    ? "Utilisez un identifiant" : "استخدم معرّفاً"));
+        }
     }
 
     @Test

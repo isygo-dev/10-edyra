@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
@@ -84,9 +85,21 @@ class TimetablePlanRequestFactoryTest {
         TimeTableConfigurationDto configuration = new TimeTableConfigurationDto();
         configuration.setTimeZone("UTC");
         configuration.setSlotDurationMinutes(60);
-        configuration.setDaySchedules(List.of(new TimeTableConfigurationDto.DaySchedule(
-                null, "DEFAULT", DayOfWeek.MONDAY, true,
-                LocalTime.of(9, 0), LocalTime.of(11, 0), List.of())));
+        configuration.setDaySchedules(List.of(
+                inactiveDay(DayOfWeek.SUNDAY),
+                new TimeTableConfigurationDto.DaySchedule(null, "DEFAULT", DayOfWeek.MONDAY, true,
+                        LocalTime.of(9, 0), LocalTime.of(11, 0), List.of()),
+                inactiveDay(DayOfWeek.TUESDAY),
+                inactiveDay(DayOfWeek.WEDNESDAY),
+                inactiveDay(DayOfWeek.THURSDAY),
+                inactiveDay(DayOfWeek.FRIDAY),
+                inactiveDay(DayOfWeek.SATURDAY)));
+        configuration.setExceptions(List.of(
+                new TimeTableConfigurationDto.CalendarException(null, LocalDate.of(2026, 1, 5),
+                        TimeTableConfigurationDto.CalendarExceptionType.SPECIAL_HOURS,
+                        LocalTime.of(9, 0), LocalTime.of(10, 0), null),
+                new TimeTableConfigurationDto.CalendarException(null, LocalDate.of(2026, 1, 6),
+                        TimeTableConfigurationDto.CalendarExceptionType.SCHOOL_CLOSED, null, null, null)));
         when(configurationService.findByScope("school-a", "YEAR-1", null)).thenReturn(configuration);
 
         SchoolClass schoolClass = new SchoolClass();
@@ -140,6 +153,7 @@ class TimetablePlanRequestFactoryTest {
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("teacher:TEACHER-2")));
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("room:ROOM-NONE")));
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("room:ROOM-OTHER-YEAR")));
+        assertEquals(2, request.slots().size());
 
         // quality: one objective that prefers early start slots; the cost of a slot is its rank in the day
         assertEquals(1, request.objectives().size());
@@ -161,6 +175,50 @@ class TimetablePlanRequestFactoryTest {
         assertTrue(essential.objectives().isEmpty());
         assertEquals(1200, essential.solverOptions().maxTimeSeconds());
         assertEquals(request.tasks().size(), essential.tasks().size());
+    }
+
+    @Test
+    void generationRejectsAlternatingWeekPatternsInsteadOfIgnoringThem() {
+        TimeTableConfigurationDto configuration = configurationWithWeek(
+                new TimeTableConfigurationDto.DaySchedule(null, "DEFAULT", DayOfWeek.MONDAY, true,
+                        LocalTime.of(9, 0), LocalTime.of(12, 0), List.of()),
+                new TimeTableConfigurationDto.DaySchedule(null, "A", DayOfWeek.TUESDAY, true,
+                        LocalTime.of(9, 0), LocalTime.of(12, 0), List.of()));
+        TimetablePlanException exception = assertThrows(TimetablePlanException.class,
+                () -> factoryFor(configuration).create("school-a",
+                        new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref")));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+        assertTrue(exception.getMsgLocale().endsWith("week.patternUnsupported"));
+    }
+
+    @Test
+    void generationRejectsOverlappingBreaksBeforeBuildingPlanSlots() {
+        TimeTableConfigurationDto configuration = configurationWithWeek(
+                new TimeTableConfigurationDto.DaySchedule(null, "DEFAULT", DayOfWeek.MONDAY, true,
+                        LocalTime.of(9, 0), LocalTime.of(15, 0), List.of(
+                        new TimeTableConfigurationDto.BreakPeriod(LocalTime.of(11, 0), LocalTime.of(12, 0),
+                                TimeTableConfigurationDto.BreakType.LUNCH),
+                        new TimeTableConfigurationDto.BreakPeriod(LocalTime.of(11, 30), LocalTime.of(12, 30),
+                                TimeTableConfigurationDto.BreakType.RECESS))));
+        TimetablePlanException exception = assertThrows(TimetablePlanException.class,
+                () -> factoryFor(configuration).create("school-a",
+                        new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref")));
+
+        assertTrue(exception.getMsgLocale().endsWith("week.invalidDay"));
+    }
+
+    @Test
+    void generationRejectsIncompleteDefaultWeek() {
+        TimeTableConfigurationDto configuration = configurationWithWeek(
+                new TimeTableConfigurationDto.DaySchedule(null, "DEFAULT", DayOfWeek.MONDAY, true,
+                        LocalTime.of(9, 0), LocalTime.of(12, 0), List.of()));
+        configuration.getDaySchedules().removeIf(schedule -> schedule.getDayOfWeek() == DayOfWeek.SATURDAY);
+        TimetablePlanException exception = assertThrows(TimetablePlanException.class,
+                () -> factoryFor(configuration).create("school-a",
+                        new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref")));
+
+        assertTrue(exception.getMsgLocale().endsWith("week.invalidDay"));
     }
 
     @Test
@@ -223,6 +281,45 @@ class TimetablePlanRequestFactoryTest {
 
     private static TimeTablePlanGenerationRequestDto request(int seconds) {
         return new TimeTablePlanGenerationRequestDto("Y", null, "r", seconds);
+    }
+
+    private TimetablePlanRequestFactory factoryFor(TimeTableConfigurationDto configuration) {
+        ITimeTableConfigurationService configurationService = mock(ITimeTableConfigurationService.class);
+        SchoolYearRepository schoolYears = mock(SchoolYearRepository.class);
+        SchoolYear year = new SchoolYear();
+        year.setCode("YEAR-1");
+        year.setStartDate(LocalDate.of(2026, 1, 5));
+        year.setEndDate(LocalDate.of(2027, 6, 30));
+        when(schoolYears.findByTenantAndCode("school-a", "YEAR-1")).thenReturn(Optional.of(year));
+        when(configurationService.findByScope("school-a", "YEAR-1", null)).thenReturn(configuration);
+        return new TimetablePlanRequestFactory(configurationService, schoolYears,
+                mock(SchoolClassRepository.class), mock(StudentRepository.class),
+                mock(TeachingRequirementRepository.class), mock(TeacherRepository.class),
+                mock(TeacherPlanningProfileRepository.class), mock(RoomRepository.class),
+                mock(ResourceRepository.class));
+    }
+
+    private TimeTableConfigurationDto configurationWithWeek(TimeTableConfigurationDto.DaySchedule... configuredDays) {
+        TimeTableConfigurationDto configuration = new TimeTableConfigurationDto();
+        configuration.setTimeZone("UTC");
+        configuration.setSlotDurationMinutes(60);
+        List<TimeTableConfigurationDto.DaySchedule> schedules = new java.util.ArrayList<>();
+        Set<DayOfWeek> configured = new java.util.HashSet<>();
+        for (TimeTableConfigurationDto.DaySchedule schedule : configuredDays) {
+            schedules.add(schedule);
+            configured.add(schedule.getDayOfWeek());
+        }
+        for (DayOfWeek day : DayOfWeek.values()) {
+            if (!configured.contains(day)) {
+                schedules.add(inactiveDay(day));
+            }
+        }
+        configuration.setDaySchedules(schedules);
+        return configuration;
+    }
+
+    private TimeTableConfigurationDto.DaySchedule inactiveDay(DayOfWeek day) {
+        return new TimeTableConfigurationDto.DaySchedule(null, "DEFAULT", day, false, null, null, List.of());
     }
 
     private Room room(String code, List<RoomAvailabilityPeriod> availability) {
