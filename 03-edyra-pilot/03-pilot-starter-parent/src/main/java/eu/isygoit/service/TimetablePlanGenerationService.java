@@ -419,7 +419,9 @@ public class TimetablePlanGenerationService {
                 slot.setStatus(IEnumTimeSlotStatus.Types.SCHEDULED);
                 slot.setSubject(subjectCode);
                 slot.setTeacher(teacher);
+                slot.setOwner(teacher);
                 slot.setRoom(room);
+                slot.setLocation(room);
                 slot.setTeachingRequirement(requirementCode);
                 slot.setExpectedHeadcount(expectedHeadcount);
                 slot.setTitle(subjectName);

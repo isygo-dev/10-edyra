@@ -38,7 +38,7 @@ public class AcademicPeriodService
                 .tenant(TenantConstants.SUPER_TENANT_NAME)
                 .entity(AcademicPeriod.class.getSimpleName())
                 .attribute(SchemaColumnConstantName.C_CODE)
-                .prefix("SCL")
+                .prefix("APE")
                 .valueLength(6L)
                 .codeValue(1L)
                 .increment(1)
