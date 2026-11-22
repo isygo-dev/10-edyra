@@ -411,20 +411,22 @@ public class TimetablePlanGenerationService {
                             "The Plan result refers to a class outside the active school year; no drafts were created."));
                     return;
                 }
-                TimeTableSlot slot = new TimeTableSlot();
-                slot.setDayOfWeek(start.getDayOfWeek());
-                slot.setWeekPattern("DEFAULT");
-                slot.setStartTime(start.toLocalTime().truncatedTo(ChronoUnit.MINUTES));
-                slot.setEndTime(end.toLocalTime().truncatedTo(ChronoUnit.MINUTES));
-                slot.setStatus(IEnumTimeSlotStatus.Types.SCHEDULED);
-                slot.setSubject(subjectCode);
-                slot.setTeacher(teacher);
-                slot.setOwner(teacher);
-                slot.setRoom(room);
-                slot.setLocation(room);
-                slot.setTeachingRequirement(requirementCode);
-                slot.setExpectedHeadcount(expectedHeadcount);
-                slot.setTitle(subjectName);
+                TimeTableSlot slot = TimeTableSlot.builder()
+                        .dayOfWeek(start.getDayOfWeek())
+                        .weekPattern("DEFAULT")
+                        .startTime(start.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
+                        .endTime(end.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
+                        .status(IEnumTimeSlotStatus.Types.SCHEDULED)
+                        .subject(subjectCode)
+                        .teacher(teacher)
+                        .owner(teacher)
+                        .room(room)
+                        .location(room)
+                        .teachingRequirement(requirementCode)
+                        .expectedHeadcount(expectedHeadcount)
+                        .title(subjectName)
+                        .description(subjectName)
+                        .build();
                 slotsByClass.computeIfAbsent(normalize(classCode), ignored -> new ArrayList<>()).add(slot);
             }
         }
