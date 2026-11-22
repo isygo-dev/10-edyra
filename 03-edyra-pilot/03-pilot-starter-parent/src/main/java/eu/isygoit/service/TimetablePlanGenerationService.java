@@ -431,7 +431,7 @@ public class TimetablePlanGenerationService {
                         .teachingRequirement(requirementCode)
                         .expectedHeadcount(expectedHeadcount)
                         .title(subjectName.split(" — ", 2)[0].trim())
-                        .description(subjectName)
+                        .description(subjectName.split(" — ", 2)[1].trim())
                         .build();
                 slotsByClass.computeIfAbsent(normalize(classCode), ignored -> new ArrayList<>()).add(slot);
             }
