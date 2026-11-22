@@ -7,10 +7,7 @@ import eu.isygoit.dto.response.ValidationReportDto;
 import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.model.TimeTablePlanRun;
 import eu.isygoit.remote.plan.PlanJobFeignService;
-import eu.isygoit.repository.SchoolClassRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.TimeTableRepository;
-import eu.isygoit.repository.TimeTablePlanRunRepository;
+import eu.isygoit.repository.*;
 import eu.isygoit.service.impl.TimeTableService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,7 +38,8 @@ class TimetablePlanGenerationServiceTest {
         planJobFeignService = mock(PlanJobFeignService.class);
         requestFactory = mock(TimetablePlanRequestFactory.class);
         service = new TimetablePlanGenerationService(runRepository, mock(SchoolYearRepository.class),
-                mock(SchoolClassRepository.class), timeTableRepository, planJobFeignService,
+                mock(SchoolClassRepository.class), mock(RoomRepository.class), mock(TeacherRepository.class),
+                timeTableRepository, planJobFeignService,
                 mock(TimeTableService.class), requestFactory, mock(TimetablePlanDiagnosis.class));
     }
 

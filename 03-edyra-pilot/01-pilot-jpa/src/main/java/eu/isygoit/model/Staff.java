@@ -386,4 +386,12 @@ public class Staff extends AuditableEntity<Long>
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private List<Incident> incidents = new ArrayList<>();
+
+    public String getFullName() {
+        return new StringBuilder()
+                .append(this.getFirstName())
+                .append(" ")
+                .append(this.getLastName())
+                .toString();
+    }
 }

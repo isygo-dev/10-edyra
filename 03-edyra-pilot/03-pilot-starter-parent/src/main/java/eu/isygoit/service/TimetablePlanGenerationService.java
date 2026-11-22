@@ -16,10 +16,7 @@ import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.model.*;
-import eu.isygoit.repository.SchoolClassRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.TimeTableRepository;
-import eu.isygoit.repository.TimeTablePlanRunRepository;
+import eu.isygoit.repository.*;
 import eu.isygoit.service.impl.TimeTableService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -45,6 +42,8 @@ public class TimetablePlanGenerationService {
     private final TimeTablePlanRunRepository runRepository;
     private final SchoolYearRepository schoolYearRepository;
     private final SchoolClassRepository schoolClassRepository;
+    private final RoomRepository roomRepository;
+    private final TeacherRepository teacherRepository;
     private final TimeTableRepository timeTableRepository;
     private final PlanJobServiceApi planJobClientFeignService;
     private final TimeTableService timeTableService;
@@ -54,6 +53,8 @@ public class TimetablePlanGenerationService {
     public TimetablePlanGenerationService(TimeTablePlanRunRepository runRepository,
                                           SchoolYearRepository schoolYearRepository,
                                           SchoolClassRepository schoolClassRepository,
+                                          RoomRepository roomRepository,
+                                          TeacherRepository teacherRepository,
                                           TimeTableRepository timeTableRepository,
                                           PlanJobServiceApi planJobClientFeignService,
                                           TimeTableService timeTableService,
@@ -62,6 +63,8 @@ public class TimetablePlanGenerationService {
         this.runRepository = runRepository;
         this.schoolYearRepository = schoolYearRepository;
         this.schoolClassRepository = schoolClassRepository;
+        this.roomRepository = roomRepository;
+        this.teacherRepository = teacherRepository;
         this.timeTableRepository = timeTableRepository;
         this.planJobClientFeignService = planJobClientFeignService;
         this.timeTableService = timeTableService;
@@ -411,6 +414,9 @@ public class TimetablePlanGenerationService {
                             "The Plan result refers to a class outside the active school year; no drafts were created."));
                     return;
                 }
+
+                teacher = teacherRepository.findByTenantAndCode(tenant, teacher).get().getStaffRef().getFullName();
+                room = roomRepository.findByTenantAndCode(tenant, room).get().getName();
                 TimeTableSlot slot = TimeTableSlot.builder()
                         .dayOfWeek(start.getDayOfWeek())
                         .weekPattern("DEFAULT")
