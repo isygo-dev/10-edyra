@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -35,8 +36,9 @@ public interface TimeTableRepository extends JpaPagingAndSortingTenantAndCodeAss
     @Query("SELECT DISTINCT t FROM TimeTable t LEFT JOIN FETCH t.slots " +
             "LEFT JOIN FETCH t.schoolClassRef " +
             "WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) " +
-            "AND t.planningRunId = :runId ORDER BY lower(t.schoolClassRef.code)")
+            "AND t.planningRunId = :runId ORDER BY t.schoolClassRef.code")
     @Transactional(readOnly = true)
-    java.util.List<TimeTable> findByTenantAndPlanningRunIdWithSlots(@Param("tenant") String tenant,
-                                                                     @Param("runId") Long runId);
+    List<TimeTable> findByTenantAndPlanningRunIdWithSlots(
+            @Param("tenant") String tenant,
+            @Param("runId") Long runId);
 }

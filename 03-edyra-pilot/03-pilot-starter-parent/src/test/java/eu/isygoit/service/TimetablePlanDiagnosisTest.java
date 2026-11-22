@@ -7,6 +7,7 @@ import eu.isygoit.dto.request.ConstraintScope;
 import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.request.RecurringWindow;
 import eu.isygoit.dto.request.RelaxationPolicy;
+import eu.isygoit.dto.request.Resource;
 import eu.isygoit.dto.request.Task;
 import eu.isygoit.dto.response.Relaxation;
 import eu.isygoit.dto.response.SolveResult;
@@ -59,7 +60,18 @@ class TimetablePlanDiagnosisTest {
             Map.entry(P + "relaxed.summary", "Rules were relaxed: {0}."),
             Map.entry(P + "facts.relaxed.title", "Relaxed rules"),
             Map.entry(P + "constraint.same_resource", "One teacher per class"),
-            Map.entry(P + "fix.relaxed", "Give more availability."));
+            Map.entry(P + "fix.relaxed", "Give more availability."),
+            Map.entry(P + "facts.groups.title", "Shared resources"),
+            Map.entry(P + "group.type.teacher", "Teachers"),
+            Map.entry(P + "group.type.other", "Resources"),
+            Map.entry(P + "group.line", "{0} ({1}) give {2} sessions ({3} min), capacity {4} min, missing {5} min = {6} session(s)."),
+            Map.entry(P + "group.resources.teacher", "Teachers concerned: {0}"),
+            Map.entry(P + "group.resources.other", "Resources concerned: {0}"),
+            Map.entry(P + "group.subjects", "By subject: {0}"),
+            Map.entry(P + "reason.GROUP_CAPACITY_EXCEEDED", "its resources are overloaded"),
+            Map.entry(P + "fix.GROUP_CAPACITY_EXCEEDED", "Relieve the overloaded resources."),
+            Map.entry(P + "fix.group.teacher", "Add {1} teacher(s) or cut {0} session(s)."),
+            Map.entry(P + "fix.group.other", "Add {1} resource(s) or cut {0} session(s)."));
 
     private final TimetablePlanDiagnosis diagnosis = new TimetablePlanDiagnosis();
 
@@ -174,6 +186,86 @@ class TimetablePlanDiagnosisTest {
         assertTrue(text.contains("#> How to fix\n- Give more availability."), text);
         assertEquals(null, diagnosis.relaxed(job, new SolveResult(IEnumSolverStatus.Types.OPTIMAL, null, List.of(),
                 null, null), MESSAGES));
+    }
+
+    private static Task lesson(String id, String subjectCode, String subjectName) {
+        return new Task(id, "lesson", id, 80, null, 1, 0, true, null, List.of(), null, null, null,
+                List.of(), null, List.of(), null, Set.of(), List.of(),
+                Map.of("subjectCode", subjectCode, "subjectName", subjectName));
+    }
+
+    private static Resource resource(String id, String type, String name) {
+        return new Resource(id, type, name, null, Set.of(), Set.of(), null, List.of(), null, null, null, null,
+                Map.of());
+    }
+
+    private static Map<String, Object> group(List<String> resources, List<String> tasks, int demand, int supply) {
+        return Map.of("resources", resources, "resourceCount", resources.size(), "tasks", tasks,
+                "taskCount", tasks.size(), "roles", List.of("teacher"), "demand", demand, "supply", supply,
+                "deficit", demand - supply, "tickSeconds", 60);
+    }
+
+    @Test
+    void anOverloadedGroupIsExplainedAsAWholeWithItsMissingCapacityAndTheSubjectsConcerned() {
+        PlanningRequest request = new PlanningRequest(null, null, null, List.of(), List.of(), List.of(),
+                List.of(resource("teacher:T1", "teacher", "Ali (T1)"), resource("teacher:T2", "teacher", "Sara (T2)"),
+                        resource("teacher:T3", "teacher", "Omar (T3)")),
+                List.of(lesson("a", "SUB1", "Maths — 7A (SCL1)"), lesson("b", "SUB1", "Maths — 7B (SCL2)"),
+                        lesson("c", "SUB1", "Maths — 8A (SCL3)"), lesson("d", "SUB2", "English — 7A (SCL1)"),
+                        lesson("e", "SUB2", "English — 7B (SCL2)")),
+                List.of(), List.of(), null, null);
+        Diagnostics diagnostics = new Diagnostics(null, List.of(),
+                new InfeasibilityCore(false, "PRESOLVE_ANALYSIS", List.of(
+                        new CoreItem("RESOURCE", "teacher:T1", "GROUP_CAPACITY_EXCEEDED", "engine"),
+                        new CoreItem("TASK", "a", "GROUP_CAPACITY_EXCEEDED", "engine"),
+                        new CoreItem("TASK", "z", "CALENDAR", "engine"))),
+                List.of(), Map.of("groupCapacity", List.of(group(List.of("teacher:T1", "teacher:T2", "teacher:T3"),
+                List.of("a", "b", "c", "d", "e"), 400, 300))));
+        PlanJobDto job = PlanJobDto.builder().request(request).diagnostics(diagnostics).build();
+
+        String text = diagnosis.infeasible(job, null, MESSAGES);
+
+        assertTrue(text.contains("# Shared resources\n"
+                + "- Teachers (3) give 5 sessions (400 min), capacity 300 min, missing 100 min = 2 session(s).\n"
+                + "- Teachers concerned: Ali (T1), Sara (T2), Omar (T3)\n"
+                + "- By subject: Maths (SUB1) × 3, English (SUB2) × 2\n"), text);
+        // the per-resource and per-lesson items of the group are replaced by that explanation
+        assertFalse(text.contains("its resources are overloaded"), text);
+        assertTrue(text.contains("- Lesson z: no availability left"), text);
+        assertTrue(text.contains("- Add 1 teacher(s) or cut 2 session(s).\n"), text);
+        assertFalse(text.contains("Relieve the overloaded resources."), text);
+    }
+
+    @Test
+    void aGroupOfMixedResourcesIsNamedGenerically() {
+        PlanningRequest request = new PlanningRequest(null, null, null, List.of(), List.of(), List.of(),
+                List.of(resource("teacher:T1", "teacher", "Ali (T1)"), resource("room:R1", "room", "Lab (R1)")),
+                List.of(lesson("a", "SUB1", "Physics")), List.of(), List.of(), null, null);
+        Diagnostics diagnostics = new Diagnostics(null, List.of(),
+                new InfeasibilityCore(false, "PRESOLVE_ANALYSIS", List.of()), List.of(),
+                Map.of("groupCapacity", List.of(group(List.of("teacher:T1", "room:R1"), List.of("a"), 80, 60))));
+
+        String text = diagnosis.infeasible(PlanJobDto.builder().request(request).diagnostics(diagnostics).build(),
+                null, MESSAGES);
+
+        assertTrue(text.contains("- Resources (2) give 1 sessions (80 min), capacity 60 min, missing 20 min = 1 session(s)."),
+                text);
+        assertTrue(text.contains("- Resources concerned: Ali (T1), Lab (R1)"), text);
+        assertTrue(text.contains("- By subject: Physics (SUB1) × 1"), text);
+        assertTrue(text.contains("- Add 1 resource(s) or cut 1 session(s)."), text);
+    }
+
+    @Test
+    void withoutTheGroupDetailsTheItemsOfThePlanAreStillListedWithTheirOwnCorrection() {
+        Diagnostics diagnostics = new Diagnostics(null, List.of(),
+                new InfeasibilityCore(false, "PRESOLVE_ANALYSIS", List.of(
+                        new CoreItem("TASK", "a", "GROUP_CAPACITY_EXCEEDED", "engine"))), List.of(), Map.of());
+
+        String text = diagnosis.infeasible(jobWith(diagnostics), null, MESSAGES);
+
+        assertTrue(text.contains("- Lesson a: its resources are overloaded"), text);
+        assertTrue(text.contains("- Relieve the overloaded resources."), text);
+        assertFalse(text.contains("Shared resources"), text);
     }
 
     @Test

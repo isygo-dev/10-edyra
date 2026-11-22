@@ -541,8 +541,8 @@ public class TimetablePlanningService {
                 || timetable.getStartDate() == null) {
             return true;
         }
-        LocalDate start = timetable.getStartDate();
-        LocalDate end = timetable.getEndDate();
+        LocalDate timetableStartDate = timetable.getStartDate();
+        LocalDate timetableEndDate = timetable.getEndDate();
         List<RoomAvailabilityPeriod> configuredPeriods = room.getAvailabilityPeriods() == null
                 ? List.of() : room.getAvailabilityPeriods();
         List<RoomAvailabilityPeriod> periods = configuredPeriods.stream()
@@ -550,16 +550,6 @@ public class TimetablePlanningService {
                         && schoolClass != null && schoolClass.getSchoolYear() != null
                         && period.getSchoolYear().equalsIgnoreCase(schoolClass.getSchoolYear()))
                 .toList();
-        Set<LocalDate> closedDates = new HashSet<>();
-        if (room.getSchoolYearClosedDates() != null && schoolClass != null
-                && schoolClass.getSchoolYear() != null) {
-            room.getSchoolYearClosedDates().stream()
-                    .filter(closedDate -> closedDate != null && closedDate.getDate() != null
-                            && closedDate.getSchoolYear() != null
-                            && closedDate.getSchoolYear().equalsIgnoreCase(schoolClass.getSchoolYear()))
-                    .map(eu.isygoit.model.RoomSchoolYearClosedDate::getDate)
-                    .forEach(closedDates::add);
-        }
         if (periods.stream().anyMatch(period -> period == null || period.getDayOfWeek() == null
                 || period.getStartTime() == null || period.getEndTime() == null
                 || !period.getStartTime().isBefore(period.getEndTime())
@@ -568,31 +558,39 @@ public class TimetablePlanningService {
             return false;
         }
 
-        if (end == null) {
-            if (closedDates.stream().anyMatch(date -> date != null && !date.isBefore(start)
-                    && date.getDayOfWeek() == slot.getDayOfWeek())) {
-                return false;
-            }
+        if (timetableEndDate == null) {
+            // No end date → treat the timetable as open-ended (infinite).
             if (configuredPeriods.isEmpty()) {
                 return true;
             }
-            if (periods.stream().anyMatch(period -> period.getValidUntil() != null)) {
-                return false;
+            // Determine a finite horizon for the iteration below:
+            //   • if at least one matching period is open-ended (no validUntil),
+            //     use a default horizon of one school year,
+            //   • otherwise bound by the latest validUntil across matching periods.
+            boolean hasOpenEndedPeriod = periods.stream()
+                    .anyMatch(p -> p.getValidUntil() == null);
+            LocalDate latestValidUntil = periods.stream()
+                    .map(RoomAvailabilityPeriod::getValidUntil)
+                    .filter(Objects::nonNull)
+                    .max(Comparator.naturalOrder())
+                    .orElse(null);
+
+            if (hasOpenEndedPeriod || latestValidUntil == null) {
+                timetableEndDate = timetableStartDate.plusYears(1);
+            } else {
+                if (latestValidUntil.isBefore(timetableStartDate)) {
+                    return false;
+                }
+                timetableEndDate = latestValidUntil;
             }
-            LocalDate lastValidFrom = periods.stream().map(RoomAvailabilityPeriod::getValidFrom)
-                    .filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(start);
-            end = lastValidFrom.isAfter(start.plusDays(6)) ? lastValidFrom.plusDays(6) : start.plusDays(6);
         }
-        if (end.isBefore(start)) {
+        if (timetableEndDate.isBefore(timetableStartDate)) {
             return false;
         }
-        long offset = Math.floorMod(slot.getDayOfWeek().getValue() - start.getDayOfWeek().getValue(), 7);
-        LocalDate occurrence = start.plusDays(offset);
-        for (; !occurrence.isAfter(end); occurrence = occurrence.plusWeeks(1)) {
+        long offset = Math.floorMod(slot.getDayOfWeek().getValue() - timetableStartDate.getDayOfWeek().getValue(), 7);
+        LocalDate occurrence = timetableStartDate.plusDays(offset);
+        for (; !occurrence.isAfter(timetableEndDate); occurrence = occurrence.plusWeeks(1)) {
             LocalDate current = occurrence;
-            if (closedDates.contains(current)) {
-                return false;
-            }
             if (!configuredPeriods.isEmpty() && periods.stream().noneMatch(period ->
                     period.getDayOfWeek() == current.getDayOfWeek()
                             && (period.getValidFrom() == null || !current.isBefore(period.getValidFrom()))

@@ -61,7 +61,9 @@ public class TimetablePlanDiagnosis {
 
     static final int MAX_ITEMS = 12;
     private static final int MAX_LENGTH = 8000;
+    private static final int MAX_SUBJECTS = 8;
     private static final String PREFIX = "timetable.plan.diagnosis.";
+    private static final String GROUP_CAPACITY_EXCEEDED = "GROUP_CAPACITY_EXCEEDED";
 
     private final LocaleService localeService;
 
@@ -104,9 +106,16 @@ public class TimetablePlanDiagnosis {
                 : result == null ? null : result.diagnostics();
         List<String> fixes = new ArrayList<>();
         Set<String> reasons = new LinkedHashSet<>();
+        // A group of resources shared by too many lessons is explained as a whole: its core items (one per resource
+        // and per lesson, dozens in a real school) would only bury the answer.
+        List<Map<String, Object>> groups = groupCapacityDetails(diagnostics);
+        groupCapacity(report, groups, fixes);
         if (diagnostics != null && diagnostics.core() != null && !diagnostics.core().items().isEmpty()) {
             List<String> items = new ArrayList<>();
             for (CoreItem item : diagnostics.core().items()) {
+                if (!groups.isEmpty() && GROUP_CAPACITY_EXCEEDED.equals(item.reasonCode())) {
+                    continue;
+                }
                 items.add(report.coreItem(item));
                 if (StringUtils.hasText(item.reasonCode())) {
                     reasons.add(item.reasonCode());
@@ -292,6 +301,109 @@ public class TimetablePlanDiagnosis {
         return report.build();
     }
 
+    /* ───────────────────────── group capacity ───────────────────────── */
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> groupCapacityDetails(Diagnostics diagnostics) {
+        if (diagnostics == null || !(diagnostics.details().get("groupCapacity") instanceof List<?> list)) {
+            return List.of();
+        }
+        List<Map<String, Object>> groups = new ArrayList<>();
+        for (Object entry : list) {
+            if (entry instanceof Map<?, ?> map && number(map.get("deficit")) > 0) {
+                groups.add((Map<String, Object>) map);
+            }
+        }
+        return groups;
+    }
+
+    /**
+     * Explains a group of resources (typically interchangeable teachers) that together cannot give the lessons only
+     * they can give: even if each of them is free enough, the whole group is not. Says who, how much is missing, for
+     * which subjects, and by how many sessions or resources to correct it.
+     */
+    private void groupCapacity(Report report, List<Map<String, Object>> groups, List<String> fixes) {
+        List<String> lines = new ArrayList<>();
+        for (Map<String, Object> group : groups) {
+            List<String> resourceIds = strings(group.get("resources"));
+            List<String> taskIds = strings(group.get("tasks"));
+            long resourceCount = Math.max(resourceIds.size(), number(group.get("resourceCount")));
+            long taskCount = Math.max(taskIds.size(), number(group.get("taskCount")));
+            long tickSeconds = Math.max(1, number(group.get("tickSeconds")));
+            long demand = toMinutes(number(group.get("demand")), tickSeconds);
+            long supply = toMinutes(number(group.get("supply")), tickSeconds);
+            long deficit = Math.max(1, toMinutes(number(group.get("deficit")), tickSeconds));
+            double sessionMinutes = taskCount > 0 && demand > 0 ? (double) demand / taskCount : deficit;
+            long missingSessions = Math.max(1, (long) Math.ceil(deficit / sessionMinutes));
+            double perResource = resourceCount > 0 && supply > 0 ? (double) supply / resourceCount : 0;
+            long missingResources = perResource > 0 ? Math.max(1, (long) Math.ceil(deficit / perResource)) : 1;
+            String type = groupType(report.names, resourceIds);
+            lines.add(report.text("group.line", report.text("group.type." + type), resourceCount, taskCount, demand,
+                    supply, deficit, missingSessions));
+            lines.add(report.text("group.resources." + type, listOf(report, resourceIds, resourceCount)));
+            lines.add(report.text("group.subjects", subjects(report, taskIds)));
+            report.addFix(fixes, "fix.group." + type, missingSessions, missingResources);
+        }
+        report.facts("facts.groups", lines);
+    }
+
+    /**
+     * Teacher, room or class when every resource of the group is of that type, otherwise "other".
+     */
+    private static String groupType(Names names, List<String> resourceIds) {
+        Set<String> types = new LinkedHashSet<>();
+        for (String id : resourceIds) {
+            Resource resource = names.resourceOf(id);
+            types.add(resource == null ? "" : Objects.toString(resource.typeId(), ""));
+        }
+        return types.size() == 1 && Set.of("teacher", "room", "class").contains(types.iterator().next())
+                ? types.iterator().next() : "other";
+    }
+
+    private static String listOf(Report report, List<String> resourceIds, long total) {
+        List<String> names = new ArrayList<>();
+        for (String id : resourceIds) {
+            names.add(report.names.resource(id));
+        }
+        String joined = String.join(", ", names.subList(0, Math.min(names.size(), MAX_ITEMS)));
+        long hidden = Math.max(total, names.size()) - Math.min(names.size(), MAX_ITEMS);
+        return hidden > 0 ? joined + " " + report.text("more", hidden) : joined;
+    }
+
+    /**
+     * "Subject (CODE) × sessions" of the lessons of the group, the heaviest subjects first.
+     */
+    private static String subjects(Report report, List<String> taskIds) {
+        Map<String, Long> sessions = new LinkedHashMap<>();
+        for (String id : taskIds) {
+            sessions.merge(report.names.subject(id), 1L, Long::sum);
+        }
+        List<String> entries = new ArrayList<>();
+        sessions.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                .limit(MAX_SUBJECTS)
+                .forEach(entry -> entries.add(entry.getKey() + " × " + entry.getValue()));
+        int hidden = sessions.size() - entries.size();
+        String joined = String.join(", ", entries);
+        return hidden > 0 ? joined + " " + report.text("more", hidden) : joined;
+    }
+
+    private static long toMinutes(long ticks, long tickSeconds) {
+        return Math.round(ticks * tickSeconds / 60.0);
+    }
+
+    private static long number(Object value) {
+        return value instanceof Number number ? number.longValue() : 0;
+    }
+
+    private static List<String> strings(Object value) {
+        List<String> result = new ArrayList<>();
+        if (value instanceof List<?> list) {
+            list.forEach(item -> result.add(String.valueOf(item)));
+        }
+        return result;
+    }
+
     /* ───────────────────────── capacity check ───────────────────────── */
 
     /**
@@ -428,6 +540,26 @@ public class TimetablePlanDiagnosis {
                 return resource.name();
             }
             return id == null ? "-" : id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+        }
+
+        /**
+         * "Subject (CODE)" of a task: the subject name is the part of the course name before the class.
+         */
+        String subject(String id) {
+            Task task = tasks.get(id);
+            if (task == null) {
+                return id == null ? "-" : id;
+            }
+            Object code = task.attributes().get("subjectCode");
+            Object name = task.attributes().get("subjectName");
+            String label = name == null ? null : String.valueOf(name);
+            if (label != null && label.contains(" — ")) {
+                label = label.substring(0, label.indexOf(" — "));
+            }
+            if (!StringUtils.hasText(label)) {
+                return code != null ? String.valueOf(code) : task(id);
+            }
+            return code == null || label.contains(String.valueOf(code)) ? label : label + " (" + code + ")";
         }
 
         /**

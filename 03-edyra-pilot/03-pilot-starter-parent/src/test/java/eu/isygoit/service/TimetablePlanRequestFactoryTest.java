@@ -10,11 +10,13 @@ import org.springframework.http.HttpStatus;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.i18n.LocaleContextHolder;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -264,6 +266,89 @@ class TimetablePlanRequestFactoryTest {
         assertEquals(10, TimetablePlanRequestFactory.timeLimitSeconds(request(1)));
         assertEquals(300, TimetablePlanRequestFactory.timeLimitSeconds(request(300)));
         assertEquals(3600, TimetablePlanRequestFactory.timeLimitSeconds(request(100000)));
+    }
+
+    @Test
+    void generationRejectsALessonGroupThatItsOnlyTeachersCannotGiveInAWeek() {
+        Locale previous = LocaleContextHolder.getLocale();
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+        try {
+            // two one-hour slots a week, one candidate teacher, three lessons: 60 minutes are missing
+            TimetablePlanException refusal = assertThrows(TimetablePlanException.class,
+                    () -> createForOneTeacher(3));
+
+            assertEquals("timetable.plan.error.capacity.teachers", refusal.getMsgLocale());
+            assertEquals(HttpStatus.BAD_REQUEST, refusal.getHttpStatus());
+            List<String> args = refusal.getArgs();
+            assertEquals("1", args.get(0));
+            assertEquals("TEACHER-1", args.get(1));
+            assertEquals("MATH × 3", args.get(2));
+            assertEquals("3", args.get(3));
+            assertEquals("3 h", args.get(4));
+            assertEquals("2 h", args.get(5));
+            assertEquals("1 h", args.get(6));
+            assertEquals("1", args.get(7));
+            assertEquals("1", args.get(8));
+
+            // the same teacher can give two lessons in the two slots
+            assertEquals(2, createForOneTeacher(2).tasks().size());
+        } finally {
+            LocaleContextHolder.setLocale(previous);
+        }
+    }
+
+    private PlanningRequest createForOneTeacher(int sessionsPerWeek) {
+        ITimeTableConfigurationService configurationService = mock(ITimeTableConfigurationService.class);
+        SchoolYearRepository schoolYears = mock(SchoolYearRepository.class);
+        SchoolClassRepository schoolClasses = mock(SchoolClassRepository.class);
+        TeachingRequirementRepository requirements = mock(TeachingRequirementRepository.class);
+        TeacherRepository teachers = mock(TeacherRepository.class);
+        TeacherPlanningProfileRepository profiles = mock(TeacherPlanningProfileRepository.class);
+        RoomRepository rooms = mock(RoomRepository.class);
+        ResourceRepository resources = mock(ResourceRepository.class);
+
+        SchoolYear schoolYear = new SchoolYear();
+        schoolYear.setCode("YEAR-1");
+        schoolYear.setStartDate(LocalDate.of(2026, 1, 5));
+        schoolYear.setEndDate(LocalDate.of(2026, 1, 5));
+        when(schoolYears.findByTenantAndCode("school-a", "YEAR-1")).thenReturn(Optional.of(schoolYear));
+        TimeTableConfigurationDto configuration = configurationWithWeek(
+                new TimeTableConfigurationDto.DaySchedule(null, "DEFAULT", DayOfWeek.MONDAY, true,
+                        LocalTime.of(9, 0), LocalTime.of(11, 0), List.of()));
+        when(configurationService.findByScope("school-a", "YEAR-1", null)).thenReturn(configuration);
+
+        SchoolClass schoolClass = new SchoolClass();
+        schoolClass.setCode("SCLS000001");
+        schoolClass.setName("Class 1");
+        schoolClass.setSchoolYear("YEAR-1");
+        schoolClass.setSchoolLevel("LEVEL-1");
+        schoolClass.setMaxStudents(25);
+        schoolClass.setStatus(IEnumClassStatus.Types.ACTIVE);
+        when(schoolClasses.findByTenantAndSchoolYear("school-a", "YEAR-1")).thenReturn(List.of(schoolClass));
+
+        TeachingRequirement requirement = new TeachingRequirement();
+        requirement.setId(1L);
+        requirement.setCode("TRQ000008");
+        requirement.setName("Mathematics");
+        requirement.setSchoolYear("YEAR-1");
+        requirement.setSchoolLevel("LEVEL-1");
+        requirement.setSubject("MATH");
+        requirement.setSessionsPerWeek(sessionsPerWeek);
+        requirement.setSessionDurationMinutes(60);
+        requirement.setRequiredRoomType("CLASSROOM");
+        requirement.setCandidateTeacherCodes(List.of());
+        when(requirements.findAllByTenantAndSchoolYear("school-a", "YEAR-1")).thenReturn(List.of(requirement));
+
+        when(teachers.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(teacher("TEACHER-1")));
+        when(profiles.findAllWithRulesByTenantAndSchoolYear("school-a", "YEAR-1")).thenReturn(List.of());
+        when(rooms.findScheduleCandidatesByTenant("school-a"))
+                .thenReturn(List.of(room("ROOM-1", List.of()), room("ROOM-2", List.of()),
+                        room("ROOM-3", List.of())));
+        when(resources.findRoomEquipmentByTenant(eq("school-a"), anyList(), anyList())).thenReturn(List.of());
+
+        return new TimetablePlanRequestFactory(configurationService, schoolYears, schoolClasses,
+                mock(StudentRepository.class), requirements, teachers, profiles, rooms, resources)
+                .create("school-a", new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref"));
     }
 
     @Test

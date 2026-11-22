@@ -49,6 +49,8 @@ public class TimetablePlanRequestFactory {
      * Cost of one rank in the day of a start slot; the objective scale (100) turns it into 10 per rank.
      */
     private static final double SLOT_RANK_COST = 0.1;
+    private static final int CAPACITY_LISTED_NAMES = 12;
+    private static final int CAPACITY_LISTED_SUBJECTS = 6;
 
     private final ITimeTableConfigurationService configurationService;
     private final SchoolYearRepository schoolYearRepository;
@@ -445,6 +447,9 @@ public class TimetablePlanRequestFactory {
         if (!missingClasses.isEmpty()) {
             problems.add(badRequest("classes.uncovered", new Object[]{String.join("\n- ", missingClasses)}, "Every active class needs at least one teaching requirement before generation. "
                     + "Missing class codes and levels: " + String.join(", ", missingClasses)));
+        }
+        if (problems.isEmpty()) {
+            problems.addAll(capacityProblems(tenant, horizon, slots, calendars, resources, tasks, constraints));
         }
         if (problems.size() == 1) {
             throw problems.get(0);
@@ -1162,6 +1167,75 @@ public class TimetablePlanRequestFactory {
         return result;
     }
 
+    /**
+     * Teachers or rooms that are the only candidates of more lessons than they can give in a week: each lesson has
+     * a candidate and every resource looks free enough on its own, yet the group cannot hold them all.
+     */
+    private List<TimetablePlanException> capacityProblems(String tenant, Horizon horizon, List<Slot> slots,
+                                                          List<Calendar> calendars, List<Resource> resources,
+                                                          List<Task> tasks, List<Constraint> constraints) {
+        List<TimetableGroupCapacity.Shortage> shortages = TimetableGroupCapacity.find(
+                horizon, slots, calendars, resources, tasks, constraints);
+        if (shortages.isEmpty()) {
+            return List.of();
+        }
+        String language = requestLanguage();
+        Map<String, Resource> resourcesById = new HashMap<>();
+        resources.forEach(resource -> resourcesById.put(resource.id(), resource));
+        Map<String, String> subjectLabels = new HashMap<>();
+        List<TimetablePlanException> problems = new ArrayList<>();
+        for (TimetableGroupCapacity.Shortage shortage : shortages) {
+            boolean teachers = TimetableGroupCapacity.TEACHER_ROLE.equals(shortage.role());
+            List<String> names = shortage.resourceIds().stream()
+                    .map(id -> {
+                        Resource resource = resourcesById.get(id);
+                        return resource != null && StringUtils.hasText(resource.name()) ? resource.name() : id;
+                    })
+                    .sorted().toList();
+            Map<String, Long> sessionsBySubject = new TreeMap<>();
+            for (Task task : shortage.tasks()) {
+                Object code = task.attributes().get("subjectCode");
+                String subject = code == null ? Objects.toString(task.name(), task.id())
+                        : subjectLabels.computeIfAbsent(code.toString(), key -> subjectLabel(tenant, key));
+                sessionsBySubject.merge(subject, 1L, Long::sum);
+            }
+            List<String> subjects = sessionsBySubject.entrySet().stream()
+                    .sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry::getKey))
+                    .limit(CAPACITY_LISTED_SUBJECTS)
+                    .map(entry -> entry.getKey() + " × " + entry.getValue()).toList();
+            long deficit = Math.max(1, shortage.deficitMinutes());
+            int sessions = shortage.tasks().size();
+            double averageSession = (double) shortage.demandMinutes() / sessions;
+            double averageSupply = (double) shortage.supplyMinutes() / names.size();
+            long missingSessions = Math.max(1, (long) Math.ceil(deficit / averageSession));
+            long missingResources = averageSupply > 0 ? Math.max(1, (long) Math.ceil(deficit / averageSupply)) : 1;
+            String listedNames = String.join(", ", names.subList(0, Math.min(names.size(), CAPACITY_LISTED_NAMES)))
+                    + (names.size() > CAPACITY_LISTED_NAMES ? ", … (+" + (names.size() - CAPACITY_LISTED_NAMES) + ")" : "");
+            String listedSubjects = String.join("\n- ", subjects)
+                    + (sessionsBySubject.size() > subjects.size() ? "\n- …" : "");
+            Object[] args = {String.valueOf(names.size()), listedNames, listedSubjects, String.valueOf(sessions),
+                    duration(language, shortage.demandMinutes()), duration(language, shortage.supplyMinutes()),
+                    duration(language, deficit), String.valueOf(missingSessions), String.valueOf(missingResources)};
+            String code = teachers ? "capacity.teachers" : "capacity.rooms";
+            problems.add(badRequest(code, args, (teachers ? "Not enough teacher time: " : "Not enough room time: ")
+                    + names.size() + (teachers ? " teachers" : " rooms") + " can host these " + sessions
+                    + " lessons, which need " + args[4] + " per week, but offer only " + args[5]
+                    + " (" + args[6] + " short, about " + missingSessions + " lessons): " + listedNames + "."));
+        }
+        return problems;
+    }
+
+    private static String duration(String language, long totalMinutes) {
+        String hour = translated(language, "h", "h", "س");
+        String minute = translated(language, "min", "min", "د");
+        long hours = totalMinutes / 60;
+        long minutes = totalMinutes % 60;
+        if (hours == 0) {
+            return minutes + " " + minute;
+        }
+        return hours + " " + hour + (minutes > 0 ? " " + minutes + " " + minute : "");
+    }
+
     private TimetablePlanException badRequest(String code, String message) {
         return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, withCorrection(code, message));
     }
@@ -1245,6 +1319,14 @@ public class TimetablePlanRequestFactory {
                     "Add a teaching requirement for every active class at its school level.",
                     "Ajoutez une exigence d'enseignement pour chaque classe active, au niveau scolaire correspondant.",
                     "أضف متطلب تدريس لكل صف نشط في مستواه الدراسي.");
+            case "capacity.teachers" -> translated(language,
+                    "Qualify more teachers for these subjects, widen their working days and hours, or reduce the weekly sessions of the requirements concerned.",
+                    "Qualifiez davantage d'enseignants pour ces matières, élargissez leurs jours et horaires de travail, ou réduisez les séances hebdomadaires des exigences concernées.",
+                    "أهّل مزيداً من المعلمين لهذه المواد، أو وسّع أيام عملهم وساعاته، أو قلّل الحصص الأسبوعية للمتطلبات المعنية.");
+            case "capacity.rooms" -> translated(language,
+                    "Make more rooms of the required type available, widen their weekly availability, or reduce the weekly sessions of the requirements concerned.",
+                    "Mettez à disposition davantage de salles du type requis, élargissez leurs disponibilités hebdomadaires, ou réduisez les séances hebdomadaires des exigences concernées.",
+                    "وفّر مزيداً من القاعات من النوع المطلوب، أو وسّع توافرها الأسبوعي، أو قلّل الحصص الأسبوعية للمتطلبات المعنية.");
             default -> translated(language,
                     "Correct the indicated value and review the field path and constraints in the error detail.",
                     "Corrigez la valeur indiquée et vérifiez le chemin du champ et les contraintes dans le détail.",

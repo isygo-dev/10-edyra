@@ -101,8 +101,17 @@ public class TimetablePlanGenerationService {
 
         ResponseEntity<PlanJobDto> response = planJobClientFeignService.findById(run.getPlanJobId());
         PlanJobDto job = response == null ? null : response.getBody();
-        log.info("Plan job response tenant={} planJobId={} httpStatus={} body={}",
-                tenant, run.getPlanJobId(), response == null ? null : response.getStatusCode(), job);
+        // A poll every few seconds: the status is only worth an INFO line when it changes, the body (the whole
+        // request and result, over a megabyte for a school) is kept for DEBUG.
+        String previousStatus = run.getStatus();
+        if (job != null && job.getStatus() != null && !job.getStatus().name().equals(previousStatus)) {
+            log.info("Plan job response tenant={} planJobId={} httpStatus={} {}",
+                    tenant, run.getPlanJobId(), response.getStatusCode(), describe(job));
+        } else {
+            log.debug("Plan job response tenant={} planJobId={} httpStatus={} {}",
+                    tenant, run.getPlanJobId(), response == null ? null : response.getStatusCode(), describe(job));
+        }
+        log.trace("Plan job response body planJobId={} body={}", run.getPlanJobId(), job);
         if (response == null || !response.getStatusCode().is2xxSuccessful()
                 || job == null || job.getStatus() == null) {
             throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noJob",
@@ -149,12 +158,13 @@ public class TimetablePlanGenerationService {
 
     private TimeTablePlanRunDto submit(String tenant, TimeTablePlanGenerationRequestDto input, String clientRef) {
         PlanningRequest request = validateRequest(requestFactory.create(tenant, input));
-        log.info("Submitting timetable planning request to Plan tenant={} clientRef={} request={}",
-                tenant, clientRef, request);
+        log.info("Submitting timetable planning request to Plan tenant={} clientRef={} {}",
+                tenant, clientRef, describe(request));
+        log.debug("Timetable planning request clientRef={} request={}", clientRef, request);
         ResponseEntity<PlanJobDto> response = planJobClientFeignService.submit(request);
         PlanJobDto job = response == null ? null : response.getBody();
-        log.info("Plan submission response tenant={} clientRef={} httpStatus={} body={}",
-                tenant, clientRef, response == null ? null : response.getStatusCode(), job);
+        log.info("Plan submission response tenant={} clientRef={} httpStatus={} {}",
+                tenant, clientRef, response == null ? null : response.getStatusCode(), describe(job));
         if (response == null || !response.getStatusCode().is2xxSuccessful()
                 || job == null || job.getId() == null || job.getStatus() == null) {
             throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noResponse",
@@ -176,13 +186,14 @@ public class TimetablePlanGenerationService {
      * Uses Plan's authoritative dry-run validator before a request is stored or queued for solving.
      */
     private PlanningRequest validateRequest(PlanningRequest request) {
-        log.info("Submitting timetable planning request to Plan validation clientRef={} request={}",
-                request.meta() == null ? null : request.meta().clientRef(), request);
+        log.info("Submitting timetable planning request to Plan validation clientRef={} {}",
+                request.meta() == null ? null : request.meta().clientRef(), describe(request));
         ResponseEntity<ValidationReportDto> response = planJobClientFeignService.validate(request);
         ValidationReportDto report = response == null ? null : response.getBody();
-        log.info("Plan validation response clientRef={} httpStatus={} body={}",
+        log.info("Plan validation response clientRef={} httpStatus={} {}",
                 request.meta() == null ? null : request.meta().clientRef(),
-                response == null ? null : response.getStatusCode(), report);
+                response == null ? null : response.getStatusCode(), describe(report));
+        log.debug("Plan validation report body={}", report);
         if (response == null || !response.getStatusCode().is2xxSuccessful() || report == null) {
             throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.validationUnavailable",
                     "Plan did not return a usable validation report for the generated timetable request.");
@@ -473,13 +484,13 @@ public class TimetablePlanGenerationService {
             PlanningRequest request = validateRequest(requestFactory.create(tenant,
                     new TimeTablePlanGenerationRequestDto(
                             run.getSchoolYear(), null, run.getClientRef() + ESSENTIAL_SUFFIX), true));
-            log.info("Submitting simplified timetable planning request to Plan tenant={} clientRef={} request={}",
-                    tenant, request.meta() == null ? null : request.meta().clientRef(), request);
+            log.info("Submitting simplified timetable planning request to Plan tenant={} clientRef={} {}",
+                    tenant, request.meta() == null ? null : request.meta().clientRef(), describe(request));
             ResponseEntity<PlanJobDto> response = planJobClientFeignService.submit(request);
             PlanJobDto retry = response == null ? null : response.getBody();
-            log.info("Simplified Plan submission response tenant={} clientRef={} httpStatus={} body={}",
+            log.info("Simplified Plan submission response tenant={} clientRef={} httpStatus={} {}",
                     tenant, request.meta() == null ? null : request.meta().clientRef(),
-                    response == null ? null : response.getStatusCode(), retry);
+                    response == null ? null : response.getStatusCode(), describe(retry));
             if (response == null || !response.getStatusCode().is2xxSuccessful()
                     || retry == null || retry.getId() == null || retry.getStatus() == null) {
                 return false;
@@ -539,6 +550,55 @@ public class TimetablePlanGenerationService {
                 || IEnumJobStatusCode.Types.FAILED.name().equals(status)
                 || IEnumJobStatusCode.Types.CANCELLED.name().equals(status)
                 || "APPLY_FAILED".equals(status);
+    }
+
+    private static final int LOG_MESSAGE_LENGTH = 300;
+
+    /**
+     * One line for the logs: what identifies the job and where it stands, never its request or result.
+     */
+    static String describe(PlanJobDto job) {
+        if (job == null) {
+            return "job=null";
+        }
+        String message = job.getMessage();
+        if (message != null && message.length() > LOG_MESSAGE_LENGTH) {
+            message = message.substring(0, LOG_MESSAGE_LENGTH) + "…";
+        }
+        return "job{id=" + job.getId() + ", code=" + job.getCode() + ", status=" + job.getStatus()
+                + ", errorCode=" + job.getErrorCode()
+                + ", resultStatus=" + (job.getResult() == null ? null : job.getResult().status())
+                + ", submittedAt=" + job.getSubmittedAt() + ", completedAt=" + job.getCompletedAt()
+                + ", message=" + message + "}";
+    }
+
+    /**
+     * One line for the logs: the size of a request instead of the request.
+     */
+    static String describe(PlanningRequest request) {
+        if (request == null) {
+            return "request=null";
+        }
+        return "request{slots=" + size(request.slots()) + ", calendars=" + size(request.calendars())
+                + ", resources=" + size(request.resources()) + ", tasks=" + size(request.tasks())
+                + ", constraints=" + size(request.constraints()) + ", objectives=" + size(request.objectives()) + "}";
+    }
+
+    /**
+     * One line for the logs: the verdict of the validation and the codes of its errors.
+     */
+    static String describe(ValidationReportDto report) {
+        if (report == null) {
+            return "report=null";
+        }
+        List<ValidationReportDto.Issue> errors = report.getErrors() == null ? List.of() : report.getErrors();
+        List<String> codes = errors.stream().map(ValidationReportDto.Issue::getCode).distinct().limit(10).toList();
+        return "report{valid=" + report.isValid() + ", errors=" + errors.size() + codes
+                + ", warnings=" + size(report.getWarnings()) + "}";
+    }
+
+    private static int size(List<?> list) {
+        return list == null ? 0 : list.size();
     }
 
     private String normalize(String value) {
