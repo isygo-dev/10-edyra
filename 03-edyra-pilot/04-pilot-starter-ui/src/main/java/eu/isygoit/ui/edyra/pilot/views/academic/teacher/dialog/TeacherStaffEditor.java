@@ -344,11 +344,13 @@ final class TeacherStaffEditor {
         if (primaryFile.getPendingFile() != null) {
             ResponseEntity<StaffDto> response =
                     staffService.uploadFile(staffId, primaryFile.getPendingFile().toMultipartFile());
+            primaryFile.getPendingFile().storeSingleCategory(cat -> staffService.updateFileCategory(staffId, cat));
             requireSuccess(response, "staff.file.upload.error");
         }
         for (var pending : additionalFiles.getPendingFiles()) {
             ResponseEntity<List<StaffLinkedFileDto>> response =
                     staffService.uploadAdditionalFile(staffId, pending.toMultipartFile());
+            pending.storeCategory(response, (fid, cat) -> staffService.updateAdditionalFileCategory(staffId, fid, cat));
             requireSuccess(response, "staff.upload.error");
         }
         additionalFiles.clearPendingFiles();
@@ -579,6 +581,11 @@ final class TeacherStaffEditor {
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryUpdater((fileId, category) -> {
+                    var response = staffService.updateFileCategory(sourceId(), category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .downloader((fileId, version) -> sourceId() == null
                         ? ResponseEntity.<Resource>notFound().build()
                         : staffService.downloadFile(sourceId(), null))
@@ -598,6 +605,11 @@ final class TeacherStaffEditor {
                 .downloader((fileId, version) -> sourceId() == null
                         ? ResponseEntity.<Resource>notFound().build()
                         : staffService.download(sourceId(), fileId, version))
+                .categoryUpdater((fileId, category) -> {
+                    var response = staffService.updateAdditionalFileCategory(sourceId(), fileId, category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .deleter(fileId -> {
                     if (sourceId() == null) return false;
                     ResponseEntity<Boolean> response = staffService.deleteAdditionalFile(sourceId(), fileId);

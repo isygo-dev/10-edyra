@@ -70,6 +70,11 @@ public class UpdateEventDialog extends AbstractEventFormDialog {
             AdditionalFilesManager<CalendarEventLinkedFileDto> manager) {
         return manager
                 .downloader((fileId, version) -> fileService.download(original.getId(), fileId, version))
+                .categoryUpdater((fileId, category) -> {
+                    var response = fileService.updateAdditionalFileCategory(original.getId(), fileId, category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .deleter(fileId -> {
                     ResponseEntity<Boolean> response =
                             fileService.deleteAdditionalFile(original.getId(), fileId);

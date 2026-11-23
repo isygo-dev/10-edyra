@@ -940,6 +940,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
             try {
                 ResponseEntity<StaffDto> response = service.uploadFile(
                         staffId, singleFileManager.getPendingFile().toMultipartFile());
+                singleFileManager.getPendingFile().storeSingleCategory(cat -> service.updateFileCategory(staffId, cat));
                 if (!response.getStatusCode().is2xxSuccessful()) {
                     failures++;
                     append(I18n.t("staff.file.upload.error", "HTTP " + response.getStatusCode()));
@@ -955,6 +956,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
             try {
                 ResponseEntity<List<StaffLinkedFileDto>> response =
                         service.uploadAdditionalFile(staffId, pending.toMultipartFile());
+                pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(staffId, fid, cat));
                 if (!response.getStatusCode().is2xxSuccessful()) {
                     failures++;
                     append(I18n.t("staff.upload.error", response.getStatusCode()));

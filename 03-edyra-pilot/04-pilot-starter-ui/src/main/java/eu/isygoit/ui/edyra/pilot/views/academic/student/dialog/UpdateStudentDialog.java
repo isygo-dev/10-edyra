@@ -82,7 +82,13 @@ public class UpdateStudentDialog extends AbstractStudentFormDialog {
 
     @Override
     OneFilesManager customizeSingleFile(OneFilesManager manager) {
-        return manager.downloader((fileId, version) -> service.downloadFile(original.getId(), null));
+        return manager
+                .categoryUpdater((fileId, category) -> {
+                    var response = service.updateFileCategory(original.getId(), category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
+                .downloader((fileId, version) -> service.downloadFile(original.getId(), null));
     }
 
     @Override
@@ -90,6 +96,11 @@ public class UpdateStudentDialog extends AbstractStudentFormDialog {
             AdditionalFilesManager<StudentLinkedFileDto> manager) {
         return manager
                 .downloader((fileId, version) -> service.download(original.getId(), fileId, version))
+                .categoryUpdater((fileId, category) -> {
+                    var response = service.updateAdditionalFileCategory(original.getId(), fileId, category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .deleter(fileId -> {
                     ResponseEntity<Boolean> response = service.deleteAdditionalFile(original.getId(), fileId);
                     return response != null

@@ -124,6 +124,14 @@ public class SchoolLevelMockService implements SchoolLevelFacadeServiceApi {
     }
 
     @Override
+    public ResponseEntity<Boolean> updateAdditionalFileCategory(Long p, Long f, String category) {
+        Optional<SchoolLevelDto> opt = store.findSchoolLevel(p);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        opt.get().getAdditionalFiles().stream().filter(x -> f.equals(x.getId())).forEach(x -> x.setCategory(category));
+        return ResponseEntity.ok(true);
+    }
+
+    @Override
     public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
         Optional<SchoolLevelDto> opt = store.findSchoolLevel(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();

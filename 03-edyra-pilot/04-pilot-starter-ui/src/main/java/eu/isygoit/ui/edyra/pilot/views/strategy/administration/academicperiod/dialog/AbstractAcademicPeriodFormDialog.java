@@ -280,6 +280,7 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
             try {
                 ResponseEntity<List<AcademicPeriodLinkedFileDto>> response =
                         service.uploadAdditionalFile(periodId, pending.toMultipartFile());
+                pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(periodId, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     for (AcademicPeriodLinkedFileDto file : response.getBody()) {
                         filesManager.addFile(file);

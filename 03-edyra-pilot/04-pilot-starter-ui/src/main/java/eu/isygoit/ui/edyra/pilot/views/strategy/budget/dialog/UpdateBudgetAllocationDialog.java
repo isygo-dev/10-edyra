@@ -40,6 +40,11 @@ public class UpdateBudgetAllocationDialog extends AbstractBudgetAllocationFormDi
             AdditionalFilesManager<BudgetAllocationLinkedFileDto> manager) {
         return manager
                 .downloader((fileId, version) -> allocationService.download(original.getId(), fileId, version))
+                .categoryUpdater((fileId, category) -> {
+                    var response = allocationService.updateAdditionalFileCategory(original.getId(), fileId, category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .deleter(fileId -> {
                     ResponseEntity<Boolean> response =
                             allocationService.deleteAdditionalFile(original.getId(), fileId);

@@ -39,6 +39,11 @@ public class UpdateDepartmentDialog extends AbstractDepartmentFormDialog {
             AdditionalFilesManager<DepartmentLinkedFileDto> manager) {
         return manager
                 .downloader((fileId, version) -> service.download(original.getId(), fileId, version))
+                .categoryUpdater((fileId, category) -> {
+                    var response = service.updateAdditionalFileCategory(original.getId(), fileId, category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .deleter(fileId -> {
                     ResponseEntity<Boolean> response =
                             service.deleteAdditionalFile(original.getId(), fileId);

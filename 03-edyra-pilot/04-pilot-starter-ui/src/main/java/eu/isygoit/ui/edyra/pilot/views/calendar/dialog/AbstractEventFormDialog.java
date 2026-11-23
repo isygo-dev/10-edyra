@@ -632,6 +632,7 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
             try {
                 ResponseEntity<List<CalendarEventLinkedFileDto>> response =
                         fileService.uploadAdditionalFile(eventId, pending.toMultipartFile());
+                pending.storeCategory(response, (fid, cat) -> fileService.updateAdditionalFileCategory(eventId, fid, cat));
                 if (response == null || !response.getStatusCode().is2xxSuccessful()) {
                     failures++;
                     append(I18n.t("calendar.file.upload.error",

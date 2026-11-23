@@ -313,6 +313,11 @@ final class StudentRecordEditors {
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryUpdater((fileId, category) -> {
+                    var response = service.updateFileCategory(id, category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .downloader((fileId, version) -> service.downloadFile(id, null))
                 .build();
         if (StringUtils.hasText(s.getOriginalFileName())) {
@@ -325,6 +330,11 @@ final class StudentRecordEditors {
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
                 .downloader((fileId, version) -> service.download(id, fileId, version))
+                .categoryUpdater((fileId, category) -> {
+                    var response = service.updateAdditionalFileCategory(id, fileId, category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .deleter(fileId -> {
                     ResponseEntity<Boolean> response = service.deleteAdditionalFile(id, fileId);
                     return response != null
@@ -358,6 +368,7 @@ final class StudentRecordEditors {
                 try {
                     ResponseEntity<StudentDto> response =
                             service.uploadFile(id, single.getPendingFile().toMultipartFile());
+                    single.getPendingFile().storeSingleCategory(cat -> service.updateFileCategory(id, cat));
                     if (response == null || !response.getStatusCode().is2xxSuccessful()) {
                         failures++;
                     }
@@ -370,6 +381,7 @@ final class StudentRecordEditors {
                 try {
                     ResponseEntity<List<StudentLinkedFileDto>> response =
                             service.uploadAdditionalFile(id, pending.toMultipartFile());
+                    pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(id, fid, cat));
                     if (response == null || !response.getStatusCode().is2xxSuccessful()) {
                         failures++;
                     }

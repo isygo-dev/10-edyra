@@ -78,6 +78,11 @@ abstract class AbstractBudgetLineItemFormDialog
         return lineService.uploadAdditionalFile(id, file);
     }
 
+    @Override
+    final ResponseEntity<Boolean> updateCategory(Long id, Long fileId, String category) {
+        return lineService.updateAdditionalFileCategory(id, fileId, category);
+    }
+
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */

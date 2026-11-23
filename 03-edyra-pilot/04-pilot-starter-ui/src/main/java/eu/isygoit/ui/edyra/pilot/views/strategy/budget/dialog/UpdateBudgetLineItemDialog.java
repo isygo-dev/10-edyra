@@ -34,6 +34,11 @@ public class UpdateBudgetLineItemDialog extends AbstractBudgetLineItemFormDialog
             AdditionalFilesManager<BudgetLineLinkedFileDto> manager) {
         return manager
                 .downloader((fileId, version) -> lineService.download(original.getId(), fileId, version))
+                .categoryUpdater((fileId, category) -> {
+                    var response = lineService.updateAdditionalFileCategory(original.getId(), fileId, category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .deleter(fileId -> {
                     ResponseEntity<Boolean> response = lineService.deleteAdditionalFile(original.getId(), fileId);
                     return response.getStatusCode().is2xxSuccessful() && Boolean.TRUE.equals(response.getBody());

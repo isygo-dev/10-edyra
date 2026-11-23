@@ -439,6 +439,7 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
             try {
                 ResponseEntity<List<MessageLinkedFileDto>> response =
                         service.uploadAdditionalFile(messageId, pending.toMultipartFile());
+                pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(messageId, fid, cat));
                 if (response == null || !response.getStatusCode().is2xxSuccessful()) {
                     failures++;
                     String reason = response == null

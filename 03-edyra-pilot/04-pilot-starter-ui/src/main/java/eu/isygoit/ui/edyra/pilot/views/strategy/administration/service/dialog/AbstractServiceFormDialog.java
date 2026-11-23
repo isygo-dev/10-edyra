@@ -215,6 +215,7 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
             try {
                 ResponseEntity<List<ServiceLinkedFileDto>> response =
                         service.uploadAdditionalFile(svcId, pending.toMultipartFile());
+                pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(svcId, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     for (ServiceLinkedFileDto f : response.getBody()) filesManager.addFile(f);
                     uploaded += response.getBody().size();

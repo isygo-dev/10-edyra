@@ -461,6 +461,7 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
             try {
                 ResponseEntity<List<DepartmentLinkedFileDto>> response =
                         service.uploadAdditionalFile(deptId, pending.toMultipartFile());
+                pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(deptId, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     for (DepartmentLinkedFileDto file : response.getBody()) {
                         filesManager.addFile(file);

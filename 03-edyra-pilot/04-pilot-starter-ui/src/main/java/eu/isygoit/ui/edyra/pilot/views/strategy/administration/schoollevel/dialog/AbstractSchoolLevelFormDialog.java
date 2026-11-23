@@ -426,6 +426,7 @@ abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
             try {
                 ResponseEntity<List<SchoolLevelLinkedFileDto>> response =
                         service.uploadAdditionalFile(levelId, pending.toMultipartFile());
+                pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(levelId, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     for (SchoolLevelLinkedFileDto file : response.getBody()) {
                         filesManager.addFile(file);

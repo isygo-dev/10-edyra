@@ -67,6 +67,11 @@ abstract class AbstractBudgetAllocationFormDialog
         return allocationService.uploadAdditionalFile(id, file);
     }
 
+    @Override
+    final ResponseEntity<Boolean> updateCategory(Long id, Long fileId, String category) {
+        return allocationService.updateAdditionalFileCategory(id, fileId, category);
+    }
+
     /* ══════════════════════════════════════════════════════════════
      * Layout
      * ══════════════════════════════════════════════════════════════ */

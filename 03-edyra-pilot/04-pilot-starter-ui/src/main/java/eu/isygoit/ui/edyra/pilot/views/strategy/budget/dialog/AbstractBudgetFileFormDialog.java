@@ -147,6 +147,11 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileDto<Long>> ex
     abstract ResponseEntity<List<F>> upload(Long id, MultipartFile file);
 
     /**
+     * Stores the category of an attachment of the stored entity.
+     */
+    abstract ResponseEntity<Boolean> updateCategory(Long id, Long fileId, String category);
+
+    /**
      * Shows or hides the parent view loading indicator (no-op by default).
      */
     void loading(boolean show) {
@@ -198,6 +203,7 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileDto<Long>> ex
         for (PendingFile pending : filesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<F>> response = upload(id, pending.toMultipartFile());
+                pending.storeCategory(response, (fid, cat) -> updateCategory(id, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     if (!creating) {
                         for (F file : response.getBody()) {

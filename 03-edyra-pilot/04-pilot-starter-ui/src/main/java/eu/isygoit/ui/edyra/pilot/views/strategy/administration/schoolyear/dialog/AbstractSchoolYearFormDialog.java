@@ -287,6 +287,7 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
             try {
                 ResponseEntity<List<SchoolYearLinkedFileDto>> response =
                         service.uploadAdditionalFile(yearId, pending.toMultipartFile());
+                pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(yearId, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     for (SchoolYearLinkedFileDto file : response.getBody()) {
                         filesManager.addFile(file);

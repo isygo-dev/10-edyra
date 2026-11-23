@@ -570,6 +570,7 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
             try {
                 ResponseEntity<ParentDto> response = service.uploadFile(
                         parentId, singleFileManager.getPendingFile().toMultipartFile());
+                singleFileManager.getPendingFile().storeSingleCategory(cat -> service.updateFileCategory(parentId, cat));
                 if (!response.getStatusCode().is2xxSuccessful()) {
                     failures++;
                     append(I18n.t("parent.file.upload.error", "HTTP " + response.getStatusCode()));
@@ -587,6 +588,7 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
             try {
                 ResponseEntity<List<ParentLinkedFileDto>> response =
                         service.uploadAdditionalFile(parentId, pending.toMultipartFile());
+                pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(parentId, fid, cat));
                 if (!response.getStatusCode().is2xxSuccessful()) {
                     failures++;
                     append(I18n.t("parent.upload.error", response.getStatusCode()));

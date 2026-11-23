@@ -127,6 +127,14 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
     }
 
     @Override
+    public ResponseEntity<Boolean> updateAdditionalFileCategory(Long p, Long f, String category) {
+        Optional<InstitutionDto> opt = store.findInstitution(p);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        opt.get().getAdditionalFiles().stream().filter(x -> f.equals(x.getId())).forEach(x -> x.setCategory(category));
+        return ResponseEntity.ok(true);
+    }
+
+    @Override
     public ResponseEntity<Boolean> deleteAdditionalFile(Long p, Long f) {
         Optional<InstitutionDto> opt = store.findInstitution(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
@@ -267,6 +275,14 @@ public class InstitutionMockService implements InstitutionFacadeServiceApi {
         return ResponseEntity.ok(PaginatedResponseDto.<T>builder()
                 .content(content).pageNumber(p).pageSize(s)
                 .totalElements((long) total).totalPages((int) Math.ceil((double) total / s)).build());
+    }
+
+    @Override
+    public ResponseEntity<Boolean> updateFileCategory(Long parentId, String category) {
+        Optional<InstitutionDto> opt = store.findInstitution(parentId);
+        if (opt.isEmpty()) return ResponseEntity.notFound().build();
+        opt.get().setCategory(category);
+        return ResponseEntity.ok(true);
     }
 
     @Override

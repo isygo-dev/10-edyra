@@ -92,6 +92,11 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
     }
 
     @Override
+    final ResponseEntity<Boolean> updateCategory(Long id, Long fileId, String category) {
+        return service.updateAdditionalFileCategory(id, fileId, category);
+    }
+
+    @Override
     final void loading(boolean show) {
         parentView.showLoading(show);
     }

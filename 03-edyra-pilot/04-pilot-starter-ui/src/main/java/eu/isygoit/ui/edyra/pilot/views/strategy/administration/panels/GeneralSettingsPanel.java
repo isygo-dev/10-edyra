@@ -793,6 +793,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                         "application/vnd.ms-excel",
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .categoryUpdater((fileId, category) -> {
+                    var response = service.updateFileCategory(institution.getId(), category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .downloader((fileId, version) -> service.downloadFile(institution.getId(), null))
                 .build();
         block.add(singleFileManager);
@@ -832,6 +837,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
                         "application/vnd.ms-excel",
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
                 .downloader((fileId, version) -> service.download(institution.getId(), fileId, version))
+                .categoryUpdater((fileId, category) -> {
+                    var response = service.updateAdditionalFileCategory(institution.getId(), fileId, category);
+                    return response != null && response.getStatusCode().is2xxSuccessful()
+                            && Boolean.TRUE.equals(response.getBody());
+                })
                 .deleter(fileId -> {
                     ResponseEntity<Boolean> resp =
                             service.deleteAdditionalFile(institution.getId(), fileId);
@@ -1213,6 +1223,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
                     ResponseEntity<InstitutionDto> fileResp =
                             service.uploadFile(institutionId,
                                     singleFileManager.getPendingFile().toMultipartFile());
+                    singleFileManager.getPendingFile().storeSingleCategory(cat -> service.updateFileCategory(institutionId, cat));
                     if (!fileResp.getStatusCode().is2xxSuccessful()) {
                         failures++;
                         Notification.show(
@@ -1239,6 +1250,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
                     try {
                         ResponseEntity<List<InstitutionLinkedFileDto>> upResp =
                                 service.uploadAdditionalFile(institutionId, pending.toMultipartFile());
+                        pending.storeCategory(upResp, (fid, cat) -> service.updateAdditionalFileCategory(institutionId, fid, cat));
                         if (!upResp.getStatusCode().is2xxSuccessful()) {
                             failures++;
                             Notification.show(
