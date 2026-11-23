@@ -31,7 +31,7 @@ public class CalendarEventService
     public AppNextCode initCodeGenerator() {
         return AppNextCode.builder()
                 .tenant(TenantConstants.SUPER_TENANT_NAME)
-                .entity(Student.class.getSimpleName())
+                .entity(CalendarEvent.class.getSimpleName())
                 .attribute(SchemaColumnConstantName.C_CODE)
                 .prefix("CEV")
                 .valueLength(6L)
