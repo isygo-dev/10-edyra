@@ -104,9 +104,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final Paragraph defaultsNotice = new Paragraph();
     private final List<DayEditor> weeklyEditors = new ArrayList<>();
     private final List<ExceptionEditor> calendarEditors = new ArrayList<>();
-    private TimetableAccordionSection scopeSection;
-    private TimetableAccordionSection weeklySection;
-    private TimetableAccordionSection exceptionSection;
     // Vaadin 24 has no slider component: a native range input (1 to 4) does the job
     private final Input generationLevelSlider = new Input();
     private final Span generationLevelLabel = new Span(I18n.t("timetable.configuration.generation.level"));
@@ -114,6 +111,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final Paragraph generationLevelHelp = new Paragraph();
     private final Checkbox generationReproducible =
             new Checkbox(I18n.t("timetable.configuration.generation.reproducible"));
+    private TimetableAccordionSection scopeSection;
+    private TimetableAccordionSection weeklySection;
+    private TimetableAccordionSection exceptionSection;
     private List<SchoolYearMinDto> schoolYears = List.of();
     private InstitutionProfileDto institutionProfile;
     private LocalDate yearStart;

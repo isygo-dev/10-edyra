@@ -1,22 +1,10 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.data.PlanJobDto;
-import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.Constraint;
-import eu.isygoit.dto.request.ConstraintScope;
-import eu.isygoit.dto.request.PlanningRequest;
-import eu.isygoit.dto.request.RecurringWindow;
-import eu.isygoit.dto.request.RelaxationPolicy;
-import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.Task;
-import eu.isygoit.dto.response.Relaxation;
-import eu.isygoit.dto.response.SolveResult;
+import eu.isygoit.dto.request.*;
+import eu.isygoit.dto.response.*;
 import eu.isygoit.enums.IEnumEnforcement;
 import eu.isygoit.enums.IEnumSolverStatus;
-import eu.isygoit.dto.response.CoreItem;
-import eu.isygoit.dto.response.DiagnosticIssue;
-import eu.isygoit.dto.response.Diagnostics;
-import eu.isygoit.dto.response.InfeasibilityCore;
 import org.junit.jupiter.api.Test;
 
 import java.text.MessageFormat;
@@ -26,9 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * The explanation of a Plan answer: structure of the text, translation fallbacks, capacity arithmetic. The request
@@ -72,16 +58,31 @@ class TimetablePlanDiagnosisTest {
             Map.entry(P + "fix.GROUP_CAPACITY_EXCEEDED", "Relieve the overloaded resources."),
             Map.entry(P + "fix.group.teacher", "Add {1} teacher(s) or cut {0} session(s)."),
             Map.entry(P + "fix.group.other", "Add {1} resource(s) or cut {0} session(s)."));
-
-    private final TimetablePlanDiagnosis diagnosis = new TimetablePlanDiagnosis();
-
     private static final TimetablePlanDiagnosis.Messages MESSAGES = (key, args) -> {
         String text = BUNDLE.get(key);
         return text == null ? null : args == null || args.length == 0 ? text : MessageFormat.format(text, args);
     };
+    private final TimetablePlanDiagnosis diagnosis = new TimetablePlanDiagnosis();
 
     private static PlanJobDto jobWith(Diagnostics diagnostics) {
         return PlanJobDto.builder().diagnostics(diagnostics).build();
+    }
+
+    private static Task lesson(String id, String subjectCode, String subjectName) {
+        return new Task(id, "lesson", id, 80, null, 1, 0, true, null, List.of(), null, null, null,
+                List.of(), null, List.of(), null, Set.of(), List.of(),
+                Map.of("subjectCode", subjectCode, "subjectName", subjectName));
+    }
+
+    private static Resource resource(String id, String type, String name) {
+        return new Resource(id, type, name, null, Set.of(), Set.of(), null, List.of(), null, null, null, null,
+                Map.of());
+    }
+
+    private static Map<String, Object> group(List<String> resources, List<String> tasks, int demand, int supply) {
+        return Map.of("resources", resources, "resourceCount", resources.size(), "tasks", tasks,
+                "taskCount", tasks.size(), "roles", List.of("teacher"), "demand", demand, "supply", supply,
+                "deficit", demand - supply, "tickSeconds", 60);
     }
 
     @Test
@@ -186,23 +187,6 @@ class TimetablePlanDiagnosisTest {
         assertTrue(text.contains("#> How to fix\n- Give more availability."), text);
         assertEquals(null, diagnosis.relaxed(job, new SolveResult(IEnumSolverStatus.Types.OPTIMAL, null, List.of(),
                 null, null), MESSAGES));
-    }
-
-    private static Task lesson(String id, String subjectCode, String subjectName) {
-        return new Task(id, "lesson", id, 80, null, 1, 0, true, null, List.of(), null, null, null,
-                List.of(), null, List.of(), null, Set.of(), List.of(),
-                Map.of("subjectCode", subjectCode, "subjectName", subjectName));
-    }
-
-    private static Resource resource(String id, String type, String name) {
-        return new Resource(id, type, name, null, Set.of(), Set.of(), null, List.of(), null, null, null, null,
-                Map.of());
-    }
-
-    private static Map<String, Object> group(List<String> resources, List<String> tasks, int demand, int supply) {
-        return Map.of("resources", resources, "resourceCount", resources.size(), "tasks", tasks,
-                "taskCount", tasks.size(), "roles", List.of("teacher"), "demand", demand, "supply", supply,
-                "deficit", demand - supply, "tickSeconds", 60);
     }
 
     @Test

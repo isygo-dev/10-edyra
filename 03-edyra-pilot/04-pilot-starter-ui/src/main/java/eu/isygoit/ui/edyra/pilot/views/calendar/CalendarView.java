@@ -81,8 +81,8 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private final Span navTitle = new Span();
     private final Span navSubtitle = new Span();
     // ── Views ────────────────────────────────────────────────────────────
-    private final Tabs viewTabs;    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
-    private final Div viewContainer = new Div();
+    private final Tabs viewTabs;
+    private final Div viewContainer = new Div();    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
     private MonthlyView monthlyView;
     private WeeklyView weeklyView;
     private DailyView dailyView;
@@ -264,10 +264,6 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         loadView();
     }
 
-    /* ================================================================== */
-    /*  Header card                                                       */
-    /* ================================================================== */
-
     private void loadView() {
         showLoading(true);
         try {
@@ -302,7 +298,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     }
 
     /* ================================================================== */
-    /*  Navigation bar                                                    */
+    /*  Header card                                                       */
     /* ================================================================== */
 
     /**
@@ -328,12 +324,16 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     }
 
     /* ================================================================== */
-    /*  Views + loading                                                   */
+    /*  Navigation bar                                                    */
     /* ================================================================== */
 
     public void refreshCurrentView() {
         loadView();
     }
+
+    /* ================================================================== */
+    /*  Views + loading                                                   */
+    /* ================================================================== */
 
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
@@ -373,15 +373,15 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         return I18n.t("calendar.view.title");
     }
 
-    /* ================================================================== */
-    /*  Actions                                                           */
-    /* ================================================================== */
-
     @Override
     public void afterNavigation(AfterNavigationEvent event) {
         event.getLocation().getQueryParameters().getSingleParameter("briefId")
                 .ifPresent(value -> openBriefEvent(value));
     }
+
+    /* ================================================================== */
+    /*  Actions                                                           */
+    /* ================================================================== */
 
     private void openBriefEvent(String value) {
         try {

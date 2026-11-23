@@ -1,12 +1,11 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
-import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.AttachEvent;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.DetachEvent;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
@@ -432,6 +431,15 @@ public class TeachingPlanningSection extends VerticalLayout {
         return result;
     }
 
+    private static boolean isPlanTerminal(TimeTablePlanRunDto run) {
+        if (run == null) {
+            return false;
+        }
+        return run.getAppliedAt() != null || Set.of(
+                        "SUCCEEDED", "INFEASIBLE", "FAILED", "CANCELLED", "APPLY_FAILED")
+                .contains(Objects.toString(run.getStatus(), "").toUpperCase(Locale.ROOT));
+    }
+
     public void setSchoolYear(String schoolYear) {
         setScope(schoolYear, null);
     }
@@ -768,15 +776,6 @@ public class TeachingPlanningSection extends VerticalLayout {
                         "url.searchParams.set('planRunId', $0); " +
                         "window.history.replaceState(window.history.state, '', url);",
                 runId.toString()));
-    }
-
-    private static boolean isPlanTerminal(TimeTablePlanRunDto run) {
-        if (run == null) {
-            return false;
-        }
-        return run.getAppliedAt() != null || Set.of(
-                "SUCCEEDED", "INFEASIBLE", "FAILED", "CANCELLED", "APPLY_FAILED")
-                .contains(Objects.toString(run.getStatus(), "").toUpperCase(Locale.ROOT));
     }
 
     private void showPlanError(Throwable failure) {

@@ -18,21 +18,12 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.shared.Tooltip;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextField;
-import eu.isygoit.dto.data.ResourceMinDto;
-import eu.isygoit.dto.data.SchoolLevelMinDto;
-import eu.isygoit.dto.data.SubjectMinDto;
-import eu.isygoit.dto.data.TeacherMinDto;
-import eu.isygoit.dto.data.TeachingRequirementDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumRoomType;
 import eu.isygoit.i18n.I18n;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -93,6 +84,75 @@ public final class TeachingRequirementEditorDialog extends Dialog {
                 event -> submit());
         save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         getFooter().add(cancel, save);
+    }
+
+    private static FormLayout form(Component... fields) {
+        FormLayout form = new FormLayout();
+        form.setWidthFull();
+        form.setResponsiveSteps(
+                new FormLayout.ResponsiveStep("0", 1),
+                new FormLayout.ResponsiveStep("600px", 2),
+                new FormLayout.ResponsiveStep("850px", 3));
+        form.add(fields);
+        return form;
+    }
+
+    private static Div section(String titleKey, VaadinIcon icon, Component... components) {
+        Div section = new Div();
+        section.addClassName("teaching-requirement-editor__section");
+        Span title = new Span(I18n.t(REQUIREMENT_KEY + titleKey));
+        title.addClassName("teaching-requirement-editor__section-title");
+        HorizontalLayout heading = new HorizontalLayout(icon.create(), title);
+        heading.setAlignItems(FlexComponent.Alignment.CENTER);
+        heading.addClassName("teaching-requirement-editor__section-heading");
+        section.add(heading);
+        section.add(components);
+        return section;
+    }
+
+    private static void tooltip(Component component, String descriptionKey) {
+        Tooltip.forComponent(component).setText(I18n.t("timetable.planning.tooltip.requirement." + descriptionKey));
+    }
+
+    private static void configureLimit(IntegerField field, int max) {
+        field.setMin(1);
+        field.setMax(max);
+        field.setStepButtonsVisible(true);
+    }
+
+    private static IEnumRoomType.Types parseRoomType(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        try {
+            return IEnumRoomType.Types.valueOf(value);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private static <T> List<T> withItem(List<T> items, T item) {
+        if (item == null || items.contains(item)) {
+            return items;
+        }
+        List<T> result = new ArrayList<>(items);
+        result.add(item);
+        return result;
+    }
+
+    private static String normalizeCode(String code) {
+        return StringUtils.hasText(code) ? code.trim().toLowerCase(Locale.ROOT) : null;
+    }
+
+    private static String referenceLabel(String name, String code) {
+        if (!StringUtils.hasText(name)) {
+            return StringUtils.hasText(code) ? code.trim() : "";
+        }
+        String label = name.trim();
+        if (!StringUtils.hasText(code) || label.equalsIgnoreCase(code.trim())) {
+            return label;
+        }
+        return label + " (" + code.trim() + ")";
     }
 
     public void setOptions(List<SchoolLevelMinDto> schoolLevels,
@@ -244,30 +304,6 @@ public final class TeachingRequirementEditorDialog extends Dialog {
         return content;
     }
 
-    private static FormLayout form(Component... fields) {
-        FormLayout form = new FormLayout();
-        form.setWidthFull();
-        form.setResponsiveSteps(
-                new FormLayout.ResponsiveStep("0", 1),
-                new FormLayout.ResponsiveStep("600px", 2),
-                new FormLayout.ResponsiveStep("850px", 3));
-        form.add(fields);
-        return form;
-    }
-
-    private static Div section(String titleKey, VaadinIcon icon, Component... components) {
-        Div section = new Div();
-        section.addClassName("teaching-requirement-editor__section");
-        Span title = new Span(I18n.t(REQUIREMENT_KEY + titleKey));
-        title.addClassName("teaching-requirement-editor__section-title");
-        HorizontalLayout heading = new HorizontalLayout(icon.create(), title);
-        heading.setAlignItems(FlexComponent.Alignment.CENTER);
-        heading.addClassName("teaching-requirement-editor__section-heading");
-        section.add(heading);
-        section.add(components);
-        return section;
-    }
-
     private void submit() {
         String validationError = validationError();
         if (validationError != null) {
@@ -373,50 +409,5 @@ public final class TeachingRequirementEditorDialog extends Dialog {
                 .filter(level -> Objects.equals(normalizeCode(level.getCode()), normalizeCode(code)))
                 .findFirst()
                 .orElse(null);
-    }
-
-    private static void tooltip(Component component, String descriptionKey) {
-        Tooltip.forComponent(component).setText(I18n.t("timetable.planning.tooltip.requirement." + descriptionKey));
-    }
-
-    private static void configureLimit(IntegerField field, int max) {
-        field.setMin(1);
-        field.setMax(max);
-        field.setStepButtonsVisible(true);
-    }
-
-    private static IEnumRoomType.Types parseRoomType(String value) {
-        if (!StringUtils.hasText(value)) {
-            return null;
-        }
-        try {
-            return IEnumRoomType.Types.valueOf(value);
-        } catch (IllegalArgumentException ignored) {
-            return null;
-        }
-    }
-
-    private static <T> List<T> withItem(List<T> items, T item) {
-        if (item == null || items.contains(item)) {
-            return items;
-        }
-        List<T> result = new ArrayList<>(items);
-        result.add(item);
-        return result;
-    }
-
-    private static String normalizeCode(String code) {
-        return StringUtils.hasText(code) ? code.trim().toLowerCase(Locale.ROOT) : null;
-    }
-
-    private static String referenceLabel(String name, String code) {
-        if (!StringUtils.hasText(name)) {
-            return StringUtils.hasText(code) ? code.trim() : "";
-        }
-        String label = name.trim();
-        if (!StringUtils.hasText(code) || label.equalsIgnoreCase(code.trim())) {
-            return label;
-        }
-        return label + " (" + code.trim() + ")";
     }
 }

@@ -116,8 +116,7 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
                     }
                     checkAllLoaded(ui);
                 }));
-    }    private final FloatingRefreshButton refreshFab =
-            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
+    }
 
     private synchronized void checkAllLoaded(UI ui) {
         pendingTasks++;
@@ -128,7 +127,8 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
                 pendingTasks = 0;
             });
         }
-    }
+    }    private final FloatingRefreshButton refreshFab =
+            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
 
     private void handleFailure(Throwable failure) {
         Throwable cause = failure instanceof CompletionException && failure.getCause() != null

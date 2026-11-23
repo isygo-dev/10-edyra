@@ -1,23 +1,10 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.Constraint;
-import eu.isygoit.dto.request.ConstraintScope;
-import eu.isygoit.dto.request.Horizon;
-import eu.isygoit.dto.request.RecurringWindow;
-import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.ResourceRequirement;
-import eu.isygoit.dto.request.ResourceSelector;
-import eu.isygoit.dto.request.Slot;
-import eu.isygoit.dto.request.Task;
+import eu.isygoit.dto.request.*;
 import eu.isygoit.enums.IEnumEnforcement;
 import org.junit.jupiter.api.Test;
 
-import java.time.DayOfWeek;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.ZoneOffset;
+import java.time.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +26,68 @@ class TimetableGroupCapacityTest {
 
     private final List<Slot> slots = grid();
     private final List<String> slotIds = slots.stream().map(Slot::id).toList();
+
+    private static List<Slot> grid() {
+        List<Slot> result = new ArrayList<>();
+        for (int day = 0; day < 5; day++) {
+            for (int index = 0; index < 6; index++) {
+                Instant start = LocalDateTime.of(2026, 1, 5 + day, 8 + index, 0).toInstant(ZoneOffset.UTC);
+                result.add(new Slot("d" + day + "-s" + index, "lesson-start", "d" + day + "-s" + index, start,
+                        start.plusSeconds(LESSON * 60L), 0, Map.of()));
+            }
+        }
+        return result;
+    }
+
+    private static Calendar weekCalendar(String id, DayOfWeek... days) {
+        return new Calendar(id, id, "UTC", List.of(),
+                List.of(new RecurringWindow(Set.of(days), LocalTime.of(8, 0), LocalTime.of(18, 0), null, null)),
+                List.of(), List.of());
+    }
+
+    private static List<Resource> teachers(int count, Integer maxLoadMinutes, String calendarId) {
+        return IntStream.rangeClosed(1, count)
+                .mapToObj(i -> resource("teacher:T" + i, "teacher", maxLoadMinutes, calendarId)).toList();
+    }
+
+    private static Resource resource(String id, String type, Integer maxLoadTicks, String calendarId) {
+        return new Resource(id, type, id, null, Set.of(), Set.of(), calendarId, List.of(), null, null, maxLoadTicks,
+                null, Map.of());
+    }
+
+    private static Resource renamed(Resource resource, String id) {
+        return resource(id, resource.typeId(), resource.maxLoadTicks(), resource.calendarId());
+    }
+
+    private static List<String> ids(List<Resource> resources) {
+        return resources.stream().map(Resource::id).toList();
+    }
+
+    private static ResourceRequirement requirement(String role, List<String> candidates) {
+        return new ResourceRequirement(role, new ResourceSelector(candidates, null, null, null, null, null), 1, null);
+    }
+
+    private static List<Task> lessons(int count, String role, List<String> candidates, List<String> startSlots) {
+        return lessons(count, role, candidates, startSlots, "lesson-");
+    }
+
+    private static List<Task> lessons(int count, String role, List<String> candidates, List<String> startSlots,
+                                      String prefix) {
+        return IntStream.range(0, count)
+                .mapToObj(i -> lesson(prefix + candidates.get(0) + "-" + i, List.of(requirement(role, candidates)),
+                        startSlots)).toList();
+    }
+
+    private static Task lesson(String id, List<ResourceRequirement> requirements, List<String> startSlots) {
+        return new Task(id, "lesson", id, LESSON, null, 1, 0, true, null, requirements, null, null, null,
+                startSlots, null, List.of(), null, Set.of(), List.of(), Map.of());
+    }
+
+    private static Constraint limit(String id, String type, IEnumEnforcement.Types enforcement, String resourceId,
+                                    Map<String, Object> params) {
+        return new Constraint(id, type, enforcement, new ConstraintScope("resource", resourceId), params, null, 0,
+                null);
+    }
 
     @Test
     void fourteenInterchangeableTeachersWhoseWeekIsTooShortAreReported() {
@@ -207,67 +256,5 @@ class TimetableGroupCapacityTest {
                                                        List<Constraint> constraints) {
         return TimetableGroupCapacity.find(HORIZON, slots,
                 List.of(weekCalendar("all-week", DayOfWeek.values())), teachers, tasks, constraints);
-    }
-
-    private static List<Slot> grid() {
-        List<Slot> result = new ArrayList<>();
-        for (int day = 0; day < 5; day++) {
-            for (int index = 0; index < 6; index++) {
-                Instant start = LocalDateTime.of(2026, 1, 5 + day, 8 + index, 0).toInstant(ZoneOffset.UTC);
-                result.add(new Slot("d" + day + "-s" + index, "lesson-start", "d" + day + "-s" + index, start,
-                        start.plusSeconds(LESSON * 60L), 0, Map.of()));
-            }
-        }
-        return result;
-    }
-
-    private static Calendar weekCalendar(String id, DayOfWeek... days) {
-        return new Calendar(id, id, "UTC", List.of(),
-                List.of(new RecurringWindow(Set.of(days), LocalTime.of(8, 0), LocalTime.of(18, 0), null, null)),
-                List.of(), List.of());
-    }
-
-    private static List<Resource> teachers(int count, Integer maxLoadMinutes, String calendarId) {
-        return IntStream.rangeClosed(1, count)
-                .mapToObj(i -> resource("teacher:T" + i, "teacher", maxLoadMinutes, calendarId)).toList();
-    }
-
-    private static Resource resource(String id, String type, Integer maxLoadTicks, String calendarId) {
-        return new Resource(id, type, id, null, Set.of(), Set.of(), calendarId, List.of(), null, null, maxLoadTicks,
-                null, Map.of());
-    }
-
-    private static Resource renamed(Resource resource, String id) {
-        return resource(id, resource.typeId(), resource.maxLoadTicks(), resource.calendarId());
-    }
-
-    private static List<String> ids(List<Resource> resources) {
-        return resources.stream().map(Resource::id).toList();
-    }
-
-    private static ResourceRequirement requirement(String role, List<String> candidates) {
-        return new ResourceRequirement(role, new ResourceSelector(candidates, null, null, null, null, null), 1, null);
-    }
-
-    private static List<Task> lessons(int count, String role, List<String> candidates, List<String> startSlots) {
-        return lessons(count, role, candidates, startSlots, "lesson-");
-    }
-
-    private static List<Task> lessons(int count, String role, List<String> candidates, List<String> startSlots,
-                                      String prefix) {
-        return IntStream.range(0, count)
-                .mapToObj(i -> lesson(prefix + candidates.get(0) + "-" + i, List.of(requirement(role, candidates)),
-                        startSlots)).toList();
-    }
-
-    private static Task lesson(String id, List<ResourceRequirement> requirements, List<String> startSlots) {
-        return new Task(id, "lesson", id, LESSON, null, 1, 0, true, null, requirements, null, null, null,
-                startSlots, null, List.of(), null, Set.of(), List.of(), Map.of());
-    }
-
-    private static Constraint limit(String id, String type, IEnumEnforcement.Types enforcement, String resourceId,
-                                    Map<String, Object> params) {
-        return new Constraint(id, type, enforcement, new ConstraintScope("resource", resourceId), params, null, 0,
-                null);
     }
 }

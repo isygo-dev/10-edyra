@@ -6,11 +6,11 @@ import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.request.PrecedenceRef;
 import eu.isygoit.enums.*;
 import eu.isygoit.exception.TimetablePlanException;
-import org.springframework.http.HttpStatus;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.http.HttpStatus;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -20,15 +20,17 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class TimetablePlanRequestFactoryTest {
+
+    private static TimeTablePlanGenerationRequestDto request(int seconds) {
+        return new TimeTablePlanGenerationRequestDto("Y", null, "r", seconds);
+    }
 
     private TimetablePlanRequestFactory factory() {
         return new TimetablePlanRequestFactory(
@@ -362,10 +364,6 @@ class TimetablePlanRequestFactoryTest {
         assertEquals(List.of("2"), grouped.getArgs());
         assertEquals(List.of(first, second), grouped.getCauses());
         assertEquals(HttpStatus.BAD_REQUEST, grouped.getHttpStatus());
-    }
-
-    private static TimeTablePlanGenerationRequestDto request(int seconds) {
-        return new TimeTablePlanGenerationRequestDto("Y", null, "r", seconds);
     }
 
     private TimetablePlanRequestFactory factoryFor(TimeTableConfigurationDto configuration) {

@@ -1,18 +1,9 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.data.PlanJobDto;
+import eu.isygoit.dto.request.*;
 import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.Constraint;
-import eu.isygoit.dto.request.PlanningRequest;
-import eu.isygoit.dto.request.RecurringWindow;
-import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.Task;
-import eu.isygoit.dto.response.ConstraintViolation;
-import eu.isygoit.dto.response.CoreItem;
-import eu.isygoit.dto.response.DiagnosticIssue;
-import eu.isygoit.dto.response.Diagnostics;
-import eu.isygoit.dto.response.SolveResult;
-import eu.isygoit.dto.response.UnassignedTask;
+import eu.isygoit.dto.response.*;
 import eu.isygoit.i18n.service.LocaleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -21,14 +12,7 @@ import org.springframework.util.StringUtils;
 
 import java.text.MessageFormat;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Explains in words what Plan answered, whatever the answer: why the timetable could not be built, what exactly is
@@ -51,20 +35,11 @@ import java.util.Set;
 @Component
 public class TimetablePlanDiagnosis {
 
-    /**
-     * Translates a bundle key and fills its {@code {n}} placeholders; {@code null} when the key is unknown.
-     */
-    @FunctionalInterface
-    public interface Messages {
-        String text(String key, Object... args);
-    }
-
     static final int MAX_ITEMS = 12;
     private static final int MAX_LENGTH = 8000;
     private static final int MAX_SUBJECTS = 8;
     private static final String PREFIX = "timetable.plan.diagnosis.";
     private static final String GROUP_CAPACITY_EXCEEDED = "GROUP_CAPACITY_EXCEEDED";
-
     private final LocaleService localeService;
 
     @Autowired
@@ -79,6 +54,113 @@ public class TimetablePlanDiagnosis {
         this.localeService = null;
     }
 
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> groupCapacityDetails(Diagnostics diagnostics) {
+        if (diagnostics == null || !(diagnostics.details().get("groupCapacity") instanceof List<?> list)) {
+            return List.of();
+        }
+        List<Map<String, Object>> groups = new ArrayList<>();
+        for (Object entry : list) {
+            if (entry instanceof Map<?, ?> map && number(map.get("deficit")) > 0) {
+                groups.add((Map<String, Object>) map);
+            }
+        }
+        return groups;
+    }
+
+    /**
+     * Teacher, room or class when every resource of the group is of that type, otherwise "other".
+     */
+    private static String groupType(Names names, List<String> resourceIds) {
+        Set<String> types = new LinkedHashSet<>();
+        for (String id : resourceIds) {
+            Resource resource = names.resourceOf(id);
+            types.add(resource == null ? "" : Objects.toString(resource.typeId(), ""));
+        }
+        return types.size() == 1 && Set.of("teacher", "room", "class").contains(types.iterator().next())
+                ? types.iterator().next() : "other";
+    }
+
+    /* ───────────────────────────── answers ───────────────────────────── */
+
+    private static String listOf(Report report, List<String> resourceIds, long total) {
+        List<String> names = new ArrayList<>();
+        for (String id : resourceIds) {
+            names.add(report.names.resource(id));
+        }
+        String joined = String.join(", ", names.subList(0, Math.min(names.size(), MAX_ITEMS)));
+        long hidden = Math.max(total, names.size()) - Math.min(names.size(), MAX_ITEMS);
+        return hidden > 0 ? joined + " " + report.text("more", hidden) : joined;
+    }
+
+    /**
+     * "Subject (CODE) × sessions" of the lessons of the group, the heaviest subjects first.
+     */
+    private static String subjects(Report report, List<String> taskIds) {
+        Map<String, Long> sessions = new LinkedHashMap<>();
+        for (String id : taskIds) {
+            sessions.merge(report.names.subject(id), 1L, Long::sum);
+        }
+        List<String> entries = new ArrayList<>();
+        sessions.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                .limit(MAX_SUBJECTS)
+                .forEach(entry -> entries.add(entry.getKey() + " × " + entry.getValue()));
+        int hidden = sessions.size() - entries.size();
+        String joined = String.join(", ", entries);
+        return hidden > 0 ? joined + " " + report.text("more", hidden) : joined;
+    }
+
+    private static long toMinutes(long ticks, long tickSeconds) {
+        return Math.round(ticks * tickSeconds / 60.0);
+    }
+
+    private static long number(Object value) {
+        return value instanceof Number number ? number.longValue() : 0;
+    }
+
+    private static List<String> strings(Object value) {
+        List<String> result = new ArrayList<>();
+        if (value instanceof List<?> list) {
+            list.forEach(item -> result.add(String.valueOf(item)));
+        }
+        return result;
+    }
+
+    /**
+     * Minutes of one week covered by the recurring windows of a calendar, breaks removed.
+     */
+    static long minutes(Calendar calendar) {
+        if (calendar == null) {
+            return 0;
+        }
+        long total = windowMinutes(calendar.recurring()) - windowMinutes(calendar.breaks());
+        return Math.max(0, total);
+    }
+
+    private static long windowMinutes(List<RecurringWindow> windows) {
+        long total = 0;
+        for (RecurringWindow window : windows) {
+            if (window.from() == null || window.to() == null || window.days() == null) {
+                continue;
+            }
+            long minutes = Duration.between(window.from(), window.to()).toMinutes();
+            if (minutes > 0) {
+                total += minutes * window.days().size();
+            }
+        }
+        return total;
+    }
+
+    private static String firstText(String... values) {
+        for (String value : values) {
+            if (StringUtils.hasText(value)) {
+                return value.trim();
+            }
+        }
+        return null;
+    }
+
     private Messages current() {
         Locale locale = LocaleContextHolder.getLocale();
         return (key, args) -> {
@@ -89,8 +171,6 @@ public class TimetablePlanDiagnosis {
             return args == null || args.length == 0 ? text : MessageFormat.format(text, args);
         };
     }
-
-    /* ───────────────────────────── answers ───────────────────────────── */
 
     /**
      * The job ended INFEASIBLE (or the solver proved there is no timetable).
@@ -185,6 +265,8 @@ public class TimetablePlanDiagnosis {
         return report.build();
     }
 
+    /* ───────────────────────── group capacity ───────────────────────── */
+
     String retried(Messages m) {
         return new Report(m, null).text("retry.notice");
     }
@@ -276,6 +358,8 @@ public class TimetablePlanDiagnosis {
         return applyFailed(reason, job, result, current());
     }
 
+    /* ───────────────────────── capacity check ───────────────────────── */
+
     String applyFailed(String reason, PlanJobDto job, SolveResult result, Messages m) {
         Report report = new Report(m, job);
         report.summary("apply." + reason);
@@ -299,22 +383,6 @@ public class TimetablePlanDiagnosis {
         report.addFix(fixes, "fix.apply");
         report.fixes(fixes);
         return report.build();
-    }
-
-    /* ───────────────────────── group capacity ───────────────────────── */
-
-    @SuppressWarnings("unchecked")
-    private static List<Map<String, Object>> groupCapacityDetails(Diagnostics diagnostics) {
-        if (diagnostics == null || !(diagnostics.details().get("groupCapacity") instanceof List<?> list)) {
-            return List.of();
-        }
-        List<Map<String, Object>> groups = new ArrayList<>();
-        for (Object entry : list) {
-            if (entry instanceof Map<?, ?> map && number(map.get("deficit")) > 0) {
-                groups.add((Map<String, Object>) map);
-            }
-        }
-        return groups;
     }
 
     /**
@@ -346,65 +414,6 @@ public class TimetablePlanDiagnosis {
         }
         report.facts("facts.groups", lines);
     }
-
-    /**
-     * Teacher, room or class when every resource of the group is of that type, otherwise "other".
-     */
-    private static String groupType(Names names, List<String> resourceIds) {
-        Set<String> types = new LinkedHashSet<>();
-        for (String id : resourceIds) {
-            Resource resource = names.resourceOf(id);
-            types.add(resource == null ? "" : Objects.toString(resource.typeId(), ""));
-        }
-        return types.size() == 1 && Set.of("teacher", "room", "class").contains(types.iterator().next())
-                ? types.iterator().next() : "other";
-    }
-
-    private static String listOf(Report report, List<String> resourceIds, long total) {
-        List<String> names = new ArrayList<>();
-        for (String id : resourceIds) {
-            names.add(report.names.resource(id));
-        }
-        String joined = String.join(", ", names.subList(0, Math.min(names.size(), MAX_ITEMS)));
-        long hidden = Math.max(total, names.size()) - Math.min(names.size(), MAX_ITEMS);
-        return hidden > 0 ? joined + " " + report.text("more", hidden) : joined;
-    }
-
-    /**
-     * "Subject (CODE) × sessions" of the lessons of the group, the heaviest subjects first.
-     */
-    private static String subjects(Report report, List<String> taskIds) {
-        Map<String, Long> sessions = new LinkedHashMap<>();
-        for (String id : taskIds) {
-            sessions.merge(report.names.subject(id), 1L, Long::sum);
-        }
-        List<String> entries = new ArrayList<>();
-        sessions.entrySet().stream()
-                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-                .limit(MAX_SUBJECTS)
-                .forEach(entry -> entries.add(entry.getKey() + " × " + entry.getValue()));
-        int hidden = sessions.size() - entries.size();
-        String joined = String.join(", ", entries);
-        return hidden > 0 ? joined + " " + report.text("more", hidden) : joined;
-    }
-
-    private static long toMinutes(long ticks, long tickSeconds) {
-        return Math.round(ticks * tickSeconds / 60.0);
-    }
-
-    private static long number(Object value) {
-        return value instanceof Number number ? number.longValue() : 0;
-    }
-
-    private static List<String> strings(Object value) {
-        List<String> result = new ArrayList<>();
-        if (value instanceof List<?> list) {
-            list.forEach(item -> result.add(String.valueOf(item)));
-        }
-        return result;
-    }
-
-    /* ───────────────────────── capacity check ───────────────────────── */
 
     /**
      * Compares, in minutes per week, what the lessons need with what the school offers: per class, then all
@@ -462,31 +471,6 @@ public class TimetablePlanDiagnosis {
         report.facts("facts.capacity", lines);
     }
 
-    /**
-     * Minutes of one week covered by the recurring windows of a calendar, breaks removed.
-     */
-    static long minutes(Calendar calendar) {
-        if (calendar == null) {
-            return 0;
-        }
-        long total = windowMinutes(calendar.recurring()) - windowMinutes(calendar.breaks());
-        return Math.max(0, total);
-    }
-
-    private static long windowMinutes(List<RecurringWindow> windows) {
-        long total = 0;
-        for (RecurringWindow window : windows) {
-            if (window.from() == null || window.to() == null || window.days() == null) {
-                continue;
-            }
-            long minutes = Duration.between(window.from(), window.to()).toMinutes();
-            if (minutes > 0) {
-                total += minutes * window.days().size();
-            }
-        }
-        return total;
-    }
-
     private void warnings(Report report, Diagnostics diagnostics) {
         if (diagnostics == null || diagnostics.warnings().isEmpty()) {
             return;
@@ -498,13 +482,12 @@ public class TimetablePlanDiagnosis {
         report.facts("facts.warnings", lines);
     }
 
-    private static String firstText(String... values) {
-        for (String value : values) {
-            if (StringUtils.hasText(value)) {
-                return value.trim();
-            }
-        }
-        return null;
+    /**
+     * Translates a bundle key and fills its {@code {n}} placeholders; {@code null} when the key is unknown.
+     */
+    @FunctionalInterface
+    public interface Messages {
+        String text(String key, Object... args);
     }
 
     /* ───────────────────────────── names ───────────────────────────── */

@@ -602,7 +602,8 @@
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Gérer le référentiel élève (identité, coordonnées, niveaux et classes, besoins
                     particuliers, bourse, notes, photo, pièces jointes multiples) et ouvrir le dossier complet
-                    (<code>/edyra-pilot/students/{id}</code>) : sections modifiables séparément et export PDF imprimable.
+                    (<code>/edyra-pilot/students/{id}</code>) : sections modifiables séparément et export PDF
+                    imprimable.
                     Le cycle de vie de l'élève est géré par statut (prospect, candidat, inscrit, en congé, suspendu,
                     retiré, transféré, exclu, décédé, ancien élève, bloqué) avec historique des changements et motif.
                 </div>
@@ -658,7 +659,8 @@
                 </div>
                 <div class="usage"><strong>Usage :</strong> Réservé aux rôles DIRECTOR et ADMIN. Les effectifs
                     distinguent les statuts confirmés (CONFIRMED, PARTIALLY_PAID, PAID) et en attente (PROMISE,
-                    ACCEPTED, PRE_ENROLLED, WAITING_LIST) ; les dossiers en attente sans affectation sont signalés. Le seuil
+                    ACCEPTED, PRE_ENROLLED, WAITING_LIST) ; les dossiers en attente sans affectation sont signalés. Le
+                    seuil
                     « proche de la capacité » est configurable dans les propriétés de l’application.
                 </div>
             </div>
@@ -1158,12 +1160,15 @@
                     <span class="name">Prospects d’admission</span></div>
                 <div class="route">/edyra-pilot/admissions</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Suivre chaque famille <strong>avant le dossier</strong> : un prospect est enregistré par
+                <div class="desc">Suivre chaque famille <strong>avant le dossier</strong> : un prospect est enregistré
+                    par
                     cohorte, source et campagne, puis avance dans trois étapes — demande, visite, candidature (dossier
-                    déposé). Il ne fait qu’avancer (les étapes peuvent être sautées) ; il est clos comme « perdu » avec un
+                    déposé). Il ne fait qu’avancer (les étapes peuvent être sautées) ; il est clos comme « perdu » avec
+                    un
                     motif obligatoire, ou « converti » une fois la candidature déposée. Chaque changement d’étape est
                     historisé (auteur, date, commentaire) ; les appels, e-mails, rendez-vous et visites sont consignés
-                    comme activités. <strong>Frontière avec l’inscription :</strong> le prospect possède l’avant-dossier ;
+                    comme activités. <strong>Frontière avec l’inscription :</strong> le prospect possède l’avant-dossier
+                    ;
                     à partir de la candidature, l’inscription possède tout le reste (étude, offre,
                     place réservée, paiement, confirmation, présence, sorties) et le paiement n’existe que sur
                     l’inscription.
@@ -1202,16 +1207,21 @@
                 <div class="desc">Traiter en une fois les prospects approchés ensemble (classe d’une école partenaire,
                     association, entreprise), par exemple pour une journée de visite : organisation, cohorte, source,
                     campagne, date de visite, effectif attendu, coordinateur et responsable du suivi. La fiche du groupe
-                    liste ses membres avec leur étape et affiche le nombre de membres par rapport à l’effectif attendu, la
+                    liste ses membres avec leur étape et affiche le nombre de membres par rapport à l’effectif attendu,
+                    la
                     répartition par étape et le nombre de membres sans consentement ; les échanges avec le groupe
                     (appel au coordinateur, invitation, visite collective) y sont consignés comme activités.
                 </div>
                 <div class="usage"><strong>Usage :</strong> <em>Ajouter des membres</em> : une personne par ligne
-                    (nom ; prénom ; e-mail ; téléphone, les deux derniers facultatifs, 200 lignes au plus) ; la cohorte, la
+                    (nom ; prénom ; e-mail ; téléphone, les deux derniers facultatifs, 200 lignes au plus) ; la cohorte,
+                    la
                     source, la campagne, la date de demande et le responsable viennent du groupe. Une personne déjà
-                    enregistrée pour la cohorte est ignorée et comptée, une ligne inutilisable est signalée avec son numéro
-                    et les autres sont créées. <em>Faire avancer</em> : tous les membres ouverts passent à l’étape choisie
-                    (par exemple « visite » après la journée) ; ceux déjà plus loin sont laissés, et à partir de la candidature
+                    enregistrée pour la cohorte est ignorée et comptée, une ligne inutilisable est signalée avec son
+                    numéro
+                    et les autres sont créées. <em>Faire avancer</em> : tous les membres ouverts passent à l’étape
+                    choisie
+                    (par exemple « visite » après la journée) ; ceux déjà plus loin sont laissés, et à partir de la
+                    candidature
                     ceux sans genre ou sans date de naissance sont laissés et nommés. <em>Clore le groupe</em> : annulé
                     (visite annulée par l’établissement) ou perdu (le groupe a choisi ailleurs, motif obligatoire) ;
                     les membres ouverts sont clos comme perdus avec le groupe, après confirmation du nombre concerné, et

@@ -14,12 +14,7 @@ import eu.isygoit.ui.edyra.pilot.views.common.PilotUiPalette;
 import org.springframework.util.StringUtils;
 
 import java.time.DayOfWeek;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.TreeMap;
+import java.util.*;
 
 final class TimetablePlanResultsPanel extends VerticalLayout {
 
@@ -36,6 +31,32 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
         content.setWidthFull();
         retryButton.setVisible(false);
         add(status, retryButton, content);
+    }
+
+    private static WeeklyTableGridConfig<TimetableSlotDto> readOnlyGridConfig() {
+        return WeeklyTableGridConfig.<TimetableSlotDto>builder()
+                .withDayOfWeekExtractor(TimetableSlotDto::getDayOfWeek)
+                .withStartTimeExtractor(TimetableSlotDto::getStartTime)
+                .withEndTimeExtractor(TimetableSlotDto::getEndTime)
+                .withDescriptionExtractor(TimetableSlotDto::getDescription)
+                .withTitleExtractor(slot -> StringUtils.hasText(slot.getTitle())
+                        ? slot.getTitle() : slot.getSubject())
+                .withLocationExtractor(TimetableSlotDto::getLocation)
+                .withCategoryKeyExtractor(slot -> StringUtils.hasText(slot.getSubject())
+                        ? slot.getSubject() : slot.getDescription())
+                .withOwnerExtractor(TimetableSlotDto::getOwner)
+                .withIsEditable(slot -> false)
+                .withDaysOfWeek(List.of(
+                        DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
+                        DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
+                .withDayLabelExtractor(day -> I18n.t("timetable.day." + day.name()))
+                .withStartHour(7)
+                .withEndHour(20)
+                .withStepMinutes(5)
+                .withPalette(PilotUiPalette.calendarEventPalette())
+                .withShowNowIndicator(true)
+                .build();
     }
 
     void setRetryHandler(Runnable retryHandler) {
@@ -115,31 +136,5 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
             panel.setOpened(index++ == 0);
         }
         content.add(accordion);
-    }
-
-    private static WeeklyTableGridConfig<TimetableSlotDto> readOnlyGridConfig() {
-        return WeeklyTableGridConfig.<TimetableSlotDto>builder()
-                .withDayOfWeekExtractor(TimetableSlotDto::getDayOfWeek)
-                .withStartTimeExtractor(TimetableSlotDto::getStartTime)
-                .withEndTimeExtractor(TimetableSlotDto::getEndTime)
-                .withDescriptionExtractor(TimetableSlotDto::getDescription)
-                .withTitleExtractor(slot -> StringUtils.hasText(slot.getTitle())
-                        ? slot.getTitle() : slot.getSubject())
-                .withLocationExtractor(TimetableSlotDto::getLocation)
-                .withCategoryKeyExtractor(slot -> StringUtils.hasText(slot.getSubject())
-                        ? slot.getSubject() : slot.getDescription())
-                .withOwnerExtractor(TimetableSlotDto::getOwner)
-                .withIsEditable(slot -> false)
-                .withDaysOfWeek(List.of(
-                        DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
-                        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
-                        DayOfWeek.SATURDAY, DayOfWeek.SUNDAY))
-                .withDayLabelExtractor(day -> I18n.t("timetable.day." + day.name()))
-                .withStartHour(7)
-                .withEndHour(20)
-                .withStepMinutes(5)
-                .withPalette(PilotUiPalette.calendarEventPalette())
-                .withShowNowIndicator(true)
-                .build();
     }
 }

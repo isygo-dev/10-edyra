@@ -38,7 +38,7 @@ public class TimetablePlanGenerationService {
     private static final String TEACHER_ROLE = "teacher";
     private static final String ROOM_ROLE = "room";
     private static final String ESSENTIAL_SUFFIX = "-essential";
-
+    private static final int LOG_MESSAGE_LENGTH = 300;
     private final TimeTablePlanRunRepository runRepository;
     private final SchoolYearRepository schoolYearRepository;
     private final SchoolClassRepository schoolClassRepository;
@@ -70,6 +70,53 @@ public class TimetablePlanGenerationService {
         this.timeTableService = timeTableService;
         this.requestFactory = requestFactory;
         this.diagnosis = diagnosis;
+    }
+
+    /**
+     * One line for the logs: what identifies the job and where it stands, never its request or result.
+     */
+    static String describe(PlanJobDto job) {
+        if (job == null) {
+            return "job=null";
+        }
+        String message = job.getMessage();
+        if (message != null && message.length() > LOG_MESSAGE_LENGTH) {
+            message = message.substring(0, LOG_MESSAGE_LENGTH) + "…";
+        }
+        return "job{id=" + job.getId() + ", code=" + job.getCode() + ", status=" + job.getStatus()
+                + ", errorCode=" + job.getErrorCode()
+                + ", resultStatus=" + (job.getResult() == null ? null : job.getResult().status())
+                + ", submittedAt=" + job.getSubmittedAt() + ", completedAt=" + job.getCompletedAt()
+                + ", message=" + message + "}";
+    }
+
+    /**
+     * One line for the logs: the size of a request instead of the request.
+     */
+    static String describe(PlanningRequest request) {
+        if (request == null) {
+            return "request=null";
+        }
+        return "request{slots=" + size(request.slots()) + ", calendars=" + size(request.calendars())
+                + ", resources=" + size(request.resources()) + ", tasks=" + size(request.tasks())
+                + ", constraints=" + size(request.constraints()) + ", objectives=" + size(request.objectives()) + "}";
+    }
+
+    /**
+     * One line for the logs: the verdict of the validation and the codes of its errors.
+     */
+    static String describe(ValidationReportDto report) {
+        if (report == null) {
+            return "report=null";
+        }
+        List<ValidationReportDto.Issue> errors = report.getErrors() == null ? List.of() : report.getErrors();
+        List<String> codes = errors.stream().map(ValidationReportDto.Issue::getCode).distinct().limit(10).toList();
+        return "report{valid=" + report.isValid() + ", errors=" + errors.size() + codes
+                + ", warnings=" + size(report.getWarnings()) + "}";
+    }
+
+    private static int size(List<?> list) {
+        return list == null ? 0 : list.size();
     }
 
     @Transactional
@@ -247,12 +294,12 @@ public class TimetablePlanGenerationService {
             details.append(localizedIssueMessage(language, issue));
             if (StringUtils.hasText(issue.getRemediation())) {
                 details.append("\n#> ").append(translated(language, "How to fix", "Comment corriger",
-                        "طريقة التصحيح"))
+                                "طريقة التصحيح"))
                         .append("\n- ").append(issue.getRemediation());
             }
             if (issue.getArgs() != null && !issue.getArgs().isEmpty()) {
                 details.append("\n#> ").append(translated(language, "Plan details",
-                        "Détails Plan", "تفاصيل Plan"))
+                                "Détails Plan", "تفاصيل Plan"))
                         .append("\n- ").append(issue.getArgs());
             }
         }
@@ -296,7 +343,7 @@ public class TimetablePlanGenerationService {
             case "UNKNOWN_SOLVER" -> translated(language, "The selected solver is not available.",
                     "Le solveur sélectionné n'est pas disponible.", "المحلّل المحدد غير متاح.");
             case "ENGINE_UNSUPPORTED_FEATURE", "ENGINE_UNSUPPORTED_CONSTRAINT",
-                    "ENGINE_UNSUPPORTED_ENFORCEMENT", "ENGINE_UNSUPPORTED_OBJECTIVE" ->
+                 "ENGINE_UNSUPPORTED_ENFORCEMENT", "ENGINE_UNSUPPORTED_OBJECTIVE" ->
                     translated(language, "The selected solver does not support a request feature.",
                             "Le solveur sélectionné ne prend pas en charge une fonctionnalité de la requête.",
                             "المحلّل المحدد لا يدعم إحدى ميزات الطلب.");
@@ -560,55 +607,6 @@ public class TimetablePlanGenerationService {
                 || IEnumJobStatusCode.Types.FAILED.name().equals(status)
                 || IEnumJobStatusCode.Types.CANCELLED.name().equals(status)
                 || "APPLY_FAILED".equals(status);
-    }
-
-    private static final int LOG_MESSAGE_LENGTH = 300;
-
-    /**
-     * One line for the logs: what identifies the job and where it stands, never its request or result.
-     */
-    static String describe(PlanJobDto job) {
-        if (job == null) {
-            return "job=null";
-        }
-        String message = job.getMessage();
-        if (message != null && message.length() > LOG_MESSAGE_LENGTH) {
-            message = message.substring(0, LOG_MESSAGE_LENGTH) + "…";
-        }
-        return "job{id=" + job.getId() + ", code=" + job.getCode() + ", status=" + job.getStatus()
-                + ", errorCode=" + job.getErrorCode()
-                + ", resultStatus=" + (job.getResult() == null ? null : job.getResult().status())
-                + ", submittedAt=" + job.getSubmittedAt() + ", completedAt=" + job.getCompletedAt()
-                + ", message=" + message + "}";
-    }
-
-    /**
-     * One line for the logs: the size of a request instead of the request.
-     */
-    static String describe(PlanningRequest request) {
-        if (request == null) {
-            return "request=null";
-        }
-        return "request{slots=" + size(request.slots()) + ", calendars=" + size(request.calendars())
-                + ", resources=" + size(request.resources()) + ", tasks=" + size(request.tasks())
-                + ", constraints=" + size(request.constraints()) + ", objectives=" + size(request.objectives()) + "}";
-    }
-
-    /**
-     * One line for the logs: the verdict of the validation and the codes of its errors.
-     */
-    static String describe(ValidationReportDto report) {
-        if (report == null) {
-            return "report=null";
-        }
-        List<ValidationReportDto.Issue> errors = report.getErrors() == null ? List.of() : report.getErrors();
-        List<String> codes = errors.stream().map(ValidationReportDto.Issue::getCode).distinct().limit(10).toList();
-        return "report{valid=" + report.isValid() + ", errors=" + errors.size() + codes
-                + ", warnings=" + size(report.getWarnings()) + "}";
-    }
-
-    private static int size(List<?> list) {
-        return list == null ? 0 : list.size();
     }
 
     private String normalize(String value) {

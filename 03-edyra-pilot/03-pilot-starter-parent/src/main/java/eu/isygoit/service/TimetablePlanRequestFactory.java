@@ -11,9 +11,9 @@ import eu.isygoit.exception.ObjectNotFoundException;
 import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.util.StringUtils;
 
 import java.time.*;
@@ -24,9 +24,6 @@ import java.util.*;
 @Component
 public class TimetablePlanRequestFactory {
 
-    private static final String TEACHER_RESOURCE = "teacher:";
-    private static final String ROOM_RESOURCE = "room:";
-    private static final String CLASS_RESOURCE = "class:";
     /**
      * Id prefix of the relaxable rule "one teacher per class and requirement".
      */
@@ -37,14 +34,17 @@ public class TimetablePlanRequestFactory {
      */
     static final String OBJECTIVE_EARLY_COMPACT_DAYS_STRICT = "early-compact-days-strict";
     static final int DEFAULT_LEVEL = 2;
+    static final int DEFAULT_TIME_LIMIT_SECONDS = 600;
+    static final int MIN_TIME_LIMIT_SECONDS = 10;
+    static final int MAX_TIME_LIMIT_SECONDS = 3600;
+    private static final String TEACHER_RESOURCE = "teacher:";
+    private static final String ROOM_RESOURCE = "room:";
+    private static final String CLASS_RESOURCE = "class:";
     /**
      * Soft preferences and relaxations live in tier 0 and below: comfort objectives come after them.
      */
     private static final int OBJECTIVE_TIER_COMFORT = 1;
     private static final double SOLVER_GAP_TOLERANCE = 0.01;
-    static final int DEFAULT_TIME_LIMIT_SECONDS = 600;
-    static final int MIN_TIME_LIMIT_SECONDS = 10;
-    static final int MAX_TIME_LIMIT_SECONDS = 3600;
     /**
      * Cost of one rank in the day of a start slot; the objective scale (100) turns it into 10 per rank.
      */
@@ -138,6 +138,73 @@ public class TimetablePlanRequestFactory {
                 .map(Room::getCode)
                 .sorted(String.CASE_INSENSITIVE_ORDER)
                 .collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    /**
+     * 1 flexible: hard rules only, fast. 2 balanced (default): preferences, comfort objective, relaxable one-teacher
+     * rule. 3 demanding: same as 2 with a longer search that proves optimality. 4 strict: the one-teacher rule is
+     * mandatory, long search, no simplified retry (a failure is explained instead).
+     */
+    static Profile profile(int level) {
+        return switch (level) {
+            case 1 -> new Profile(false, false, false, 300, 0.05);
+            case 3 -> new Profile(true, true, false, 1200, 0.0);
+            case 4 -> new Profile(true, true, true, 1800, 0.0);
+            default -> new Profile(true, true, false, DEFAULT_TIME_LIMIT_SECONDS, SOLVER_GAP_TOLERANCE);
+        };
+    }
+
+    private static int levelOf(TimeTableConfigurationDto configuration) {
+        Integer level = configuration.getGenerationLevel();
+        return level == null || level < 1 || level > 4 ? DEFAULT_LEVEL : level;
+    }
+
+    /**
+     * A request that a simplified one may replace when it finds no timetable in time: it carries the comfort objective
+     * of the levels 2 and 3 (not the strict one of the level 4).
+     */
+    static boolean retryable(PlanningRequest request) {
+        return request != null && request.objectives().stream()
+                .anyMatch(objective -> OBJECTIVE_EARLY_COMPACT_DAYS.equals(objective.id()));
+    }
+
+    /**
+     * The time limit asked for, kept between {@link #MIN_TIME_LIMIT_SECONDS} and {@link #MAX_TIME_LIMIT_SECONDS}.
+     */
+    static int timeLimitSeconds(TimeTablePlanGenerationRequestDto input) {
+        return timeLimitSeconds(input, DEFAULT_TIME_LIMIT_SECONDS);
+    }
+
+    static int timeLimitSeconds(TimeTablePlanGenerationRequestDto input, int levelDefault) {
+        Integer asked = input == null ? null : input.getMaxTimeSeconds();
+        if (asked == null) {
+            return levelDefault;
+        }
+        return Math.max(MIN_TIME_LIMIT_SECONDS, Math.min(MAX_TIME_LIMIT_SECONDS, asked));
+    }
+
+    private static String duration(String language, long totalMinutes) {
+        String hour = translated(language, "h", "h", "س");
+        String minute = translated(language, "min", "min", "د");
+        long hours = totalMinutes / 60;
+        long minutes = totalMinutes % 60;
+        if (hours == 0) {
+            return minutes + " " + minute;
+        }
+        return hours + " " + hour + (minutes > 0 ? " " + minutes + " " + minute : "");
+    }
+
+    private static String requestLanguage() {
+        String language = LocaleContextHolder.getLocale().getLanguage();
+        return language.startsWith("fr") ? "fr" : language.startsWith("ar") ? "ar" : "en";
+    }
+
+    private static String translated(String language, String english, String french, String arabic) {
+        return switch (language) {
+            case "fr" -> french;
+            case "ar" -> arabic;
+            default -> english;
+        };
     }
 
     public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input) {
@@ -483,61 +550,6 @@ public class TimetablePlanRequestFactory {
                 false, List.of(), reproducible, null, gap, null, null, null, null, false);
         return new PlanningRequest(meta, null, horizon, slots, calendars, List.of(), resources, tasks,
                 constraints, objectives, options, null);
-    }
-
-    /**
-     * What a demand level of the configuration means for the request (see {@link #profile(int)}).
-     *
-     * @param comfort     the comfort objective and the soft preferences are sent
-     * @param sameTeacher one teacher for all the sessions of a class and requirement
-     * @param strict      that rule is mandatory instead of relaxable, and the request is never simplified afterwards
-     * @param seconds     default time limit
-     * @param gap         relative gap at which the search stops
-     */
-    record Profile(boolean comfort, boolean sameTeacher, boolean strict, int seconds, double gap) {
-    }
-
-    /**
-     * 1 flexible: hard rules only, fast. 2 balanced (default): preferences, comfort objective, relaxable one-teacher
-     * rule. 3 demanding: same as 2 with a longer search that proves optimality. 4 strict: the one-teacher rule is
-     * mandatory, long search, no simplified retry (a failure is explained instead).
-     */
-    static Profile profile(int level) {
-        return switch (level) {
-            case 1 -> new Profile(false, false, false, 300, 0.05);
-            case 3 -> new Profile(true, true, false, 1200, 0.0);
-            case 4 -> new Profile(true, true, true, 1800, 0.0);
-            default -> new Profile(true, true, false, DEFAULT_TIME_LIMIT_SECONDS, SOLVER_GAP_TOLERANCE);
-        };
-    }
-
-    private static int levelOf(TimeTableConfigurationDto configuration) {
-        Integer level = configuration.getGenerationLevel();
-        return level == null || level < 1 || level > 4 ? DEFAULT_LEVEL : level;
-    }
-
-    /**
-     * A request that a simplified one may replace when it finds no timetable in time: it carries the comfort objective
-     * of the levels 2 and 3 (not the strict one of the level 4).
-     */
-    static boolean retryable(PlanningRequest request) {
-        return request != null && request.objectives().stream()
-                .anyMatch(objective -> OBJECTIVE_EARLY_COMPACT_DAYS.equals(objective.id()));
-    }
-
-    /**
-     * The time limit asked for, kept between {@link #MIN_TIME_LIMIT_SECONDS} and {@link #MAX_TIME_LIMIT_SECONDS}.
-     */
-    static int timeLimitSeconds(TimeTablePlanGenerationRequestDto input) {
-        return timeLimitSeconds(input, DEFAULT_TIME_LIMIT_SECONDS);
-    }
-
-    static int timeLimitSeconds(TimeTablePlanGenerationRequestDto input, int levelDefault) {
-        Integer asked = input == null ? null : input.getMaxTimeSeconds();
-        if (asked == null) {
-            return levelDefault;
-        }
-        return Math.max(MIN_TIME_LIMIT_SECONDS, Math.min(MAX_TIME_LIMIT_SECONDS, asked));
     }
 
     /**
@@ -1225,17 +1237,6 @@ public class TimetablePlanRequestFactory {
         return problems;
     }
 
-    private static String duration(String language, long totalMinutes) {
-        String hour = translated(language, "h", "h", "س");
-        String minute = translated(language, "min", "min", "د");
-        long hours = totalMinutes / 60;
-        long minutes = totalMinutes % 60;
-        if (hours == 0) {
-            return minutes + " " + minute;
-        }
-        return hours + " " + hour + (minutes > 0 ? " " + minutes + " " + minute : "");
-    }
-
     private TimetablePlanException badRequest(String code, String message) {
         return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, withCorrection(code, message));
     }
@@ -1288,9 +1289,10 @@ public class TimetablePlanRequestFactory {
                     "Lengthen a teaching window, shorten its breaks, or reduce the configured slot duration.",
                     "Allongez une plage de cours, raccourcissez ses pauses ou réduisez la durée de créneau configurée.",
                     "وسّع فترة التدريس أو قصّر الاستراحات أو قلّل مدة الفترة المحددة.");
-            case "classes.none" -> translated(language, "Add or activate at least one class in the selected school year.",
-                    "Ajoutez ou activez au moins une classe pour l'année scolaire sélectionnée.",
-                    "أضف أو فعّل صفاً واحداً على الأقل في السنة الدراسية المحددة.");
+            case "classes.none" ->
+                    translated(language, "Add or activate at least one class in the selected school year.",
+                            "Ajoutez ou activez au moins une classe pour l'année scolaire sélectionnée.",
+                            "أضف أو فعّل صفاً واحداً على الأقل في السنة الدراسية المحددة.");
             case "requirements.none" -> translated(language,
                     "Add at least one valid teaching requirement for the selected school year.",
                     "Ajoutez au moins une exigence d'enseignement valide pour l'année scolaire sélectionnée.",
@@ -1336,17 +1338,16 @@ public class TimetablePlanRequestFactory {
                 + "\n- " + correction;
     }
 
-    private static String requestLanguage() {
-        String language = LocaleContextHolder.getLocale().getLanguage();
-        return language.startsWith("fr") ? "fr" : language.startsWith("ar") ? "ar" : "en";
-    }
-
-    private static String translated(String language, String english, String french, String arabic) {
-        return switch (language) {
-            case "fr" -> french;
-            case "ar" -> arabic;
-            default -> english;
-        };
+    /**
+     * What a demand level of the configuration means for the request (see {@link #profile(int)}).
+     *
+     * @param comfort     the comfort objective and the soft preferences are sent
+     * @param sameTeacher one teacher for all the sessions of a class and requirement
+     * @param strict      that rule is mandatory instead of relaxable, and the request is never simplified afterwards
+     * @param seconds     default time limit
+     * @param gap         relative gap at which the search stops
+     */
+    record Profile(boolean comfort, boolean sameTeacher, boolean strict, int seconds, double gap) {
     }
 
     private record TimeRange(LocalTime start, LocalTime end) {

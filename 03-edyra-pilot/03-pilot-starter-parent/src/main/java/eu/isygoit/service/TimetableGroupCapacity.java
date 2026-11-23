@@ -1,35 +1,11 @@
 package eu.isygoit.service;
 
+import eu.isygoit.dto.request.*;
 import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.Constraint;
-import eu.isygoit.dto.request.Horizon;
-import eu.isygoit.dto.request.PlanningRequest;
-import eu.isygoit.dto.request.RecurringWindow;
-import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.ResourceRequirement;
-import eu.isygoit.dto.request.Slot;
-import eu.isygoit.dto.request.Task;
 import eu.isygoit.enums.IEnumEnforcement;
 
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
+import java.time.*;
+import java.util.*;
 
 /**
  * Detects, before the request is sent to Plan, the teachers (or rooms) that cannot give together the lessons only
@@ -61,23 +37,6 @@ final class TimetableGroupCapacity {
     private TimetableGroupCapacity() {
     }
 
-    /**
-     * A set of resources that offers less time than the lessons reserved to it need.
-     *
-     * @param role          {@code teacher} or {@code room}
-     * @param resourceIds   the resources of the group
-     * @param tasks         the lessons that only these resources can give
-     * @param demandMinutes minutes of the week the lessons need
-     * @param supplyMinutes minutes of the week the resources can give to these lessons
-     */
-    record Shortage(String role, List<String> resourceIds, List<Task> tasks, long demandMinutes,
-                    long supplyMinutes) {
-
-        long deficitMinutes() {
-            return demandMinutes - supplyMinutes;
-        }
-    }
-
     static List<Shortage> find(PlanningRequest request) {
         return request == null ? List.of() : find(request.horizon(), request.slots(), request.calendars(),
                 request.resources(), request.tasks(), request.constraints());
@@ -103,6 +62,23 @@ final class TimetableGroupCapacity {
 
     private static <T> List<T> orEmpty(List<T> values) {
         return values == null ? List.of() : values;
+    }
+
+    /**
+     * A set of resources that offers less time than the lessons reserved to it need.
+     *
+     * @param role          {@code teacher} or {@code room}
+     * @param resourceIds   the resources of the group
+     * @param tasks         the lessons that only these resources can give
+     * @param demandMinutes minutes of the week the lessons need
+     * @param supplyMinutes minutes of the week the resources can give to these lessons
+     */
+    record Shortage(String role, List<String> resourceIds, List<Task> tasks, long demandMinutes,
+                    long supplyMinutes) {
+
+        long deficitMinutes() {
+            return demandMinutes - supplyMinutes;
+        }
     }
 
     private record Lesson(Task task, TreeSet<String> candidates) {
@@ -132,32 +108,6 @@ final class TimetableGroupCapacity {
             readLimits(constraints);
         }
 
-        /**
-         * Hard daily load and worked-day limits of a resource: only the limits that always apply are kept.
-         */
-        private void readLimits(List<Constraint> constraints) {
-            for (Constraint constraint : constraints) {
-                if (constraint.scope() == null || !"resource".equals(constraint.scope().kind())
-                        || constraint.scope().value() == null || !hard(constraint.enforcement())
-                        || !dayPeriod(constraint.params())) {
-                    continue;
-                }
-                String resourceId = constraint.scope().value();
-                Object max = constraint.params().get("max");
-                if (!(max instanceof Number number) || number.longValue() < 0) {
-                    continue;
-                }
-                if (MAX_LOAD_PER_PERIOD.equals(constraint.type())) {
-                    Object metric = constraint.params().get("metric");
-                    if (metric == null || "TICKS".equalsIgnoreCase(String.valueOf(metric))) {
-                        dailyCaps.merge(resourceId, number.longValue() * tickSeconds, Math::min);
-                    }
-                } else if (MAX_WORKED_PERIODS.equals(constraint.type())) {
-                    dayCaps.merge(resourceId, (int) Math.min(Integer.MAX_VALUE, number.longValue()), Math::min);
-                }
-            }
-        }
-
         private static boolean hard(IEnumEnforcement.Types enforcement) {
             return enforcement == null || enforcement == IEnumEnforcement.Types.STRICTLY_REQUIRED
                     || enforcement == IEnumEnforcement.Types.CONFIGURABLE_HARD;
@@ -166,35 +116,6 @@ final class TimetableGroupCapacity {
         private static boolean dayPeriod(Map<String, Object> params) {
             return params != null && params.get("period") instanceof Map<?, ?> period
                     && "DAY".equalsIgnoreCase(String.valueOf(period.get("unit")));
-        }
-
-        List<Shortage> shortages(String role, List<Task> tasks) {
-            List<Lesson> lessons = lessons(role, tasks);
-            if (lessons.isEmpty()) {
-                return List.of();
-            }
-            List<Shortage> violations = new ArrayList<>();
-            for (Set<String> group : groupsToCheck(lessons)) {
-                List<Lesson> inside = lessons.stream().filter(lesson -> group.containsAll(lesson.candidates()))
-                        .toList();
-                if (inside.isEmpty()) {
-                    continue;
-                }
-                long demand = 0;
-                for (Lesson lesson : inside) {
-                    demand += (long) lesson.task().duration() * tickSeconds;
-                }
-                long supply = 0;
-                for (String resourceId : group) {
-                    supply = Math.min(UNBOUNDED, supply + supply(resourceId, inside));
-                }
-                if (demand > supply) {
-                    violations.add(new Shortage(role, List.copyOf(group),
-                            inside.stream().map(Lesson::task).toList(), Math.round(demand / 60.0),
-                            Math.round(supply / 60.0)));
-                }
-            }
-            return disjoint(violations);
         }
 
         /**
@@ -215,29 +136,6 @@ final class TimetableGroupCapacity {
                 }
             }
             return kept;
-        }
-
-        private List<Lesson> lessons(String role, List<Task> tasks) {
-            List<Lesson> lessons = new ArrayList<>();
-            for (Task task : tasks) {
-                if (!task.requiredTask() || task.duration() == null || task.duration() < 1
-                        || task.requirements() == null) {
-                    continue;
-                }
-                for (ResourceRequirement requirement : task.requirements()) {
-                    if (!role.equals(requirement.role()) || requirement.selector() == null) {
-                        continue;
-                    }
-                    TreeSet<String> candidates = new TreeSet<>(requirement.selector().resourceIds());
-                    candidates.removeAll(requirement.selector().excludeResourceIds());
-                    candidates.removeIf(id -> !resources.containsKey(id));
-                    if (!candidates.isEmpty()) {
-                        lessons.add(new Lesson(task, candidates));
-                    }
-                    break;
-                }
-            }
-            return lessons;
         }
 
         /**
@@ -279,6 +177,124 @@ final class TimetableGroupCapacity {
             if (!a.equals(b)) {
                 parent.put(b, a);
             }
+        }
+
+        private static List<long[]> merge(List<long[]> intervals) {
+            List<long[]> sorted = new ArrayList<>(intervals);
+            sorted.sort(Comparator.comparingLong((long[] interval) -> interval[0]));
+            List<long[]> merged = new ArrayList<>();
+            for (long[] interval : sorted) {
+                long[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);
+                if (last != null && interval[0] <= last[1]) {
+                    last[1] = Math.max(last[1], interval[1]);
+                } else {
+                    merged.add(new long[]{interval[0], interval[1]});
+                }
+            }
+            return merged;
+        }
+
+        /**
+         * A calendar without recurring windows, or with explicit ones, does not restrict the check: the offer is then
+         * only bounded by the start slots, which keeps the result on the safe side.
+         */
+        private static boolean insideCalendar(Calendar calendar, ZoneId zone, long start, long end) {
+            if (calendar == null || !calendar.windows().isEmpty() || calendar.recurring().isEmpty()) {
+                return true;
+            }
+            ZonedDateTime from = Instant.ofEpochSecond(start).atZone(zone);
+            ZonedDateTime to = Instant.ofEpochSecond(end).atZone(zone);
+            LocalTime lessonEnd = to.toLocalDate().equals(from.toLocalDate()) ? to.toLocalTime() : LocalTime.MAX;
+            for (RecurringWindow window : calendar.recurring()) {
+                if (!window.days().isEmpty() && !window.days().contains(from.getDayOfWeek())) {
+                    continue;
+                }
+                LocalTime windowEnd = window.to() == null || window.from() == null
+                        || !window.to().isAfter(window.from()) ? LocalTime.MAX : window.to();
+                if ((window.from() == null || !from.toLocalTime().isBefore(window.from()))
+                        && !lessonEnd.isAfter(windowEnd)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
+         * Hard daily load and worked-day limits of a resource: only the limits that always apply are kept.
+         */
+        private void readLimits(List<Constraint> constraints) {
+            for (Constraint constraint : constraints) {
+                if (constraint.scope() == null || !"resource".equals(constraint.scope().kind())
+                        || constraint.scope().value() == null || !hard(constraint.enforcement())
+                        || !dayPeriod(constraint.params())) {
+                    continue;
+                }
+                String resourceId = constraint.scope().value();
+                Object max = constraint.params().get("max");
+                if (!(max instanceof Number number) || number.longValue() < 0) {
+                    continue;
+                }
+                if (MAX_LOAD_PER_PERIOD.equals(constraint.type())) {
+                    Object metric = constraint.params().get("metric");
+                    if (metric == null || "TICKS".equalsIgnoreCase(String.valueOf(metric))) {
+                        dailyCaps.merge(resourceId, number.longValue() * tickSeconds, Math::min);
+                    }
+                } else if (MAX_WORKED_PERIODS.equals(constraint.type())) {
+                    dayCaps.merge(resourceId, (int) Math.min(Integer.MAX_VALUE, number.longValue()), Math::min);
+                }
+            }
+        }
+
+        List<Shortage> shortages(String role, List<Task> tasks) {
+            List<Lesson> lessons = lessons(role, tasks);
+            if (lessons.isEmpty()) {
+                return List.of();
+            }
+            List<Shortage> violations = new ArrayList<>();
+            for (Set<String> group : groupsToCheck(lessons)) {
+                List<Lesson> inside = lessons.stream().filter(lesson -> group.containsAll(lesson.candidates()))
+                        .toList();
+                if (inside.isEmpty()) {
+                    continue;
+                }
+                long demand = 0;
+                for (Lesson lesson : inside) {
+                    demand += (long) lesson.task().duration() * tickSeconds;
+                }
+                long supply = 0;
+                for (String resourceId : group) {
+                    supply = Math.min(UNBOUNDED, supply + supply(resourceId, inside));
+                }
+                if (demand > supply) {
+                    violations.add(new Shortage(role, List.copyOf(group),
+                            inside.stream().map(Lesson::task).toList(), Math.round(demand / 60.0),
+                            Math.round(supply / 60.0)));
+                }
+            }
+            return disjoint(violations);
+        }
+
+        private List<Lesson> lessons(String role, List<Task> tasks) {
+            List<Lesson> lessons = new ArrayList<>();
+            for (Task task : tasks) {
+                if (!task.requiredTask() || task.duration() == null || task.duration() < 1
+                        || task.requirements() == null) {
+                    continue;
+                }
+                for (ResourceRequirement requirement : task.requirements()) {
+                    if (!role.equals(requirement.role()) || requirement.selector() == null) {
+                        continue;
+                    }
+                    TreeSet<String> candidates = new TreeSet<>(requirement.selector().resourceIds());
+                    candidates.removeAll(requirement.selector().excludeResourceIds());
+                    candidates.removeIf(id -> !resources.containsKey(id));
+                    if (!candidates.isEmpty()) {
+                        lessons.add(new Lesson(task, candidates));
+                    }
+                    break;
+                }
+            }
+            return lessons;
         }
 
         /**
@@ -331,21 +347,6 @@ final class TimetableGroupCapacity {
             return total;
         }
 
-        private static List<long[]> merge(List<long[]> intervals) {
-            List<long[]> sorted = new ArrayList<>(intervals);
-            sorted.sort(Comparator.comparingLong((long[] interval) -> interval[0]));
-            List<long[]> merged = new ArrayList<>();
-            for (long[] interval : sorted) {
-                long[] last = merged.isEmpty() ? null : merged.get(merged.size() - 1);
-                if (last != null && interval[0] <= last[1]) {
-                    last[1] = Math.max(last[1], interval[1]);
-                } else {
-                    merged.add(new long[]{interval[0], interval[1]});
-                }
-            }
-            return merged;
-        }
-
         /**
          * The intervals a lesson of this duration can occupy on this resource: one per start slot, when the lesson
          * ends within the slot's window and inside a recurring window of the resource's calendar.
@@ -386,31 +387,6 @@ final class TimetableGroupCapacity {
                 }
             }
             return ZoneOffset.UTC;
-        }
-
-        /**
-         * A calendar without recurring windows, or with explicit ones, does not restrict the check: the offer is then
-         * only bounded by the start slots, which keeps the result on the safe side.
-         */
-        private static boolean insideCalendar(Calendar calendar, ZoneId zone, long start, long end) {
-            if (calendar == null || !calendar.windows().isEmpty() || calendar.recurring().isEmpty()) {
-                return true;
-            }
-            ZonedDateTime from = Instant.ofEpochSecond(start).atZone(zone);
-            ZonedDateTime to = Instant.ofEpochSecond(end).atZone(zone);
-            LocalTime lessonEnd = to.toLocalDate().equals(from.toLocalDate()) ? to.toLocalTime() : LocalTime.MAX;
-            for (RecurringWindow window : calendar.recurring()) {
-                if (!window.days().isEmpty() && !window.days().contains(from.getDayOfWeek())) {
-                    continue;
-                }
-                LocalTime windowEnd = window.to() == null || window.from() == null
-                        || !window.to().isAfter(window.from()) ? LocalTime.MAX : window.to();
-                if ((window.from() == null || !from.toLocalTime().isBefore(window.from()))
-                        && !lessonEnd.isAfter(windowEnd)) {
-                    return true;
-                }
-            }
-            return false;
         }
     }
 }
