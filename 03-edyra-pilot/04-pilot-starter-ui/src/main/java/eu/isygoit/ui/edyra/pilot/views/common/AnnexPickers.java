@@ -47,6 +47,30 @@ public final class AnnexPickers {
                                           AnnexServiceApi annexService,
                                           IEnumLanguage.Types language) {
         ComboBox<String> picker = new ComboBox<>(I18n.t(labelKey));
+        configurePicker(picker, tableCode, annexService, language);
+        return picker;
+    }
+
+    /**
+     * Same as {@link #picker(String, String, AnnexServiceApi, IEnumLanguage.Types)}
+     * but with a <b>placeholder</b> and no label, so the picker can be
+     * embedded inside a compact row (e.g. a linked-file row) without
+     * changing the layout.
+     */
+    public static ComboBox<String> pickerWithoutLabel(String placeholderKey,
+                                                      String tableCode,
+                                                      AnnexServiceApi annexService,
+                                                      IEnumLanguage.Types language) {
+        ComboBox<String> picker = new ComboBox<>();
+        picker.setPlaceholder(I18n.t(placeholderKey));
+        configurePicker(picker, tableCode, annexService, language);
+        return picker;
+    }
+
+    private static void configurePicker(ComboBox<String> picker,
+                                        String tableCode,
+                                        AnnexServiceApi annexService,
+                                        IEnumLanguage.Types language) {
         picker.setItems(loadValues(annexService, tableCode, language));
         picker.setAllowCustomValue(true);
         picker.setClearButtonVisible(true);
@@ -70,7 +94,6 @@ public final class AnnexPickers {
                 persist(annexService, tableCode, value, language);
             }
         });
-        return picker;
     }
 
     /**
