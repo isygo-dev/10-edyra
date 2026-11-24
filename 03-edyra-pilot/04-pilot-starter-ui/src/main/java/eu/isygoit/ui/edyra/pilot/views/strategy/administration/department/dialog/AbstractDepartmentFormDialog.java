@@ -38,6 +38,8 @@ import java.util.Objects;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
+//TO DO: AnnexPicker File category
+
 /**
  * Shared form for create/update department.
  * <p>Services are edited inline:

@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.parent.dialog;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -12,6 +13,7 @@ import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.EmailField;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.ParentFacadeServiceApi;
 import eu.isygoit.dto.data.ParentDto;
 import eu.isygoit.dto.data.ParentLinkedFileDto;
@@ -25,8 +27,10 @@ import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.dialog.ProfilePhotoSection;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.ParentView;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +39,8 @@ import org.springframework.http.ResponseEntity;
 import java.time.LocalDate;
 import java.util.Base64;
 import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
@@ -52,12 +58,24 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * using the matching image service) rather than read from the DTO's static
  * {@code imagePath}; the path is only used as a fallback.
  *
+ * <p>Linked-file categories are backed by the annex table
+ * {@value #PARENT_FILE_CATEGORY_TABLE} (see {@link #fileCategoryEditor()}):
+ * the user picks an existing value or types a new one, which is inserted into
+ * the annex with the current UI language. Rows fall back to a plain text field
+ * when the annex service is unreachable.
+ *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
  * once their own fields are assigned.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 abstract class AbstractParentFormDialog extends AbstractEditionDialog {
+
+    /**
+     * Annex table that stores the parent file categories (primary document
+     * and additional files).
+     */
+    private static final String PARENT_FILE_CATEGORY_TABLE = "PARFILECAT";
 
     final ParentFacadeServiceApi service;
     private final ParentView parentView; // nullable
@@ -95,6 +113,11 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
     ProfilePhotoSection photoSection;
     OneFilesManager singleFileManager;
     AdditionalFilesManager<ParentLinkedFileDto> filesManager;
+
+    /**
+     * Resolved lazily so a missing bean does not break dialog construction.
+     */
+    private AnnexServiceApi annexServiceApi;
 
     AbstractParentFormDialog(String title,
                              Runnable onSuccess,
@@ -365,7 +388,8 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
                 .dropLabel(I18n.t(singleFileDropKey()))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
-                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryEditor(fileCategoryEditor()))
                 .build();
 
         section.add(PilotDialogLayout.help(I18n.t("parent.field.primary.document.help")), singleFileManager);
@@ -380,11 +404,63 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
                 .dropLabel(I18n.t("parent.upload.drop.multi"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
-                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryEditor(fileCategoryEditor()))
                 .build();
 
         section.add(PilotDialogLayout.help(I18n.t("parent.field.additional.files.help")), filesManager);
         return section;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * File category editor (annex-backed)
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Resolves {@link AnnexServiceApi} on first use; a failure here degrades
+     * the file-category cells to plain text fields rather than breaking the
+     * whole dialog.
+     */
+    private AnnexServiceApi annexService() {
+        if (annexServiceApi == null) {
+            try {
+                annexServiceApi = SpringContextUtil.getBean(AnnexServiceApi.class);
+            } catch (Exception e) {
+                log.warn("AnnexServiceApi unavailable; parent file categories will stay free-text", e);
+            }
+        }
+        return annexServiceApi;
+    }
+
+    /**
+     * Factory that turns the category cell of every linked-file row into an
+     * annex-backed picker fed from {@value #PARENT_FILE_CATEGORY_TABLE}.
+     * Free text is allowed: a value not already in the annex is inserted with
+     * the current UI language (see {@link AnnexPickers}).
+     *
+     * <p>Returns {@code null} when the annex service cannot be resolved, so
+     * callers keep the default text-field behaviour.
+     */
+    private BiFunction<String, Consumer<String>, Component> fileCategoryEditor() {
+        AnnexServiceApi svc = annexService();
+        if (svc == null) {
+            return null;
+        }
+        return (currentValue, onChange) -> {
+            ComboBox<String> picker = AnnexPickers.pickerWithoutLabel(
+                    "files.category.placeholder",
+                    PARENT_FILE_CATEGORY_TABLE,
+                    svc,
+                    AnnexPickers.currentLanguage());
+            picker.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            picker.setAriaLabel(I18n.t("files.category.placeholder"));
+            picker.setWidthFull();
+            // Seed the value before the listener so the initial set does not fire
+            // onChange (which, for a committed file, would hit the backend).
+            AnnexPickers.select(picker, currentValue);
+            picker.addValueChangeListener(e -> onChange.accept(e.getValue()));
+            return picker;
+        };
     }
 
     /* ══════════════════════════════════════════════════════════════

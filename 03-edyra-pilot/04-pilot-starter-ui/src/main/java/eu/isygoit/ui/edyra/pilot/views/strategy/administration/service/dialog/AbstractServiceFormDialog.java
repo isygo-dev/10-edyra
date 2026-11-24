@@ -29,6 +29,8 @@ import java.util.Objects;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
+//TO DO: AnnexPicker File category
+
 /**
  * Shared form for create/update service.
  * A service always belongs to a department: the department selector is

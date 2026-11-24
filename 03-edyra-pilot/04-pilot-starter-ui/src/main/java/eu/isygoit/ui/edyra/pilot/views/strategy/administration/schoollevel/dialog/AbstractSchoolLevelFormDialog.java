@@ -1,5 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel.dialog;
 
+//TO DO: AnnexPicker File category
+
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;

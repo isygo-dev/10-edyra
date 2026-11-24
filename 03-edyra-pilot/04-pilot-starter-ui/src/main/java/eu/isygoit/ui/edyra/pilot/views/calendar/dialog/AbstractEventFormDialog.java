@@ -5,6 +5,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datetimepicker.DateTimePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -18,6 +19,7 @@ import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.provider.DataProvider;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.*;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumEventCategory;
@@ -28,6 +30,8 @@ import eu.isygoit.ui.common.component.HexColorPicker;
 import eu.isygoit.ui.common.component.RecurrenceRuleDescriber;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import lombok.extern.slf4j.Slf4j;
@@ -39,12 +43,31 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
+/**
+ * Shared form of the calendar event create/update dialogs: every editable
+ * {@link CalendarEventDto} field is edited here once, in up to five tabs
+ * (general, schedule, recurrence, details, files). Subclasses only decide how
+ * the DTO is persisted.
+ *
+ * <p>Linked-file categories are backed by the annex table
+ * {@value #EVENT_FILE_CATEGORY_TABLE} (see {@link #fileCategoryEditor()}):
+ * the user picks an existing value or types a new one, which is inserted into
+ * the annex with the current UI language. Rows fall back to a plain text field
+ * when the annex service is unreachable.
+ */
 @Slf4j
 abstract class AbstractEventFormDialog extends AbstractEditionDialog {
+
+    /**
+     * Annex table that stores the calendar event file categories.
+     */
+    private static final String EVENT_FILE_CATEGORY_TABLE = "EVTFILECAT";
 
     static final int STEP_MINUTES = 5;
     private static final int MAX_LOOKUP_ITEMS = 5000;
@@ -79,6 +102,12 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
     TextArea cancellationReasonArea;
     /* files */
     AdditionalFilesManager<CalendarEventLinkedFileDto> filesManager;
+
+    /**
+     * Resolved lazily so a missing bean does not break dialog construction.
+     */
+    private AnnexServiceApi annexServiceApi;
+
     private List<StaffMinDto> staffCache;
     private List<ParentMinDto> parentCache;
 
@@ -467,7 +496,7 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
         return null;
     }
 
-    /* ── Files tab — unchanged ─────────────────────────────────── */
+    /* ── Files tab ─────────────────────────────────────────────── */
 
     private Component buildFilesTab() {
         VerticalLayout section = PilotDialogLayout.section(
@@ -477,11 +506,63 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
                 .dropLabel(I18n.t("calendar.upload.drop.multi"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
-                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryEditor(fileCategoryEditor()))
                 .build();
 
         section.add(PilotDialogLayout.help(I18n.t("calendar.field.additional.files.help")), filesManager);
         return section;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * File category editor (annex-backed)
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Resolves {@link AnnexServiceApi} on first use; a failure here degrades
+     * the file-category cells to plain text fields rather than breaking the
+     * whole dialog.
+     */
+    private AnnexServiceApi annexService() {
+        if (annexServiceApi == null) {
+            try {
+                annexServiceApi = SpringContextUtil.getBean(AnnexServiceApi.class);
+            } catch (Exception e) {
+                log.warn("AnnexServiceApi unavailable; calendar file categories will stay free-text", e);
+            }
+        }
+        return annexServiceApi;
+    }
+
+    /**
+     * Factory that turns the category cell of every linked-file row into an
+     * annex-backed picker fed from {@value #EVENT_FILE_CATEGORY_TABLE}.
+     * Free text is allowed: a value not already in the annex is inserted with
+     * the current UI language (see {@link AnnexPickers}).
+     *
+     * <p>Returns {@code null} when the annex service cannot be resolved, so
+     * callers keep the default text-field behaviour.
+     */
+    private BiFunction<String, Consumer<String>, Component> fileCategoryEditor() {
+        AnnexServiceApi svc = annexService();
+        if (svc == null) {
+            return null;
+        }
+        return (currentValue, onChange) -> {
+            ComboBox<String> picker = AnnexPickers.pickerWithoutLabel(
+                    "files.category.placeholder",
+                    EVENT_FILE_CATEGORY_TABLE,
+                    svc,
+                    AnnexPickers.currentLanguage());
+            picker.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            picker.setAriaLabel(I18n.t("files.category.placeholder"));
+            picker.setWidthFull();
+            // Seed the value before the listener so the initial set does not fire
+            // onChange (which, for a committed file, would hit the backend).
+            AnnexPickers.select(picker, currentValue);
+            picker.addValueChangeListener(e -> onChange.accept(e.getValue()));
+            return picker;
+        };
     }
 
     /* ── DTO ↔ form — unchanged ────────────────────────────────── */

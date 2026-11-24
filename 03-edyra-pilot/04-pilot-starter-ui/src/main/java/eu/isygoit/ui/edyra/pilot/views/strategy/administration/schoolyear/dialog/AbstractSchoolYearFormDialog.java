@@ -30,6 +30,8 @@ import java.util.List;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
+//TO DO: AnnexPicker File category
+
 /**
  * Shared form of the school year create/update dialogs: every editable
  * {@link SchoolYearDto} field is declared here once. {@code id} is never shown

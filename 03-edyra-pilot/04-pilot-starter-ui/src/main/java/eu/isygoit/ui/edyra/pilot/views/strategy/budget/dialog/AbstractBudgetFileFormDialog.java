@@ -1,13 +1,18 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.budget.dialog;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.NumberField;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.dto.common.LinkedFileDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +21,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
@@ -28,9 +35,22 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * Message keys follow {@code <prefix>.success}, {@code <prefix>.success.with.files},
  * {@code <prefix>.success.but.upload.failed} and {@code <prefix>.error}, where
  * the prefix is e.g. {@code budget.dialog.create}.
+ *
+ * <p>Attachments are managed by {@link #stagedFiles()}, whose category column
+ * is an annex-backed picker fed from {@value #BUDGET_FILE_CATEGORY_TABLE}
+ * (see {@link #fileCategoryEditor()}): existing values can be picked, new
+ * ones are inserted into the annex with the current UI language. All three
+ * budget entities share the same table; rows fall back to a plain text field
+ * when the annex service is unreachable.
  */
 @Slf4j
 abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileDto<Long>> extends AbstractEditionDialog {
+
+    /**
+     * Annex table that stores the budget file categories (budget, budget line
+     * and budget allocation attachments all share the same table).
+     */
+    private static final String BUDGET_FILE_CATEGORY_TABLE = "BUDFILECAT";
 
     private final String messagePrefix;
     private final boolean creating;
@@ -52,13 +72,56 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileDto<Long>> ex
 
     /**
      * Attachments manager preconfigured for staged uploads (not built yet).
+     *
+     * <p>The category cell of every row is an annex-backed picker fed from
+     * {@value #BUDGET_FILE_CATEGORY_TABLE}: existing values can be picked, a
+     * value not already present is inserted into the annex with the current
+     * UI language (see {@link AnnexPickers}).
      */
     static <T extends LinkedFileDto<Long>> AdditionalFilesManager<T> stagedFiles() {
         return AdditionalFilesManager.<T>empty()
                 .dropLabel(I18n.t("budget.upload.drop.label"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
-                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES);
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryEditor(fileCategoryEditor());
+    }
+
+    /**
+     * Factory that turns the category cell of every linked-file row into an
+     * annex-backed picker fed from {@value #BUDGET_FILE_CATEGORY_TABLE}.
+     * Free text is allowed: a value not already in the annex is inserted with
+     * the current UI language (see {@link AnnexPickers}).
+     *
+     * <p>Returns {@code null} when the annex service cannot be resolved, so
+     * callers keep the default text-field behaviour.
+     */
+    static BiFunction<String, Consumer<String>, Component> fileCategoryEditor() {
+        AnnexServiceApi svc;
+        try {
+            svc = SpringContextUtil.getBean(AnnexServiceApi.class);
+        } catch (Exception e) {
+            log.warn("AnnexServiceApi unavailable; budget file categories will stay free-text", e);
+            return null;
+        }
+        if (svc == null) {
+            return null;
+        }
+        return (currentValue, onChange) -> {
+            ComboBox<String> picker = AnnexPickers.pickerWithoutLabel(
+                    "files.category.placeholder",
+                    BUDGET_FILE_CATEGORY_TABLE,
+                    svc,
+                    AnnexPickers.currentLanguage());
+            picker.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            picker.setAriaLabel(I18n.t("files.category.placeholder"));
+            picker.setWidthFull();
+            // Seed the value before the listener so the initial set does not fire
+            // onChange (which, for a committed file, would hit the backend).
+            AnnexPickers.select(picker, currentValue);
+            picker.addValueChangeListener(e -> onChange.accept(e.getValue()));
+            return picker;
+        };
     }
 
     /**

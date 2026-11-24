@@ -29,6 +29,8 @@ import java.util.List;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
+//TO DO: AnnexPicker File category
+
 /**
  * Shared form of the academic period create/update dialogs: every editable
  * {@link AcademicPeriodDto} field is declared here once. {@code id} is never

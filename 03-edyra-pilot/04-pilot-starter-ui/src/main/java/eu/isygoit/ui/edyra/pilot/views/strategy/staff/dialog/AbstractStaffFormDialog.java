@@ -1,5 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog;
 
+//TO DO: AnnexPicker File category
+
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
