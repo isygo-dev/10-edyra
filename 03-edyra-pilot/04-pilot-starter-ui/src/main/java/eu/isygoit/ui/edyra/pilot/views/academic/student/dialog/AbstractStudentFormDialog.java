@@ -711,6 +711,8 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         dto.setAllergies(allergiesField.getValue());
         dto.setMedicalNotes(medicalNotesArea.getValue());
         dto.setNotes(notesArea.getValue());
+
+        dto.setCategory(singleFileManager.getFileCategory());
     }
 
     /* ══════════════════════════════════════════════════════════════

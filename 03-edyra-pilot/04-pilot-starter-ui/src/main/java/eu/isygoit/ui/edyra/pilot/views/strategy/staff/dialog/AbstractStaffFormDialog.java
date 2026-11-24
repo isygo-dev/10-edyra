@@ -631,6 +631,8 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         dto.setTrainings(chipsToList(trainingsField));
 
         dto.setNotes(notesField.getValue());
+
+        dto.setCategory(singleFileManager.getFileCategory());
     }
 
     /* ══════════════════════════════════════════════════════════════

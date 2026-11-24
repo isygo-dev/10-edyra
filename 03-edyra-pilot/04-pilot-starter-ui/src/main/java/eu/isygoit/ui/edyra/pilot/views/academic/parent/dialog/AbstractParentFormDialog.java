@@ -529,6 +529,8 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
         dto.setReceiveEmailNotifications(receiveEmailNotifications.getValue());
         dto.setReceiveSmsNotifications(receiveSmsNotifications.getValue());
         dto.setReceivePushNotifications(receivePushNotifications.getValue());
+
+        dto.setCategory(singleFileManager.getFileCategory());
     }
 
     private boolean isValid() {

@@ -130,7 +130,7 @@ final class TeacherStaffEditor {
     private final TextArea notes = PilotDialogLayout.tall(new TextArea(I18n.t("staff.field.notes")));
     private final ProfilePhotoSection photoSection;
     private List<ServiceMinDto> allServices = List.of();
-    private OneFilesManager primaryFile;
+    private OneFilesManager singleFileManager;
     private AdditionalFilesManager<StaffLinkedFileDto> additionalFiles;
 
     TeacherStaffEditor(StaffDto staff,
@@ -325,6 +325,8 @@ final class TeacherStaffEditor {
         staff.setTrainings(chipsToList(trainings));
 
         staff.setNotes(notes.getValue());
+
+        staff.setCategory(singleFileManager.getFileCategory());
         return staff;
     }
 
@@ -334,17 +336,17 @@ final class TeacherStaffEditor {
             ResponseEntity<StaffDto> response = staffService.uploadImage(staffId, photoSection.getSelectedFile());
             requireSuccess(response, "staff.image.upload.error");
         }
-        if (primaryFile.isMarkedForDeletion() && primaryFile.getPendingFile() == null) {
+        if (singleFileManager.isMarkedForDeletion() && singleFileManager.getPendingFile() == null) {
             ResponseEntity<Boolean> response = staffService.deleteFile(staffId);
             requireSuccess(response, "staff.file.delete.error");
             if (Boolean.FALSE.equals(response.getBody())) {
                 throw new IllegalStateException(I18n.t("staff.file.delete.error", "Delete was rejected"));
             }
         }
-        if (primaryFile.getPendingFile() != null) {
+        if (singleFileManager.getPendingFile() != null) {
             ResponseEntity<StaffDto> response =
-                    staffService.uploadFile(staffId, primaryFile.getPendingFile().toMultipartFile());
-            primaryFile.getPendingFile().storeSingleCategory(cat -> staffService.updateFileCategory(staffId, cat));
+                    staffService.uploadFile(staffId, singleFileManager.getPendingFile().toMultipartFile());
+            singleFileManager.getPendingFile().storeSingleCategory(cat -> staffService.updateFileCategory(staffId, cat));
             requireSuccess(response, "staff.file.upload.error");
         }
         for (var pending : additionalFiles.getPendingFiles()) {
@@ -576,7 +578,7 @@ final class TeacherStaffEditor {
 
         VerticalLayout primary = PilotDialogLayout.section(
                 I18n.t("staff.field.primary.document"), VaadinIcon.FILE_TEXT_O);
-        primaryFile = OneFilesManager.create()
+        singleFileManager = OneFilesManager.create()
                 .dropLabel(I18n.t(sourceId() == null ? "staff.upload.drop.single" : "staff.upload.drop.single.replace"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
@@ -591,9 +593,9 @@ final class TeacherStaffEditor {
                         : staffService.downloadFile(sourceId(), null))
                 .build();
         if (source != null && source.getOriginalFileName() != null && !source.getOriginalFileName().isBlank()) {
-            primaryFile.setFile(source);
+            singleFileManager.setFile(source);
         }
-        primary.add(PilotDialogLayout.help(I18n.t("staff.field.primary.document.help")), primaryFile);
+        primary.add(PilotDialogLayout.help(I18n.t("staff.field.primary.document.help")), singleFileManager);
 
         VerticalLayout multi = PilotDialogLayout.section(
                 I18n.t("staff.field.additional.files"), VaadinIcon.FILE);

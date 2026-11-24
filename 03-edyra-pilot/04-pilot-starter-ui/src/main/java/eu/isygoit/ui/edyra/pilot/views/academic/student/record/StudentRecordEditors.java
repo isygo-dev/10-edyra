@@ -63,39 +63,39 @@ final class StudentRecordEditors {
     }
 
     static RecordSection.Editor identity(Supplier<StudentDto> target) {
-        StudentDto s = target.get();
+        StudentDto studentDto = target.get();
 
         TextField code = new TextField(I18n.t("student.field.code"));
         code.setReadOnly(true);
-        code.setValue(nvl(s.getCode()));
+        code.setValue(nvl(studentDto.getCode()));
 
         TextField title = new TextField(I18n.t("student.field.title"));
         title.setPlaceholder(I18n.t("student.field.title.placeholder"));
-        title.setValue(nvl(s.getTitle()));
+        title.setValue(nvl(studentDto.getTitle()));
 
         ComboBox<IEnumGender.Types> gender = new ComboBox<>(I18n.t("student.field.gender"));
         gender.setItems(IEnumGender.Types.values());
         gender.setItemLabelGenerator(g -> I18n.t("student.gender." + g.name()));
-        gender.setValue(s.getGender());
+        gender.setValue(studentDto.getGender());
 
         TextField firstName = required("student.field.first.name", "student.field.first.name.placeholder");
-        firstName.setValue(nvl(s.getFirstName()));
+        firstName.setValue(nvl(studentDto.getFirstName()));
         TextField lastName = required("student.field.last.name", "student.field.last.name.placeholder");
-        lastName.setValue(nvl(s.getLastName()));
+        lastName.setValue(nvl(studentDto.getLastName()));
 
         DatePicker birthDate = new DatePicker(I18n.t("student.field.birth.date"));
         MaskedDatePicker.applyMask(birthDate);
         birthDate.setMax(LocalDate.now());
-        birthDate.setValue(s.getBirthDate());
+        birthDate.setValue(studentDto.getBirthDate());
 
         TextField birthPlace = new TextField(I18n.t("student.field.birth.place"));
         birthPlace.setPlaceholder(I18n.t("student.field.birth.place.placeholder"));
-        birthPlace.setValue(nvl(s.getBirthPlace()));
+        birthPlace.setValue(nvl(studentDto.getBirthPlace()));
 
         TextField nationalId = new TextField(I18n.t("student.field.national.id"));
-        nationalId.setValue(nvl(s.getNationalId()));
+        nationalId.setValue(nvl(studentDto.getNationalId()));
         TextField nationality = new TextField(I18n.t("student.field.nationality"));
-        nationality.setValue(nvl(s.getNationality()));
+        nationality.setValue(nvl(studentDto.getNationality()));
 
         FormLayout form = PilotDialogLayout.responsiveForm();
         form.add(code, title);
@@ -124,25 +124,25 @@ final class StudentRecordEditors {
     }
 
     static RecordSection.Editor contact(Supplier<StudentDto> target) {
-        StudentDto s = target.get();
+        StudentDto studentDto = target.get();
 
         EmailField email = new EmailField(I18n.t("student.field.email"));
         email.setRequired(true);
         email.setPlaceholder(I18n.t("student.field.email.placeholder"));
-        email.setValue(nvl(s.getEmail()));
+        email.setValue(nvl(studentDto.getEmail()));
 
         PhoneField phone = new PhoneField(I18n.t("student.field.phone"));
         phone.setPlaceholder(I18n.t("student.field.phone.placeholder"));
-        phone.setValue(nvl(s.getPhone()));
+        phone.setValue(nvl(studentDto.getPhone()));
 
         TextField address = new TextField(I18n.t("student.field.address"));
-        address.setValue(nvl(s.getAddress()));
+        address.setValue(nvl(studentDto.getAddress()));
         TextField city = new TextField(I18n.t("student.field.city"));
-        city.setValue(nvl(s.getCity()));
+        city.setValue(nvl(studentDto.getCity()));
         TextField postalCode = new TextField(I18n.t("student.field.postal.code"));
-        postalCode.setValue(nvl(s.getPostalCode()));
+        postalCode.setValue(nvl(studentDto.getPostalCode()));
         TextField country = new TextField(I18n.t("student.field.country"));
-        country.setValue(nvl(s.getCountry()));
+        country.setValue(nvl(studentDto.getCountry()));
 
         FormLayout form = PilotDialogLayout.responsiveForm();
         form.add(email, phone);
@@ -178,31 +178,31 @@ final class StudentRecordEditors {
     static RecordSection.Editor academic(Supplier<StudentDto> target,
                                          SchoolLevelServiceApi levelService,
                                          SchoolClassServiceApi classService) {
-        StudentDto s = target.get();
+        StudentDto studentDto = target.get();
 
         ComboBox<String> category = StudentAcademicPickers.categoryCombo();
-        StudentAcademicPickers.selectCategory(category, s.getStudentCategory());
+        StudentAcademicPickers.selectCategory(category, studentDto.getStudentCategory());
 
         ComboBox<IEnumStudentStatus.Types> status = new ComboBox<>(I18n.t("student.field.status"));
         status.setItems(IEnumStudentStatus.Types.values());
         status.setItemLabelGenerator(v -> I18n.t("student.status." + v.name()));
         status.setRequired(true);
-        status.setValue(s.getStatus());
+        status.setValue(studentDto.getStatus());
         // Moved by the workflow (Change status action), never edited here.
         status.setReadOnly(true);
 
         TextField previousSchool = new TextField(I18n.t("student.field.previous.school"));
         previousSchool.setPlaceholder(I18n.t("student.field.previous.school.placeholder"));
-        previousSchool.setValue(nvl(s.getPreviousSchool()));
+        previousSchool.setValue(nvl(studentDto.getPreviousSchool()));
 
         TextField previousClass = new TextField(I18n.t("student.field.previous.class"));
         previousClass.setPlaceholder(I18n.t("student.field.previous.class.placeholder"));
-        previousClass.setValue(nvl(s.getPreviousClass()));
+        previousClass.setValue(nvl(studentDto.getPreviousClass()));
 
         MultiSelectComboBox<SchoolLevelMinDto> levels = StudentAcademicPickers.levelPicker(levelService);
-        StudentAcademicPickers.selectLevels(levels, s.getLevels());
+        StudentAcademicPickers.selectLevels(levels, studentDto.getLevels());
         MultiSelectComboBox<SchoolClassMinDto> classes = StudentAcademicPickers.classPicker(classService);
-        StudentAcademicPickers.selectClasses(classes, s.getClasses());
+        StudentAcademicPickers.selectClasses(classes, studentDto.getClasses());
 
         FormLayout form = PilotDialogLayout.responsiveForm();
         form.add(category, status);
@@ -239,33 +239,33 @@ final class StudentRecordEditors {
     }
 
     static RecordSection.Editor learning(Supplier<StudentDto> target) {
-        StudentDto s = target.get();
+        StudentDto studentDto = target.get();
 
         MultiSelectComboBox<IEnumLanguage.Types> languages =
                 new MultiSelectComboBox<>(I18n.t("student.field.languages"));
         languages.setItems(IEnumLanguage.Types.values());
         languages.setItemLabelGenerator(l -> I18n.t("language." + l.name()));
         languages.setWidthFull();
-        languages.setValue(s.getLanguages() == null ? new HashSet<>() : new HashSet<>(s.getLanguages()));
+        languages.setValue(studentDto.getLanguages() == null ? new HashSet<>() : new HashSet<>(studentDto.getLanguages()));
 
         Checkbox hasSpecialNeeds = new Checkbox(I18n.t("student.field.has.special.needs"));
-        hasSpecialNeeds.setValue(Boolean.TRUE.equals(s.getHasSpecialNeeds()));
+        hasSpecialNeeds.setValue(Boolean.TRUE.equals(studentDto.getHasSpecialNeeds()));
         TextArea specialNeeds = PilotDialogLayout.tall(new TextArea(I18n.t("student.field.special.needs.description")));
-        specialNeeds.setValue(nvl(s.getSpecialNeedsDescription()));
+        specialNeeds.setValue(nvl(studentDto.getSpecialNeedsDescription()));
 
         Checkbox hasScholarship = new Checkbox(I18n.t("student.field.has.scholarship"));
-        hasScholarship.setValue(Boolean.TRUE.equals(s.getHasScholarship()));
+        hasScholarship.setValue(Boolean.TRUE.equals(studentDto.getHasScholarship()));
         TextField scholarshipReference = new TextField(I18n.t("student.field.scholarship.reference"));
-        scholarshipReference.setValue(nvl(s.getScholarshipReference()));
+        scholarshipReference.setValue(nvl(studentDto.getScholarshipReference()));
 
         TextField bloodType = new TextField(I18n.t("student.field.blood.type"));
         bloodType.setPlaceholder(I18n.t("student.field.blood.type.placeholder"));
-        bloodType.setValue(nvl(s.getBloodType()));
+        bloodType.setValue(nvl(studentDto.getBloodType()));
         TextField allergies = new TextField(I18n.t("student.field.allergies"));
         allergies.setPlaceholder(I18n.t("student.field.allergies.placeholder"));
-        allergies.setValue(nvl(s.getAllergies()));
+        allergies.setValue(nvl(studentDto.getAllergies()));
         TextArea medicalNotes = PilotDialogLayout.tall(new TextArea(I18n.t("student.field.medical.notes")));
-        medicalNotes.setValue(nvl(s.getMedicalNotes()));
+        medicalNotes.setValue(nvl(studentDto.getMedicalNotes()));
 
         FormLayout form = PilotDialogLayout.responsiveForm();
         form.add(languages, 2);
@@ -305,8 +305,8 @@ final class StudentRecordEditors {
      * when one of them does.
      */
     static RecordSection.Editor documents(Supplier<StudentDto> target, StudentFacadeServiceApi service) {
-        StudentDto s = target.get();
-        Long id = s.getId();
+        StudentDto studentDto = target.get();
+        Long id = studentDto.getId();
 
         OneFilesManager single = OneFilesManager.create()
                 .dropLabel(I18n.t("student.upload.drop.single.replace"))
@@ -320,8 +320,8 @@ final class StudentRecordEditors {
                 })
                 .downloader((fileId, version) -> service.downloadFile(id, null))
                 .build();
-        if (StringUtils.hasText(s.getOriginalFileName())) {
-            single.setFile(s);
+        if (StringUtils.hasText(studentDto.getOriginalFileName())) {
+            single.setFile(studentDto);
         }
 
         AdditionalFilesManager<StudentLinkedFileDto> multi = AdditionalFilesManager.<StudentLinkedFileDto>empty()
@@ -343,7 +343,7 @@ final class StudentRecordEditors {
                 })
                 .onFilesChanged(files -> target.get().setAdditionalFiles(files))
                 .build();
-        multi.setFiles(s.getAdditionalFiles() == null ? new ArrayList<>() : new ArrayList<>(s.getAdditionalFiles()));
+        multi.setFiles(studentDto.getAdditionalFiles() == null ? new ArrayList<>() : new ArrayList<>(studentDto.getAdditionalFiles()));
 
         VerticalLayout layout = PilotDialogLayout.stack();
         layout.setPadding(false);
