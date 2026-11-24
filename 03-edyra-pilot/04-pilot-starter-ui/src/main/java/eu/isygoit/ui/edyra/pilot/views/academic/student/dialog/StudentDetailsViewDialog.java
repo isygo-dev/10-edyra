@@ -359,22 +359,22 @@ public class StudentDetailsViewDialog extends PilotDetailsDialog {
         if (name == null || name.isBlank()) return null;
 
 
-        OneFilesManager fileManager = OneFilesManager.create()
+        OneFilesManager singleFileManager = OneFilesManager.create()
                 .readOnly(true)
                 .downloader((fileId, version) -> service.downloadFile(dto.getId(), null))
                 .build();
-        fileManager.setFile(dto);
-        return fileManager;
+        singleFileManager.setFile(dto);
+        return singleFileManager;
     }
 
     private Component buildMultiFileSection() {
 
-        AdditionalFilesManager<?> manager = AdditionalFilesManager.from(dto.getAdditionalFiles())
+        AdditionalFilesManager<?> additionalFilesManager = AdditionalFilesManager.from(dto.getAdditionalFiles())
                 .emptyMessage(I18n.t("student.dialog.details.files.empty"))
                 .readOnly(true)
                 .downloader((fileId, version) -> service.download(dto.getId(), fileId, version))
                 .build();
 
-        return manager;
+        return additionalFilesManager;
     }
 }

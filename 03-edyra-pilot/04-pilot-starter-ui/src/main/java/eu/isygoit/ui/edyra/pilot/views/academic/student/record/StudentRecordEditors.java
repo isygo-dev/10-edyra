@@ -308,7 +308,7 @@ final class StudentRecordEditors {
         StudentDto studentDto = target.get();
         Long id = studentDto.getId();
 
-        OneFilesManager single = OneFilesManager.create()
+        OneFilesManager singleFileManager = OneFilesManager.create()
                 .dropLabel(I18n.t("student.upload.drop.single.replace"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
@@ -321,7 +321,7 @@ final class StudentRecordEditors {
                 .downloader((fileId, version) -> service.downloadFile(id, null))
                 .build();
         if (StringUtils.hasText(studentDto.getOriginalFileName())) {
-            single.setFile(studentDto);
+            singleFileManager.setFile(studentDto);
         }
 
         AdditionalFilesManager<StudentLinkedFileDto> multi = AdditionalFilesManager.<StudentLinkedFileDto>empty()
@@ -349,13 +349,13 @@ final class StudentRecordEditors {
         layout.setPadding(false);
         layout.add(
                 PilotDialogLayout.section(I18n.t("student.field.primary.document"), VaadinIcon.FILE_TEXT_O),
-                PilotDialogLayout.help(I18n.t("student.field.primary.document.help")), single,
+                PilotDialogLayout.help(I18n.t("student.field.primary.document.help")), singleFileManager,
                 PilotDialogLayout.section(I18n.t("student.field.additional.files"), VaadinIcon.FILE),
                 PilotDialogLayout.help(I18n.t("student.field.additional.files.help")), multi);
 
         return RecordSection.Editor.of(layout, dto -> {
             int failures = 0;
-            if (single.isMarkedForDeletion() && single.getPendingFile() == null) {
+            if (singleFileManager.isMarkedForDeletion() && singleFileManager.getPendingFile() == null) {
                 try {
                     service.deleteFile(id);
                     dto.setOriginalFileName(null);
@@ -364,11 +364,11 @@ final class StudentRecordEditors {
                     log.warn("Single file delete failed for student {}", id, ex);
                 }
             }
-            if (single.getPendingFile() != null) {
+            if (singleFileManager.getPendingFile() != null) {
                 try {
                     ResponseEntity<StudentDto> response =
-                            service.uploadFile(id, single.getPendingFile().toMultipartFile());
-                    single.getPendingFile().storeSingleCategory(cat -> service.updateFileCategory(id, cat));
+                            service.uploadFile(id, singleFileManager.getPendingFile().toMultipartFile());
+                    singleFileManager.getPendingFile().storeSingleCategory(cat -> service.updateFileCategory(id, cat));
                     if (response == null || !response.getStatusCode().is2xxSuccessful()) {
                         failures++;
                     }

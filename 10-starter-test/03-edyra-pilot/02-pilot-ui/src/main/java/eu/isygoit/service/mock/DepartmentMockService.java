@@ -187,7 +187,7 @@ public class DepartmentMockService implements DepartmentFacadeServiceApi {
     public ResponseEntity<Boolean> updateAdditionalFileCategory(Long p, Long f, String category) {
         Optional<DepartmentDto> opt = store.findDepartment(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
-        opt.get().getAdditionalFiles().stream().filter(x -> f.equals(x.getId())).forEach(x -> x.setCategory(category));
+        opt.get().getAdditionalFiles().stream().filter(x -> f.equals(x.getId())).forEach(x -> x.setFileCategory(category));
         return ResponseEntity.ok(true);
     }
 
@@ -340,7 +340,7 @@ public class DepartmentMockService implements DepartmentFacadeServiceApi {
     public ResponseEntity<Boolean> updateFileCategory(Long parentId, String category) {
         Optional<DepartmentDto> opt = store.findDepartment(parentId);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
-        opt.get().setCategory(category);
+        opt.get().setFileCategory(category);
         return ResponseEntity.ok(true);
     }
 

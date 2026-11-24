@@ -20,7 +20,7 @@ import org.hibernate.annotations.DynamicUpdate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_SERVICE_FILE)
-public class ServiceFile extends FileModel<Long> implements IFileEntity {
+public class ServiceFile extends FileModel<Long> implements ISingleFileEntity {
 
     @Id
     @SequenceGenerator(name = "service_file_sequence_generator",

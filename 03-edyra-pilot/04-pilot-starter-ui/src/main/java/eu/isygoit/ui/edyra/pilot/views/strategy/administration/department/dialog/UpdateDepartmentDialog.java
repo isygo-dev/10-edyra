@@ -29,7 +29,7 @@ public class UpdateDepartmentDialog extends AbstractDepartmentFormDialog {
 
         buildForm();
         fillFrom(original);
-        filesManager.setFiles(original.getAdditionalFiles() != null
+        additionalFilesManager.setFiles(original.getAdditionalFiles() != null
                 ? new ArrayList<>(original.getAdditionalFiles())
                 : new ArrayList<>());
     }
@@ -61,7 +61,7 @@ public class UpdateDepartmentDialog extends AbstractDepartmentFormDialog {
     @Override
     Long persist(DepartmentDto dto) {
         if (dto.getAdditionalFiles() == null) {
-            dto.setAdditionalFiles(new ArrayList<>(filesManager.getFiles()));
+            dto.setAdditionalFiles(new ArrayList<>(additionalFilesManager.getFiles()));
         }
         ResponseEntity<DepartmentDto> response = service.update(dto.getId(), dto);
         if (!response.getStatusCode().is2xxSuccessful()) {

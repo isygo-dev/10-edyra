@@ -58,7 +58,7 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileDto<Long>> ex
     /**
      * Staged attachments; created by the subclass form.
      */
-    AdditionalFilesManager<F> filesManager;
+    AdditionalFilesManager<F> additionalFilesManager;
 
     AbstractBudgetFileFormDialog(String title, Runnable onSuccess, String messagePrefix, boolean creating) {
         super(title, onSuccess);
@@ -225,7 +225,7 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileDto<Long>> ex
      */
     final Component filesSection(String titleKey) {
         VerticalLayout section = PilotDialogLayout.section(I18n.t(titleKey), VaadinIcon.FILE);
-        section.add(filesManager);
+        section.add(additionalFilesManager);
         return section;
     }
 
@@ -245,7 +245,7 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileDto<Long>> ex
                 return false;
             }
 
-            boolean hadPending = filesManager.hasPendingFiles();
+            boolean hadPending = additionalFilesManager.hasPendingFiles();
             int[] outcome = uploadPending(id);
             append(successMessage(outcome[0], outcome[1], hadPending));
             return true;
@@ -263,14 +263,14 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileDto<Long>> ex
     private int[] uploadPending(Long id) {
         int uploaded = 0;
         int failed = 0;
-        for (PendingFile pending : filesManager.getPendingFiles()) {
+        for (PendingFile pending : additionalFilesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<F>> response = upload(id, pending.toMultipartFile());
                 pending.storeCategory(response, (fid, cat) -> updateCategory(id, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     if (!creating) {
                         for (F file : response.getBody()) {
-                            filesManager.addFile(file);
+                            additionalFilesManager.addFile(file);
                         }
                     }
                     uploaded += response.getBody().size();
@@ -284,7 +284,7 @@ abstract class AbstractBudgetFileFormDialog<D, F extends LinkedFileDto<Long>> ex
                 append(I18n.t("budget.upload.error", ex.getMessage()));
             }
         }
-        filesManager.clearPendingFiles();
+        additionalFilesManager.clearPendingFiles();
         return new int[]{uploaded, failed};
     }
 

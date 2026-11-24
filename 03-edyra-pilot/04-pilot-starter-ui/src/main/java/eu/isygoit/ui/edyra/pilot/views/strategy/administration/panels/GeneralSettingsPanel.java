@@ -168,7 +168,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
     private OneFilesManager singleFileManager;
 
     // ─── Multi-file ───────────────────────────────────────────────────
-    private AdditionalFilesManager<InstitutionLinkedFileDto> filesManager;
+    private AdditionalFilesManager<InstitutionLinkedFileDto> additionalFilesManager;
 
     // ==================================================================
     // Constructor
@@ -826,7 +826,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
         help.addClassName("edyra-strategic-administration-panels-general-settings-panel-help-7964932");
         block.add(help);
 
-        filesManager = AdditionalFilesManager.<InstitutionLinkedFileDto>empty()
+        additionalFilesManager = AdditionalFilesManager.<InstitutionLinkedFileDto>empty()
                 .dropLabel(I18n.t("administration.institution.upload.multi"))
                 .staging(true)
                 .maxFileSize(20 * 1024 * 1024)
@@ -851,7 +851,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
                 .onFilesChanged(institution::setAdditionalFiles)
                 .build();
 
-        block.add(filesManager);
+        block.add(additionalFilesManager);
         return block;
     }
 
@@ -873,7 +873,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
             }
         }
 
-        filesManager.setFiles(source.getAdditionalFiles() != null
+        additionalFilesManager.setFiles(source.getAdditionalFiles() != null
                 ? new ArrayList<>(source.getAdditionalFiles())
                 : new ArrayList<>());
     }
@@ -1245,8 +1245,8 @@ public class GeneralSettingsPanel extends VerticalLayout {
             }
 
             /* 4. Multi-file (staged) */
-            if (institutionId != null && filesManager != null) {
-                for (PendingFile pending : filesManager.getPendingFiles()) {
+            if (institutionId != null && additionalFilesManager != null) {
+                for (PendingFile pending : additionalFilesManager.getPendingFiles()) {
                     try {
                         ResponseEntity<List<InstitutionLinkedFileDto>> upResp =
                                 service.uploadAdditionalFile(institutionId, pending.toMultipartFile());
@@ -1268,7 +1268,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
                                 .addThemeVariants(NotificationVariant.LUMO_ERROR);
                     }
                 }
-                filesManager.clearPendingFiles();
+                additionalFilesManager.clearPendingFiles();
                 // the list held by the DTO predates the uploads: drop it so the server list is fetched again
                 institution.setAdditionalFiles(null);
             }

@@ -62,12 +62,12 @@ public class ServiceDetailsViewDialog extends PilotDetailsDialog {
 
         VerticalLayout files = PilotDialogLayout.section(
                 I18n.t("service.field.additional.files"), VaadinIcon.FILE);
-        AdditionalFilesManager<?> manager = AdditionalFilesManager.from(dto.getAdditionalFiles())
+        AdditionalFilesManager<?> additionalFilesManager = AdditionalFilesManager.from(dto.getAdditionalFiles())
                 .emptyMessage(I18n.t("service.dialog.details.files.empty"))
                 .readOnly(true)
                 .downloader((fileId, version) -> service.download(dto.getId(), fileId, version))
                 .build();
-        files.add(manager);
+        files.add(additionalFilesManager);
         addTab(I18n.t("common.details.section.files"), files);
 
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());

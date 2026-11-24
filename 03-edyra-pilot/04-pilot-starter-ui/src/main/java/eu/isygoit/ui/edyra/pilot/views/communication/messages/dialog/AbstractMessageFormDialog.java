@@ -59,7 +59,7 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  *
  * <p>Subclasses implement {@link #persist(MessageDto)} to return the stored
  * message id (create) or the existing id (update). After a successful persist,
- * pending attachments staged in {@link #filesManager} are uploaded against the
+ * pending attachments staged in {@link #additionalFilesManager} are uploaded against the
  * returned id — the same pattern used by {@code AbstractStudentFormDialog}.
  *
  * <p>Attachment categories are backed by the annex table
@@ -95,7 +95,7 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
     MultiSelectComboBox<RecipientGroupMinDto> targetGroupsCombo;
 
     /* Files */
-    AdditionalFilesManager<MessageLinkedFileDto> filesManager;
+    AdditionalFilesManager<MessageLinkedFileDto> additionalFilesManager;
 
     /**
      * Resolved lazily so a missing bean does not break dialog construction.
@@ -251,7 +251,7 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("message.dialog.section.files"), VaadinIcon.FILE);
 
-        filesManager = customizeMultiFile(AdditionalFilesManager.<MessageLinkedFileDto>empty()
+        additionalFilesManager = customizeMultiFile(AdditionalFilesManager.<MessageLinkedFileDto>empty()
                 .dropLabel(I18n.t("message.upload.drop.multi"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
@@ -259,7 +259,7 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
                 .categoryEditor(fileCategoryEditor()))
                 .build();
 
-        section.add(PilotDialogLayout.help(I18n.t("message.field.files.help")), filesManager);
+        section.add(PilotDialogLayout.help(I18n.t("message.field.files.help")), additionalFilesManager);
         return section;
     }
 
@@ -509,7 +509,7 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
      */
     private int uploadAttachments(Long messageId) {
         int failures = 0;
-        for (PendingFile pending : filesManager.getPendingFiles()) {
+        for (PendingFile pending : additionalFilesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<MessageLinkedFileDto>> response =
                         service.uploadAdditionalFile(messageId, pending.toMultipartFile());
@@ -527,7 +527,7 @@ abstract class AbstractMessageFormDialog extends AbstractEditionDialog {
                 append(I18n.t("message.upload.error", ex.getMessage()));
             }
         }
-        filesManager.clearPendingFiles();
+        additionalFilesManager.clearPendingFiles();
         return failures;
     }
 }

@@ -53,7 +53,7 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
     TextField siteField;
     TextArea descriptionField;
     Checkbox activeCheckbox;
-    AdditionalFilesManager<ServiceLinkedFileDto> filesManager;
+    AdditionalFilesManager<ServiceLinkedFileDto> additionalFilesManager;
 
     AbstractServiceFormDialog(String title,
                               Runnable onSuccess,
@@ -129,13 +129,13 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("service.field.additional.files"), VaadinIcon.FILE);
 
-        filesManager = customizeFiles(AdditionalFilesManager.<ServiceLinkedFileDto>empty()
+        additionalFilesManager = customizeFiles(AdditionalFilesManager.<ServiceLinkedFileDto>empty()
                 .dropLabel(I18n.t("service.upload.drop.label"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
                 .build();
-        section.add(filesManager);
+        section.add(additionalFilesManager);
         return section;
     }
 
@@ -213,13 +213,13 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
     private void uploadPendingFiles(Long svcId) {
         int uploaded = 0;
         int failed = 0;
-        for (PendingFile pending : filesManager.getPendingFiles()) {
+        for (PendingFile pending : additionalFilesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<ServiceLinkedFileDto>> response =
                         service.uploadAdditionalFile(svcId, pending.toMultipartFile());
                 pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(svcId, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                    for (ServiceLinkedFileDto f : response.getBody()) filesManager.addFile(f);
+                    for (ServiceLinkedFileDto f : response.getBody()) additionalFilesManager.addFile(f);
                     uploaded += response.getBody().size();
                 } else {
                     failed++;
@@ -231,7 +231,7 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
                 append(I18n.t("service.upload.error", ex.getMessage()));
             }
         }
-        filesManager.clearPendingFiles();
+        additionalFilesManager.clearPendingFiles();
 
         if (creating && failed > 0) {
             append(I18n.t(messagePrefix + ".success.but.upload.failed", failed));

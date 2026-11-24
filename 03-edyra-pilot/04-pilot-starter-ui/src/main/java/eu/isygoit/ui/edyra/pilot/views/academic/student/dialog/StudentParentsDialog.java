@@ -299,13 +299,13 @@ public class StudentParentsDialog extends DetailsViewDialog {
             VerticalLayout primary = PilotDialogLayout.section(
                     I18n.t("parent.dialog.details.section.primary.document"), VaadinIcon.FILE_TEXT_O);
 
-            OneFilesManager primaryFile = OneFilesManager.create()
+            OneFilesManager singleFileManager = OneFilesManager.create()
                     .readOnly(true)
                     .downloader((fileId, version) -> parentService.downloadFile(full.getId(), null))
                     .build();
-            primaryFile.setFile(full);
+            singleFileManager.setFile(full);
 
-            primary.add(primaryFile);
+            primary.add(singleFileManager);
             card.add(primary);
         }
 
@@ -314,14 +314,14 @@ public class StudentParentsDialog extends DetailsViewDialog {
             VerticalLayout multi = PilotDialogLayout.section(
                     I18n.t("parent.dialog.details.section.additional.files"), VaadinIcon.FILE);
 
-            AdditionalFilesManager<?> additionalFiles = AdditionalFilesManager
+            AdditionalFilesManager<?> additionalFilesManager = AdditionalFilesManager
                     .from(full.getAdditionalFiles())
                     .emptyMessage(I18n.t("parent.dialog.details.files.empty"))
                     .readOnly(true)
                     .downloader((fileId, version) -> parentService.download(full.getId(), fileId, version))
                     .build();
 
-            multi.add(additionalFiles);
+            multi.add(additionalFilesManager);
             card.add(multi);
         }
 

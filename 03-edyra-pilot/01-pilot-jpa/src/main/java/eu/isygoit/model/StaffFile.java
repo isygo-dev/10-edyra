@@ -28,7 +28,7 @@ import org.hibernate.annotations.DynamicUpdate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_STAFF_FILE)
-public class StaffFile extends FileModel<Long> implements IFileEntity {
+public class StaffFile extends FileModel<Long> implements ISingleFileEntity {
 
     @Id
     @SequenceGenerator(

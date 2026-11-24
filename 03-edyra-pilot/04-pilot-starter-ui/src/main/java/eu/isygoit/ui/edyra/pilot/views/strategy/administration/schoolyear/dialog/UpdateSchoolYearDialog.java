@@ -35,7 +35,7 @@ public class UpdateSchoolYearDialog extends AbstractSchoolYearFormDialog {
 
         buildForm();
         fillFrom(original);
-        filesManager.setFiles(original.getAdditionalFiles() != null
+        additionalFilesManager.setFiles(original.getAdditionalFiles() != null
                 ? new ArrayList<>(original.getAdditionalFiles())
                 : new ArrayList<>());
     }
@@ -68,7 +68,7 @@ public class UpdateSchoolYearDialog extends AbstractSchoolYearFormDialog {
     Long persist(SchoolYearDto dto) {
         // Keep the DTO in sync with the committed list even if onFilesChanged did not fire.
         if (dto.getAdditionalFiles() == null) {
-            dto.setAdditionalFiles(new ArrayList<>(filesManager.getFiles()));
+            dto.setAdditionalFiles(new ArrayList<>(additionalFilesManager.getFiles()));
         }
 
         ResponseEntity<SchoolYearDto> response = service.update(dto.getId(), dto);

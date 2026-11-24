@@ -27,7 +27,7 @@ import org.hibernate.annotations.DynamicUpdate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_INSTITUTION_FILE)
-public class InstitutionFile extends FileModel<Long> implements IFileEntity {
+public class InstitutionFile extends FileModel<Long> implements ISingleFileEntity {
 
     @Id
     @SequenceGenerator(name = "institution_file_sequence_generator", sequenceName = "institution_file_sequence", allocationSize = 1)

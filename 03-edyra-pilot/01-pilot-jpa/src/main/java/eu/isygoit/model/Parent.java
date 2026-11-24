@@ -73,7 +73,7 @@ public class Parent extends AuditableEntity<Long>
         implements ITenantAssignable,
         ICodeAssignable,
         IImageEntity,
-        IFileEntity,
+        ISingleFileEntity,
         IMultiFileEntity<ParentLinkedFile>,
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
@@ -254,7 +254,7 @@ public class Parent extends AuditableEntity<Long>
 
     @Criteria(1)
     @Column(name = ComSchemaColumnConstantName.C_CATEGORY, table = SchemaTableConstantName.T_PARENT_FILE)
-    private String category;
+    private String fileCategory;
 
     /**
      * When the stored file was first uploaded (file audit, in the file table).

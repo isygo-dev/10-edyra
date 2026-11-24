@@ -67,7 +67,7 @@ import java.util.Map;
 )
 public class Department extends AuditableEntity<Long>
         implements ITenantAssignable, ICodeAssignable,
-        IImageEntity, IFileEntity,
+        IImageEntity, ISingleFileEntity,
         IMultiFileEntity<DepartmentLinkedFile>,
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
@@ -188,7 +188,7 @@ public class Department extends AuditableEntity<Long>
     @Criteria(1)
     @Column(name = ComSchemaColumnConstantName.C_CATEGORY,
             table = SchemaTableConstantName.T_DEPARTMENT_FILE)
-    private String category;
+    private String fileCategory;
 
     /**
      * When the stored file was first uploaded (file audit, in the file table).

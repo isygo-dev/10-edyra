@@ -54,7 +54,7 @@ public class UpdateBudgetLineItemDialog extends AbstractBudgetLineItemFormDialog
     @Override
     Long persist(BudgetLineItemDto dto) {
         if (dto.getAdditionalFiles() == null) {
-            dto.setAdditionalFiles(new ArrayList<>(filesManager.getFiles()));
+            dto.setAdditionalFiles(new ArrayList<>(additionalFilesManager.getFiles()));
         }
         ResponseEntity<BudgetLineItemDto> response = lineService.update(dto.getId(), dto);
         if (!response.getStatusCode().is2xxSuccessful()) {

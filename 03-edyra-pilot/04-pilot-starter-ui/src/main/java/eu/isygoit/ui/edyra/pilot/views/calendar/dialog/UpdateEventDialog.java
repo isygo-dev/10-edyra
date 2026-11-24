@@ -42,8 +42,8 @@ public class UpdateEventDialog extends AbstractEventFormDialog {
             categoryCombo.setReadOnly(true);
         }
 
-        if (filesManager != null) {
-            filesManager.setFiles(original.getAdditionalFiles() != null
+        if (additionalFilesManager != null) {
+            additionalFilesManager.setFiles(original.getAdditionalFiles() != null
                     ? new ArrayList<>(original.getAdditionalFiles())
                     : new ArrayList<>());
         }

@@ -69,7 +69,7 @@ import java.util.Map;
 )
 public class Service extends AuditableEntity<Long>
         implements ITenantAssignable, ICodeAssignable,
-        IImageEntity, IFileEntity,
+        IImageEntity, ISingleFileEntity,
         IMultiFileEntity<ServiceLinkedFile>,
         IStatusAssignable<IEnumEnabledBinaryStatus.Types> {
 
@@ -189,7 +189,7 @@ public class Service extends AuditableEntity<Long>
 
     @Criteria(1)
     @Column(name = ComSchemaColumnConstantName.C_CATEGORY, table = SchemaTableConstantName.T_SERVICE_FILE)
-    private String category;
+    private String fileCategory;
 
     /**
      * When the stored file was first uploaded (file audit, in the file table).

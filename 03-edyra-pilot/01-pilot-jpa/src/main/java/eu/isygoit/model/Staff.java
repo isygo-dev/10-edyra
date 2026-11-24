@@ -66,7 +66,7 @@ import java.util.Map;
 public class Staff extends AuditableEntity<Long>
         implements ITenantAssignable, ICodeAssignable,
         IImageEntity,
-        IFileEntity,
+        ISingleFileEntity,
         IMultiFileEntity<StaffLinkedFile>,
         IStatusAssignable<IEnumStaffStatus.Types> {
 
@@ -341,7 +341,7 @@ public class Staff extends AuditableEntity<Long>
     @Criteria(1)
     @Column(name = ComSchemaColumnConstantName.C_CATEGORY,
             table = SchemaTableConstantName.T_STAFF_FILE)
-    private String category;
+    private String fileCategory;
 
     /**
      * When the stored file was first uploaded (file audit, in the file table).

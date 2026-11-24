@@ -102,7 +102,7 @@ public class UpdateMessageDialog extends AbstractMessageFormDialog {
             }
         }
 
-        filesManager.setFiles(source.getAdditionalFiles() != null
+        additionalFilesManager.setFiles(source.getAdditionalFiles() != null
                 ? new ArrayList<>(source.getAdditionalFiles())
                 : new ArrayList<>());
     }

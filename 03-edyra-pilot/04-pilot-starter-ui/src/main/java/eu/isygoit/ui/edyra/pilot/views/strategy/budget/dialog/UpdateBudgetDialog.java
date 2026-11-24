@@ -63,7 +63,7 @@ public class UpdateBudgetDialog extends AbstractBudgetFormDialog {
     @Override
     Long persist(BudgetDto dto) {
         if (dto.getAdditionalFiles() == null) {
-            dto.setAdditionalFiles(new ArrayList<>(filesManager.getFiles()));
+            dto.setAdditionalFiles(new ArrayList<>(additionalFilesManager.getFiles()));
         }
         ResponseEntity<BudgetDto> response = service.update(dto.getId(), dto);
         if (!response.getStatusCode().is2xxSuccessful()) {

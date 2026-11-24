@@ -69,7 +69,7 @@ public class UpdateSchoolLevelDialog extends AbstractSchoolLevelFormDialog {
     Long persist(SchoolLevelDto dto) {
         // Keep the DTO in sync with the committed list even if onFilesChanged did not fire.
         if (dto.getAdditionalFiles() == null) {
-            dto.setAdditionalFiles(new ArrayList<>(filesManager.getFiles()));
+            dto.setAdditionalFiles(new ArrayList<>(additionalFilesManager.getFiles()));
         }
 
         ResponseEntity<SchoolLevelDto> response = service.update(dto.getId(), dto);
@@ -101,7 +101,7 @@ public class UpdateSchoolLevelDialog extends AbstractSchoolLevelFormDialog {
             }
         }
 
-        filesManager.setFiles(source.getAdditionalFiles() != null
+        additionalFilesManager.setFiles(source.getAdditionalFiles() != null
                 ? new ArrayList<>(source.getAdditionalFiles())
                 : new ArrayList<>());
     }

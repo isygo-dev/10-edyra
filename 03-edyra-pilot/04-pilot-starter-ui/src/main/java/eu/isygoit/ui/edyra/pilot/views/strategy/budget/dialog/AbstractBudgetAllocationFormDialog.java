@@ -79,7 +79,7 @@ abstract class AbstractBudgetAllocationFormDialog
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
 
-        filesManager = customizeFiles(stagedFiles()).build();
+        additionalFilesManager = customizeFiles(stagedFiles()).build();
 
         VerticalLayout root = PilotDialogLayout.stack();
         root.add(buildTargetSection(), buildAmountsSection(), filesSection("budget.allocation.field.additional.files"));
@@ -150,7 +150,7 @@ abstract class AbstractBudgetAllocationFormDialog
         setNumber(percentageField, dto.getPercentage());
         allocatedAtPicker.setValue(dto.getAllocatedAt());
 
-        filesManager.setFiles(dto.getAdditionalFiles() != null
+        additionalFilesManager.setFiles(dto.getAdditionalFiles() != null
                 ? new ArrayList<>(dto.getAdditionalFiles())
                 : new ArrayList<>());
     }

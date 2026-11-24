@@ -132,7 +132,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
     /* files */
     ProfilePhotoSection photoSection;
     OneFilesManager singleFileManager;
-    AdditionalFilesManager<StaffLinkedFileDto> filesManager;
+    AdditionalFilesManager<StaffLinkedFileDto> additionalFilesManager;
     /**
      * Full catalogue of services, loaded once. {@link #serviceField} shows a
      * filtered view of this list (see {@link #filterServicesByDepartment}).
@@ -509,14 +509,14 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("staff.field.additional.files"), VaadinIcon.FILE);
 
-        filesManager = customizeMultiFile(AdditionalFilesManager.<StaffLinkedFileDto>empty()
+        additionalFilesManager = customizeMultiFile(AdditionalFilesManager.<StaffLinkedFileDto>empty()
                 .dropLabel(I18n.t("staff.upload.drop.multi"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
                 .build();
 
-        section.add(PilotDialogLayout.help(I18n.t("staff.field.additional.files.help")), filesManager);
+        section.add(PilotDialogLayout.help(I18n.t("staff.field.additional.files.help")), additionalFilesManager);
         return section;
     }
 
@@ -632,7 +632,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
 
         dto.setNotes(notesField.getValue());
 
-        dto.setCategory(singleFileManager.getFileCategory());
+        dto.setFileCategory(singleFileManager.getFileCategory());
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -956,7 +956,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
             }
         }
 
-        for (PendingFile pending : filesManager.getPendingFiles()) {
+        for (PendingFile pending : additionalFilesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<StaffLinkedFileDto>> response =
                         service.uploadAdditionalFile(staffId, pending.toMultipartFile());
@@ -971,7 +971,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
                 append(I18n.t("staff.upload.error", ex.getMessage()));
             }
         }
-        filesManager.clearPendingFiles();
+        additionalFilesManager.clearPendingFiles();
         return failures;
     }
 

@@ -108,7 +108,7 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
 
-        filesManager = customizeFiles(stagedFiles()).build();
+        additionalFilesManager = customizeFiles(stagedFiles()).build();
 
         TabSheet tabs = new TabSheet();
         tabs.setWidthFull();
@@ -219,7 +219,7 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         accountCodeField.setValue(safe(dto.getAccountCode()));
         notesField.setValue(safe(dto.getNotes()));
 
-        filesManager.setFiles(dto.getAdditionalFiles() != null
+        additionalFilesManager.setFiles(dto.getAdditionalFiles() != null
                 ? new java.util.ArrayList<>(dto.getAdditionalFiles())
                 : new java.util.ArrayList<>());
     }

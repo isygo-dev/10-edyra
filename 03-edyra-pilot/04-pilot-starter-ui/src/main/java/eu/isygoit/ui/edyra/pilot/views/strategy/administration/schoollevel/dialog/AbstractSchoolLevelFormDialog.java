@@ -89,7 +89,7 @@ abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
     ComboBox<VaadinIcon> iconCombo;
 
     /* files */
-    AdditionalFilesManager<SchoolLevelLinkedFileDto> filesManager;
+    AdditionalFilesManager<SchoolLevelLinkedFileDto> additionalFilesManager;
 
     AbstractSchoolLevelFormDialog(String title,
                                   Runnable onSuccess,
@@ -309,14 +309,14 @@ abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("school.level.field.additional.files"), VaadinIcon.FILE);
 
-        filesManager = customizeFiles(AdditionalFilesManager.<SchoolLevelLinkedFileDto>empty()
+        additionalFilesManager = customizeFiles(AdditionalFilesManager.<SchoolLevelLinkedFileDto>empty()
                 .dropLabel(I18n.t("school.level.upload.drop.label"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
                 .build();
 
-        section.add(filesManager);
+        section.add(additionalFilesManager);
         return section;
     }
 
@@ -424,14 +424,14 @@ abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
     private void uploadPendingFiles(Long levelId) {
         int uploaded = 0;
         int failed = 0;
-        for (PendingFile pending : filesManager.getPendingFiles()) {
+        for (PendingFile pending : additionalFilesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<SchoolLevelLinkedFileDto>> response =
                         service.uploadAdditionalFile(levelId, pending.toMultipartFile());
                 pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(levelId, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     for (SchoolLevelLinkedFileDto file : response.getBody()) {
-                        filesManager.addFile(file);
+                        additionalFilesManager.addFile(file);
                     }
                     uploaded += response.getBody().size();
                 } else {
@@ -444,7 +444,7 @@ abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
                 append(I18n.t("school.level.upload.error", ex.getMessage()));
             }
         }
-        filesManager.clearPendingFiles();
+        additionalFilesManager.clearPendingFiles();
 
         if (creating && failed > 0) {
             append(I18n.t(messagePrefix + ".success.but.upload.failed", failed));

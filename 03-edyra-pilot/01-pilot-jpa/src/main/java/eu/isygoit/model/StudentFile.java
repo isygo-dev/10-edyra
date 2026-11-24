@@ -29,7 +29,7 @@ import org.hibernate.annotations.DynamicUpdate;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_STUDENT_FILE)
-public class StudentFile extends FileModel<Long> implements IFileEntity {
+public class StudentFile extends FileModel<Long> implements ISingleFileEntity {
 
     @Id
     @SequenceGenerator(

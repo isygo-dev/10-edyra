@@ -131,7 +131,7 @@ final class TeacherStaffEditor {
     private final ProfilePhotoSection photoSection;
     private List<ServiceMinDto> allServices = List.of();
     private OneFilesManager singleFileManager;
-    private AdditionalFilesManager<StaffLinkedFileDto> additionalFiles;
+    private AdditionalFilesManager<StaffLinkedFileDto> additionalFilesManager;
 
     TeacherStaffEditor(StaffDto staff,
                        boolean enforceTeacherRole,
@@ -326,7 +326,7 @@ final class TeacherStaffEditor {
 
         staff.setNotes(notes.getValue());
 
-        staff.setCategory(singleFileManager.getFileCategory());
+        staff.setFileCategory(singleFileManager.getFileCategory());
         return staff;
     }
 
@@ -349,13 +349,13 @@ final class TeacherStaffEditor {
             singleFileManager.getPendingFile().storeSingleCategory(cat -> staffService.updateFileCategory(staffId, cat));
             requireSuccess(response, "staff.file.upload.error");
         }
-        for (var pending : additionalFiles.getPendingFiles()) {
+        for (var pending : additionalFilesManager.getPendingFiles()) {
             ResponseEntity<List<StaffLinkedFileDto>> response =
                     staffService.uploadAdditionalFile(staffId, pending.toMultipartFile());
             pending.storeCategory(response, (fid, cat) -> staffService.updateAdditionalFileCategory(staffId, fid, cat));
             requireSuccess(response, "staff.upload.error");
         }
-        additionalFiles.clearPendingFiles();
+        additionalFilesManager.clearPendingFiles();
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -599,7 +599,7 @@ final class TeacherStaffEditor {
 
         VerticalLayout multi = PilotDialogLayout.section(
                 I18n.t("staff.field.additional.files"), VaadinIcon.FILE);
-        additionalFiles = AdditionalFilesManager.<StaffLinkedFileDto>empty()
+        additionalFilesManager = AdditionalFilesManager.<StaffLinkedFileDto>empty()
                 .dropLabel(I18n.t("staff.upload.drop.multi"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
@@ -620,10 +620,10 @@ final class TeacherStaffEditor {
                 })
                 .build();
         if (source != null) {
-            additionalFiles.setFiles(source.getAdditionalFiles() == null
+            additionalFilesManager.setFiles(source.getAdditionalFiles() == null
                     ? new ArrayList<>() : new ArrayList<>(source.getAdditionalFiles()));
         }
-        multi.add(PilotDialogLayout.help(I18n.t("staff.field.additional.files.help")), additionalFiles);
+        multi.add(PilotDialogLayout.help(I18n.t("staff.field.additional.files.help")), additionalFilesManager);
 
         tab.add(primary, multi);
         return tab;

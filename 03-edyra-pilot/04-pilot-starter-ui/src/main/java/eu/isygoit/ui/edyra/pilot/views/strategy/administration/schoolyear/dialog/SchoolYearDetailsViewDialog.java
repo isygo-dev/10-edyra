@@ -76,15 +76,15 @@ public class SchoolYearDetailsViewDialog extends PilotDetailsDialog {
         addTab(I18n.t("school.year.dialog.details.section.status"),
                 createSection(I18n.t("school.year.dialog.details.section.status"), statusGrid));
 
-        // Files: read-only, delegated to the shared manager
+        // Files: read-only, delegated to the shared additionalFilesManager
         VerticalLayout files = PilotDialogLayout.section(
                 I18n.t("school.year.field.additional.files"), VaadinIcon.FILE);
-        AdditionalFilesManager<?> manager = AdditionalFilesManager.from(dto.getAdditionalFiles())
+        AdditionalFilesManager<?> additionalFilesManager = AdditionalFilesManager.from(dto.getAdditionalFiles())
                 .emptyMessage(I18n.t("school.year.dialog.details.files.empty"))
                 .readOnly(true)
                 .downloader((fileId, version) -> service.download(dto.getId(), fileId, version))
                 .build();
-        files.add(manager);
+        files.add(additionalFilesManager);
         addTab(I18n.t("common.details.section.files"), files);
 
         addAuditTab(dto.getCreatedBy(), dto.getCreateDate(), dto.getUpdatedBy(), dto.getUpdateDate());

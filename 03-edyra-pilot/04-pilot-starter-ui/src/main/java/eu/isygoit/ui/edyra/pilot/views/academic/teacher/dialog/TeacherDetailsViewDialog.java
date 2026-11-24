@@ -435,23 +435,23 @@ public class TeacherDetailsViewDialog extends PilotDetailsDialog {
         if (primaryName != null && !primaryName.isBlank()) {
             VerticalLayout primary = PilotDialogLayout.section(
                     I18n.t("staff.field.primary.document"), VaadinIcon.FILE_TEXT_O);
-            OneFilesManager primaryFile = OneFilesManager.create()
+            OneFilesManager singleFileManager = OneFilesManager.create()
                     .readOnly(true)
                     .downloader((fileId, version) -> staffService.downloadFile(staff.getId(), null))
                     .build();
-            primaryFile.setFile(staff);
-            primary.add(primaryFile);
+            singleFileManager.setFile(staff);
+            primary.add(singleFileManager);
             tab.add(primary);
         }
 
         VerticalLayout multi = PilotDialogLayout.section(
                 I18n.t("staff.field.additional.files"), VaadinIcon.FILE);
-        AdditionalFilesManager<?> additionalFiles = AdditionalFilesManager.from(staff.getAdditionalFiles())
+        AdditionalFilesManager<?> additionalFilesManager = AdditionalFilesManager.from(staff.getAdditionalFiles())
                 .emptyMessage(I18n.t("staff.dialog.details.files.empty"))
                 .readOnly(true)
                 .downloader((fileId, version) -> staffService.download(staff.getId(), fileId, version))
                 .build();
-        multi.add(additionalFiles);
+        multi.add(additionalFilesManager);
         tab.add(multi);
         return tab;
     }

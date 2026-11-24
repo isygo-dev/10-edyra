@@ -101,7 +101,7 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
     MultiSelectComboBox<PartyOption> participantsField;
     TextArea cancellationReasonArea;
     /* files */
-    AdditionalFilesManager<CalendarEventLinkedFileDto> filesManager;
+    AdditionalFilesManager<CalendarEventLinkedFileDto> additionalFilesManager;
 
     /**
      * Resolved lazily so a missing bean does not break dialog construction.
@@ -502,7 +502,7 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("calendar.field.additional.files"), VaadinIcon.FILE);
 
-        filesManager = customizeMultiFile(AdditionalFilesManager.<CalendarEventLinkedFileDto>empty()
+        additionalFilesManager = customizeMultiFile(AdditionalFilesManager.<CalendarEventLinkedFileDto>empty()
                 .dropLabel(I18n.t("calendar.upload.drop.multi"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
@@ -510,7 +510,7 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
                 .categoryEditor(fileCategoryEditor()))
                 .build();
 
-        section.add(PilotDialogLayout.help(I18n.t("calendar.field.additional.files.help")), filesManager);
+        section.add(PilotDialogLayout.help(I18n.t("calendar.field.additional.files.help")), additionalFilesManager);
         return section;
     }
 
@@ -707,9 +707,9 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
     }
 
     private int uploadAttachments(Long eventId) {
-        if (filesManager == null || eventId == null || fileService == null) return 0;
+        if (additionalFilesManager == null || eventId == null || fileService == null) return 0;
         int failures = 0;
-        for (PendingFile pending : filesManager.getPendingFiles()) {
+        for (PendingFile pending : additionalFilesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<CalendarEventLinkedFileDto>> response =
                         fileService.uploadAdditionalFile(eventId, pending.toMultipartFile());
@@ -725,7 +725,7 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
                 append(I18n.t("calendar.file.upload.error", ex.getMessage()));
             }
         }
-        filesManager.clearPendingFiles();
+        additionalFilesManager.clearPendingFiles();
         return failures;
     }
 }

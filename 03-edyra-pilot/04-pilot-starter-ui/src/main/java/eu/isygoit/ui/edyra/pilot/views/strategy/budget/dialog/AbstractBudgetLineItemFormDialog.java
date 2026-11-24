@@ -90,7 +90,7 @@ abstract class AbstractBudgetLineItemFormDialog
     final void buildForm() {
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_M);
 
-        filesManager = customizeFiles(stagedFiles()).build();
+        additionalFilesManager = customizeFiles(stagedFiles()).build();
 
         VerticalLayout root = PilotDialogLayout.stack();
         root.add(buildIdentificationSection(), buildFinancialSection(), buildLifecycleSection(),
@@ -220,7 +220,7 @@ abstract class AbstractBudgetLineItemFormDialog
 
         notesField.setValue(safe(dto.getNotes()));
 
-        filesManager.setFiles(dto.getAdditionalFiles() != null
+        additionalFilesManager.setFiles(dto.getAdditionalFiles() != null
                 ? new ArrayList<>(dto.getAdditionalFiles())
                 : new ArrayList<>());
     }

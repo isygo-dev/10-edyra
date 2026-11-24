@@ -141,7 +141,7 @@ public class BudgetAllocationMockService implements BudgetAllocationFacadeServic
     public ResponseEntity<Boolean> updateAdditionalFileCategory(Long p, Long f, String category) {
         Optional<BudgetAllocationDto> opt = store.findAllocation(p);
         if (opt.isEmpty()) return ResponseEntity.notFound().build();
-        opt.get().getAdditionalFiles().stream().filter(x -> f.equals(x.getId())).forEach(x -> x.setCategory(category));
+        opt.get().getAdditionalFiles().stream().filter(x -> f.equals(x.getId())).forEach(x -> x.setFileCategory(category));
         return ResponseEntity.ok(true);
     }
 

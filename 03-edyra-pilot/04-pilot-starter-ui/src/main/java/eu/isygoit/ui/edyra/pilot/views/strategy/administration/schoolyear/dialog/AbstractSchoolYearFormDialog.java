@@ -59,7 +59,7 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
     DatePicker startDatePicker;
     DatePicker endDatePicker;
     ComboBox<IEnumSchoolYearStatus.Type> statusCombo;
-    AdditionalFilesManager<SchoolYearLinkedFileDto> filesManager;
+    AdditionalFilesManager<SchoolYearLinkedFileDto> additionalFilesManager;
     SchoolYearTimetableConfigurationEditor timetableConfigurationEditor;
 
     AbstractSchoolYearFormDialog(String title,
@@ -160,14 +160,14 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("school.year.field.additional.files"), VaadinIcon.FILE);
 
-        filesManager = customizeFiles(AdditionalFilesManager.<SchoolYearLinkedFileDto>empty()
+        additionalFilesManager = customizeFiles(AdditionalFilesManager.<SchoolYearLinkedFileDto>empty()
                 .dropLabel(I18n.t("school.year.upload.drop.label"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
                 .build();
 
-        section.add(filesManager);
+        section.add(additionalFilesManager);
         return section;
     }
 
@@ -285,14 +285,14 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
     private void uploadPendingFiles(Long yearId) {
         int uploaded = 0;
         int failed = 0;
-        for (PendingFile pending : filesManager.getPendingFiles()) {
+        for (PendingFile pending : additionalFilesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<SchoolYearLinkedFileDto>> response =
                         service.uploadAdditionalFile(yearId, pending.toMultipartFile());
                 pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(yearId, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     for (SchoolYearLinkedFileDto file : response.getBody()) {
-                        filesManager.addFile(file);
+                        additionalFilesManager.addFile(file);
                     }
                     uploaded += response.getBody().size();
                 } else {
@@ -305,7 +305,7 @@ abstract class AbstractSchoolYearFormDialog extends AbstractEditionDialog {
                 append(I18n.t("school.year.upload.error", ex.getMessage()));
             }
         }
-        filesManager.clearPendingFiles();
+        additionalFilesManager.clearPendingFiles();
 
         if (creating && failed > 0) {
             append(I18n.t(messagePrefix + ".success.but.upload.failed", failed));

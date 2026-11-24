@@ -61,7 +61,7 @@ public class UpdateBudgetAllocationDialog extends AbstractBudgetAllocationFormDi
     @Override
     Long persist(BudgetAllocationDto dto) {
         if (dto.getAdditionalFiles() == null) {
-            dto.setAdditionalFiles(new ArrayList<>(filesManager.getFiles()));
+            dto.setAdditionalFiles(new ArrayList<>(additionalFilesManager.getFiles()));
         }
         ResponseEntity<BudgetAllocationDto> response = allocationService.update(dto.getId(), dto);
         if (!response.getStatusCode().is2xxSuccessful()) {

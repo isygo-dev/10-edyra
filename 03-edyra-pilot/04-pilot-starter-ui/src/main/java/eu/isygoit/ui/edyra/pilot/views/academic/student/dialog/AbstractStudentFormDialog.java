@@ -156,7 +156,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
     /* files */
     ProfilePhotoSection photoSection;
     OneFilesManager singleFileManager;
-    AdditionalFilesManager<StudentLinkedFileDto> filesManager;
+    AdditionalFilesManager<StudentLinkedFileDto> additionalFilesManager;
 
     /**
      * Resolved lazily so a missing bean does not break dialog construction.
@@ -526,7 +526,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("student.field.additional.files"), VaadinIcon.FILE);
 
-        filesManager = customizeMultiFile(AdditionalFilesManager.<StudentLinkedFileDto>empty()
+        additionalFilesManager = customizeMultiFile(AdditionalFilesManager.<StudentLinkedFileDto>empty()
                 .dropLabel(I18n.t("student.upload.drop.multi"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
@@ -534,7 +534,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
                 .categoryEditor(fileCategoryEditor()))
                 .build();
 
-        section.add(PilotDialogLayout.help(I18n.t("student.field.additional.files.help")), filesManager);
+        section.add(PilotDialogLayout.help(I18n.t("student.field.additional.files.help")), additionalFilesManager);
         return section;
     }
 
@@ -712,7 +712,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         dto.setMedicalNotes(medicalNotesArea.getValue());
         dto.setNotes(notesArea.getValue());
 
-        dto.setCategory(singleFileManager.getFileCategory());
+        dto.setFileCategory(singleFileManager.getFileCategory());
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -828,7 +828,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
             }
         }
 
-        for (PendingFile pending : filesManager.getPendingFiles()) {
+        for (PendingFile pending : additionalFilesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<StudentLinkedFileDto>> response =
                         service.uploadAdditionalFile(studentId, pending.toMultipartFile());
@@ -843,7 +843,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
                 append(I18n.t("student.upload.error", ex.getMessage()));
             }
         }
-        filesManager.clearPendingFiles();
+        additionalFilesManager.clearPendingFiles();
         return failures;
     }
 

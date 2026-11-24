@@ -58,7 +58,7 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
     ComboBox<SchoolYearMinDto> schoolYearCombo;
     DatePicker startDatePicker;
     DatePicker endDatePicker;
-    AdditionalFilesManager<AcademicPeriodLinkedFileDto> filesManager;
+    AdditionalFilesManager<AcademicPeriodLinkedFileDto> additionalFilesManager;
 
     AbstractAcademicPeriodFormDialog(String title,
                                      Runnable onSuccess,
@@ -166,14 +166,14 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(
                 I18n.t("period.field.additional.files"), VaadinIcon.FILE);
 
-        filesManager = customizeFiles(AdditionalFilesManager.<AcademicPeriodLinkedFileDto>empty()
+        additionalFilesManager = customizeFiles(AdditionalFilesManager.<AcademicPeriodLinkedFileDto>empty()
                 .dropLabel(I18n.t("period.upload.drop.label"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
                 .build();
 
-        section.add(filesManager);
+        section.add(additionalFilesManager);
         return section;
     }
 
@@ -278,14 +278,14 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
     private void uploadPendingFiles(Long periodId) {
         int uploaded = 0;
         int failed = 0;
-        for (PendingFile pending : filesManager.getPendingFiles()) {
+        for (PendingFile pending : additionalFilesManager.getPendingFiles()) {
             try {
                 ResponseEntity<List<AcademicPeriodLinkedFileDto>> response =
                         service.uploadAdditionalFile(periodId, pending.toMultipartFile());
                 pending.storeCategory(response, (fid, cat) -> service.updateAdditionalFileCategory(periodId, fid, cat));
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     for (AcademicPeriodLinkedFileDto file : response.getBody()) {
-                        filesManager.addFile(file);
+                        additionalFilesManager.addFile(file);
                     }
                     uploaded += response.getBody().size();
                 } else {
@@ -298,7 +298,7 @@ abstract class AbstractAcademicPeriodFormDialog extends AbstractEditionDialog {
                 append(I18n.t("period.upload.error", ex.getMessage()));
             }
         }
-        filesManager.clearPendingFiles();
+        additionalFilesManager.clearPendingFiles();
 
         if (creating && failed > 0) {
             append(I18n.t(messagePrefix + ".success.but.upload.failed", failed));
