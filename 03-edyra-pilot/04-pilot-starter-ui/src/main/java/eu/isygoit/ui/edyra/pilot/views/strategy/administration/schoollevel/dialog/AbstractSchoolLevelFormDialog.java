@@ -1,10 +1,9 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.schoollevel.dialog;
 
-//TO DO: AnnexPicker File category
-
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
@@ -19,6 +18,7 @@ import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.SchoolLevelFacadeServiceApi;
 import eu.isygoit.dto.data.SchoolLevelDto;
 import eu.isygoit.dto.data.SchoolLevelLinkedFileDto;
@@ -28,6 +28,8 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.HexColorPicker;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.SchoolLevelsPanel;
@@ -37,6 +39,8 @@ import org.springframework.http.ResponseEntity;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
@@ -49,12 +53,23 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * <b>staging mode</b>: new files are queued locally and flushed once the level
  * is saved. Subclasses only decide how the DTO is persisted.
  *
+ * <p>Attachment categories are backed by the annex table
+ * {@value #SCHOOL_LEVEL_FILE_CATEGORY_TABLE} (see
+ * {@link #fileCategoryEditor()}): the user picks an existing value or types a
+ * new one, which is inserted into the annex with the current UI language.
+ * Rows fall back to a plain text field when the annex service is unreachable.
+ *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
  * once their own fields are assigned.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
+
+    /**
+     * Annex table that stores the school level attachment categories.
+     */
+    private static final String SCHOOL_LEVEL_FILE_CATEGORY_TABLE = "LEVFILECAT";
 
     private static final List<String> GRADE_OPTIONS = Arrays.asList(
             "PS", "MS", "GS",
@@ -90,6 +105,11 @@ abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
 
     /* files */
     AdditionalFilesManager<SchoolLevelLinkedFileDto> additionalFilesManager;
+
+    /**
+     * Resolved lazily so a missing bean does not break dialog construction.
+     */
+    private AnnexServiceApi annexServiceApi;
 
     AbstractSchoolLevelFormDialog(String title,
                                   Runnable onSuccess,
@@ -313,11 +333,63 @@ abstract class AbstractSchoolLevelFormDialog extends AbstractEditionDialog {
                 .dropLabel(I18n.t("school.level.upload.drop.label"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
-                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryEditor(fileCategoryEditor()))
                 .build();
 
         section.add(additionalFilesManager);
         return section;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * File category editor (annex-backed)
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Resolves {@link AnnexServiceApi} on first use; a failure here degrades
+     * the file-category cells to plain text fields rather than breaking the
+     * whole dialog.
+     */
+    private AnnexServiceApi annexService() {
+        if (annexServiceApi == null) {
+            try {
+                annexServiceApi = SpringContextUtil.getBean(AnnexServiceApi.class);
+            } catch (Exception e) {
+                log.warn("AnnexServiceApi unavailable; school level file categories will stay free-text", e);
+            }
+        }
+        return annexServiceApi;
+    }
+
+    /**
+     * Factory that turns the category cell of every linked-file row into an
+     * annex-backed picker fed from {@value #SCHOOL_LEVEL_FILE_CATEGORY_TABLE}.
+     * Free text is allowed: a value not already in the annex is inserted with
+     * the current UI language (see {@link AnnexPickers}).
+     *
+     * <p>Returns {@code null} when the annex service cannot be resolved, so
+     * callers keep the default text-field behaviour.
+     */
+    private BiFunction<String, Consumer<String>, Component> fileCategoryEditor() {
+        AnnexServiceApi svc = annexService();
+        if (svc == null) {
+            return null;
+        }
+        return (currentValue, onChange) -> {
+            ComboBox<String> picker = AnnexPickers.pickerWithoutLabel(
+                    "files.category.placeholder",
+                    SCHOOL_LEVEL_FILE_CATEGORY_TABLE,
+                    svc,
+                    AnnexPickers.currentLanguage());
+            picker.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            picker.setAriaLabel(I18n.t("files.category.placeholder"));
+            picker.setWidthFull();
+            // Seed the value before the listener so the initial set does not fire
+            // onChange (which, for a committed file, would hit the backend).
+            AnnexPickers.select(picker, currentValue);
+            picker.addValueChangeListener(e -> onChange.accept(e.getValue()));
+            return picker;
+        };
     }
 
     /**

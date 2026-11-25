@@ -1,9 +1,8 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.staff.dialog;
 
-//TO DO: AnnexPicker File category
-
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
@@ -40,6 +39,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
 import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
@@ -73,10 +73,23 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * respectively from {@code STAFFCAT}, {@code STAFFJOB} and
  * {@code STAFFGRADE}. A brand-new value typed by the user is persisted to the
  * annex with the current UI language.
+ * <p>
+ * Linked-file categories (primary document and additional files) are
+ * annex-backed the same way, fed from {@value #STAFF_FILE_CATEGORY_TABLE}:
+ * the user picks an existing value or types a new one, which is inserted into
+ * the annex with the current UI language (see {@link #fileCategoryEditor()}).
+ * The picker degrades to a plain text field if the {@link AnnexServiceApi}
+ * injected into the dialog is {@code null}.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
+
+    /**
+     * Annex table that stores the staff file categories (primary document and
+     * additional files).
+     */
+    private static final String STAFF_FILE_CATEGORY_TABLE = "STFFILECAT";
 
     final StaffFacadeServiceApi service;
     private final Consumer<Boolean> loadingHandler;
@@ -494,7 +507,8 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
                 .dropLabel(I18n.t(singleFileDropKey()))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
-                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryEditor(fileCategoryEditor()))
                 .build();
 
         section.add(PilotDialogLayout.help(I18n.t("staff.field.primary.document.help")), singleFileManager);
@@ -513,11 +527,49 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
                 .dropLabel(I18n.t("staff.upload.drop.multi"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
-                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryEditor(fileCategoryEditor()))
                 .build();
 
         section.add(PilotDialogLayout.help(I18n.t("staff.field.additional.files.help")), additionalFilesManager);
         return section;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * File category editor (annex-backed)
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Factory that turns the category cell of every linked-file row (primary
+     * document and additional files) into an annex-backed picker fed from
+     * {@value #STAFF_FILE_CATEGORY_TABLE}. Free text is allowed: a value not
+     * already in the annex is inserted with the current UI language (see
+     * {@link AnnexPickers}).
+     *
+     * <p>Returns {@code null} when the {@link AnnexServiceApi} injected into
+     * the dialog is {@code null}, so callers keep the default text-field
+     * behaviour.
+     */
+    private BiFunction<String, Consumer<String>, Component> fileCategoryEditor() {
+        if (annexService == null) {
+            log.warn("AnnexServiceApi is null; staff file categories will stay free-text");
+            return null;
+        }
+        return (currentValue, onChange) -> {
+            ComboBox<String> picker = AnnexPickers.pickerWithoutLabel(
+                    "files.category.placeholder",
+                    STAFF_FILE_CATEGORY_TABLE,
+                    annexService,
+                    AnnexPickers.currentLanguage());
+            picker.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            picker.setAriaLabel(I18n.t("files.category.placeholder"));
+            picker.setWidthFull();
+            // Seed the value before the listener so the initial set does not fire
+            // onChange (which, for a committed file, would hit the backend).
+            AnnexPickers.select(picker, currentValue);
+            picker.addValueChangeListener(e -> onChange.accept(e.getValue()));
+            return picker;
+        };
     }
 
     final void fillFrom(StaffDto dto) {

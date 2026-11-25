@@ -1,9 +1,11 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.department.dialog;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.html.Span;
@@ -14,6 +16,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.DepartmentFacadeServiceApi;
 import eu.isygoit.api.SchoolSiteServiceApi;
 import eu.isygoit.api.ServiceFacadeServiceApi;
@@ -26,6 +29,8 @@ import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.DepartmentsPanel;
@@ -35,13 +40,14 @@ import org.springframework.http.ResponseEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
-//TO DO: AnnexPicker File category
-
 /**
  * Shared form for create/update department.
+ *
  * <p>Services are edited inline:
  * <ul>
  *   <li>+ Service existant → {@link AddServiceToDepartmentDialog} in EXISTING mode</li>
@@ -52,10 +58,21 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * assigns their {@code code} — then the department is saved with the resolved
  * list. If the department save fails, the services created in this run are
  * rolled back (best-effort {@link ServiceFacadeServiceApi#delete(Long)}).
+ *
+ * <p>Attachment categories are backed by the annex table
+ * {@value #DEPARTMENT_FILE_CATEGORY_TABLE} (see {@link #fileCategoryEditor()}):
+ * the user picks an existing value or types a new one, which is inserted into
+ * the annex with the current UI language. Rows fall back to a plain text field
+ * when the annex service is unreachable.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog {
+
+    /**
+     * Annex table that stores the department attachment categories.
+     */
+    private static final String DEPARTMENT_FILE_CATEGORY_TABLE = "DEPFILECAT";
 
     final DepartmentsPanel parentView;
     final DepartmentFacadeServiceApi service;
@@ -79,6 +96,11 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
     AdditionalFilesManager<DepartmentLinkedFileDto> additionalFilesManager;
     // Services editor
     VerticalLayout servicesList;
+
+    /**
+     * Resolved lazily so a missing bean does not break dialog construction.
+     */
+    private AnnexServiceApi annexServiceApi;
 
     AbstractDepartmentFormDialog(String title,
                                  Runnable onSuccess,
@@ -230,10 +252,62 @@ public abstract class AbstractDepartmentFormDialog extends AbstractEditionDialog
                 .dropLabel(I18n.t("department.upload.drop.label"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
-                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryEditor(fileCategoryEditor()))
                 .build();
         section.add(additionalFilesManager);
         return section;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * File category editor (annex-backed)
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Resolves {@link AnnexServiceApi} on first use; a failure here degrades
+     * the file-category cells to plain text fields rather than breaking the
+     * whole dialog.
+     */
+    private AnnexServiceApi annexService() {
+        if (annexServiceApi == null) {
+            try {
+                annexServiceApi = SpringContextUtil.getBean(AnnexServiceApi.class);
+            } catch (Exception e) {
+                log.warn("AnnexServiceApi unavailable; department file categories will stay free-text", e);
+            }
+        }
+        return annexServiceApi;
+    }
+
+    /**
+     * Factory that turns the category cell of every linked-file row into an
+     * annex-backed picker fed from {@value #DEPARTMENT_FILE_CATEGORY_TABLE}.
+     * Free text is allowed: a value not already in the annex is inserted with
+     * the current UI language (see {@link AnnexPickers}).
+     *
+     * <p>Returns {@code null} when the annex service cannot be resolved, so
+     * callers keep the default text-field behaviour.
+     */
+    private BiFunction<String, Consumer<String>, Component> fileCategoryEditor() {
+        AnnexServiceApi svc = annexService();
+        if (svc == null) {
+            return null;
+        }
+        return (currentValue, onChange) -> {
+            ComboBox<String> picker = AnnexPickers.pickerWithoutLabel(
+                    "files.category.placeholder",
+                    DEPARTMENT_FILE_CATEGORY_TABLE,
+                    svc,
+                    AnnexPickers.currentLanguage());
+            picker.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            picker.setAriaLabel(I18n.t("files.category.placeholder"));
+            picker.setWidthFull();
+            // Seed the value before the listener so the initial set does not fire
+            // onChange (which, for a committed file, would hit the backend).
+            AnnexPickers.select(picker, currentValue);
+            picker.addValueChangeListener(e -> onChange.accept(e.getValue()));
+            return picker;
+        };
     }
 
     private void openAddServiceDialog(AddServiceToDepartmentDialog.Mode mode) {

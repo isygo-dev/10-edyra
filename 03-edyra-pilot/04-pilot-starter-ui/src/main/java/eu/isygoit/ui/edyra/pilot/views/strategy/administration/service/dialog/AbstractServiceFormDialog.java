@@ -1,13 +1,16 @@
 package eu.isygoit.ui.edyra.pilot.views.strategy.administration.service.dialog;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.DepartmentFacadeServiceApi;
 import eu.isygoit.api.ServiceFacadeServiceApi;
 import eu.isygoit.dto.data.DepartmentMinDto;
@@ -18,6 +21,8 @@ import eu.isygoit.enums.IEnumServiceType;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import eu.isygoit.ui.edyra.pilot.views.strategy.administration.panels.ServicesPanel;
@@ -26,19 +31,30 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
-
-//TO DO: AnnexPicker File category
 
 /**
  * Shared form for create/update service.
  * A service always belongs to a department: the department selector is
  * {@code required}.
+ *
+ * <p>Attachment categories are backed by the annex table
+ * {@value #SERVICE_FILE_CATEGORY_TABLE} (see {@link #fileCategoryEditor()}):
+ * the user picks an existing value or types a new one, which is inserted into
+ * the annex with the current UI language. Rows fall back to a plain text field
+ * when the annex service is unreachable.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
+
+    /**
+     * Annex table that stores the service attachment categories.
+     */
+    private static final String SERVICE_FILE_CATEGORY_TABLE = "SVCFILECAT";
 
     final ServicesPanel parentView;
     final ServiceFacadeServiceApi service;
@@ -54,6 +70,11 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
     TextArea descriptionField;
     Checkbox activeCheckbox;
     AdditionalFilesManager<ServiceLinkedFileDto> additionalFilesManager;
+
+    /**
+     * Resolved lazily so a missing bean does not break dialog construction.
+     */
+    private AnnexServiceApi annexServiceApi;
 
     AbstractServiceFormDialog(String title,
                               Runnable onSuccess,
@@ -133,10 +154,62 @@ public abstract class AbstractServiceFormDialog extends AbstractEditionDialog {
                 .dropLabel(I18n.t("service.upload.drop.label"))
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
-                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES))
+                .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryEditor(fileCategoryEditor()))
                 .build();
         section.add(additionalFilesManager);
         return section;
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * File category editor (annex-backed)
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Resolves {@link AnnexServiceApi} on first use; a failure here degrades
+     * the file-category cells to plain text fields rather than breaking the
+     * whole dialog.
+     */
+    private AnnexServiceApi annexService() {
+        if (annexServiceApi == null) {
+            try {
+                annexServiceApi = SpringContextUtil.getBean(AnnexServiceApi.class);
+            } catch (Exception e) {
+                log.warn("AnnexServiceApi unavailable; service file categories will stay free-text", e);
+            }
+        }
+        return annexServiceApi;
+    }
+
+    /**
+     * Factory that turns the category cell of every linked-file row into an
+     * annex-backed picker fed from {@value #SERVICE_FILE_CATEGORY_TABLE}.
+     * Free text is allowed: a value not already in the annex is inserted with
+     * the current UI language (see {@link AnnexPickers}).
+     *
+     * <p>Returns {@code null} when the annex service cannot be resolved, so
+     * callers keep the default text-field behaviour.
+     */
+    private BiFunction<String, Consumer<String>, Component> fileCategoryEditor() {
+        AnnexServiceApi svc = annexService();
+        if (svc == null) {
+            return null;
+        }
+        return (currentValue, onChange) -> {
+            ComboBox<String> picker = AnnexPickers.pickerWithoutLabel(
+                    "files.category.placeholder",
+                    SERVICE_FILE_CATEGORY_TABLE,
+                    svc,
+                    AnnexPickers.currentLanguage());
+            picker.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            picker.setAriaLabel(I18n.t("files.category.placeholder"));
+            picker.setWidthFull();
+            // Seed the value before the listener so the initial set does not fire
+            // onChange (which, for a committed file, would hit the backend).
+            AnnexPickers.select(picker, currentValue);
+            picker.addValueChangeListener(e -> onChange.accept(e.getValue()));
+            return picker;
+        };
     }
 
     private List<DepartmentMinDto> loadDepartments() {
