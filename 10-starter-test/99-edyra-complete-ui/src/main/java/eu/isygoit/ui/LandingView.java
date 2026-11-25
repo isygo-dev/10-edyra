@@ -41,7 +41,7 @@ public class LandingView extends BaseLandingView implements BeforeEnterObserver 
     private static final List<ModuleInfo> MODULES = List.of(
             new ModuleInfo("EDYRA Vue", "edyra-vue", VaadinIcon.EYE),           // Suivi visuel du parcours
             new ModuleInfo("Edyra Studio", "edyra-studio", VaadinIcon.PENCIL),  // Outil de création pédagogique
-            new ModuleInfo("EDYRA Pilot", "edyra-pilot", VaadinIcon.DASHBOARD), // Cockpit de pilotage
+            new ModuleInfo("EDYRA Pilot", "edyra-pilot", VaadinIcon.INSTITUTION), // Cockpit de pilotage
             new ModuleInfo("EDYRA Radar", "edyra-radar", VaadinIcon.CROSSHAIRS),// Détection et ciblage
             new ModuleInfo("EDYRA Hub", "edyra-hub", VaadinIcon.CONNECT),       // Connexion et intégration
             new ModuleInfo("EDYRA Spark", "edyra-spark", VaadinIcon.MOBILE)     // Application mobile

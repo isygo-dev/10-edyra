@@ -1,4 +1,4 @@
-package eu.isygoit.ui.edyra.pilot;
+package eu.isygoit.ui;
 
 import com.vaadin.flow.component.page.AppShellConfigurator;
 import com.vaadin.flow.component.page.Push;

@@ -1,7 +1,6 @@
 package eu.isygoit.ui;
 
-import com.vaadin.flow.component.icon.VaadinIcon;
-import com.vaadin.flow.router.BeforeEnterObserver;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.router.Route;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.landing.BaseLandingView;
@@ -10,45 +9,43 @@ import jakarta.annotation.security.PermitAll;
 import java.util.List;
 
 /**
- * Landing page implementation that displays all available modules.
+ * Landing page implementation that provides the modules displayed by
+ * {@link BaseLandingView}.
  *
- * <p>This view extends {@link BaseLandingView} and provides the list of
- * modules to display. Each module is automatically rendered as a card
- * with its icon, title, description, features, and an enter button.</p>
+ * <p>Each invocation of {@link #getModules()} creates a fresh ModuleInfo
+ * and a fresh Vaadin component. This is important because Vaadin components
+ * must never be shared between different UIs or component trees.</p>
  *
- * <p>To add a new module, simply add it to the {@link #MODULES} list below.
- * The landing page will automatically include it with proper styling and
- * i18n support.</p>
- *
- * <p>i18n keys used for each module (where {@code <key>} is the module key):
- * <ul>
- *   <li>{@code common.landing.<key>.title} - Module title</li>
- *   <li>{@code common.landing.<key>.description} - Module description</li>
- *   <li>{@code common.landing.<key>.feature.1} - First feature</li>
- *   <li>{@code common.landing.<key>.feature.2} - Second feature</li>
- *   <li>{@code common.landing.<key>.feature.3} - Optional third feature</li>
- *   <li>{@code common.landing.<key>.button} - Button text</li>
- * </ul>
- * </p>
+ * <p>Place custom images under:
+ * {@code src/main/resources/META-INF/resources/icons/}</p>
  */
 @Route("landing")
 @PermitAll
-public class LandingView extends BaseLandingView implements BeforeEnterObserver {
-    /**
-     * Single source of truth for all modules.
-     * Add new modules here and they'll automatically appear on the landing page.
-     */
-    private static final List<ModuleInfo> MODULES = List.of(
-            new ModuleInfo("EDYRA Pilot", "edyra-pilot", VaadinIcon.DASHBOARD)
-    );
+public class LandingView extends BaseLandingView {
+
+    @Override
+    protected List<ModuleInfo> getModules() {
+        /*
+         * BaseLandingView calls getModules() from its constructor.
+         * Therefore, do not read subclass instance fields here.
+         *
+         * A new Image and ModuleInfo are created for each invocation.
+         */
+        return List.of(
+                new ModuleInfo(
+                        "EDYRA Pilot",
+                        "edyra-pilot",
+                        createModuleImage("icons/edyra-pilot.svg", "EDYRA Pilot")
+                )
+
+                // Example with a Vaadin built-in icon:
+                // new ModuleInfo("Another module", "another-module",
+                //         VaadinIcon.CUBE.create())
+        );
+    }
 
     @Override
     public String getPageTitle() {
         return I18n.t("common.landing.page.title");
-    }
-
-    @Override
-    protected List<ModuleInfo> getModules() {
-        return MODULES;
     }
 }
