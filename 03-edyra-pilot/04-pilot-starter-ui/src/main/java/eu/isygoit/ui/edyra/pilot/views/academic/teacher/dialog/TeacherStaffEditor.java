@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.teacher.dialog;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -38,6 +39,8 @@ import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
 import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 
 /**
  * Staff part of the teacher create/update dialogs.
@@ -67,6 +70,9 @@ import java.util.*;
  */
 @Slf4j
 final class TeacherStaffEditor {
+
+    /** Annex table used for primary and additional staff-file categories. */
+    private static final String STAFF_FILE_CATEGORY_TABLE = "STFFILECAT";
 
     private final boolean enforceTeacherRole;
     private final StaffDto source;
@@ -583,11 +589,7 @@ final class TeacherStaffEditor {
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
-                .categoryUpdater((fileId, category) -> {
-                    var response = staffService.updateFileCategory(sourceId(), category);
-                    return response != null && response.getStatusCode().is2xxSuccessful()
-                            && Boolean.TRUE.equals(response.getBody());
-                })
+                .categoryEditor(fileCategoryEditor())
                 .downloader((fileId, version) -> sourceId() == null
                         ? ResponseEntity.<Resource>notFound().build()
                         : staffService.downloadFile(sourceId(), null))
@@ -604,14 +606,10 @@ final class TeacherStaffEditor {
                 .staging(true)
                 .maxFileSize(PilotUploads.MAX_FILE_BYTES)
                 .acceptedMimeTypes(PilotUploads.DOCUMENT_MIME_TYPES)
+                .categoryEditor(fileCategoryEditor())
                 .downloader((fileId, version) -> sourceId() == null
                         ? ResponseEntity.<Resource>notFound().build()
                         : staffService.download(sourceId(), fileId, version))
-                .categoryUpdater((fileId, category) -> {
-                    var response = staffService.updateAdditionalFileCategory(sourceId(), fileId, category);
-                    return response != null && response.getStatusCode().is2xxSuccessful()
-                            && Boolean.TRUE.equals(response.getBody());
-                })
                 .deleter(fileId -> {
                     if (sourceId() == null) return false;
                     ResponseEntity<Boolean> response = staffService.deleteAdditionalFile(sourceId(), fileId);
@@ -632,6 +630,37 @@ final class TeacherStaffEditor {
     /* ══════════════════════════════════════════════════════════════
      * Photo
      * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Creates the annex-backed picker used by both primary and additional
+     * staff-file rows. New values are persisted to the STFFILECAT annex using
+     * the current UI language, matching AbstractStaffFormDialog.
+     *
+     * <p>When the annex service is unavailable, the file manager falls back
+     * to its default free-text category editor.
+     */
+    private BiFunction<String, Consumer<String>, Component> fileCategoryEditor() {
+        if (annexService == null) {
+            log.warn("AnnexServiceApi is null; staff file categories will stay free-text");
+            return null;
+        }
+        return (currentValue, onChange) -> {
+            ComboBox<String> picker = AnnexPickers.pickerWithoutLabel(
+                    "files.category.placeholder",
+                    STAFF_FILE_CATEGORY_TABLE,
+                    annexService,
+                    AnnexPickers.currentLanguage());
+            picker.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            picker.setAriaLabel(I18n.t("files.category.placeholder"));
+            picker.setWidthFull();
+
+            // Set the current value before registering the listener to avoid
+            // triggering a category update while the existing file is rendered.
+            AnnexPickers.select(picker, currentValue);
+            picker.addValueChangeListener(e -> onChange.accept(e.getValue()));
+            return picker;
+        };
+    }
 
     private Long sourceId() {
         return source == null ? null : source.getId();
