@@ -1,7 +1,6 @@
 package eu.isygoit.dto.data;
 
 import eu.isygoit.dto.extendable.AuditableIdAssignableDto;
-import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -18,6 +17,9 @@ import java.math.BigDecimal;
  * identité, classification, exercice, montants agrégés et KPI dérivés.
  * Les listes {@code lineItems} / {@code allocations} et le workflow
  * d'approbation vivent uniquement dans {@link BudgetDto}.</p>
+ *
+ * <p>{@code category} is a free string now (was {@code IEnumBudgetCategory.Types}):
+ * its values are fed from the annex table {@code BUDGETCAT}.</p>
  */
 @Data
 @SuperBuilder
@@ -28,18 +30,9 @@ public class BudgetMinDto extends AuditableIdAssignableDto<Long> {
     private Long id;
     private String code;
     private String name;
-
-    private IEnumBudgetCategory.Types category;
+    private String category;
     private IEnumBudgetStatus.Types status;
-
-    /**
-     * Année de début d'exercice (ex: 2025 pour 2025-2026).
-     */
     private Integer budgetYear;
-
-    /**
-     * Devise de référence (ISO-4217).
-     */
     private String currency;
 
     // ── Montants agrégés — utiles dès la vue liste ──────────────────

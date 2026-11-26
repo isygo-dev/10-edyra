@@ -13,7 +13,6 @@ import eu.isygoit.api.DashboardStatsServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetMinDto;
-import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
@@ -29,6 +28,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -47,11 +47,12 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
     private final DashboardStatsServiceApi dashboardStatsService;
 
     // ─── Filter state ──────────────────────────────────────────────
-    private IEnumBudgetCategory.Types selectedCategory;
+    private String selectedCategory;
     private IEnumBudgetStatus.Types selectedStatus;
     private Integer selectedYear;
 
-    // ─── Filter handle owned by the FilterBar ──────────────────────
+    // ─── Filter handles owned by the FilterBar ─────────────────────
+    private ComboBox<String> categoryFilter;
     private ComboBox<Integer> yearFilter;
 
     @Autowired
@@ -91,7 +92,7 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
         grid.addColumn(BudgetMinDto::getName).setHeader(I18n.t("grid.col.name")).setAutoWidth(true).setFlexGrow(1)
                 .setSortable(true);
         grid.addColumn(BudgetMinDto::getBudgetYear).setHeader(I18n.t("grid.col.year")).setAutoWidth(true);
-        PilotGridColumns.tagColumn(grid, I18n.t("grid.col.category"), BudgetMinDto::getCategory, "budget.category");
+        grid.addColumn(BudgetMinDto::getCategory).setHeader(I18n.t("grid.col.category")).setAutoWidth(true);
         grid.addColumn(b -> PilotGridColumns.amount(b.getPlannedAmount(), b.getCurrency()))
                 .setHeader(I18n.t("grid.col.planned")).setAutoWidth(true);
         grid.addColumn(b -> PilotGridColumns.amount(b.getActualAmount(), b.getCurrency()))
@@ -112,7 +113,7 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
 
     @Override
     protected boolean matchesAdditionalFilters(BudgetMinDto b) {
-        if (selectedCategory != null && b.getCategory() != selectedCategory) return false;
+        if (selectedCategory != null && !Objects.equals(selectedCategory, b.getCategory())) return false;
         if (selectedStatus != null && b.getStatus() != selectedStatus) return false;
         if (selectedYear != null && !selectedYear.equals(b.getBudgetYear())) return false;
         return true;
@@ -141,9 +142,12 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
         FilterBar bar = new FilterBar();
         bar.setOnRefresh(this::refresh);
 
-        bar.<IEnumBudgetCategory.Types>addEnumFilter("budget.filter.category",
-                IEnumBudgetCategory.Types.values(),
-                cat -> I18n.t("budget.category." + cat.name()),
+        // Category is now a free string (annex-backed): the filter combo
+        // is populated from the categories present on the current page,
+        // exactly like the year filter below.
+        categoryFilter = bar.<String>addObjectFilter(
+                "budget.filter.category", "budget.filter.category.all",
+                v -> v,
                 v -> {
                     selectedCategory = v;
                     applyLocalFilter();
@@ -170,23 +174,38 @@ public class BudgetView extends AbstractPaginatedView<BudgetMinDto> {
     }
 
     /**
-     * Refresh the year dropdown from the current page. With server‑side
-     * pagination we can only offer years present on the loaded page — for a
-     * complete list, fetch the distinct years from a dedicated endpoint.
+     * Refresh the year and category dropdowns from the current page. With
+     * server-side pagination we can only offer values present on the loaded
+     * page — for a complete list, fetch distinct values from a dedicated
+     * endpoint.
      */
     @Override
     protected void onPageLoaded() {
-        if (yearFilter == null) return;
-        Integer previous = selectedYear;
-        List<Integer> years = currentItems.stream()
-                .map(BudgetMinDto::getBudgetYear)
-                .filter(y -> y != null)
-                .distinct()
-                .sorted()
-                .collect(Collectors.toList());
-        yearFilter.setItems(years);
-        if (previous == null || !years.contains(previous)) {
-            yearFilter.clear();
+        if (yearFilter != null) {
+            Integer previous = selectedYear;
+            List<Integer> years = currentItems.stream()
+                    .map(BudgetMinDto::getBudgetYear)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .sorted()
+                    .collect(Collectors.toList());
+            yearFilter.setItems(years);
+            if (previous == null || !years.contains(previous)) {
+                yearFilter.clear();
+            }
+        }
+        if (categoryFilter != null) {
+            String previous = selectedCategory;
+            List<String> categories = currentItems.stream()
+                    .map(BudgetMinDto::getCategory)
+                    .filter(c -> c != null && !c.isBlank())
+                    .distinct()
+                    .sorted()
+                    .collect(Collectors.toList());
+            categoryFilter.setItems(categories);
+            if (previous == null || !categories.contains(previous)) {
+                categoryFilter.clear();
+            }
         }
     }
 

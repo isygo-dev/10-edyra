@@ -157,8 +157,7 @@ public class BudgetDetailsViewDialog extends PilotDetailsDialog {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.CODE, I18n.t("budget.field.code"), dash(budget.getCode()));
         addFieldToGrid(grid, VaadinIcon.BOOK, I18n.t("budget.field.name"), dash(budget.getName()));
-        PilotEnumTag.addDetailField(grid, VaadinIcon.FOLDER, I18n.t("budget.field.category"),
-                budget.getCategory(), "budget.category");
+        addFieldToGrid(grid, VaadinIcon.FOLDER, I18n.t("budget.field.category"), dash(budget.getCategory()));
         PilotEnumTag.addDetailField(grid, VaadinIcon.CHECK_CIRCLE, I18n.t("budget.field.status"),
                 budget.getStatus(), "budget.status");
         addFieldToGrid(grid, VaadinIcon.CALENDAR, I18n.t("budget.field.year"), dash(budget.getBudgetYear()));
