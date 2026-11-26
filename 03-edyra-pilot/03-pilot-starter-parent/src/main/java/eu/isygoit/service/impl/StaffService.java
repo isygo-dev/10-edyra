@@ -15,6 +15,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
  * CRUD service implementation for {@link Staff}.
  * <p>
@@ -29,6 +31,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class StaffService
         extends CodeAssignableTenantService<Long, Staff, StaffRepository>
         implements IStaffService {
+
+    @Override
+    public List<Staff> findAllTeacherList(String tenant, boolean notLinked) {
+        if(notLinked) {
+            return repository().findAllTeacherNoltLinked(tenant);
+        }
+        return repository().findAllTeacher(tenant);
+    }
 
     @Override
     public AppNextCode initCodeGenerator() {

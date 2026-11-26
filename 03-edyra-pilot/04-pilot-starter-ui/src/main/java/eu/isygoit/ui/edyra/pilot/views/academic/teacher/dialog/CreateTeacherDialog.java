@@ -114,10 +114,10 @@ public class CreateTeacherDialog extends AbstractTeacherFormDialog {
 
     private void loadStaffChoices(Long selectedId) {
         try {
-            ResponseEntity<List<StaffMinDto>> response = staffService.findAllList();
+            ResponseEntity<List<StaffMinDto>> response = staffService.findAllTeacherList(true);
             if (response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 staffOptions.clear();
-                response.getBody().stream().filter(this::isTeacher).forEach(staffOptions::add);
+                response.getBody().stream().forEach(staffOptions::add);
             } else {
                 log.warn("Failed to load staff list: {}", response == null ? "no response" : response.getStatusCode());
             }

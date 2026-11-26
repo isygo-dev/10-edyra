@@ -1,5 +1,6 @@
 package eu.isygoit.repository;
 
+import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.model.Staff;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -24,6 +25,23 @@ public interface StaffRepository extends JpaPagingAndSortingTenantAndCodeAssigna
             + "and s.role <> 'TEACHER' "
             + "group by s.city, s.postalCode, s.country")
     List<StaffLocationCountView> findNonTeacherLocationCountsByTenant(@Param("tenant") String tenant);
+
+    @Query("select s from Staff s where lower(s.tenant) = lower(coalesce(:tenant, '')) and s.role = 'TEACHER'")
+    List<Staff> findAllTeacher(@Param("tenant") String tenant);
+
+    @Query("""
+            select s
+            from Staff s
+            where lower(s.tenant) = lower(coalesce(:tenant, ''))
+              and s.role = 'TEACHER'
+              and not exists (
+                  select 1
+                  from Teacher t
+                  where lower(t.tenant) = lower(s.tenant)
+                    and t.staff = s.code
+              )
+            """)
+    List<Staff> findAllTeacherNoltLinked(@Param("tenant") String tenant);
 
     interface StaffLocationCountView {
         String getCity();

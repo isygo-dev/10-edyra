@@ -59,30 +59,15 @@ public class UpdateTeacherDialog extends AbstractTeacherFormDialog {
         StaffDto reference = original.getStaffRef();
         if ((reference == null || reference.getId() == null) && original.getStaff() != null) {
             try {
-                ResponseEntity<List<StaffMinDto>> response = staffService.findAllList();
+                ResponseEntity<StaffDto> response = staffService.findByCode(original.getStaff());
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                    reference = response.getBody().stream()
-                            .filter(candidate -> original.getStaff().equals(candidate.getCode()))
-                            .findFirst()
-                            .map(candidate -> {
-                                ResponseEntity<StaffDto> staffResponse = staffService.findById(candidate.getId());
-                                return staffResponse.getStatusCode().is2xxSuccessful()
-                                        ? staffResponse.getBody() : null;
-                            })
-                            .orElse(null);
+                    return response.getBody();
                 }
+                append(I18n.t("staff.dialog.update.error", "HTTP " + response.getStatusCode()));
             } catch (Exception ex) {
                 log.error("Failed to resolve linked staff {}", original.getStaff(), ex);
+                append(I18n.t("staff.dialog.update.error", ex.getMessage()));
             }
-        }
-        if (reference == null || reference.getId() == null) return reference;
-        try {
-            ResponseEntity<StaffDto> response = staffService.findById(reference.getId());
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) return response.getBody();
-            append(I18n.t("staff.dialog.update.error", "HTTP " + response.getStatusCode()));
-        } catch (Exception ex) {
-            log.error("Failed to load linked staff {}", reference.getId(), ex);
-            append(I18n.t("staff.dialog.update.error", ex.getMessage()));
         }
         return reference;
     }
