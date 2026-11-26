@@ -47,14 +47,14 @@ public class ManageQuestionsDialog extends AbstractEditionDialog {
         enableCancelButton(true);
         PilotDialogLayout.size(this, PilotDialogLayout.WIDTH_L);
 
-        if (survey.getQuestions() == null) {
-            survey.setQuestions(new ArrayList<>());
+        if (survey.getSurveyQuestions() == null) {
+            survey.setSurveyQuestions(new ArrayList<>());
         }
 
         list = new RowCardList<SurveyQuestionDto>()
                 .emptyText(I18n.t("common.empty.title"))
                 .cardFactory(this::buildQuestionCard)
-                .items(new ArrayList<>(survey.getQuestions()));
+                .items(new ArrayList<>(survey.getSurveyQuestions()));
 
         Button addBtn = new Button(I18n.t("survey.surveyQuestion.add"), VaadinIcon.PLUS.create());
         addBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -70,7 +70,7 @@ public class ManageQuestionsDialog extends AbstractEditionDialog {
     }
 
     private RowCard buildQuestionCard(SurveyQuestionDto q) {
-        List<SurveyQuestionDto> questions = survey.getQuestions();
+        List<SurveyQuestionDto> questions = survey.getSurveyQuestions();
         int index = questions.indexOf(q);
         RowCard card = RowCard.create()
                 .title(q.getText())
@@ -87,13 +87,13 @@ public class ManageQuestionsDialog extends AbstractEditionDialog {
         return card
                 .action(VaadinIcon.EDIT, I18n.t("survey.surveyQuestion.edit.existing"), () -> openEditDialog(q))
                 .dangerAction(VaadinIcon.TRASH, I18n.t("survey.surveyQuestion.delete"), () -> {
-                    survey.getQuestions().remove(q);
+                    survey.getSurveyQuestions().remove(q);
                     refreshGrid();
                 });
     }
 
     private void moveQuestion(SurveyQuestionDto question, int offset) {
-        List<SurveyQuestionDto> items = new ArrayList<>(survey.getQuestions());
+        List<SurveyQuestionDto> items = new ArrayList<>(survey.getSurveyQuestions());
         int fromIndex = items.indexOf(question);
         int toIndex = fromIndex + offset;
         if (fromIndex == -1 || toIndex < 0 || toIndex >= items.size()) return;
@@ -101,7 +101,7 @@ public class ManageQuestionsDialog extends AbstractEditionDialog {
         items.remove(fromIndex);
         items.add(toIndex, question);
 
-        survey.setQuestions(items);
+        survey.setSurveyQuestions(items);
         refreshGrid();
     }
 
@@ -111,7 +111,7 @@ public class ManageQuestionsDialog extends AbstractEditionDialog {
     }
 
     private void refreshGrid() {
-        list.setItems(new ArrayList<>(survey.getQuestions()));
+        list.setItems(new ArrayList<>(survey.getSurveyQuestions()));
     }
 
     @Override

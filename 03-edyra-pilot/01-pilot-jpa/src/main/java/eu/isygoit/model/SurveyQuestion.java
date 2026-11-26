@@ -23,7 +23,7 @@ import java.util.List;
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_QUESTION,
+@Table(name = SchemaTableConstantName.T_SURVEY_QUESTION,
         indexes = @Index(name = SchemaIndexConstantName.IDX_QUESTION_SURVEY, columnList = SchemaColumnConstantName.C_SURVEY))
 public class SurveyQuestion extends AuditableEntity<Long> {
 
@@ -55,7 +55,7 @@ public class SurveyQuestion extends AuditableEntity<Long> {
     private IEnumQuestionType.Types type;
 
     @ElementCollection
-    @CollectionTable(name = SchemaTableConstantName.T_QUESTION_OPTIONS,
+    @CollectionTable(name = SchemaTableConstantName.T_SURVEY_QUESTION_OPTIONS,
             joinColumns = @JoinColumn(name = SchemaColumnConstantName.C_QUESTION))
     @Column(name = SchemaColumnConstantName.C_OPTION, length = 200)
     private List<String> options;

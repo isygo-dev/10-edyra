@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @DynamicUpdate
 @Entity
-@Table(name = SchemaTableConstantName.T_ANSWER,
+@Table(name = SchemaTableConstantName.T_SURVEY_ANSWER,
         indexes = @Index(name = SchemaIndexConstantName.IDX_ANSWER_QUESTION, columnList = SchemaColumnConstantName.C_QUESTION))
 public class SurveyQuestionAnswer extends AuditableEntity<Long> implements ITenantAssignable {
 

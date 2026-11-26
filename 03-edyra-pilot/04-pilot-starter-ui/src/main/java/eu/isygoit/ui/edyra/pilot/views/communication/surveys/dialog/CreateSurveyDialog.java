@@ -26,7 +26,7 @@ public class CreateSurveyDialog extends AbstractSurveyFormDialog {
                 .description("")
                 .targetProfiles(new ArrayList<>())
                 .status(IEnumSurveyStatus.Types.DRAFT)
-                .questions(new ArrayList<>())
+                .surveyQuestions(new ArrayList<>())
                 .totalResponses(0)
                 .build();
         setOkButtonText(I18n.t("survey.dialog.create.button"));

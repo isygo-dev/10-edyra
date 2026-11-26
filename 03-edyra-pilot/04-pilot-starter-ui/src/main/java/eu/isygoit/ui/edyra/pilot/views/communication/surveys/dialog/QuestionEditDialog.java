@@ -26,13 +26,13 @@ import java.util.stream.Collectors;
  * Create / edit form of one {@link SurveyQuestionDto}. {@code id} is never shown.
  *
  * <p><b>New questions carry no id.</b> The {@link SurveyQuestionDto} is added to
- * {@link SurveyDto#getQuestions()} with a {@code null} id; the backend
+ * {@link SurveyDto#getSurveyQuestions()} with a {@code null} id; the backend
  * generates the real one when the survey is persisted (JPA cascade). A
  * fabricated client-side id would make the backend treat the row as an
  * existing one to update — which fails because the row does not exist yet.
  *
  * <p><b>Existing questions are edited in place.</b> The dialog receives the
- * same reference that already lives in {@link SurveyDto#getQuestions()}, so
+ * same reference that already lives in {@link SurveyDto#getSurveyQuestions()}, so
  * the binder's {@code writeBean(...)} updates it in the parent DTO directly.
  * No re-insertion is needed.
  *
@@ -176,7 +176,7 @@ public class QuestionEditDialog extends AbstractEditionDialog {
         // Existing question → already in the list (same reference); the binder
         // has just mutated it in place, nothing to add.
         if (isNew) {
-            survey.getQuestions().add(question);
+            survey.getSurveyQuestions().add(question);
         }
 
         append(I18n.t("survey.surveyQuestion.edit.added"));

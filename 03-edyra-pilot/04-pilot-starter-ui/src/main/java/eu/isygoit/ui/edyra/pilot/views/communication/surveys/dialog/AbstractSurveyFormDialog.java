@@ -199,8 +199,8 @@ abstract class AbstractSurveyFormDialog extends AbstractEditionDialog {
     private void refreshQuestionsPreview() {
         if (questionsPreview == null) return;
         SurveyDto dto = target();
-        List<SurveyQuestionDto> questions = dto != null && dto.getQuestions() != null
-                ? new ArrayList<>(dto.getQuestions())
+        List<SurveyQuestionDto> questions = dto != null && dto.getSurveyQuestions() != null
+                ? new ArrayList<>(dto.getSurveyQuestions())
                 : new ArrayList<>();
         questionsPreview.setItems(questions);
     }

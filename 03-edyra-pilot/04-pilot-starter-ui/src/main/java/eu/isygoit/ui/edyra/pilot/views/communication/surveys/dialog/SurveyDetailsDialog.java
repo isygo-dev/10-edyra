@@ -122,7 +122,7 @@ public class SurveyDetailsDialog extends PilotDetailsDialog {
             tab.add(header);
         }
 
-        List<SurveyQuestionDto> questions = dto.getQuestions() != null ? dto.getQuestions() : Collections.emptyList();
+        List<SurveyQuestionDto> questions = dto.getSurveyQuestions() != null ? dto.getSurveyQuestions() : Collections.emptyList();
         List<SurveyDto.QuestionResultDto> results = dto.getResults() != null ? dto.getResults() : Collections.emptyList();
 
         List<SurveyDto.QuestionResultDto> renderedResults = new ArrayList<>();
