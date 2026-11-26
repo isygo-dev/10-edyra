@@ -12,6 +12,7 @@ import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.BudgetFacadeServiceApi;
 import eu.isygoit.api.DepartmentServiceApi;
 import eu.isygoit.api.ProjectServiceApi;
@@ -28,6 +29,7 @@ import eu.isygoit.ui.common.component.DatePeriodBinder;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.budget.BudgetView;
 import lombok.extern.slf4j.Slf4j;
@@ -51,18 +53,28 @@ import java.util.List;
  * and {@link StaffServiceApi} respectively. The project stores its
  * {@code code} on {@link BudgetDto#getProject()}, the department its
  * {@code id} on {@link BudgetDto#getDepartmentId()}, and the responsible its
- * staff {@code id} on {@link BudgetDto#getResponsibleId()} — matching the
- * shapes the DTO already carries.
+ * staff {@code id} on {@link BudgetDto#getResponsibleId()}.
  *
- * <p>A stored value that is not present in the current list (archived
- * project, deleted department, former staff) is appended to the picker items
- * as a minimal stub so it stays visible and round-trips on save.
+ * <p>The <b>category</b> picker is annex-backed, fed from
+ * {@value #BUDGET_CATEGORY_TABLE}: existing enum values are seeded as
+ * translated labels, and new values typed by the user are persisted to the
+ * annex with the current UI language (see {@link AnnexPickers}). Because
+ * {@link BudgetDto#getCategory()} is still typed
+ * {@link IEnumBudgetCategory.Types}, the label is reverse-mapped to the enum
+ * on save; a custom value that matches no enum translation is logged and
+ * stored as {@code null}. Making {@link BudgetDto#getCategory()} a
+ * {@code String} would let custom values round-trip too.
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<BudgetDto, BudgetLinkedFileDto> {
+
+    /**
+     * Annex table that stores the budget category values.
+     */
+    private static final String BUDGET_CATEGORY_TABLE = "BUDGETCAT";
 
     final BudgetView parentView;
     final BudgetFacadeServiceApi service;
@@ -71,12 +83,13 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
     private ProjectServiceApi projectLookupApi;
     private DepartmentServiceApi departmentLookupApi;
     private StaffServiceApi staffLookupApi;
+    private AnnexServiceApi annexServiceApi;
     private boolean lookupApisResolved;
 
     TextField nameField;
     ComboBox<ProjectMinDto> projectField;
     TextArea descriptionField;
-    ComboBox<IEnumBudgetCategory.Types> categoryCombo;
+    ComboBox<String> categoryCombo;
     ComboBox<IEnumBudgetStatus.Types> statusCombo;
     NumberField yearField;
     TextField currencyField;
@@ -156,11 +169,16 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         nameField = new TextField(I18n.t("budget.field.name"));
         nameField.setRequired(true);
 
-        categoryCombo = new ComboBox<>(I18n.t("budget.field.category"));
-        categoryCombo.setItems(IEnumBudgetCategory.Types.values());
+        // Annex-backed category picker. Seed with the enum translations
+        // (see fillFrom) so existing budgets keep their category.
+        categoryCombo = AnnexPickers.picker(
+                "budget.field.category",
+                BUDGET_CATEGORY_TABLE,
+                annexService(),
+                AnnexPickers.currentLanguage());
         categoryCombo.setRequired(true);
         categoryCombo.setReadOnly(!identityEditable());
-        categoryCombo.setItemLabelGenerator(cat -> I18n.t("budget.category." + cat.name()));
+        categoryCombo.setWidthFull();
 
         statusCombo = new ComboBox<>(I18n.t("budget.field.status"));
         statusCombo.setItems(IEnumBudgetStatus.Types.values());
@@ -260,6 +278,21 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         }
     }
 
+    /**
+     * Resolves {@link AnnexServiceApi} on first use; a failure here leaves the
+     * category picker free-text (same as before this change).
+     */
+    private AnnexServiceApi annexService() {
+        if (annexServiceApi == null) {
+            try {
+                annexServiceApi = SpringContextUtil.getBean(AnnexServiceApi.class);
+            } catch (Exception e) {
+                log.warn("AnnexServiceApi unavailable; budget category picker will be free-text", e);
+            }
+        }
+        return annexServiceApi;
+    }
+
     private List<ProjectMinDto> loadProjects() {
         ensureLookupApis();
         if (projectLookupApi == null) return new ArrayList<>();
@@ -312,10 +345,6 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
      * Labels
      * ══════════════════════════════════════════════════════════════ */
 
-    /**
-     * Label for the project picker: {@code name (code)} when both exist,
-     * falling back through {@code name} → {@code code} → {@code #id}.
-     */
     private static String projectLabel(ProjectMinDto p) {
         if (p == null) return "";
         String name = p.getName() == null ? "" : p.getName().trim();
@@ -338,11 +367,6 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         return d.getId() == null ? "" : "#" + d.getId();
     }
 
-    /**
-     * Label for the responsible picker: {@code firstName lastName (code)}
-     * when both exist, falling back through {@code name} → {@code code} →
-     * {@code #id}.
-     */
     private static String staffLabel(StaffMinDto s) {
         if (s == null) return "";
         String first = s.getFirstName() == null ? "" : s.getFirstName();
@@ -354,6 +378,36 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         }
         if (code != null && !code.isEmpty()) return code;
         return s.getId() == null ? "" : "#" + s.getId();
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Category conversion: enum <-> annex label
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Translated label used by the picker for the given enum value.
+     */
+    private static String labelFor(IEnumBudgetCategory.Types category) {
+        return category == null ? null : I18n.t("budget.category." + category.name());
+    }
+
+    /**
+     * Reverse-maps the picker's label back to {@link IEnumBudgetCategory.Types}.
+     * Tries the translated label first ({@code budget.category.<NAME>}), then the
+     * raw enum name (for budgets persisted before the picker turned annex-backed,
+     * or for values stored as {@code .name()}). Returns {@code null} when the
+     * label matches no enum.
+     */
+    private static IEnumBudgetCategory.Types categoryFromLabel(String label) {
+        if (label == null || label.isBlank()) return null;
+        String trimmed = label.trim();
+        for (IEnumBudgetCategory.Types t : IEnumBudgetCategory.Types.values()) {
+            if (I18n.t("budget.category." + t.name()).equalsIgnoreCase(trimmed)) return t;
+        }
+        for (IEnumBudgetCategory.Types t : IEnumBudgetCategory.Types.values()) {
+            if (t.name().equalsIgnoreCase(trimmed)) return t;
+        }
+        return null;
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -417,6 +471,21 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         responsibleField.setValue(match);
     }
 
+    /**
+     * Pre-seeds the annex-backed category picker with the label of the given
+     * enum value (appending it to the items when the annex does not already
+     * contain it) and selects it. A {@code null} value clears the picker.
+     */
+    private void selectCategory(IEnumBudgetCategory.Types category) {
+        if (category == null) {
+            categoryCombo.clear();
+            return;
+        }
+        String label = labelFor(category);
+        // AnnexPickers.select appends the value to the items if not already present
+        AnnexPickers.select(categoryCombo, label);
+    }
+
     /* ══════════════════════════════════════════════════════════════
      * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
@@ -427,7 +496,7 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
     final void fillFrom(BudgetDto dto) {
         nameField.setValue(safe(dto.getName()));
         descriptionField.setValue(safe(dto.getDescription()));
-        categoryCombo.setValue(dto.getCategory());
+        selectCategory(dto.getCategory());
         statusCombo.setValue(dto.getStatus());
         setNumber(yearField, dto.getBudgetYear());
 
@@ -454,7 +523,14 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         dto.setName(nameField.getValue().trim());
         dto.setDescription(descriptionField.getValue());
         if (identityEditable()) {
-            dto.setCategory(categoryCombo.getValue());
+            IEnumBudgetCategory.Types resolved = categoryFromLabel(categoryCombo.getValue());
+            if (resolved == null && categoryCombo.getValue() != null
+                    && !categoryCombo.getValue().isBlank()) {
+                log.warn("Budget category '{}' does not match any IEnumBudgetCategory translation; "
+                                + "storing null. Convert BudgetDto.category to String to keep custom values.",
+                        categoryCombo.getValue());
+            }
+            dto.setCategory(resolved);
             dto.setBudgetYear(yearField.getValue().intValue());
         }
         dto.setStatus(statusCombo.getValue());
@@ -483,9 +559,16 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
             append(I18n.t("budget.error.name.required"));
             return false;
         }
-        if (identityEditable() && categoryCombo.getValue() == null) {
-            append(I18n.t("budget.error.category.required"));
-            return false;
+        if (identityEditable()) {
+            String categoryValue = categoryCombo.getValue();
+            if (categoryValue == null || categoryValue.isBlank()) {
+                append(I18n.t("budget.error.category.required"));
+                return false;
+            }
+            if (categoryFromLabel(categoryValue) == null) {
+                append(I18n.t("budget.error.category.unknown", categoryValue));
+                return false;
+            }
         }
         if (statusCombo.getValue() == null) {
             append(I18n.t("budget.error.status.required"));
