@@ -6,6 +6,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dependency.CssImport;
@@ -31,6 +32,7 @@ import com.vaadin.flow.data.validator.IntegerRangeValidator;
 import com.vaadin.flow.data.validator.RegexpValidator;
 import com.vaadin.flow.server.StreamResource;
 import com.vaadin.flow.theme.lumo.LumoUtility;
+import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.InstitutionFacadeServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.InstitutionDto;
@@ -45,7 +47,9 @@ import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.ImageCropperDialog;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
 import eu.isygoit.ui.common.files.OneFilesManager;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.common.validation.CommonValidators;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotMoney;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
@@ -58,13 +62,32 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 
+/**
+ * General settings of the institution (identity, address, contact, leadership,
+ * academic, localization, theme, files, maintenance).
+ *
+ * <p>Linked-file categories (primary document and additional files) are
+ * annex-backed, fed from {@value #INSTITUTION_FILE_CATEGORY_TABLE}: the user
+ * picks an existing value or types a new one, which is inserted into the
+ * annex with the current UI language (see {@link AnnexPickers}). The picker
+ * degrades to a plain text field when {@link AnnexServiceApi} cannot be
+ * resolved.
+ */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 public class GeneralSettingsPanel extends VerticalLayout {
+
+    /**
+     * Annex table that stores the institution attachment categories
+     * (primary document and additional files).
+     */
+    private static final String INSTITUTION_FILE_CATEGORY_TABLE = "INSFILECAT";
 
     // ==================================================================
     // Services & state
@@ -169,6 +192,11 @@ public class GeneralSettingsPanel extends VerticalLayout {
 
     // ─── Multi-file ───────────────────────────────────────────────────
     private AdditionalFilesManager<InstitutionLinkedFileDto> additionalFilesManager;
+
+    /**
+     * Resolved lazily so a missing bean does not break the panel.
+     */
+    private AnnexServiceApi annexServiceApi;
 
     // ==================================================================
     // Constructor
@@ -793,6 +821,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                         "application/vnd.ms-excel",
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .categoryEditor(fileCategoryEditor())
                 .categoryUpdater((fileId, category) -> {
                     var response = service.updateFileCategory(institution.getId(), category);
                     return response != null && response.getStatusCode().is2xxSuccessful()
@@ -836,6 +865,7 @@ public class GeneralSettingsPanel extends VerticalLayout {
                         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                         "application/vnd.ms-excel",
                         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                .categoryEditor(fileCategoryEditor())
                 .downloader((fileId, version) -> service.download(institution.getId(), fileId, version))
                 .categoryUpdater((fileId, category) -> {
                     var response = service.updateAdditionalFileCategory(institution.getId(), fileId, category);
@@ -876,6 +906,58 @@ public class GeneralSettingsPanel extends VerticalLayout {
         additionalFilesManager.setFiles(source.getAdditionalFiles() != null
                 ? new ArrayList<>(source.getAdditionalFiles())
                 : new ArrayList<>());
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+     * File category editor (annex-backed)
+     * ══════════════════════════════════════════════════════════════════ */
+
+    /**
+     * Resolves {@link AnnexServiceApi} on first use; a failure here degrades
+     * the file-category cells to plain text fields rather than breaking the
+     * whole panel.
+     */
+    private AnnexServiceApi annexService() {
+        if (annexServiceApi == null) {
+            try {
+                annexServiceApi = SpringContextUtil.getBean(AnnexServiceApi.class);
+            } catch (Exception e) {
+                log.warn("AnnexServiceApi unavailable; institution file categories will stay free-text", e);
+            }
+        }
+        return annexServiceApi;
+    }
+
+    /**
+     * Factory that turns the category cell of every linked-file row (primary
+     * document and additional files) into an annex-backed picker fed from
+     * {@value #INSTITUTION_FILE_CATEGORY_TABLE}. Free text is allowed: a value
+     * not already in the annex is inserted with the current UI language (see
+     * {@link AnnexPickers}).
+     *
+     * <p>Returns {@code null} when the annex service cannot be resolved, so
+     * callers keep the default text-field behaviour.
+     */
+    private BiFunction<String, Consumer<String>, Component> fileCategoryEditor() {
+        AnnexServiceApi svc = annexService();
+        if (svc == null) {
+            return null;
+        }
+        return (currentValue, onChange) -> {
+            ComboBox<String> picker = AnnexPickers.pickerWithoutLabel(
+                    "files.category.placeholder",
+                    INSTITUTION_FILE_CATEGORY_TABLE,
+                    svc,
+                    AnnexPickers.currentLanguage());
+            picker.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
+            picker.setAriaLabel(I18n.t("files.category.placeholder"));
+            picker.setWidthFull();
+            // Seed the value before the listener so the initial set does not fire
+            // onChange (which, for a committed file, would hit the backend).
+            AnnexPickers.select(picker, currentValue);
+            picker.addValueChangeListener(e -> onChange.accept(e.getValue()));
+            return picker;
+        };
     }
 
     /* ══════════════════════════════════════════════════════════════════
