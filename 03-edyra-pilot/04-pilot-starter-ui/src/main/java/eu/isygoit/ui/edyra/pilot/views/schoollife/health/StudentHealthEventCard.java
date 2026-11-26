@@ -32,7 +32,7 @@ final class StudentHealthEventCard extends BaseCodeAssignableCard<HealthView, Vo
 
     @Override
     protected String cardCssClassName() {
-        return "card school-life-record-card";
+        return "school-life-record-card";
     }
 
     @Override

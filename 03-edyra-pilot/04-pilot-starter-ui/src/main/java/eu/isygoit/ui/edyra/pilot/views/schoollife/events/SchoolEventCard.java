@@ -32,7 +32,7 @@ final class SchoolEventCard extends BaseCodeAssignableCard<SchoolEventView, Void
 
     @Override
     protected String cardCssClassName() {
-        return "card school-life-event-card";
+        return "school-life-event-card";
     }
 
     @Override
