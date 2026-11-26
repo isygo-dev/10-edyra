@@ -30,8 +30,12 @@ import java.util.Set;
 @DynamicUpdate
 @Entity
 @Table(name = SchemaTableConstantName.T_TEACHER,
-        uniqueConstraints = @UniqueConstraint(name = SchemaUcConstantName.UC_TEACHER_CODE,
-                columnNames = SchemaColumnConstantName.C_CODE),
+        uniqueConstraints = {
+                @UniqueConstraint(name = SchemaUcConstantName.UC_TEACHER_CODE,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_TEACHER_STAFF,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_STAFF})
+        },
         indexes = @Index(name = SchemaIndexConstantName.IDX_TEACHER_TENANT,
                 columnList = SchemaColumnConstantName.C_TENANT))
 public class Teacher extends AuditableEntity<Long>
