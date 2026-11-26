@@ -13,19 +13,28 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.BudgetFacadeServiceApi;
+import eu.isygoit.api.DepartmentServiceApi;
+import eu.isygoit.api.ProjectServiceApi;
+import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.dto.data.BudgetDto;
 import eu.isygoit.dto.data.BudgetLinkedFileDto;
+import eu.isygoit.dto.data.DepartmentMinDto;
+import eu.isygoit.dto.data.ProjectMinDto;
+import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.enums.IEnumBudgetCategory;
 import eu.isygoit.enums.IEnumBudgetStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DatePeriodBinder;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.files.AdditionalFilesManager;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.strategy.budget.BudgetView;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -37,16 +46,35 @@ import java.util.List;
  * {@code lineItems} and {@code allocations} are server-managed and only shown
  * in the details dialog. Subclasses only decide how the DTO is persisted.
  *
+ * <p>The <b>project</b>, <b>department</b> and <b>responsible</b> fields are
+ * pickers fed from {@link ProjectServiceApi}, {@link DepartmentServiceApi}
+ * and {@link StaffServiceApi} respectively. The project stores its
+ * {@code code} on {@link BudgetDto#getProject()}, the department its
+ * {@code id} on {@link BudgetDto#getDepartmentId()}, and the responsible its
+ * staff {@code id} on {@link BudgetDto#getResponsibleId()} — matching the
+ * shapes the DTO already carries.
+ *
+ * <p>A stored value that is not present in the current list (archived
+ * project, deleted department, former staff) is appended to the picker items
+ * as a minimal stub so it stays visible and round-trips on save.
+ *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor.
  */
+@Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<BudgetDto, BudgetLinkedFileDto> {
 
     final BudgetView parentView;
     final BudgetFacadeServiceApi service;
 
+    /* Lookup APIs — resolved lazily so a missing bean does not break the dialog. */
+    private ProjectServiceApi projectLookupApi;
+    private DepartmentServiceApi departmentLookupApi;
+    private StaffServiceApi staffLookupApi;
+    private boolean lookupApisResolved;
+
     TextField nameField;
-    TextField projectField;
+    ComboBox<ProjectMinDto> projectField;
     TextArea descriptionField;
     ComboBox<IEnumBudgetCategory.Types> categoryCombo;
     ComboBox<IEnumBudgetStatus.Types> statusCombo;
@@ -56,8 +84,8 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
     DatePicker endDatePicker;
     NumberField plannedAmountField;
     NumberField actualAmountField;
-    NumberField departmentIdField;
-    NumberField responsibleIdField;
+    ComboBox<DepartmentMinDto> departmentField;
+    ComboBox<StaffMinDto> responsibleField;
     TextField accountCodeField;
     TextArea notesField;
 
@@ -128,7 +156,6 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         nameField = new TextField(I18n.t("budget.field.name"));
         nameField.setRequired(true);
 
-
         categoryCombo = new ComboBox<>(I18n.t("budget.field.category"));
         categoryCombo.setItems(IEnumBudgetCategory.Types.values());
         categoryCombo.setRequired(true);
@@ -147,10 +174,26 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         yearField.setMax(2100);
         yearField.setStep(1);
 
-        projectField = new TextField(I18n.t("budget.field.project"));
+        projectField = new ComboBox<>(I18n.t("budget.field.project"));
+        projectField.setItems(loadProjects());
+        projectField.setItemLabelGenerator(AbstractBudgetFormDialog::projectLabel);
+        projectField.setClearButtonVisible(true);
+        projectField.setAllowCustomValue(false);
+        projectField.setWidthFull();
 
-        departmentIdField = idField("budget.field.department");
-        responsibleIdField = idField("budget.field.responsible");
+        departmentField = new ComboBox<>(I18n.t("budget.field.department"));
+        departmentField.setItems(loadDepartments());
+        departmentField.setItemLabelGenerator(AbstractBudgetFormDialog::departmentLabel);
+        departmentField.setClearButtonVisible(true);
+        departmentField.setAllowCustomValue(false);
+        departmentField.setWidthFull();
+
+        responsibleField = new ComboBox<>(I18n.t("budget.field.responsible"));
+        responsibleField.setItems(loadResponsibles());
+        responsibleField.setItemLabelGenerator(AbstractBudgetFormDialog::staffLabel);
+        responsibleField.setClearButtonVisible(true);
+        responsibleField.setAllowCustomValue(false);
+        responsibleField.setWidthFull();
 
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("budget.field.description")));
         notesField = PilotDialogLayout.tall(new TextArea(I18n.t("budget.field.notes")));
@@ -158,7 +201,7 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         form.add(nameField);
         form.add(categoryCombo, statusCombo);
         form.add(yearField, projectField);
-        form.add(departmentIdField, responsibleIdField);
+        form.add(departmentField, responsibleField);
         form.add(descriptionField, 2);
         form.add(notesField, 2);
         section.add(form);
@@ -194,6 +237,187 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
     }
 
     /* ══════════════════════════════════════════════════════════════
+     * Lookup loading
+     * ══════════════════════════════════════════════════════════════ */
+
+    private void ensureLookupApis() {
+        if (lookupApisResolved) return;
+        lookupApisResolved = true;
+        try {
+            projectLookupApi = SpringContextUtil.getBean(ProjectServiceApi.class);
+        } catch (Exception e) {
+            log.warn("ProjectServiceApi unavailable; project picker will be empty", e);
+        }
+        try {
+            departmentLookupApi = SpringContextUtil.getBean(DepartmentServiceApi.class);
+        } catch (Exception e) {
+            log.warn("DepartmentServiceApi unavailable; department picker will be empty", e);
+        }
+        try {
+            staffLookupApi = SpringContextUtil.getBean(StaffServiceApi.class);
+        } catch (Exception e) {
+            log.warn("StaffServiceApi unavailable; responsible picker will be empty", e);
+        }
+    }
+
+    private List<ProjectMinDto> loadProjects() {
+        ensureLookupApis();
+        if (projectLookupApi == null) return new ArrayList<>();
+        try {
+            var response = projectLookupApi.findAllList();
+            return response != null
+                    && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null
+                    ? new ArrayList<>(response.getBody())
+                    : new ArrayList<>();
+        } catch (Exception e) {
+            log.warn("Failed to load projects for budget picker", e);
+            return new ArrayList<>();
+        }
+    }
+
+    private List<DepartmentMinDto> loadDepartments() {
+        ensureLookupApis();
+        if (departmentLookupApi == null) return new ArrayList<>();
+        try {
+            var response = departmentLookupApi.findAllList();
+            return response != null
+                    && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null
+                    ? new ArrayList<>(response.getBody())
+                    : new ArrayList<>();
+        } catch (Exception e) {
+            log.warn("Failed to load departments for budget picker", e);
+            return new ArrayList<>();
+        }
+    }
+
+    private List<StaffMinDto> loadResponsibles() {
+        ensureLookupApis();
+        if (staffLookupApi == null) return new ArrayList<>();
+        try {
+            var response = staffLookupApi.findAllList();
+            return response != null
+                    && response.getStatusCode().is2xxSuccessful()
+                    && response.getBody() != null
+                    ? new ArrayList<>(response.getBody())
+                    : new ArrayList<>();
+        } catch (Exception e) {
+            log.warn("Failed to load staff for budget responsible picker", e);
+            return new ArrayList<>();
+        }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Labels
+     * ══════════════════════════════════════════════════════════════ */
+
+    /**
+     * Label for the project picker: {@code name (code)} when both exist,
+     * falling back through {@code name} → {@code code} → {@code #id}.
+     */
+    private static String projectLabel(ProjectMinDto p) {
+        if (p == null) return "";
+        String name = p.getName() == null ? "" : p.getName().trim();
+        String code = p.getCode() == null ? null : p.getCode().trim();
+        if (!name.isEmpty()) {
+            return code == null || code.isEmpty() || code.equals(name) ? name : name + " (" + code + ")";
+        }
+        if (code != null && !code.isEmpty()) return code;
+        return p.getId() == null ? "" : "#" + p.getId();
+    }
+
+    private static String departmentLabel(DepartmentMinDto d) {
+        if (d == null) return "";
+        String name = d.getName() == null ? "" : d.getName().trim();
+        String code = d.getCode() == null ? null : d.getCode().trim();
+        if (!name.isEmpty()) {
+            return code == null || code.isEmpty() || code.equals(name) ? name : name + " (" + code + ")";
+        }
+        if (code != null && !code.isEmpty()) return code;
+        return d.getId() == null ? "" : "#" + d.getId();
+    }
+
+    /**
+     * Label for the responsible picker: {@code firstName lastName (code)}
+     * when both exist, falling back through {@code name} → {@code code} →
+     * {@code #id}.
+     */
+    private static String staffLabel(StaffMinDto s) {
+        if (s == null) return "";
+        String first = s.getFirstName() == null ? "" : s.getFirstName();
+        String last = s.getLastName() == null ? "" : s.getLastName();
+        String name = (first + " " + last).trim();
+        String code = s.getCode() == null ? null : s.getCode().trim();
+        if (!name.isEmpty()) {
+            return code == null || code.isEmpty() ? name : name + " (" + code + ")";
+        }
+        if (code != null && !code.isEmpty()) return code;
+        return s.getId() == null ? "" : "#" + s.getId();
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+     * Selection helpers (add a stub when the value is not in the list)
+     * ══════════════════════════════════════════════════════════════ */
+
+    private void selectProject(String code) {
+        if (code == null || code.isBlank()) {
+            projectField.clear();
+            return;
+        }
+        ProjectMinDto match = projectField.getListDataView().getItems()
+                .filter(p -> code.equals(p.getCode()))
+                .findFirst()
+                .orElse(null);
+        if (match == null) {
+            match = ProjectMinDto.builder().code(code).name(code).build();
+            List<ProjectMinDto> items = new ArrayList<>(
+                    projectField.getListDataView().getItems().toList());
+            items.add(match);
+            projectField.setItems(items);
+        }
+        projectField.setValue(match);
+    }
+
+    private void selectDepartment(Long departmentId) {
+        if (departmentId == null) {
+            departmentField.clear();
+            return;
+        }
+        DepartmentMinDto match = departmentField.getListDataView().getItems()
+                .filter(d -> departmentId.equals(d.getId()))
+                .findFirst()
+                .orElse(null);
+        if (match == null) {
+            match = DepartmentMinDto.builder().id(departmentId).build();
+            List<DepartmentMinDto> items = new ArrayList<>(
+                    departmentField.getListDataView().getItems().toList());
+            items.add(match);
+            departmentField.setItems(items);
+        }
+        departmentField.setValue(match);
+    }
+
+    private void selectResponsible(Long responsibleId) {
+        if (responsibleId == null) {
+            responsibleField.clear();
+            return;
+        }
+        StaffMinDto match = responsibleField.getListDataView().getItems()
+                .filter(s -> responsibleId.equals(s.getId()))
+                .findFirst()
+                .orElse(null);
+        if (match == null) {
+            match = StaffMinDto.builder().id(responsibleId).build();
+            List<StaffMinDto> items = new ArrayList<>(
+                    responsibleField.getListDataView().getItems().toList());
+            items.add(match);
+            responsibleField.setItems(items);
+        }
+        responsibleField.setValue(match);
+    }
+
+    /* ══════════════════════════════════════════════════════════════
      * DTO <-> form
      * ══════════════════════════════════════════════════════════════ */
 
@@ -202,7 +426,6 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
      */
     final void fillFrom(BudgetDto dto) {
         nameField.setValue(safe(dto.getName()));
-        projectField.setValue(safe(dto.getProject()));
         descriptionField.setValue(safe(dto.getDescription()));
         categoryCombo.setValue(dto.getCategory());
         statusCombo.setValue(dto.getStatus());
@@ -213,21 +436,22 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         endDatePicker.setValue(dto.getEndDate());
         setNumber(plannedAmountField, dto.getPlannedAmount());
         setNumber(actualAmountField, dto.getActualAmount());
-        setNumber(departmentIdField, dto.getDepartmentId());
-        setNumber(responsibleIdField, dto.getResponsibleId());
+
+        selectProject(dto.getProject());
+        selectDepartment(dto.getDepartmentId());
+        selectResponsible(dto.getResponsibleId());
 
         accountCodeField.setValue(safe(dto.getAccountCode()));
         notesField.setValue(safe(dto.getNotes()));
 
         additionalFilesManager.setFiles(dto.getAdditionalFiles() != null
-                ? new java.util.ArrayList<>(dto.getAdditionalFiles())
-                : new java.util.ArrayList<>());
+                ? new ArrayList<>(dto.getAdditionalFiles())
+                : new ArrayList<>());
     }
 
     @Override
     final void applyTo(BudgetDto dto) {
         dto.setName(nameField.getValue().trim());
-        dto.setProject(projectField.getValue());
         dto.setDescription(descriptionField.getValue());
         if (identityEditable()) {
             dto.setCategory(categoryCombo.getValue());
@@ -239,8 +463,16 @@ abstract class AbstractBudgetFormDialog extends AbstractBudgetFileFormDialog<Bud
         dto.setEndDate(endDatePicker.getValue());
         dto.setPlannedAmount(asBigDecimal(plannedAmountField));
         dto.setActualAmount(asBigDecimal(actualAmountField));
-        dto.setDepartmentId(asLong(departmentIdField));
-        dto.setResponsibleId(asLong(responsibleIdField));
+
+        ProjectMinDto project = projectField.getValue();
+        dto.setProject(project == null ? null : project.getCode());
+
+        DepartmentMinDto department = departmentField.getValue();
+        dto.setDepartmentId(department == null ? null : department.getId());
+
+        StaffMinDto responsible = responsibleField.getValue();
+        dto.setResponsibleId(responsible == null ? null : responsible.getId());
+
         dto.setAccountCode(accountCodeField.getValue());
         dto.setNotes(notesField.getValue());
     }
