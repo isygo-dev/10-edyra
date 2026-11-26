@@ -1,4 +1,3 @@
-
 package eu.isygoit.repository;
 
 import eu.isygoit.enums.IEnumAttendanceStatus;
@@ -23,12 +22,12 @@ public interface StudentAttendanceRepository
      * excluding excused absences.
      */
     @Query("""
-        SELECT COUNT(a)
-        FROM StudentAttendance a
-        WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
-          AND a.attendanceDate BETWEEN :from AND :to
-          AND a.status <> 'EXCUSED'
-        """)
+            SELECT COUNT(a)
+            FROM StudentAttendance a
+            WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
+              AND a.attendanceDate BETWEEN :from AND :to
+              AND a.status <> 'EXCUSED'
+            """)
     long countByTenantAndDateRange(
             @Param("tenant") String tenant,
             @Param("from") LocalDate from,
@@ -40,12 +39,12 @@ public interface StudentAttendanceRepository
      * within a date range.
      */
     @Query("""
-        SELECT COUNT(a)
-        FROM StudentAttendance a
-        WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
-          AND a.attendanceDate BETWEEN :from AND :to
-          AND a.status IN ('PRESENT', 'LATE')
-        """)
+            SELECT COUNT(a)
+            FROM StudentAttendance a
+            WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
+              AND a.attendanceDate BETWEEN :from AND :to
+              AND a.status IN ('PRESENT', 'LATE')
+            """)
     long countPresentByTenantAndDateRange(
             @Param("tenant") String tenant,
             @Param("from") LocalDate from,
@@ -54,16 +53,16 @@ public interface StudentAttendanceRepository
 
     /**
      * Finds attendance exceptions for a specific date.
-     *
+     * <p>
      * Only ABSENT and LATE records are returned.
      */
     @Query("""
-        SELECT a
-        FROM StudentAttendance a
-        WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
-          AND a.attendanceDate = :date
-          AND a.status IN ('ABSENT', 'LATE')
-        """)
+            SELECT a
+            FROM StudentAttendance a
+            WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
+              AND a.attendanceDate = :date
+              AND a.status IN ('ABSENT', 'LATE')
+            """)
     List<StudentAttendance> findExceptionsForDailyBrief(
             @Param("tenant") String tenant,
             @Param("date") LocalDate date
@@ -71,28 +70,28 @@ public interface StudentAttendanceRepository
 
     /**
      * Finds attendance records for wellbeing follow-up searches.
-     *
+     * <p>
      * Tenant and class code comparisons are case-insensitive.
      * Optional filters are applied only when their values are provided.
      * Input values are not normalized or modified.
      */
     @Query("""
-        SELECT a
-        FROM StudentAttendance a
-        WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
-          AND a.attendanceDate BETWEEN :from AND :to
-          AND (
-                CAST(:classCode AS String) IS NULL
-                OR LOWER(a.classCode) =
-                   LOWER(CAST(:classCode AS String))
-          )
-          AND (
-                :status IS NULL
-                OR a.status = :status
-          )
-          AND a.status IN ('ABSENT', 'LATE', 'EXCUSED')
-        ORDER BY a.attendanceDate ASC, a.studentCode ASC
-        """)
+            SELECT a
+            FROM StudentAttendance a
+            WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
+              AND a.attendanceDate BETWEEN :from AND :to
+              AND (
+                    CAST(:classCode AS String) IS NULL
+                    OR LOWER(a.classCode) =
+                       LOWER(CAST(:classCode AS String))
+              )
+              AND (
+                    :status IS NULL
+                    OR a.status = :status
+              )
+              AND a.status IN ('ABSENT', 'LATE', 'EXCUSED')
+            ORDER BY a.attendanceDate ASC, a.studentCode ASC
+            """)
     List<StudentAttendance> findForFollowUpSearch(
             @Param("tenant") String tenant,
             @Param("from") LocalDate from,

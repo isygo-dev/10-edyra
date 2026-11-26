@@ -64,8 +64,8 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
             VaadinIcon.REFRESH, StatCard.Variant.SUCCESS, I18n.t("enrollment.capacity.re-enrolled"), "—");
     private final StatCard alertCard = new StatCard(
             VaadinIcon.WARNING, StatCard.Variant.WARNING, I18n.t("enrollment.capacity.alert"), "—");
-    private final StatCardGrid stats = new StatCardGrid(confirmedCard, pendingCard, reEnrolledCard, alertCard);    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
-    private List<SchoolYearMinDto> schoolYears = List.of();
+    private final StatCardGrid stats = new StatCardGrid(confirmedCard, pendingCard, reEnrolledCard, alertCard);
+    private List<SchoolYearMinDto> schoolYears = List.of();    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
     private EnrollmentCapacityReportDto currentReport;
     @Autowired
     public EnrollmentCapacityView(DashboardStatsServiceApi dashboardStatsService,

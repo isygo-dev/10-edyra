@@ -71,7 +71,9 @@ import java.util.function.Consumer;
 @Slf4j
 final class TeacherStaffEditor {
 
-    /** Annex table used for primary and additional staff-file categories. */
+    /**
+     * Annex table used for primary and additional staff-file categories.
+     */
     private static final String STAFF_FILE_CATEGORY_TABLE = "STFFILECAT";
 
     private final boolean enforceTeacherRole;

@@ -127,14 +127,14 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
                 pendingTasks = 0;
             });
         }
-    }    private final FloatingRefreshButton refreshFab =
-            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
+    }
 
     private void handleFailure(Throwable failure) {
         Throwable cause = failure instanceof CompletionException && failure.getCause() != null
                 ? failure.getCause() : failure;
         showError(cause);
-    }
+    }    private final FloatingRefreshButton refreshFab =
+            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
 
     private void showError(Throwable failure) {
         log.error("Failed to load student location map", failure);

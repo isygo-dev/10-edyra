@@ -1,4 +1,3 @@
-
 package eu.isygoit.repository;
 
 import eu.isygoit.enums.IEnumWellbeingFollowUpStatus;
@@ -21,7 +20,7 @@ public interface WellbeingFollowUpRepository
 
     /**
      * Searches wellbeing follow-up records using optional filters.
-     *
+     * <p>
      * String comparisons are case-insensitive.
      * Input values are not modified or normalized.
      *
@@ -33,18 +32,18 @@ public interface WellbeingFollowUpRepository
      * @return matching wellbeing follow-up records
      */
     @Query("""
-        SELECT f
-        FROM WellbeingFollowUp f
-        WHERE LOWER(f.tenant) = LOWER(CAST(:tenant AS String))
-          AND (
-                CAST(:classCode AS String) IS NULL
-                OR LOWER(f.classCode) = LOWER(CAST(:classCode AS String))
-          )
-          AND (:status IS NULL OR f.status = :status)
-          AND (:from IS NULL OR f.periodEnd >= :from)
-          AND (:to IS NULL OR f.periodStart <= :to)
-        ORDER BY f.dueDate ASC, f.id ASC
-        """)
+            SELECT f
+            FROM WellbeingFollowUp f
+            WHERE LOWER(f.tenant) = LOWER(CAST(:tenant AS String))
+              AND (
+                    CAST(:classCode AS String) IS NULL
+                    OR LOWER(f.classCode) = LOWER(CAST(:classCode AS String))
+              )
+              AND (:status IS NULL OR f.status = :status)
+              AND (:from IS NULL OR f.periodEnd >= :from)
+              AND (:to IS NULL OR f.periodStart <= :to)
+            ORDER BY f.dueDate ASC, f.id ASC
+            """)
     List<WellbeingFollowUp> search(
             @Param("tenant") String tenant,
             @Param("classCode") String classCode,
@@ -55,7 +54,7 @@ public interface WellbeingFollowUpRepository
 
     /**
      * Finds a wellbeing follow-up record by its ID and tenant.
-     *
+     * <p>
      * String comparison is case-insensitive.
      *
      * @param tenant tenant identifier
@@ -63,11 +62,11 @@ public interface WellbeingFollowUpRepository
      * @return matching record, if found
      */
     @Query("""
-        SELECT f
-        FROM WellbeingFollowUp f
-        WHERE f.id = :id
-          AND LOWER(f.tenant) = LOWER(CAST(:tenant AS String))
-        """)
+            SELECT f
+            FROM WellbeingFollowUp f
+            WHERE f.id = :id
+              AND LOWER(f.tenant) = LOWER(CAST(:tenant AS String))
+            """)
     Optional<WellbeingFollowUp> findByTenantAndId(
             @Param("tenant") String tenant,
             @Param("id") Long id

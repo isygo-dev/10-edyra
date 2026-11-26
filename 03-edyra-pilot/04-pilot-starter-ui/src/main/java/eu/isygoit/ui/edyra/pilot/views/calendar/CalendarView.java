@@ -82,8 +82,8 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private final Span navSubtitle = new Span();
     // ── Views ────────────────────────────────────────────────────────────
     private final Tabs viewTabs;
-    private final Div viewContainer = new Div();    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
-    private MonthlyView monthlyView;
+    private final Div viewContainer = new Div();
+    private MonthlyView monthlyView;    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
     private WeeklyView weeklyView;
     private DailyView dailyView;
     private LocalDate currentDate;
@@ -297,10 +297,6 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         }
     }
 
-    /* ================================================================== */
-    /*  Header card                                                       */
-    /* ================================================================== */
-
     /**
      * Every argument passed to {@link I18n#t(String, Object...)} must already
      * be a {@code String} (or a primitive wrapper). Passing a
@@ -324,7 +320,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     }
 
     /* ================================================================== */
-    /*  Navigation bar                                                    */
+    /*  Header card                                                       */
     /* ================================================================== */
 
     public void refreshCurrentView() {
@@ -332,7 +328,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     }
 
     /* ================================================================== */
-    /*  Views + loading                                                   */
+    /*  Navigation bar                                                    */
     /* ================================================================== */
 
     public void showLoading(boolean show) {
@@ -341,6 +337,10 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         addEventBtn.setEnabled(!show);
         refreshFab.setLoading(show);
     }
+
+    /* ================================================================== */
+    /*  Views + loading                                                   */
+    /* ================================================================== */
 
     public void onDayClick(LocalDate date) {
         currentDate = date;
@@ -379,10 +379,6 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
                 .ifPresent(value -> openBriefEvent(value));
     }
 
-    /* ================================================================== */
-    /*  Actions                                                           */
-    /* ================================================================== */
-
     private void openBriefEvent(String value) {
         try {
             long id = Long.parseLong(value);
@@ -398,6 +394,10 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         }
     }
+
+    /* ================================================================== */
+    /*  Actions                                                           */
+    /* ================================================================== */
 
     public enum CalendarViewMode {
         MONTH, WEEK, DAY

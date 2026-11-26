@@ -64,12 +64,11 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 @Slf4j
 abstract class AbstractEventFormDialog extends AbstractEditionDialog {
 
+    static final int STEP_MINUTES = 5;
     /**
      * Annex table that stores the calendar event file categories.
      */
     private static final String EVENT_FILE_CATEGORY_TABLE = "EVTFILECAT";
-
-    static final int STEP_MINUTES = 5;
     private static final int MAX_LOOKUP_ITEMS = 5000;
 
     final CalendarEventServiceApi service;

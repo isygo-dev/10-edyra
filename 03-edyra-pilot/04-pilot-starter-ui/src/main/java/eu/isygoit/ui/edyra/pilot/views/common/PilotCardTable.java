@@ -32,8 +32,8 @@ public final class PilotCardTable<T> {
     private List<T> allItems = List.of();
     private Function<T, Component> cardFactory;
     private Component emptyState;
-    private int page;    private final PagerBar pager = new PagerBar(this::goToPage);
-    private boolean supported;
+    private int page;
+    private boolean supported;    private final PagerBar pager = new PagerBar(this::goToPage);
     private boolean tableMode;
     private Runnable onModeChange = () -> {
     };
