@@ -14,22 +14,18 @@ import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.CanteenBillingEntryDto;
 import eu.isygoit.dto.data.CanteenBillingEntryMinDto;
-import eu.isygoit.enums.IEnumCanteenBillingEntryType;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DeleteActionDialog;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeRecordCard;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
-import eu.isygoit.ui.edyra.pilot.views.schoollife.dialog.SchoolLifeRecordDetailsDialog;
-import eu.isygoit.ui.edyra.pilot.views.schoollife.dialog.SchoolLifeRecordFormDialog;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.dialog.CanteenBillingDialogs;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,11 +38,13 @@ public class CanteenBillingView extends AbstractPaginatedView<CanteenBillingEntr
 
     private final CanteenBillingEntryServiceApi service;
     private final StudentServiceApi studentService;
+    private final CanteenBillingDialogs dialogs;
 
     @Autowired
     public CanteenBillingView(CanteenBillingEntryServiceApi service, StudentServiceApi studentService) {
         this.service = service;
         this.studentService = studentService;
+        this.dialogs = new CanteenBillingDialogs(service, studentService, this::refresh, this::showLoading);
         initPaginatedView();
     }
 
@@ -103,74 +101,19 @@ public class CanteenBillingView extends AbstractPaginatedView<CanteenBillingEntr
 
     @Override
     protected void openCreateDialog() {
-        openForm(null);
+        dialogs.openForm(null);
     }
 
     public void edit(CanteenBillingEntryMinDto item) {
-        loadFull(item).ifPresent(this::openForm);
-    }
-
-    private void openForm(CanteenBillingEntryDto original) {
-        new SchoolLifeRecordFormDialog<>("canteen.billing", "canteen.billing.dialog.section",
-                VaadinIcon.MONEY, CanteenBillingEntryDto.class, original, this::newEntry,
-                service::create, service::update, this::showLoading, CanteenBillingEntryDto::getId,
-                this::refresh, (dialog, form) -> {
-            dialog.addStudentField(form, "studentCode", "canteen.billing.field.student",
-                    "canteen.billing.error.student.required", studentService);
-            dialog.addDatePicker(form, "transactionDate", "canteen.billing.field.date",
-                    "canteen.billing.error.date.required");
-            dialog.addEnumField(form, "type", "canteen.billing.field.type",
-                    "canteen.billing.error.type.required", IEnumCanteenBillingEntryType.Types.class,
-                    "canteen.billing.type.");
-            dialog.addBigDecimalField(form, "amount", "canteen.billing.field.amount",
-                    "canteen.billing.error.amount.required", BigDecimal.ZERO,
-                    "canteen.billing.error.amount.minimum");
-            dialog.addTextField(form, "currency", "canteen.billing.field.currency",
-                    "canteen.billing.error.currency.required", 3);
-            dialog.addTextField(form, "reference", "canteen.billing.field.reference", null, 100);
-            dialog.addTextArea(form, "description", "canteen.billing.field.description", 500);
-        }).open();
-    }
-
-    private CanteenBillingEntryDto newEntry() {
-        CanteenBillingEntryDto dto = new CanteenBillingEntryDto();
-        dto.setTransactionDate(LocalDate.now());
-        dto.setType(IEnumCanteenBillingEntryType.Types.CHARGE);
-        dto.setAmount(BigDecimal.ZERO);
-        dto.setCurrency(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
-        return dto;
+        loadFull(item).ifPresent(dialogs::openForm);
     }
 
     public void viewDetails(CanteenBillingEntryMinDto item) {
-        loadFull(item).ifPresent(dto -> new SchoolLifeRecordDetailsDialog(
-                "canteen.billing.dialog.details.title", dto.getStudentCode(),
-                List.of(
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.TAG,
-                                "canteen.billing.field.code", dto.getCode()),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.USER,
-                                "canteen.billing.field.student", dto.getStudentCode()),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.CALENDAR,
-                                "canteen.billing.field.date", dto.getTransactionDate()),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.TAG,
-                                "canteen.billing.field.type", dto.getType() == null ? null : I18n.t(
-                                "canteen.billing.type." + dto.getType().name())),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.MONEY,
-                                "canteen.billing.field.amount", price(dto.getAmount(), dto.getCurrency())),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.FILE_TEXT,
-                                "canteen.billing.field.reference", dto.getReference()),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.FILE_TEXT,
-                                "canteen.billing.field.description", dto.getDescription()))).open());
+        loadFull(item).ifPresent(dialogs::openDetails);
     }
 
     public void delete(CanteenBillingEntryMinDto item) {
-        new DeleteActionDialog(new DeleteActionDialog.Texts(
-                I18n.t("canteen.billing.delete.title"),
-                I18n.t("canteen.billing.delete.confirmation", item.getStudentCode()),
-                I18n.t("canteen.billing.delete.confirm"),
-                I18n.t("canteen.billing.delete.invalid.code"),
-                I18n.t("canteen.billing.delete.success"),
-                detail -> I18n.t("canteen.billing.delete.error", detail)),
-                () -> service.delete(item.getId()), this::refresh, this::showLoading, null).open();
+        dialogs.openDelete(item);
     }
 
     private Optional<CanteenBillingEntryDto> loadFull(CanteenBillingEntryMinDto item) {

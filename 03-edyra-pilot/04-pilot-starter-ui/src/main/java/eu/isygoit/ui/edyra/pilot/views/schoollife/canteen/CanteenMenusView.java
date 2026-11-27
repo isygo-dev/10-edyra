@@ -14,19 +14,16 @@ import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.CanteenMenuDto;
 import eu.isygoit.dto.data.CanteenMenuMinDto;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.common.dialog.DeleteActionDialog;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeRecordCard;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
-import eu.isygoit.ui.edyra.pilot.views.schoollife.dialog.SchoolLifeRecordDetailsDialog;
-import eu.isygoit.ui.edyra.pilot.views.schoollife.dialog.SchoolLifeRecordFormDialog;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.dialog.CanteenMenuDialogs;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,10 +35,12 @@ import java.util.Optional;
 public class CanteenMenusView extends AbstractPaginatedView<CanteenMenuMinDto> {
 
     private final CanteenMenuServiceApi service;
+    private final CanteenMenuDialogs dialogs;
 
     @Autowired
     public CanteenMenusView(CanteenMenuServiceApi service) {
         this.service = service;
+        this.dialogs = new CanteenMenuDialogs(service, this::refresh, this::showLoading);
         initPaginatedView();
     }
 
@@ -91,68 +90,19 @@ public class CanteenMenusView extends AbstractPaginatedView<CanteenMenuMinDto> {
 
     @Override
     protected void openCreateDialog() {
-        openForm(null);
+        dialogs.openForm(null);
     }
 
     public void edit(CanteenMenuMinDto item) {
-        loadFull(item).ifPresent(this::openForm);
-    }
-
-    private void openForm(CanteenMenuDto original) {
-        new SchoolLifeRecordFormDialog<>("canteen.menu", "canteen.menu.dialog.section", VaadinIcon.CUTLERY,
-                CanteenMenuDto.class, original, this::newMenu, service::create, service::update,
-                this::showLoading, CanteenMenuDto::getId, this::refresh, (dialog, form) -> {
-            dialog.addTextField(form, "title", "canteen.menu.field.title",
-                    "canteen.menu.error.title.required", 150);
-            dialog.addDatePicker(form, "mealDate", "canteen.menu.field.date",
-                    "canteen.menu.error.date.required");
-            dialog.addRequiredTextArea(form, "description", "canteen.menu.field.description",
-                    "canteen.menu.error.description.required", 2000);
-            dialog.addTextField(form, "allergens", "canteen.menu.field.allergens", null, 500);
-            dialog.addBigDecimalField(form, "price", "canteen.menu.field.price",
-                    "canteen.menu.error.price.required", BigDecimal.ZERO,
-                    "canteen.menu.error.price.minimum");
-            dialog.addTextField(form, "currency", "canteen.menu.field.currency",
-                    "canteen.menu.error.currency.required", 3);
-            dialog.addCheckbox(form, "published", "canteen.menu.field.published");
-        }).open();
-    }
-
-    private CanteenMenuDto newMenu() {
-        CanteenMenuDto dto = new CanteenMenuDto();
-        dto.setMealDate(LocalDate.now());
-        dto.setPrice(BigDecimal.ZERO);
-        dto.setCurrency(eu.isygoit.ui.edyra.pilot.views.common.PilotMoney.currency().isoCode());
-        return dto;
+        loadFull(item).ifPresent(dialogs::openForm);
     }
 
     public void viewDetails(CanteenMenuMinDto item) {
-        loadFull(item).ifPresent(dto -> new SchoolLifeRecordDetailsDialog(
-                "canteen.menu.dialog.details.title", dto.getTitle(),
-                List.of(
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.TAG,
-                                "canteen.menu.field.code", dto.getCode()),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.CALENDAR,
-                                "canteen.menu.field.date", dto.getMealDate()),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.FILE_TEXT,
-                                "canteen.menu.field.description", dto.getDescription()),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.WARNING,
-                                "canteen.menu.field.allergens", dto.getAllergens()),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.MONEY,
-                                "canteen.menu.field.price", price(dto.getPrice(), dto.getCurrency())),
-                        new SchoolLifeRecordDetailsDialog.Detail(VaadinIcon.CHECK,
-                                "canteen.menu.field.published", dto.isPublished()))).open());
+        loadFull(item).ifPresent(dialogs::openDetails);
     }
 
     public void delete(CanteenMenuMinDto item) {
-        new DeleteActionDialog(new DeleteActionDialog.Texts(
-                I18n.t("canteen.menu.delete.title"),
-                I18n.t("canteen.menu.delete.confirmation", item.getTitle()),
-                I18n.t("canteen.menu.delete.confirm"),
-                I18n.t("canteen.menu.delete.invalid.code"),
-                I18n.t("canteen.menu.delete.success"),
-                detail -> I18n.t("canteen.menu.delete.error", detail)),
-                () -> service.delete(item.getId()), this::refresh, this::showLoading, null).open();
+        dialogs.openDelete(item);
     }
 
     private Optional<CanteenMenuDto> loadFull(CanteenMenuMinDto item) {
