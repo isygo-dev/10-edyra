@@ -358,7 +358,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
 
 
         titleCombo = AnnexPickers.picker("student.field.title", "student.field.title.placeholder",
-                StudentAnnexTables.CIVILITY);
+                StudentAnnexTables.STUDENT_CIVILITY);
 
         genderCombo = new ComboBox<>(I18n.t("student.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());

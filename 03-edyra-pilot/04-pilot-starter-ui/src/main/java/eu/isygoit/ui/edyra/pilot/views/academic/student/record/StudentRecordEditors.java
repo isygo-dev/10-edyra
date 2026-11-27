@@ -72,7 +72,7 @@ final class StudentRecordEditors {
         code.setValue(nvl(studentDto.getCode()));
 
         ComboBox<String> title = AnnexPickers.picker("student.field.title", "student.field.title.placeholder",
-                StudentAnnexTables.CIVILITY);
+                StudentAnnexTables.STUDENT_CIVILITY);
         AnnexPickers.select(title, studentDto.getTitle());
 
         ComboBox<IEnumGender.Types> gender = new ComboBox<>(I18n.t("student.field.gender"));

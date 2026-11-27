@@ -30,6 +30,7 @@ import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.academic.parent.ParentView;
+import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.ParentAnnexTables;
 import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
@@ -59,10 +60,14 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * {@code imagePath}; the path is only used as a fallback.
  *
  * <p>Linked-file categories are backed by the annex table
- * {@value #PARENT_FILE_CATEGORY_TABLE} (see {@link #fileCategoryEditor()}):
+ * {@value ParentAnnexTables#PARENT_FILE_CATEGORY} (see {@link #fileCategoryEditor()}):
  * the user picks an existing value or types a new one, which is inserted into
  * the annex with the current UI language. Rows fall back to a plain text field
  * when the annex service is unreachable.
+ *
+ * <p>Civility ({@code CIVILITY}, shared with the student form), occupation ({@value ParentAnnexTables#PROFESSION}) and
+ * employer ({@value ParentAnnexTables#EMPLOYER}) are annex-backed {@link AnnexPickers}: a new value is added to the annex only
+ * after Enter + confirmation.
  *
  * <p>Subclasses must call {@link #buildForm()} at the end of their constructor,
  * once their own fields are assigned.
@@ -71,19 +76,13 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
 abstract class AbstractParentFormDialog extends AbstractEditionDialog {
 
-    /**
-     * Annex table that stores the parent file categories (primary document
-     * and additional files).
-     */
-    private static final String PARENT_FILE_CATEGORY_TABLE = "PARFILECAT";
-
     final ParentFacadeServiceApi service;
     private final ParentView parentView; // nullable
     private final String messagePrefix;
 
     /* identity */
     Checkbox activeCheckbox;
-    TextField titleField;
+    ComboBox<String> titleCombo;
     TextField firstNameField;
     TextField lastNameField;
     ComboBox<IEnumGender.Types> genderCombo;
@@ -101,8 +100,8 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
     TextField countryField;
 
     /* professional & access */
-    TextField occupationField;
-    TextField employerField;
+    ComboBox<String> occupationCombo;
+    ComboBox<String> employerCombo;
     ComboBox<IEnumLanguage.Types> preferredLanguageCombo;
     TextField accountCodeField;
     Checkbox receiveEmailNotifications;
@@ -270,8 +269,7 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
 
         activeCheckbox = new Checkbox(I18n.t("parent.status.enabled"));
 
-        titleField = new TextField(I18n.t("parent.field.title"));
-        titleField.setPlaceholder(I18n.t("parent.field.title.placeholder"));
+        titleCombo = AnnexPickers.picker("parent.field.title", "parent.field.title.placeholder", ParentAnnexTables.PRENT_CIVILITY);
 
         genderCombo = new ComboBox<>(I18n.t("parent.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
@@ -290,7 +288,7 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
         nationalityField.setPlaceholder(I18n.t("parent.field.nationality.placeholder"));
 
         form.add(activeCheckbox);
-        form.add(titleField, genderCombo);
+        form.add(titleCombo, genderCombo);
         form.add(firstNameField, lastNameField);
         form.add(birthDatePicker, nationalIdField);
         form.add(nationalityField, 2);
@@ -336,11 +334,10 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
                 I18n.t("parent.dialog.details.section.professional"), VaadinIcon.BRIEFCASE);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        occupationField = new TextField(I18n.t("parent.field.occupation"));
-        occupationField.setPlaceholder(I18n.t("parent.field.occupation.placeholder"));
-
-        employerField = new TextField(I18n.t("parent.field.employer"));
-        employerField.setPlaceholder(I18n.t("parent.field.employer.placeholder"));
+        occupationCombo = AnnexPickers.picker("parent.field.occupation", "parent.field.occupation.placeholder",
+                ParentAnnexTables.PROFESSION);
+        employerCombo = AnnexPickers.picker("parent.field.employer", "parent.field.employer.placeholder",
+                ParentAnnexTables.EMPLOYER);
 
         preferredLanguageCombo = new ComboBox<>(I18n.t("parent.field.preferred.language"));
         preferredLanguageCombo.setItems(IEnumLanguage.Types.values());
@@ -350,7 +347,7 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
         accountCodeField.setPlaceholder(I18n.t("parent.field.account.code.placeholder"));
         accountCodeField.setHelperText(I18n.t("parent.field.account.code.help"));
 
-        form.add(occupationField, employerField);
+        form.add(occupationCombo, employerCombo);
         form.add(preferredLanguageCombo, accountCodeField);
         professional.add(form);
 
@@ -434,7 +431,7 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
 
     /**
      * Factory that turns the category cell of every linked-file row into an
-     * annex-backed picker fed from {@value #PARENT_FILE_CATEGORY_TABLE}.
+     * annex-backed picker fed from {@value ParentAnnexTables#PARENT_FILE_CATEGORY}.
      * Free text is allowed: a value not already in the annex is inserted with
      * the current UI language (see {@link AnnexPickers}).
      *
@@ -449,7 +446,7 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
         return (currentValue, onChange) -> {
             ComboBox<String> picker = AnnexPickers.pickerWithoutLabel(
                     "files.category.placeholder",
-                    PARENT_FILE_CATEGORY_TABLE,
+                    ParentAnnexTables.PARENT_FILE_CATEGORY,
                     svc,
                     AnnexPickers.currentLanguage());
             picker.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
@@ -472,7 +469,7 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
      */
     final void fillFrom(ParentDto dto) {
         activeCheckbox.setValue(IEnumEnabledBinaryStatus.Types.ENABLED.equals(dto.getStatus()));
-        titleField.setValue(nvl(dto.getTitle()));
+        AnnexPickers.select(titleCombo, dto.getTitle());
         firstNameField.setValue(nvl(dto.getFirstName()));
         lastNameField.setValue(nvl(dto.getLastName()));
         genderCombo.setValue(dto.getGender());
@@ -488,8 +485,8 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
         postalCodeField.setValue(nvl(dto.getPostalCode()));
         countryField.setValue(nvl(dto.getCountry()));
 
-        occupationField.setValue(nvl(dto.getOccupation()));
-        employerField.setValue(nvl(dto.getEmployer()));
+        AnnexPickers.select(occupationCombo, dto.getOccupation());
+        AnnexPickers.select(employerCombo, dto.getEmployer());
         preferredLanguageCombo.setValue(dto.getPreferredLanguage());
         accountCodeField.setValue(nvl(dto.getAccountCode()));
         receiveEmailNotifications.setValue(Boolean.TRUE.equals(dto.getReceiveEmailNotifications()));
@@ -506,7 +503,7 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
         dto.setStatus(activeCheckbox.getValue()
                 ? IEnumEnabledBinaryStatus.Types.ENABLED
                 : IEnumEnabledBinaryStatus.Types.DISABLED);
-        dto.setTitle(titleField.getValue());
+        dto.setTitle(titleCombo.getValue());
         dto.setFirstName(firstNameField.getValue().trim());
         dto.setLastName(lastNameField.getValue().trim());
         dto.setGender(genderCombo.getValue());
@@ -522,8 +519,8 @@ abstract class AbstractParentFormDialog extends AbstractEditionDialog {
         dto.setPostalCode(postalCodeField.getValue());
         dto.setCountry(countryField.getValue());
 
-        dto.setOccupation(occupationField.getValue());
-        dto.setEmployer(employerField.getValue());
+        dto.setOccupation(occupationCombo.getValue());
+        dto.setEmployer(employerCombo.getValue());
         dto.setPreferredLanguage(preferredLanguageCombo.getValue());
         dto.setAccountCode(accountCodeField.getValue());
         dto.setReceiveEmailNotifications(receiveEmailNotifications.getValue());

@@ -5,8 +5,8 @@ package eu.isygoit.ui.edyra.pilot.views.academic.student.dialog;
  */
 public final class StudentAnnexTables {
 
-    public static final String CIVILITY = "CIVILITY";
-    public static final String STUDENT_CATEGORY = "STUCAT";
+    public static final String STUDENT_CIVILITY = "STDTCIVILI";
+    public static final String STUDENT_CATEGORY = "STDTCATEGO";
     public static final String PREVIOUS_SCHOOL = "PREVSCHOOL";
     public static final String PREVIOUS_CLASS = "PREVCLASS";
     public static final String ALLERGY = "ALLERGY";
