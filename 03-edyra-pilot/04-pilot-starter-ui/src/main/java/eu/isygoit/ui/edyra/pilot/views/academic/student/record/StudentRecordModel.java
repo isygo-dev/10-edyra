@@ -164,7 +164,7 @@ final class StudentRecordModel {
                 Entry.wide("student.field.special.needs.description", s.getSpecialNeedsDescription()),
                 Entry.wide("student.field.scholarship.reference", s.getScholarshipReference()),
                 Entry.of("student.field.blood.type", s.getBloodType()),
-                Entry.of("student.field.allergies", s.getAllergies()),
+                Entry.of("student.field.allergies", s.joinAllergies()),
                 Entry.wide("student.field.medical.notes", s.getMedicalNotes()));
     }
 

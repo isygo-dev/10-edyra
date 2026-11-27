@@ -744,4 +744,5 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_COORDINATOR_EMAIL = "COORDINATOR_EMAIL";
     String C_COORDINATOR_PHONE = "COORDINATOR_PHONE";
     String C_VISIT_DATE = "VISIT_DATE";
+    String C_ALLERGY = "ALLERGY";
 }

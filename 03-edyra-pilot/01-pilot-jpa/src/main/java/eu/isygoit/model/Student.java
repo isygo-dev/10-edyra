@@ -259,8 +259,16 @@ public class Student extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_BLOOD_TYPE, length = 10)
     private String bloodType;
 
-    @Column(name = SchemaColumnConstantName.C_ALLERGIES, length = 500)
-    private String allergies;
+
+    @ElementCollection
+    @CollectionTable(
+            name = SchemaTableConstantName.T_STUDENT_ALLERGIES,
+            joinColumns = @JoinColumn(
+                    name = SchemaColumnConstantName.C_STUDENT,
+                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_ALLERGIES_REF_STUDENT)))
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_ALLERGY, length = SchemaConstantSize.S_NAME)
+    private List<String> allergies;
 
     @Lob
     @Column(name = SchemaColumnConstantName.C_MEDICAL_NOTES)

@@ -135,7 +135,7 @@ public class StudentDto extends StudentMinDto {
     /**
      * Known allergies. Example: {@code "Peanuts, penicillin"}.
      */
-    private String allergies;
+    private List<String> allergies;
 
     /**
      * Free-form medical notes.
@@ -153,4 +153,8 @@ public class StudentDto extends StudentMinDto {
      * Additional multi-file attachments.
      */
     private List<StudentLinkedFileDto> additionalFiles;
+
+    public String joinAllergies() {
+        return this.allergies == null ? "" : String.join(", ", this.allergies);
+    }
 }

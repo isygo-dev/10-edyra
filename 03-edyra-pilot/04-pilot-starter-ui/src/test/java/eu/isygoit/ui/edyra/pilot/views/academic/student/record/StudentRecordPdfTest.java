@@ -5,6 +5,7 @@ import com.itextpdf.text.pdf.parser.PdfTextExtractor;
 import eu.isygoit.dto.data.StudentDto;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,7 +32,7 @@ class StudentRecordPdfTest {
                 .nationality("Tunisia")
                 .previousSchool("Lycee Carnot")
                 .bloodType("A+")
-                .allergies("Peanuts")
+                .allergies(Arrays.asList("Peanuts"))
                 .notes(notes)
                 .build();
     }

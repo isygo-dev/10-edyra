@@ -30,7 +30,9 @@ import eu.isygoit.ui.common.files.OneFilesManager;
 import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentAcademicPickers;
+import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentAnnexTables;
 import eu.isygoit.ui.edyra.pilot.views.academic.student.dialog.StudentParentsEditor;
+import eu.isygoit.ui.edyra.pilot.views.common.AnnexPickers;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotDialogLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotUploads;
 import lombok.extern.slf4j.Slf4j;
@@ -69,9 +71,9 @@ final class StudentRecordEditors {
         code.setReadOnly(true);
         code.setValue(nvl(studentDto.getCode()));
 
-        TextField title = new TextField(I18n.t("student.field.title"));
-        title.setPlaceholder(I18n.t("student.field.title.placeholder"));
-        title.setValue(nvl(studentDto.getTitle()));
+        ComboBox<String> title = AnnexPickers.picker("student.field.title", "student.field.title.placeholder",
+                StudentAnnexTables.CIVILITY);
+        AnnexPickers.select(title, studentDto.getTitle());
 
         ComboBox<IEnumGender.Types> gender = new ComboBox<>(I18n.t("student.field.gender"));
         gender.setItems(IEnumGender.Types.values());
@@ -180,8 +182,9 @@ final class StudentRecordEditors {
                                          SchoolClassServiceApi classService) {
         StudentDto studentDto = target.get();
 
-        ComboBox<String> category = StudentAcademicPickers.categoryCombo();
-        StudentAcademicPickers.selectCategory(category, studentDto.getStudentCategory());
+        ComboBox<String> category = AnnexPickers.picker("student.field.category", "student.field.category.placeholder",
+                StudentAnnexTables.STUDENT_CATEGORY);
+        AnnexPickers.select(category, studentDto.getStudentCategory());
 
         ComboBox<IEnumStudentStatus.Types> status = new ComboBox<>(I18n.t("student.field.status"));
         status.setItems(IEnumStudentStatus.Types.values());
@@ -191,13 +194,13 @@ final class StudentRecordEditors {
         // Moved by the workflow (Change status action), never edited here.
         status.setReadOnly(true);
 
-        TextField previousSchool = new TextField(I18n.t("student.field.previous.school"));
-        previousSchool.setPlaceholder(I18n.t("student.field.previous.school.placeholder"));
-        previousSchool.setValue(nvl(studentDto.getPreviousSchool()));
+        ComboBox<String> previousSchool = AnnexPickers.picker("student.field.previous.school",
+                "student.field.previous.school.placeholder", StudentAnnexTables.PREVIOUS_SCHOOL);
+        AnnexPickers.select(previousSchool, studentDto.getPreviousSchool());
 
-        TextField previousClass = new TextField(I18n.t("student.field.previous.class"));
-        previousClass.setPlaceholder(I18n.t("student.field.previous.class.placeholder"));
-        previousClass.setValue(nvl(studentDto.getPreviousClass()));
+        ComboBox<String> previousClass = AnnexPickers.picker("student.field.previous.class",
+                "student.field.previous.class.placeholder", StudentAnnexTables.PREVIOUS_CLASS);
+        AnnexPickers.select(previousClass, studentDto.getPreviousClass());
 
         MultiSelectComboBox<SchoolLevelMinDto> levels = StudentAcademicPickers.levelPicker(levelService);
         StudentAcademicPickers.selectLevels(levels, studentDto.getLevels());
@@ -261,9 +264,10 @@ final class StudentRecordEditors {
         TextField bloodType = new TextField(I18n.t("student.field.blood.type"));
         bloodType.setPlaceholder(I18n.t("student.field.blood.type.placeholder"));
         bloodType.setValue(nvl(studentDto.getBloodType()));
-        TextField allergies = new TextField(I18n.t("student.field.allergies"));
-        allergies.setPlaceholder(I18n.t("student.field.allergies.placeholder"));
-        allergies.setValue(nvl(studentDto.getAllergies()));
+        MultiSelectComboBox<String> allergies = AnnexPickers.multiPicker("student.field.allergies",
+                "student.field.allergies.placeholder", StudentAnnexTables.ALLERGY);
+        allergies.setWidthFull();
+        AnnexPickers.selectAll(allergies, studentDto.getAllergies());
         TextArea medicalNotes = PilotDialogLayout.tall(new TextArea(I18n.t("student.field.medical.notes")));
         medicalNotes.setValue(nvl(studentDto.getMedicalNotes()));
 
@@ -282,7 +286,7 @@ final class StudentRecordEditors {
             dto.setHasScholarship(hasScholarship.getValue());
             dto.setScholarshipReference(scholarshipReference.getValue());
             dto.setBloodType(bloodType.getValue());
-            dto.setAllergies(allergies.getValue());
+            dto.setAllergies(List.copyOf(allergies.getValue()));
             dto.setMedicalNotes(medicalNotes.getValue());
             return true;
         }, target);
