@@ -1,13 +1,16 @@
 package eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.dialog;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.BigDecimalField;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.CanteenMenuServiceApi;
 import eu.isygoit.dto.data.CanteenMenuDto;
@@ -23,6 +26,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.temporal.IsoFields;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,15 +36,14 @@ import java.util.function.Consumer;
 /**
  * Dialog builder for the weekly canteen menu.
  *
- * <p>Design:</p>
+ * <p>Two flows:</p>
  * <ul>
- *   <li>The week picker always snaps to Monday of the chosen week.</li>
- *   <li>The menu title is auto-generated ({@code WEEK34-2027}) and read-only.</li>
- *   <li>Seven day pills (MON…SUN) select the meal day within the week.</li>
- *   <li>The “+” button opens a compact day picker that lets the user create
- *       another menu for a different day of the same week — it opens a fresh
- *       form pre-seeded with that date (id stays null → create path).</li>
- *   <li>{@code published} is rendered as a switch.</li>
+ *   <li><b>Edit</b> (existing record): single‑day form, exactly one set of
+ *       fields plus the day‑of‑week pill row.</li>
+ *   <li><b>Create</b> (no id): multi‑section form. The first section uses the
+ *       standard bound fields; the “+ Add another day” button appends raw
+ *       {@link DaySection} cards inside the same dialog. On save, the wrapper
+ *       creates every filled section as its own {@link CanteenMenuDto}.</li>
  * </ul>
  */
 public class CanteenMenuDialogs {
@@ -55,80 +58,156 @@ public class CanteenMenuDialogs {
         this.loading = loading;
     }
 
-    // ---------------------------------------------------------------- openForm
+    // ------------------------------------------------------------------ entry
 
     public void openForm(CanteenMenuDto original) {
-        new SchoolLifeRecordFormDialog<>("canteen.menu", "canteen.menu.dialog.section", VaadinIcon.CUTLERY,
-                CanteenMenuDto.class, original, CanteenMenuDialogs::newMenu,
+        if (original != null && original.getId() != null) {
+            openEditForm(original);
+        } else {
+            openCreateForm();
+        }
+    }
+
+    // ------------------------------------------------------------- edit form
+
+    private void openEditForm(CanteenMenuDto original) {
+        new SchoolLifeRecordFormDialog<>("canteen.menu", "canteen.menu.dialog.section",
+                VaadinIcon.CUTLERY, CanteenMenuDto.class, original, CanteenMenuDialogs::newMenu,
                 service::create, service::update, loading, CanteenMenuDto::getId, onChange,
                 (dialog, form) -> {
-
                     LocalDate initialDate = resolveInitialDate(original);
 
-                    // 1. Week picker – snaps to Monday on manual input
                     DatePicker weekPicker = dialog.addDatePicker(form, "mealDate",
                             "canteen.menu.field.week", "canteen.menu.error.week.required");
                     weekPicker.addClassName("menu-week-picker");
                     weekPicker.setHelperText(I18n.t("canteen.menu.helper.week"));
                     weekPicker.setValue(initialDate);
 
-                    // 2. Auto-generated, read-only name
                     TextField nameField = dialog.addTextField(form, "title",
                             "canteen.menu.field.name", null, 150);
                     nameField.setReadOnly(true);
                     nameField.addClassName("menu-auto-name");
                     nameField.setValue(formatWeekTitle(initialDate));
 
-                    // 3. Day-of-week pills + "+" (add another day menu for the same week)
-                    Map<DayOfWeek, Button> dayButtons = new LinkedHashMap<>();
-                    AtomicBoolean programmatic = new AtomicBoolean(false);
-
-                    HorizontalLayout daySelector = buildDaySelector(dayButtons, weekPicker, programmatic);
-                    form.add(daySelector);
+                    Map<DayOfWeek, Button> pills = new LinkedHashMap<>();
+                    form.add(buildPillRow(pills, weekPicker));
+                    updateDayHighlight(pills, initialDate);
 
                     weekPicker.addValueChangeListener(event -> {
-                        LocalDate value = event.getValue();
-                        if (value == null) {
+                        LocalDate v = event.getValue();
+                        if (v == null) return;
+                        LocalDate monday = mondayOf(v);
+                        if (monday != null && !monday.equals(v)) {
+                            weekPicker.setValue(monday);
                             return;
                         }
-                        if (!programmatic.get()) {
-                            LocalDate monday = mondayOf(value);
-                            if (monday != null && !monday.equals(value)) {
-                                programmatic.set(true);
-                                weekPicker.setValue(monday);
-                                programmatic.set(false);
-                                return;
-                            }
-                        }
-                        nameField.setValue(formatWeekTitle(value));
-                        updateDayHighlight(dayButtons, value);
+                        nameField.setValue(formatWeekTitle(v));
+                        updateDayHighlight(pills, v);
                     });
-                    updateDayHighlight(dayButtons, initialDate);
 
-                    // 4. Description
-                    dialog.addRequiredTextArea(form, "description", "canteen.menu.field.description",
+                    dialog.addRequiredTextArea(form, "description",
+                            "canteen.menu.field.description",
                             "canteen.menu.error.description.required", 2000);
-
-                    // 5. Allergens
-                    dialog.addTextField(form, "allergens", "canteen.menu.field.allergens", null, 500);
-
-                    // 6. Price
+                    dialog.addTextField(form, "allergens", "canteen.menu.field.allergens",
+                            null, 500);
                     dialog.addBigDecimalField(form, "price", "canteen.menu.field.price",
                             "canteen.menu.error.price.required", BigDecimal.ZERO,
                             "canteen.menu.error.price.minimum");
-
-                    // 7. Currency
                     dialog.addTextField(form, "currency", "canteen.menu.field.currency",
                             "canteen.menu.error.currency.required", 3);
-
-                    // 8. Published as a switch
                     Checkbox published = dialog.addCheckbox(form, "published",
                             "canteen.menu.field.published");
                     published.getElement().getThemeList().add("switch");
                 }).open();
     }
 
-    // ------------------------------------------------------------- openDetails
+    // ----------------------------------------------------------- create form
+
+    private void openCreateForm() {
+        final List<DaySection> extraSections = new ArrayList<>();
+
+        new SchoolLifeRecordFormDialog<>("canteen.menu", "canteen.menu.dialog.section",
+                VaadinIcon.CUTLERY, CanteenMenuDto.class, null, CanteenMenuDialogs::newMenu,
+                dto -> {
+                    var response = service.create(dto);
+                    for (DaySection section : extraSections) {
+                        CanteenMenuDto extra = section.toDto(dto);
+                        if (extra != null) {
+                            service.create(extra);
+                        }
+                    }
+                    return response;
+                },
+                service::update, loading, CanteenMenuDto::getId, onChange,
+                (dialog, form) -> {
+                    LocalDate initialDate = resolveInitialDate(null);
+
+                    DatePicker weekPicker = dialog.addDatePicker(form, "mealDate",
+                            "canteen.menu.field.week", "canteen.menu.error.week.required");
+                    weekPicker.addClassName("menu-week-picker");
+                    weekPicker.setHelperText(I18n.t("canteen.menu.helper.week"));
+                    weekPicker.setValue(initialDate);
+
+                    TextField nameField = dialog.addTextField(form, "title",
+                            "canteen.menu.field.name", null, 150);
+                    nameField.setReadOnly(true);
+                    nameField.addClassName("menu-auto-name");
+                    nameField.setValue(formatWeekTitle(initialDate));
+
+                    Map<DayOfWeek, Button> primaryPills = new LinkedHashMap<>();
+                    form.add(buildPillRow(primaryPills, weekPicker));
+                    updateDayHighlight(primaryPills, initialDate);
+
+                    weekPicker.addValueChangeListener(event -> {
+                        LocalDate v = event.getValue();
+                        if (v == null) return;
+                        LocalDate monday = mondayOf(v);
+                        if (monday != null && !monday.equals(v)) {
+                            weekPicker.setValue(monday);
+                            return;
+                        }
+                        nameField.setValue(formatWeekTitle(v));
+                        updateDayHighlight(primaryPills, v);
+                    });
+
+                    dialog.addRequiredTextArea(form, "description",
+                            "canteen.menu.field.description",
+                            "canteen.menu.error.description.required", 2000);
+                    dialog.addTextField(form, "allergens", "canteen.menu.field.allergens",
+                            null, 500);
+                    dialog.addBigDecimalField(form, "price", "canteen.menu.field.price",
+                            "canteen.menu.error.price.required", BigDecimal.ZERO,
+                            "canteen.menu.error.price.minimum");
+                    dialog.addTextField(form, "currency", "canteen.menu.field.currency",
+                            "canteen.menu.error.currency.required", 3);
+                    Checkbox published = dialog.addCheckbox(form, "published",
+                            "canteen.menu.field.published");
+                    published.getElement().getThemeList().add("switch");
+
+                    // Container where extra day sections are appended
+                    VerticalLayout extraContainer = new VerticalLayout();
+                    extraContainer.setPadding(false);
+                    extraContainer.setSpacing(true);
+                    extraContainer.addClassName("menu-extra-sections");
+                    form.add(extraContainer);
+
+                    // "+" — appends a new section inside the same dialog
+                    Button addDayBtn = new Button(I18n.t("canteen.menu.add.day"),
+                            VaadinIcon.PLUS.create());
+                    addDayBtn.addClassName("menu-add-day-btn");
+                    addDayBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+                    addDayBtn.addClickListener(event -> {
+                        LocalDate primaryDate = weekPicker.getValue();
+                        DayOfWeek excluded = primaryDate == null ? null : primaryDate.getDayOfWeek();
+                        DaySection section = new DaySection(extraSections, excluded);
+                        extraSections.add(section);
+                        extraContainer.add(section.getCard());
+                    });
+                    form.add(addDayBtn);
+                }).open();
+    }
+
+    // --------------------------------------------------------------- details
 
     public void openDetails(CanteenMenuDto dto) {
         new SchoolLifeRecordDetailsDialog(
@@ -148,7 +227,7 @@ public class CanteenMenuDialogs {
                                 "canteen.menu.field.published", dto.isPublished()))).open();
     }
 
-    // --------------------------------------------------------------- openDelete
+    // ---------------------------------------------------------------- delete
 
     public void openDelete(CanteenMenuMinDto item) {
         new DeleteActionDialog(new DeleteActionDialog.Texts(
@@ -161,18 +240,19 @@ public class CanteenMenuDialogs {
                 () -> service.delete(item.getId()), onChange, loading, null).open();
     }
 
-    // ================================================================= helpers
+    // ============================================================= helpers
 
     /**
-     * Horizontal row of seven day pills plus the “+” shortcut.
+     * Horizontal row of seven day pills. Clicking a pill snaps the week picker
+     * to that day of the current week.
      */
-    private HorizontalLayout buildDaySelector(Map<DayOfWeek, Button> dayButtons,
-                                              DatePicker weekPicker,
-                                              AtomicBoolean programmatic) {
+    private HorizontalLayout buildPillRow(Map<DayOfWeek, Button> dayButtons, DatePicker weekPicker) {
         HorizontalLayout row = new HorizontalLayout();
         row.addClassName("menu-day-row");
         row.setPadding(false);
         row.setSpacing(false);
+
+        AtomicBoolean programmatic = new AtomicBoolean(false);
 
         for (DayOfWeek day : DayOfWeek.values()) {
             Button pill = new Button(day.name().substring(0, 3));
@@ -181,9 +261,7 @@ public class CanteenMenuDialogs {
                     I18n.t("canteen.menu.day." + day.name().toLowerCase()));
             pill.addClickListener(event -> {
                 LocalDate monday = mondayOf(weekPicker.getValue());
-                if (monday == null) {
-                    return;
-                }
+                if (monday == null) return;
                 programmatic.set(true);
                 weekPicker.setValue(monday.plusDays(day.getValue() - 1L));
                 programmatic.set(false);
@@ -191,71 +269,9 @@ public class CanteenMenuDialogs {
             dayButtons.put(day, pill);
             row.add(pill);
         }
-
-        // “+” – open a day picker to add another menu for a different day of this week
-        Button addRest = new Button(VaadinIcon.PLUS.create());
-        addRest.addClassName("menu-day-add-rest");
-        addRest.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
-        addRest.getElement().setAttribute("title", I18n.t("canteen.menu.tooltip.add-rest"));
-        addRest.addClickListener(event ->
-                openAddDayPicker(mondayOf(weekPicker.getValue()), weekPicker.getValue()));
-        row.add(addRest);
-
         return row;
     }
 
-    /**
-     * Compact modal that lists the days of the given week and opens a fresh
-     * menu form for the picked day. The currently open day is skipped.
-     */
-    private void openAddDayPicker(LocalDate monday, LocalDate currentDate) {
-        if (monday == null) {
-            return;
-        }
-
-        Dialog picker = new Dialog();
-        picker.addClassName("menu-add-week-dialog");
-        picker.setHeaderTitle(I18n.t("canteen.menu.add.week.title"));
-
-        Span hint = new Span(I18n.t("canteen.menu.add.week.hint", formatWeekTitle(monday)));
-        hint.addClassName("menu-add-week-hint");
-
-        HorizontalLayout days = new HorizontalLayout();
-        days.addClassName("menu-day-row");
-        days.addClassName("menu-add-week-row");
-        days.setPadding(false);
-        days.setSpacing(false);
-
-        for (DayOfWeek day : DayOfWeek.values()) {
-            LocalDate candidate = monday.plusDays(day.getValue() - 1L);
-            if (candidate.equals(currentDate)) {
-                continue;   // skip the day that is already being edited
-            }
-
-            Button option = new Button(day.name().substring(0, 3));
-            option.addClassName("menu-day-btn");
-            option.addClassName("menu-day-add-option");
-            option.getElement().setAttribute("title",
-                    I18n.t("canteen.menu.day." + day.name().toLowerCase()));
-            option.addClickListener(event -> {
-                picker.close();
-                openForm(newMenuForDate(candidate));
-            });
-            days.add(option);
-        }
-
-        Button cancel = new Button(I18n.t("canteen.menu.add.week.cancel"),
-                event -> picker.close());
-        cancel.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-
-        picker.add(hint, days);
-        picker.getFooter().add(cancel);
-        picker.open();
-    }
-
-    /**
-     * Highlights the pill that matches the selected date (if any).
-     */
     private static void updateDayHighlight(Map<DayOfWeek, Button> dayButtons, LocalDate selectedDate) {
         DayOfWeek selected = selectedDate == null ? null : selectedDate.getDayOfWeek();
         dayButtons.forEach((day, button) -> {
@@ -278,45 +294,166 @@ public class CanteenMenuDialogs {
         return date == null ? null : date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
-    /**
-     * WEEK34-2027 style name based on ISO week numbering.
-     */
     private static String formatWeekTitle(LocalDate date) {
-        if (date == null) {
-            return "";
-        }
+        if (date == null) return "";
         int week = date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
         int year = date.get(IsoFields.WEEK_BASED_YEAR);
         return String.format("WEEK%02d-%d", week, year);
     }
 
     private static String formatMealDate(LocalDate date) {
-        if (date == null) {
-            return null;
-        }
+        if (date == null) return null;
         String dayName = I18n.t("canteen.menu.day." + date.getDayOfWeek().name().toLowerCase());
         return dayName + " · " + date;
     }
 
-    /**
-     * Factory used by the framework to seed the “new” form.
-     */
     private static CanteenMenuDto newMenu() {
         return newMenuForDate(LocalDate.now()
                 .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)));
     }
 
-    /**
-     * Seeds a new menu DTO for a given day (id stays null → create path).
-     */
     private static CanteenMenuDto newMenuForDate(LocalDate date) {
         CanteenMenuDto dto = new CanteenMenuDto();
-        LocalDate monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         dto.setMealDate(date);
-        dto.setTitle(formatWeekTitle(monday));
+        dto.setTitle(formatWeekTitle(mondayOf(date)));
         dto.setPrice(BigDecimal.ZERO);
         dto.setCurrency(PilotMoney.currency().isoCode());
         dto.setPublished(false);
         return dto;
+    }
+
+    // --------------------------------------------------------- DaySection
+
+    /**
+     * One day card shown under the primary section. Holds its own raw fields
+     * and is converted to a fresh {@link CanteenMenuDto} on save.
+     */
+    private static class DaySection {
+
+        private final VerticalLayout card;
+        private final Map<DayOfWeek, Button> pillButtons = new LinkedHashMap<>();
+        private final TextArea description;
+        private final TextField allergens;
+        private final BigDecimalField price;
+        private final TextField currency;
+        private final Checkbox published;
+
+        private DayOfWeek selectedDay;
+
+        DaySection(List<DaySection> siblings, DayOfWeek excluded) {
+            this.selectedDay = firstUnusedDay(siblings, excluded);
+
+            card = new VerticalLayout();
+            card.addClassName("menu-day-section-card");
+            card.setPadding(true);
+            card.setSpacing(true);
+            card.setWidthFull();
+
+            // Header: day pills + remove
+            HorizontalLayout header = new HorizontalLayout();
+            header.setWidthFull();
+            header.setAlignItems(FlexComponent.Alignment.CENTER);
+            header.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+            header.addClassName("menu-day-section-header");
+
+            HorizontalLayout pillRow = new HorizontalLayout();
+            pillRow.setPadding(false);
+            pillRow.setSpacing(false);
+            pillRow.addClassName("menu-day-row");
+
+            for (DayOfWeek day : DayOfWeek.values()) {
+                Button pill = new Button(day.name().substring(0, 3));
+                pill.addClassName("menu-day-btn");
+                pill.getElement().setAttribute("title",
+                        I18n.t("canteen.menu.day." + day.name().toLowerCase()));
+                pill.addClickListener(event -> {
+                    selectedDay = day;
+                    highlight(day);
+                });
+                pillButtons.put(day, pill);
+                pillRow.add(pill);
+            }
+            highlight(selectedDay);
+
+            Button remove = new Button(VaadinIcon.TRASH.create());
+            remove.addClassName("menu-remove-day-btn");
+            remove.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE, ButtonVariant.LUMO_ERROR);
+            remove.getElement().setAttribute("title", I18n.t("canteen.menu.remove.day"));
+            remove.addClickListener(event -> {
+                siblings.remove(this);
+                card.getElement().removeFromParent();
+            });
+
+            header.add(pillRow, remove);
+
+            description = new TextArea(I18n.t("canteen.menu.field.description"));
+            description.setWidthFull();
+            description.setMaxLength(2000);
+            description.setRequired(true);
+
+            allergens = new TextField(I18n.t("canteen.menu.field.allergens"));
+            allergens.setWidthFull();
+            allergens.setMaxLength(500);
+
+            price = new BigDecimalField(I18n.t("canteen.menu.field.price"));
+            price.setValue(BigDecimal.ZERO);
+            price.setWidthFull();
+
+            currency = new TextField(I18n.t("canteen.menu.field.currency"));
+            currency.setMaxLength(3);
+            currency.setValue(PilotMoney.currency().isoCode());
+
+            HorizontalLayout priceRow = new HorizontalLayout(price, currency);
+            priceRow.setWidthFull();
+            priceRow.setFlexGrow(2, price);
+            priceRow.setFlexGrow(1, currency);
+
+            published = new Checkbox(I18n.t("canteen.menu.field.published"));
+            published.getElement().getThemeList().add("switch");
+
+            card.add(header, description, allergens, priceRow, published);
+        }
+
+        private void highlight(DayOfWeek day) {
+            pillButtons.forEach((d, b) -> {
+                if (d == day) b.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                else b.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            });
+        }
+
+        private static DayOfWeek firstUnusedDay(List<DaySection> siblings, DayOfWeek excluded) {
+            for (DayOfWeek d : DayOfWeek.values()) {
+                if (d == excluded) continue;
+                boolean used = siblings.stream().anyMatch(s -> s.selectedDay == d);
+                if (!used) return d;
+            }
+            return DayOfWeek.MONDAY;
+        }
+
+        Component getCard() {
+            return card;
+        }
+
+        /** A section is saved only when the user actually typed a description. */
+        boolean shouldSave() {
+            String v = description.getValue();
+            return v != null && !v.isBlank();
+        }
+
+        CanteenMenuDto toDto(CanteenMenuDto primary) {
+            if (!shouldSave()) return null;
+            LocalDate monday = mondayOf(primary.getMealDate());
+            if (monday == null) return null;
+
+            CanteenMenuDto dto = new CanteenMenuDto();
+            dto.setMealDate(monday.plusDays(selectedDay.getValue() - 1L));
+            dto.setTitle(primary.getTitle());
+            dto.setDescription(description.getValue());
+            dto.setAllergens(allergens.getValue());
+            dto.setPrice(price.getValue() != null ? price.getValue() : BigDecimal.ZERO);
+            dto.setCurrency(currency.getValue());
+            dto.setPublished(published.getValue());
+            return dto;
+        }
     }
 }
