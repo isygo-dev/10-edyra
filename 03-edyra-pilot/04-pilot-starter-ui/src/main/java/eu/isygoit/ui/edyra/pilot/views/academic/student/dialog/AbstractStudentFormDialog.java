@@ -87,6 +87,11 @@ import static eu.isygoit.ui.common.files.LinkedFilesSupport.PendingFile;
  * the user picks an existing value or types a new one, which is inserted into
  * the annex with the current UI language. Rows fall back to a plain text field
  * when the annex service is unreachable.
+ *
+ * <p>The same annex mechanism feeds five identity/academic/medical fields (see {@link #annexPicker}):
+ * civility ({@value #CIVILITY_TABLE}), student category ({@value #STUDENT_CATEGORY_TABLE}), previous school
+ * ({@value #PREVIOUS_SCHOOL_TABLE}), previous class ({@value #PREVIOUS_CLASS_TABLE}) and allergies
+ * ({@value #ALLERGY_TABLE}). Each stores the selected annex value as a plain string in the DTO.
  */
 @Slf4j
 @CssImport(value = "./styles/upload-file-list-theme.scss", themeFor = "vaadin-upload")
@@ -97,6 +102,13 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
      * and additional files).
      */
     private static final String STUDENT_FILE_CATEGORY_TABLE = "STUFILECAT";
+
+    /** Annex tables behind the pickers of the identity, academic and medical tabs. */
+    private static final String CIVILITY_TABLE = "CIVILITY";
+    private static final String STUDENT_CATEGORY_TABLE = "STUCAT";
+    private static final String PREVIOUS_SCHOOL_TABLE = "PREVSCHOOL";
+    private static final String PREVIOUS_CLASS_TABLE = "PREVCLASS";
+    private static final String ALLERGY_TABLE = "ALLERGY";
 
     /**
      * Canonical ABO/Rh blood types offered by the picker. The set is closed:
@@ -115,7 +127,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
     private final SchoolClassServiceApi classService;
     private final String messagePrefix;
     /* identity */
-    TextField titleField;
+    ComboBox<String> titleCombo;
     TextField firstNameField;
     TextField lastNameField;
     ComboBox<IEnumGender.Types> genderCombo;
@@ -136,8 +148,8 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
     TextField admissionNumberField;
     TextField registrationNumberField;
     TextField enrollmentDateField;
-    TextField previousSchoolField;
-    TextField previousClassField;
+    ComboBox<String> previousSchoolCombo;
+    ComboBox<String> previousClassCombo;
     ComboBox<IEnumStudentStatus.Types> statusCombo;
     /* parents */
     StudentParentsEditor parentsEditor;
@@ -149,7 +161,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
     Checkbox hasScholarshipCheck;
     TextField scholarshipReferenceField;
     ComboBox<String> bloodTypeField;
-    TextField allergiesField;
+    ComboBox<String> allergiesCombo;
     TextArea medicalNotesArea;
     TextArea notesArea;
 
@@ -354,8 +366,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         FormLayout form = PilotDialogLayout.responsiveForm();
 
 
-        titleField = new TextField(I18n.t("student.field.title"));
-        titleField.setPlaceholder(I18n.t("student.field.title.placeholder"));
+        titleCombo = annexPicker("student.field.title", "student.field.title.placeholder", CIVILITY_TABLE);
 
         genderCombo = new ComboBox<>(I18n.t("student.field.gender"));
         genderCombo.setItems(IEnumGender.Types.values());
@@ -374,7 +385,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         nationalIdField = new TextField(I18n.t("student.field.national.id"));
         nationalityField = new TextField(I18n.t("student.field.nationality"));
 
-        form.add(titleField);
+        form.add(titleCombo);
         form.add(genderCombo, firstNameField);
         form.add(lastNameField, birthDatePicker);
         form.add(birthPlaceField, nationalIdField);
@@ -413,7 +424,8 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         VerticalLayout section = PilotDialogLayout.section(I18n.t("student.section.academic"), VaadinIcon.ACADEMY_CAP);
         FormLayout form = PilotDialogLayout.responsiveForm();
 
-        categoryCombo = StudentAcademicPickers.categoryCombo();
+        categoryCombo = annexPicker("student.field.category", "student.field.category.placeholder",
+                STUDENT_CATEGORY_TABLE);
 
         statusCombo = new ComboBox<>(I18n.t("student.field.status"));
         statusCombo.setItems(IEnumStudentStatus.Types.values());
@@ -425,11 +437,10 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
                 "student.field.registration.number.help");
         enrollmentDateField = readOnly("student.field.enrollment.date", "student.field.enrollment.date.help");
 
-        previousSchoolField = new TextField(I18n.t("student.field.previous.school"));
-        previousSchoolField.setPlaceholder(I18n.t("student.field.previous.school.placeholder"));
-
-        previousClassField = new TextField(I18n.t("student.field.previous.class"));
-        previousClassField.setPlaceholder(I18n.t("student.field.previous.class.placeholder"));
+        previousSchoolCombo = annexPicker("student.field.previous.school",
+                "student.field.previous.school.placeholder", PREVIOUS_SCHOOL_TABLE);
+        previousClassCombo = annexPicker("student.field.previous.class",
+                "student.field.previous.class.placeholder", PREVIOUS_CLASS_TABLE);
 
         enrollmentsSlot.setVisible(false);
         enrollmentsSlot.setWidthFull();
@@ -437,10 +448,10 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         form.add(categoryCombo, statusCombo);
         if (showAssignedNumbers()) {
             form.add(admissionNumberField, registrationNumberField);
-            form.add(enrollmentDateField, previousSchoolField);
-            form.add(previousClassField, 2);
+            form.add(enrollmentDateField, previousSchoolCombo);
+            form.add(previousClassCombo, 2);
         } else {
-            form.add(previousSchoolField, previousClassField);
+            form.add(previousSchoolCombo, previousClassCombo);
         }
         form.add(enrollmentsSlot, 2);
 
@@ -471,8 +482,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         bloodTypeField.setClearButtonVisible(true);
         bloodTypeField.setAllowCustomValue(false);
 
-        allergiesField = new TextField(I18n.t("student.field.allergies"));
-        allergiesField.setPlaceholder(I18n.t("student.field.allergies.placeholder"));
+        allergiesCombo = annexPicker("student.field.allergies", "student.field.allergies.placeholder", ALLERGY_TABLE);
 
         hasSpecialNeedsCheck = new Checkbox(I18n.t("student.field.has.special.needs"));
         specialNeedsDescriptionArea = PilotDialogLayout.tall(
@@ -488,7 +498,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         form.add(hasSpecialNeedsCheck, bloodTypeField);
         form.add(specialNeedsDescriptionArea, 2);
         form.add(hasScholarshipCheck, scholarshipReferenceField);
-        form.add(allergiesField, 2);
+        form.add(allergiesCombo, 2);
         form.add(medicalNotesArea, 2);
         form.add(notesArea, 2);
 
@@ -559,6 +569,40 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
     }
 
     /**
+     * Builds a labelled, annex-backed combo fed from {@code table}. Free text is allowed: a value not yet in the
+     * annex is inserted with the current UI language (see {@link AnnexPickers}). When the annex service cannot be
+     * resolved, a plain combo that accepts custom values is returned so the dialog keeps working.
+     */
+    private ComboBox<String> annexPicker(String labelKey, String placeholderKey, String table) {
+        AnnexServiceApi svc = annexService();
+        ComboBox<String> picker;
+        if (svc == null) {
+            picker = new ComboBox<>();
+            picker.setPlaceholder(I18n.t(placeholderKey));
+            picker.setAllowCustomValue(true);
+            picker.addCustomValueSetListener(e -> picker.setValue(e.getDetail()));
+        } else {
+            picker = AnnexPickers.pickerWithoutLabel(
+                    placeholderKey, table, svc, AnnexPickers.currentLanguage());
+        }
+        picker.setLabel(I18n.t(labelKey));
+        picker.setClearButtonVisible(true);
+        return picker;
+    }
+
+    /**
+     * Selects a stored value on an annex picker; a blank value clears it.
+     */
+    private static void selectAnnex(ComboBox<String> picker, String value) {
+        String v = blankToNull(value);
+        if (v == null) {
+            picker.clear();
+        } else {
+            AnnexPickers.select(picker, v);
+        }
+    }
+
+    /**
      * Factory that turns the category cell of every linked-file row into an
      * annex-backed picker fed from {@value #STUDENT_FILE_CATEGORY_TABLE}.
      * Free text is allowed: a value not already in the annex is inserted with
@@ -597,7 +641,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
      * Fills every field from the DTO (update flow).
      */
     final void fillFrom(StudentDto dto) {
-        titleField.setValue(nvl(dto.getTitle()));
+        selectAnnex(titleCombo, dto.getTitle());
         firstNameField.setValue(nvl(dto.getFirstName()));
         lastNameField.setValue(nvl(dto.getLastName()));
         genderCombo.setValue(dto.getGender());
@@ -613,14 +657,14 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         postalCodeField.setValue(nvl(dto.getPostalCode()));
         countryField.setValue(nvl(dto.getCountry()));
 
-        StudentAcademicPickers.selectCategory(categoryCombo, dto.getStudentCategory());
+        selectAnnex(categoryCombo, dto.getStudentCategory());
         statusCombo.setValue(dto.getStatus());
         // Moved by the workflow (Change status action), never edited here.
         statusCombo.setReadOnly(true);
         statusCombo.setHelperText(I18n.t("student.field.status.workflow.hint"));
         showAssigned(dto);
-        previousSchoolField.setValue(nvl(dto.getPreviousSchool()));
-        previousClassField.setValue(nvl(dto.getPreviousClass()));
+        selectAnnex(previousSchoolCombo, dto.getPreviousSchool());
+        selectAnnex(previousClassCombo, dto.getPreviousClass());
         enrollmentsSlot.removeAll();
         enrollmentsSlot.add(new StudentEnrollmentList(service, dto.getId(), dto.getCode(), this::close));
         enrollmentsSlot.setVisible(true);
@@ -635,7 +679,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         hasScholarshipCheck.setValue(Boolean.TRUE.equals(dto.getHasScholarship()));
         scholarshipReferenceField.setValue(nvl(dto.getScholarshipReference()));
         applyBloodType(dto.getBloodType());
-        allergiesField.setValue(nvl(dto.getAllergies()));
+        selectAnnex(allergiesCombo, dto.getAllergies());
         medicalNotesArea.setValue(nvl(dto.getMedicalNotes()));
         notesArea.setValue(nvl(dto.getNotes()));
 
@@ -678,7 +722,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
      * Copies every field into the DTO. {@code id} and {@code code} are left untouched.
      */
     private void applyTo(StudentDto dto) {
-        dto.setTitle(titleField.getValue());
+        dto.setTitle(titleCombo.getValue());
         dto.setFirstName(firstNameField.getValue().trim());
         dto.setLastName(lastNameField.getValue().trim());
         dto.setGender(genderCombo.getValue());
@@ -696,8 +740,8 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
 
         dto.setStudentCategory(categoryCombo.getValue());
         dto.setStatus(statusCombo.getValue());
-        dto.setPreviousSchool(previousSchoolField.getValue());
-        dto.setPreviousClass(previousClassField.getValue());
+        dto.setPreviousSchool(previousSchoolCombo.getValue());
+        dto.setPreviousClass(previousClassCombo.getValue());
 
         dto.setParents(parentsEditor.getValue());
 
@@ -708,7 +752,7 @@ abstract class AbstractStudentFormDialog extends AbstractEditionDialog {
         dto.setHasScholarship(hasScholarshipCheck.getValue());
         dto.setScholarshipReference(scholarshipReferenceField.getValue());
         dto.setBloodType(bloodTypeField.getValue());
-        dto.setAllergies(allergiesField.getValue());
+        dto.setAllergies(allergiesCombo.getValue());
         dto.setMedicalNotes(medicalNotesArea.getValue());
         dto.setNotes(notesArea.getValue());
 
