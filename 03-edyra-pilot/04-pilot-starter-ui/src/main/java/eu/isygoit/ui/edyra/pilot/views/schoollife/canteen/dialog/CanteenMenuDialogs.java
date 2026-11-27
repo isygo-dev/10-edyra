@@ -30,7 +30,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
@@ -45,6 +44,10 @@ import java.util.function.Consumer;
  *       {@link DaySection} cards inside the same dialog. On save, the wrapper
  *       creates every filled section as its own {@link CanteenMenuDto}.</li>
  * </ul>
+ *
+ * <p>The primary date can be any day of the week: it can be picked directly in
+ * the date picker or via the day pills. The week title is always derived from
+ * the ISO week of the selected date.</p>
  */
 public class CanteenMenuDialogs {
 
@@ -96,11 +99,6 @@ public class CanteenMenuDialogs {
                     weekPicker.addValueChangeListener(event -> {
                         LocalDate v = event.getValue();
                         if (v == null) return;
-                        LocalDate monday = mondayOf(v);
-                        if (monday != null && !monday.equals(v)) {
-                            weekPicker.setValue(monday);
-                            return;
-                        }
                         nameField.setValue(formatWeekTitle(v));
                         updateDayHighlight(pills, v);
                     });
@@ -161,11 +159,6 @@ public class CanteenMenuDialogs {
                     weekPicker.addValueChangeListener(event -> {
                         LocalDate v = event.getValue();
                         if (v == null) return;
-                        LocalDate monday = mondayOf(v);
-                        if (monday != null && !monday.equals(v)) {
-                            weekPicker.setValue(monday);
-                            return;
-                        }
                         nameField.setValue(formatWeekTitle(v));
                         updateDayHighlight(primaryPills, v);
                     });
@@ -243,16 +236,14 @@ public class CanteenMenuDialogs {
     // ============================================================= helpers
 
     /**
-     * Horizontal row of seven day pills. Clicking a pill snaps the week picker
-     * to that day of the current week.
+     * Horizontal row of seven day pills. Clicking a pill sets the week picker
+     * to that day of the currently selected week.
      */
     private HorizontalLayout buildPillRow(Map<DayOfWeek, Button> dayButtons, DatePicker weekPicker) {
         HorizontalLayout row = new HorizontalLayout();
         row.addClassName("menu-day-row");
         row.setPadding(false);
         row.setSpacing(false);
-
-        AtomicBoolean programmatic = new AtomicBoolean(false);
 
         for (DayOfWeek day : DayOfWeek.values()) {
             Button pill = new Button(day.name().substring(0, 3));
@@ -262,9 +253,7 @@ public class CanteenMenuDialogs {
             pill.addClickListener(event -> {
                 LocalDate monday = mondayOf(weekPicker.getValue());
                 if (monday == null) return;
-                programmatic.set(true);
                 weekPicker.setValue(monday.plusDays(day.getValue() - 1L));
-                programmatic.set(false);
             });
             dayButtons.put(day, pill);
             row.add(pill);
@@ -315,7 +304,7 @@ public class CanteenMenuDialogs {
     private static CanteenMenuDto newMenuForDate(LocalDate date) {
         CanteenMenuDto dto = new CanteenMenuDto();
         dto.setMealDate(date);
-        dto.setTitle(formatWeekTitle(mondayOf(date)));
+        dto.setTitle(formatWeekTitle(date));
         dto.setPrice(BigDecimal.ZERO);
         dto.setCurrency(PilotMoney.currency().isoCode());
         dto.setPublished(false);

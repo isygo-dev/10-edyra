@@ -28,8 +28,8 @@ import java.time.LocalDate;
         uniqueConstraints = {
                 @UniqueConstraint(name = SchemaUcConstantName.UC_CANTEEN_MENU_TENANT_CODE,
                         columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
-                @UniqueConstraint(name = SchemaUcConstantName.UC_CANTEEN_MENU_CODE,
-                        columnNames = SchemaColumnConstantName.C_CODE)
+                @UniqueConstraint(name = SchemaUcConstantName.UC_CANTEEN_MENU_DATE,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_MEAL_DATE})
         })
 public class CanteenMenu extends AuditableEntity<Long> implements ITenantAssignable, ICodeAssignable {
 
