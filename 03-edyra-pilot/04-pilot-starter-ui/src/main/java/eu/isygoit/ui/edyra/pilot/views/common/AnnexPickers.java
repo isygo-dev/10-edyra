@@ -2,6 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.common;
 
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.dto.data.AnnexDto;
 import eu.isygoit.enums.IEnumLanguage;
@@ -12,13 +13,17 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Builds a {@link ComboBox} fed from an annex table and persisted through
  * {@link AnnexServiceApi}. The picker displays the {@code translated} value
  * (per the annex fallback in {@code AnnexModel#getTranslated()}), filters
- * rows on the current UI language, and — when the user enters a value that
- * is not yet present — creates a new annex row with:
+ * rows on the current UI language, and — when the user types a value that
+ * is not yet present — creates a new annex row, <b>only after the user has
+ * pressed Enter and confirmed in a dialog</b>. Leaving the field (blur) or
+ * cancelling the dialog never creates anything: the typed text is reverted to
+ * the previous value. The new row has:
  * <ul>
  *   <li>{@code tableCode} = the table code passed to {@link #picker},</li>
  *   <li>{@code language}  = the current UI language,</li>
@@ -33,6 +38,11 @@ import java.util.Locale;
  */
 @Slf4j
 public final class AnnexPickers {
+
+    /**
+     * Max delay between the Enter key and the custom-value event it triggers.
+     */
+    private static final long ENTER_WINDOW_MS = 1000;
 
     private AnnexPickers() {
     }
@@ -75,25 +85,77 @@ public final class AnnexPickers {
         picker.setAllowCustomValue(true);
         picker.setClearButtonVisible(true);
 
+        // The web component fires "custom-value-set" on Enter *and* on blur: remember Enter presses so only
+        // those can lead to a new annex entry.
+        AtomicLong enterAt = new AtomicLong(0);
+        picker.getElement()
+                .addEventListener("keydown", e -> enterAt.set(System.currentTimeMillis()))
+                .setFilter("event.key === 'Enter'");
+
         picker.addCustomValueSetListener(event -> {
             String raw = event.getDetail();
             if (raw == null || raw.isBlank()) return;
             String value = raw.trim();
+            String previous = picker.getValue();
 
-            List<String> current = picker.getListDataView().getItems().toList();
-            boolean isNew = !current.contains(value);
+            UI ui = UI.getCurrent();
+            if (ui == null) return;
+            // Deferred to the end of the round-trip so the Enter key event has been handled, whatever its order.
+            ui.beforeClientResponse(picker, ctx -> {
+                boolean viaEnter = System.currentTimeMillis() - enterAt.getAndSet(0) < ENTER_WINDOW_MS;
+                if (!viaEnter) {
+                    restoreInput(picker, previous);
+                    return;
+                }
 
-            if (isNew) {
-                List<String> extended = new ArrayList<>(current);
-                extended.add(value);
-                picker.setItems(extended);
-            }
-            picker.setValue(value);
-
-            if (isNew) {
-                persist(annexService, tableCode, value, language);
-            }
+                List<String> current = picker.getListDataView().getItems().toList();
+                String existing = current.stream()
+                        .filter(v -> v.equalsIgnoreCase(value))
+                        .findFirst()
+                        .orElse(null);
+                if (existing != null) {
+                    picker.setValue(existing);
+                    return;
+                }
+                confirmAndAdd(picker, current, value, previous, tableCode, annexService, language);
+            });
         });
+    }
+
+    /**
+     * Asks the user to confirm before the new value is added to the picker and inserted into the annex.
+     * Cancelling (or closing the dialog) puts the previous value back.
+     */
+    private static void confirmAndAdd(ComboBox<String> picker,
+                                      List<String> current,
+                                      String value,
+                                      String previous,
+                                      String tableCode,
+                                      AnnexServiceApi annexService,
+                                      IEnumLanguage.Types language) {
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setHeader(I18n.t("annex.picker.add.title"));
+        dialog.setText(I18n.t("annex.picker.add.message", value));
+        dialog.setConfirmText(I18n.t("annex.picker.add.confirm"));
+        dialog.setCancelable(true);
+        dialog.setCancelText(I18n.t("annex.picker.add.cancel"));
+
+        dialog.addConfirmListener(e -> {
+            List<String> extended = new ArrayList<>(current);
+            extended.add(value);
+            picker.setItems(extended);
+            picker.setValue(value);
+            persist(annexService, tableCode, value, language);
+        });
+        dialog.addCancelListener(e -> restoreInput(picker, previous));
+        dialog.open();
+    }
+
+    /**
+     * Puts the previously selected value (or nothing) back in the input, discarding the typed text.
+     */
+    private static void restoreInput(ComboBox<String> picker, String previous) {
+        picker.getElement().executeJs("this._inputElementValue = $0", previous == null ? "" : previous);
     }
 
     /**
