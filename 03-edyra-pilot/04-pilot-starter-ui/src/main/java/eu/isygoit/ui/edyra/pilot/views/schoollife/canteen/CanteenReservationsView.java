@@ -20,7 +20,7 @@ import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeRecordCard;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
-import eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.dialog.CanteenReservationDialogs;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.dialog.CanteenReservationDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,13 +37,13 @@ public class CanteenReservationsView extends AbstractPaginatedView<CanteenReserv
 
     private final CanteenReservationServiceApi service;
     private final StudentServiceApi studentService;
-    private final CanteenReservationDialogs dialogs;
+    private final CanteenReservationDialog dialogs;
 
     @Autowired
     public CanteenReservationsView(CanteenReservationServiceApi service, StudentServiceApi studentService) {
         this.service = service;
         this.studentService = studentService;
-        this.dialogs = new CanteenReservationDialogs(service, studentService, this::refresh, this::showLoading);
+        this.dialogs = new CanteenReservationDialog(service, studentService, this::refresh, this::showLoading);
         initPaginatedView();
     }
 

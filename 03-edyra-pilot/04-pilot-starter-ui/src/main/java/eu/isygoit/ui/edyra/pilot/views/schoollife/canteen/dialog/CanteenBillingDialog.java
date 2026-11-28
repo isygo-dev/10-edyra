@@ -17,15 +17,15 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Consumer;
 
-public class CanteenBillingDialogs {
+public class CanteenBillingDialog {
 
     private final CanteenBillingEntryServiceApi service;
     private final StudentServiceApi studentService;
     private final Runnable onChange;
     private final Consumer<Boolean> loading;
 
-    public CanteenBillingDialogs(CanteenBillingEntryServiceApi service, StudentServiceApi studentService,
-                                 Runnable onChange, Consumer<Boolean> loading) {
+    public CanteenBillingDialog(CanteenBillingEntryServiceApi service, StudentServiceApi studentService,
+                                Runnable onChange, Consumer<Boolean> loading) {
         this.service = service;
         this.studentService = studentService;
         this.onChange = onChange;
@@ -34,7 +34,7 @@ public class CanteenBillingDialogs {
 
     public void openForm(CanteenBillingEntryDto original) {
         new SchoolLifeRecordFormDialog<>("canteen.billing", "canteen.billing.dialog.section",
-                VaadinIcon.MONEY, CanteenBillingEntryDto.class, original, CanteenBillingDialogs::newEntry,
+                VaadinIcon.MONEY, CanteenBillingEntryDto.class, original, CanteenBillingDialog::newEntry,
                 service::create, service::update, loading, CanteenBillingEntryDto::getId,
                 onChange, (dialog, form) -> {
             dialog.addStudentField(form, "studentCode", "canteen.billing.field.student",

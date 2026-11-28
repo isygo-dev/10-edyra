@@ -49,13 +49,13 @@ import java.util.function.Consumer;
  * the date picker or via the day pills. The week title is always derived from
  * the ISO week of the selected date.</p>
  */
-public class CanteenMenuDialogs {
+public class CanteenMenuDialog {
 
     private final CanteenMenuServiceApi service;
     private final Runnable onChange;
     private final Consumer<Boolean> loading;
 
-    public CanteenMenuDialogs(CanteenMenuServiceApi service, Runnable onChange, Consumer<Boolean> loading) {
+    public CanteenMenuDialog(CanteenMenuServiceApi service, Runnable onChange, Consumer<Boolean> loading) {
         this.service = service;
         this.onChange = onChange;
         this.loading = loading;
@@ -75,7 +75,7 @@ public class CanteenMenuDialogs {
 
     private void openEditForm(CanteenMenuDto original) {
         new SchoolLifeRecordFormDialog<>("canteen.menu", "canteen.menu.dialog.section",
-                VaadinIcon.CUTLERY, CanteenMenuDto.class, original, CanteenMenuDialogs::newMenu,
+                VaadinIcon.CUTLERY, CanteenMenuDto.class, original, CanteenMenuDialog::newMenu,
                 service::create, service::update, loading, CanteenMenuDto::getId, onChange,
                 (dialog, form) -> {
                     LocalDate initialDate = resolveInitialDate(original);
@@ -125,7 +125,7 @@ public class CanteenMenuDialogs {
         final List<DaySection> extraSections = new ArrayList<>();
 
         new SchoolLifeRecordFormDialog<>("canteen.menu", "canteen.menu.dialog.section",
-                VaadinIcon.CUTLERY, CanteenMenuDto.class, null, CanteenMenuDialogs::newMenu,
+                VaadinIcon.CUTLERY, CanteenMenuDto.class, null, CanteenMenuDialog::newMenu,
                 dto -> {
                     var response = service.create(dto);
                     for (DaySection section : extraSections) {

@@ -15,15 +15,15 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Consumer;
 
-public class CanteenReservationDialogs {
+public class CanteenReservationDialog {
 
     private final CanteenReservationServiceApi service;
     private final StudentServiceApi studentService;
     private final Runnable onChange;
     private final Consumer<Boolean> loading;
 
-    public CanteenReservationDialogs(CanteenReservationServiceApi service, StudentServiceApi studentService,
-                                     Runnable onChange, Consumer<Boolean> loading) {
+    public CanteenReservationDialog(CanteenReservationServiceApi service, StudentServiceApi studentService,
+                                    Runnable onChange, Consumer<Boolean> loading) {
         this.service = service;
         this.studentService = studentService;
         this.onChange = onChange;
@@ -33,7 +33,7 @@ public class CanteenReservationDialogs {
     public void openForm(CanteenReservationDto original) {
         new SchoolLifeRecordFormDialog<>("canteen.reservation", "canteen.reservation.dialog.section",
                 VaadinIcon.CALENDAR_CLOCK, CanteenReservationDto.class, original,
-                CanteenReservationDialogs::newReservation, service::create, service::update, loading,
+                CanteenReservationDialog::newReservation, service::create, service::update, loading,
                 CanteenReservationDto::getId, onChange, (dialog, form) -> {
             dialog.addStudentField(form, "studentCode", "canteen.reservation.field.student",
                     "canteen.reservation.error.student.required", studentService);
