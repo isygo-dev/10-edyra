@@ -5,10 +5,12 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.select.Select;
+import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import eu.isygoit.api.CanteenMenuServiceApi;
 import eu.isygoit.api.CanteenReservationServiceApi;
 import eu.isygoit.api.StudentServiceApi;
+import eu.isygoit.dto.data.CanteenMenuDto;
 import eu.isygoit.dto.data.CanteenMenuMinDto;
 import eu.isygoit.dto.data.CanteenReservationDto;
 import eu.isygoit.dto.data.CanteenReservationMinDto;
@@ -20,10 +22,7 @@ import eu.isygoit.ui.edyra.pilot.views.schoollife.dialog.SchoolLifeRecordFormDia
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -56,23 +55,30 @@ public class CanteenReservationDialog {
                 CanteenReservationDialog::newReservation, service::create, service::update, loading,
                 CanteenReservationDto::getId, onChange, (dialog, form) -> {
 
+            // ---------------------------------------------------------------
+            // 1. Student — mandatory (binder)
+            // ---------------------------------------------------------------
             dialog.addStudentField(form, "studentCode", "canteen.reservation.field.student",
                     "canteen.reservation.error.student.required", studentService);
 
-            // 1. Date first – drives which menus are offered
+            // ---------------------------------------------------------------
+            // 2. Day — mandatory (binder), cannot be in the past
+            // ---------------------------------------------------------------
             DatePicker mealDatePicker = dialog.addDatePicker(form, "mealDate",
                     "canteen.reservation.field.date",
                     "canteen.reservation.error.date.required");
-            // Prevent users from choosing a meal date earlier than today.
             mealDatePicker.setMin(LocalDate.now());
+            mealDatePicker.addClassName("reservation-date-picker");
 
-            // 2. Hidden field – bound to menuCode, updated by the select below
+            // ---------------------------------------------------------------
+            // 3. Menu — hidden bound field (framework validation) + visible
+            //    Select + description panel underneath.
+            // ---------------------------------------------------------------
             TextField menuCodeField = dialog.addTextField(form, "menuCode",
                     "canteen.reservation.field.menu",
                     "canteen.reservation.error.menu.required", 100);
             menuCodeField.addClassName("menu-code-hidden");
 
-            // 3. Visible menu picker (date · code)
             Select<CanteenMenuMinDto> menuSelect = new Select<>();
             menuSelect.setLabel(I18n.t("canteen.reservation.field.menu"));
             menuSelect.setWidthFull();
@@ -83,42 +89,58 @@ public class CanteenReservationDialog {
             menuSelect.addClassName("menu-code-select");
             form.add(menuSelect);
 
-            // Keep the hidden bound field in sync with the select
+            // Description card — hidden until a menu is picked
+            TextArea menuDescription = new TextArea(
+                    I18n.t("canteen.reservation.field.menu.description"));
+            menuDescription.setReadOnly(true);
+            menuDescription.setWidthFull();
+            menuDescription.setVisible(false);
+            menuDescription.addClassName("menu-description-panel");
+            form.add(menuDescription);
+
+            // Select → hidden bound field + description refresh
             menuSelect.addValueChangeListener(event -> {
-                if (event.getValue() == null) {
+                CanteenMenuMinDto selected = event.getValue();
+                if (selected == null) {
                     menuCodeField.clear();
-                } else {
-                    menuCodeField.setValue(event.getValue().getCode());
+                    menuDescription.setValue("");
+                    menuDescription.setVisible(false);
+                    return;
+                }
+                menuCodeField.setValue(selected.getCode());
+                menuSelect.setInvalid(false);
+                menuSelect.setErrorMessage(null);
+                loadMenuDescription(selected.getId(), menuDescription);
+            });
+
+            // Inline "menu is required" feedback on blur
+            menuSelect.addBlurListener(event -> {
+                if (menuSelect.getValue() == null) {
+                    menuSelect.setInvalid(true);
+                    menuSelect.setErrorMessage(
+                            I18n.t("canteen.reservation.error.menu.required"));
                 }
             });
 
-            // 4. Initial load — show the seven-day window starting at the meal date.
+            // ---------------------------------------------------------------
+            // 4. Initial load — selected day's menus only
+            // ---------------------------------------------------------------
             LocalDate initialDate = original != null && original.getMealDate() != null
                     ? original.getMealDate() : LocalDate.now();
             loadMenus(initialDate, menuSelect, original);
 
-            // 5. Refresh the rolling seven-day window whenever the selected date changes.
-            mealDatePicker.addValueChangeListener(event -> {
-                LocalDate selectedDate = event.getValue();
-                if (selectedDate == null) {
-                    menuSelect.clear();
-                    menuSelect.setItems(List.of());
-                    return;
-                }
+            mealDatePicker.addValueChangeListener(event ->
+                    loadMenus(event.getValue(), menuSelect, null));
 
-                // Defensive guard for programmatic value changes.
-                // The DatePicker min constraint prevents normal UI selection of past dates.
-                if (selectedDate.isBefore(LocalDate.now())) {
-                    mealDatePicker.setValue(LocalDate.now());
-                    return;
-                }
-
-                loadMenus(selectedDate, menuSelect, null);
-            });
-
-            // 6. Remaining fields (unchanged)
+            // ---------------------------------------------------------------
+            // 5. Quantity — mandatory, minimum 1 (binder)
+            // ---------------------------------------------------------------
             dialog.addIntegerField(form, "quantity", "canteen.reservation.field.quantity",
                     "canteen.reservation.error.quantity.required").setMin(1);
+
+            // ---------------------------------------------------------------
+            // 6. Status — mandatory (binder)
+            // ---------------------------------------------------------------
             dialog.addEnumField(form, "status", "canteen.reservation.field.status",
                     "canteen.reservation.error.status.required",
                     IEnumCanteenReservationStatus.Types.class,
@@ -165,38 +187,38 @@ public class CanteenReservationDialog {
     // ============================================================== helpers
 
     /**
-     * Loads menus for the seven-day period starting at {@code startDate}
-     * (inclusive). The menu API exposes ISO-week lookup, so one or two
-     * weekly requests are needed depending on whether the period crosses
-     * an ISO-week boundary.
-     *
-     * <p>If {@code original} contains a menu code, the matching menu is
-     * selected when it belongs to the requested date range.</p>
+     * Loads the ISO week containing {@code selectedDate} in a single API call,
+     * keeps only the menus whose {@code mealDate} equals that day, and pushes
+     * them into the select. If {@code original} carries a {@code menuCode}
+     * that matches one of the loaded menus, it is auto-selected (which in turn
+     * fires the description loader).
      */
-    private void loadMenus(LocalDate startDate, Select<CanteenMenuMinDto> menuSelect,
+    private void loadMenus(LocalDate selectedDate, Select<CanteenMenuMinDto> menuSelect,
                            CanteenReservationDto original) {
-        if (startDate == null) {
+        if (selectedDate == null) {
             menuSelect.clear();
             menuSelect.setItems(List.of());
+            menuSelect.setPlaceholder(I18n.t("canteen.reservation.field.menu.placeholder"));
             return;
         }
 
-        LocalDate endDate = startDate.plusDays(6);
         try {
-            Map<String, CanteenMenuMinDto> menusByKey = new LinkedHashMap<>();
+            var response = menuService.findByWeek(selectedDate);
+            List<CanteenMenuMinDto> weeklyMenus = response != null && response.getBody() != null
+                    ? response.getBody() : List.of();
 
-            addMenusForWeek(startDate, startDate, endDate, menusByKey);
+            List<CanteenMenuMinDto> dayMenus = weeklyMenus.stream()
+                    .filter(Objects::nonNull)
+                    .filter(menu -> selectedDate.equals(menu.getMealDate()))
+                    .toList();
 
-            // A rolling seven-day period can span at most two ISO weeks.
-            if (!mondayOf(startDate).equals(mondayOf(endDate))) {
-                addMenusForWeek(endDate, startDate, endDate, menusByKey);
-            }
-
-            List<CanteenMenuMinDto> menus = new ArrayList<>(menusByKey.values());
-            menuSelect.setItems(menus);
+            menuSelect.setItems(dayMenus);
+            menuSelect.setPlaceholder(dayMenus.isEmpty()
+                    ? I18n.t("canteen.reservation.menu.empty")
+                    : I18n.t("canteen.reservation.field.menu.placeholder"));
 
             if (original != null && original.getMenuCode() != null) {
-                menus.stream()
+                dayMenus.stream()
                         .filter(menu -> Objects.equals(menu.getCode(), original.getMenuCode()))
                         .findFirst()
                         .ifPresentOrElse(menuSelect::setValue, menuSelect::clear);
@@ -204,7 +226,7 @@ public class CanteenReservationDialog {
                 menuSelect.clear();
             }
         } catch (Exception exception) {
-            log.error("Cannot load canteen menus from {} to {}", startDate, endDate, exception);
+            log.error("Cannot load canteen menus for {}", selectedDate, exception);
             menuSelect.clear();
             menuSelect.setItems(List.of());
             Notification.show(
@@ -215,32 +237,31 @@ public class CanteenReservationDialog {
     }
 
     /**
-     * Fetches the ISO week containing {@code weekDate} and adds only menus
-     * whose meal dates fall inside the requested seven-day window.
+     * Fetches the full menu by id and renders its description in the
+     * read‑only panel. The panel hides itself on error or empty result.
      */
-    private void addMenusForWeek(LocalDate weekDate,
-                                 LocalDate startDate,
-                                 LocalDate endDate,
-                                 Map<String, CanteenMenuMinDto> menusByKey) {
-        var response = menuService.findByWeek(weekDate);
-        List<CanteenMenuMinDto> weeklyMenus = response != null && response.getBody() != null
-                ? response.getBody() : List.of();
-
-        for (CanteenMenuMinDto menu : weeklyMenus) {
-            if (menu == null || menu.getMealDate() == null
-                    || menu.getMealDate().isBefore(startDate)
-                    || menu.getMealDate().isAfter(endDate)) {
-                continue;
-            }
-
-            String key = menu.getMealDate() + "|" + Objects.toString(menu.getCode(), "");
-            menusByKey.putIfAbsent(key, menu);
+    private void loadMenuDescription(Long menuId, TextArea descriptionArea) {
+        if (menuId == null) {
+            descriptionArea.setValue("");
+            descriptionArea.setVisible(false);
+            return;
         }
-    }
+        try {
+            var response = menuService.findById(menuId);
+            CanteenMenuDto menu = response != null ? response.getBody() : null;
+            String description = menu != null ? menu.getDescription() : null;
 
-    private static LocalDate mondayOf(LocalDate date) {
-        return date.with(java.time.temporal.TemporalAdjusters.previousOrSame(
-                java.time.DayOfWeek.MONDAY));
+            if (description == null || description.isBlank()) {
+                descriptionArea.setValue(I18n.t("canteen.reservation.menu.no.description"));
+            } else {
+                descriptionArea.setValue(description);
+            }
+            descriptionArea.setVisible(true);
+        } catch (Exception exception) {
+            log.warn("Cannot load menu description for id {}", menuId, exception);
+            descriptionArea.setValue("");
+            descriptionArea.setVisible(false);
+        }
     }
 
     private String formatMenuOption(CanteenMenuMinDto menu) {
