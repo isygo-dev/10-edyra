@@ -15,6 +15,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
+import java.util.List;
+
 @Slf4j
 @Service
 @Transactional
@@ -23,6 +28,16 @@ import org.springframework.transaction.annotation.Transactional;
 @InjectRepository(value = CanteenMenuRepository.class)
 public class CanteenMenuService extends CodeAssignableTenantService<Long, CanteenMenu, CanteenMenuRepository>
         implements ICanteenMenuService {
+
+    @Override
+    public List<CanteenMenu> findByWeek(LocalDate date) {
+        if (date == null) {
+            return List.of();
+        }
+        LocalDate monday = date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate sunday = monday.plusDays(6);
+        return repository().findByMealDateBetweenOrderByMealDateAsc(monday, sunday);
+    }
 
     @Override
     public AppNextCode initCodeGenerator() {

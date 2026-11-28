@@ -9,6 +9,7 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
+import eu.isygoit.api.CanteenMenuServiceApi;
 import eu.isygoit.api.CanteenReservationServiceApi;
 import eu.isygoit.api.StudentServiceApi;
 import eu.isygoit.dto.common.PaginatedResponseDto;
@@ -40,10 +41,13 @@ public class CanteenReservationsView extends AbstractPaginatedView<CanteenReserv
     private final CanteenReservationDialog dialogs;
 
     @Autowired
-    public CanteenReservationsView(CanteenReservationServiceApi service, StudentServiceApi studentService) {
+    public CanteenReservationsView(CanteenReservationServiceApi service,
+                                   StudentServiceApi studentService,
+                                   CanteenMenuServiceApi menuService) {
         this.service = service;
         this.studentService = studentService;
-        this.dialogs = new CanteenReservationDialog(service, studentService, this::refresh, this::showLoading);
+        this.dialogs = new CanteenReservationDialog(service, studentService, menuService,
+                this::refresh, this::showLoading);
         initPaginatedView();
     }
 

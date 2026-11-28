@@ -12,9 +12,13 @@ import eu.isygoit.model.CanteenMenu;
 import eu.isygoit.service.impl.CanteenMenuService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @Slf4j
 @Validated
@@ -27,4 +31,13 @@ import org.springframework.web.bind.annotation.RestController;
         service = CanteenMenuService.class)
 public class CanteenMenuController extends MappedCrudTenantController<Long, CanteenMenu, CanteenMenuMinDto,
         CanteenMenuDto, CanteenMenuService> implements CanteenMenuServiceApi {
+
+    @Override
+    public ResponseEntity<List<CanteenMenuMinDto>> findByWeek(LocalDate date) {
+        List<CanteenMenu> menus = crudService().findByWeek(date);
+        List<CanteenMenuMinDto> result = menus.stream()
+                .map(minDtoMapper()::entityToDto)
+                .toList();
+        return ResponseEntity.ok(result);
+    }
 }
