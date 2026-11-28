@@ -21,6 +21,7 @@ import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeRecordCard;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.card.CanteenReservationCard;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.dialog.CanteenReservationDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
@@ -59,24 +60,7 @@ public class CanteenReservationsView extends AbstractPaginatedView<CanteenReserv
 
     @Override
     protected Component renderItem(CanteenReservationMinDto item) {
-        Button details = SchoolLifeViewSupport.action(VaadinIcon.EYE, I18n.t("canteen.reservation.details"),
-                () -> viewDetails(item));
-        Button edit = SchoolLifeViewSupport.action(VaadinIcon.EDIT, I18n.t("canteen.reservation.edit"),
-                () -> edit(item));
-        Button delete = SchoolLifeViewSupport.action(VaadinIcon.TRASH, I18n.t("canteen.reservation.delete"),
-                () -> delete(item));
-        return new SchoolLifeRecordCard(this, item.getStudentCode(),
-                List.of(
-                        SchoolLifeViewSupport.row(VaadinIcon.CALENDAR, "canteen.reservation.field.date",
-                                item.getMealDate()),
-                        SchoolLifeViewSupport.row(VaadinIcon.MENU, "canteen.reservation.field.menu",
-                                item.getMenuCode()),
-                        SchoolLifeViewSupport.row(VaadinIcon.CALC, "canteen.reservation.field.quantity",
-                                item.getQuantity()),
-                        SchoolLifeViewSupport.row(VaadinIcon.CHECK, "canteen.reservation.field.status",
-                                item.getStatus() == null ? null : I18n.t(
-                                        "canteen.reservation.status." + item.getStatus().name()))),
-                List.of(details, edit, delete));
+        return new CanteenReservationCard(this, item);
     }
 
     @Override

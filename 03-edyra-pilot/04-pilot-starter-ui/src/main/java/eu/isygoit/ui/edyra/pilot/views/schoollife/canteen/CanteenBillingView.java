@@ -20,6 +20,7 @@ import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeRecordCard;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.card.CanteenBillingCard;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.dialog.CanteenBillingDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
@@ -56,24 +57,7 @@ public class CanteenBillingView extends AbstractPaginatedView<CanteenBillingEntr
 
     @Override
     protected Component renderItem(CanteenBillingEntryMinDto item) {
-        Button details = SchoolLifeViewSupport.action(VaadinIcon.EYE, I18n.t("canteen.billing.details"),
-                () -> viewDetails(item));
-        Button edit = SchoolLifeViewSupport.action(VaadinIcon.EDIT, I18n.t("canteen.billing.edit"),
-                () -> edit(item));
-        Button delete = SchoolLifeViewSupport.action(VaadinIcon.TRASH, I18n.t("canteen.billing.delete"),
-                () -> delete(item));
-        return new SchoolLifeRecordCard(this, item.getStudentCode(),
-                List.of(
-                        SchoolLifeViewSupport.row(VaadinIcon.CALENDAR, "canteen.billing.field.date",
-                                item.getTransactionDate()),
-                        SchoolLifeViewSupport.row(VaadinIcon.MONEY, "canteen.billing.field.amount",
-                                price(item.getAmount(), item.getCurrency())),
-                        SchoolLifeViewSupport.row(VaadinIcon.FILE_TEXT, "canteen.billing.field.reference",
-                                item.getReference()),
-                        SchoolLifeViewSupport.row(VaadinIcon.TAG, "canteen.billing.field.type",
-                                item.getType() == null ? null : I18n.t(
-                                        "canteen.billing.type." + item.getType().name()))),
-                List.of(details, edit, delete));
+        return new CanteenBillingCard(this, item);
     }
 
     @Override

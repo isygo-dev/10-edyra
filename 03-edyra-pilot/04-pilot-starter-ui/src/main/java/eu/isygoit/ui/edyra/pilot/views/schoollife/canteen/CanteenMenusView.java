@@ -18,6 +18,7 @@ import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeRecordCard;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.SchoolLifeViewSupport;
+import eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.card.CanteenMenuCard;
 import eu.isygoit.ui.edyra.pilot.views.schoollife.canteen.dialog.CanteenMenuDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
@@ -52,20 +53,7 @@ public class CanteenMenusView extends AbstractPaginatedView<CanteenMenuMinDto> {
 
     @Override
     protected Component renderItem(CanteenMenuMinDto item) {
-        Button details = SchoolLifeViewSupport.action(VaadinIcon.EYE, I18n.t("canteen.menu.details"),
-                () -> viewDetails(item));
-        Button edit = SchoolLifeViewSupport.action(VaadinIcon.EDIT, I18n.t("canteen.menu.edit"),
-                () -> edit(item));
-        Button delete = SchoolLifeViewSupport.action(VaadinIcon.TRASH, I18n.t("canteen.menu.delete"),
-                () -> delete(item));
-        return new SchoolLifeRecordCard(this, item.getTitle(),
-                List.of(
-                        SchoolLifeViewSupport.row(VaadinIcon.CALENDAR, "canteen.menu.field.date", item.getMealDate()),
-                        SchoolLifeViewSupport.row(VaadinIcon.MONEY, "canteen.menu.field.price",
-                                price(item.getPrice(), item.getCurrency())),
-                        SchoolLifeViewSupport.row(VaadinIcon.CHECK, "canteen.menu.field.published",
-                                item.isPublished())),
-                List.of(details, edit, delete));
+        return new CanteenMenuCard(this, item);
     }
 
     @Override
