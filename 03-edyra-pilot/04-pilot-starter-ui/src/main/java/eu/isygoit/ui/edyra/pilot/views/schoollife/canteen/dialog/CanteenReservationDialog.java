@@ -19,10 +19,11 @@ import eu.isygoit.ui.edyra.pilot.views.schoollife.dialog.SchoolLifeRecordDetails
 import eu.isygoit.ui.edyra.pilot.views.schoollife.dialog.SchoolLifeRecordFormDialog;
 import lombok.extern.slf4j.Slf4j;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -62,6 +63,8 @@ public class CanteenReservationDialog {
             DatePicker mealDatePicker = dialog.addDatePicker(form, "mealDate",
                     "canteen.reservation.field.date",
                     "canteen.reservation.error.date.required");
+            // Prevent users from choosing a meal date earlier than today.
+            mealDatePicker.setMin(LocalDate.now());
 
             // 2. Hidden field – bound to menuCode, updated by the select below
             TextField menuCodeField = dialog.addTextField(form, "menuCode",
@@ -89,19 +92,28 @@ public class CanteenReservationDialog {
                 }
             });
 
-            // 4. Initial load — week of the meal date (or today for a new record)
+            // 4. Initial load — show the seven-day window starting at the meal date.
             LocalDate initialDate = original != null && original.getMealDate() != null
                     ? original.getMealDate() : LocalDate.now();
-            final LocalDate[] loadedWeek = {mondayOf(initialDate)};
             loadMenus(initialDate, menuSelect, original);
 
-            // 5. Reload only when the *week* changes
+            // 5. Refresh the rolling seven-day window whenever the selected date changes.
             mealDatePicker.addValueChangeListener(event -> {
-                LocalDate newWeek = mondayOf(event.getValue());
-                if (!Objects.equals(newWeek, loadedWeek[0])) {
-                    loadedWeek[0] = newWeek;
-                    loadMenus(event.getValue(), menuSelect, null);
+                LocalDate selectedDate = event.getValue();
+                if (selectedDate == null) {
+                    menuSelect.clear();
+                    menuSelect.setItems(List.of());
+                    return;
                 }
+
+                // Defensive guard for programmatic value changes.
+                // The DatePicker min constraint prevents normal UI selection of past dates.
+                if (selectedDate.isBefore(LocalDate.now())) {
+                    mealDatePicker.setValue(LocalDate.now());
+                    return;
+                }
+
+                loadMenus(selectedDate, menuSelect, null);
             });
 
             // 6. Remaining fields (unchanged)
@@ -153,32 +165,47 @@ public class CanteenReservationDialog {
     // ============================================================== helpers
 
     /**
-     * Fetches the menus of the ISO week that contains {@code weekDate}
-     * and pushes them into the select. If {@code original} has a menuCode,
-     * the matching item is auto-selected.
+     * Loads menus for the seven-day period starting at {@code startDate}
+     * (inclusive). The menu API exposes ISO-week lookup, so one or two
+     * weekly requests are needed depending on whether the period crosses
+     * an ISO-week boundary.
+     *
+     * <p>If {@code original} contains a menu code, the matching menu is
+     * selected when it belongs to the requested date range.</p>
      */
-    private void loadMenus(LocalDate weekDate, Select<CanteenMenuMinDto> menuSelect,
+    private void loadMenus(LocalDate startDate, Select<CanteenMenuMinDto> menuSelect,
                            CanteenReservationDto original) {
-        if (weekDate == null) {
+        if (startDate == null) {
+            menuSelect.clear();
             menuSelect.setItems(List.of());
             return;
         }
+
+        LocalDate endDate = startDate.plusDays(6);
         try {
-            var response = menuService.findByWeek(weekDate);
-            List<CanteenMenuMinDto> menus = response != null && response.getBody() != null
-                    ? response.getBody() : List.of();
+            Map<String, CanteenMenuMinDto> menusByKey = new LinkedHashMap<>();
+
+            addMenusForWeek(startDate, startDate, endDate, menusByKey);
+
+            // A rolling seven-day period can span at most two ISO weeks.
+            if (!mondayOf(startDate).equals(mondayOf(endDate))) {
+                addMenusForWeek(endDate, startDate, endDate, menusByKey);
+            }
+
+            List<CanteenMenuMinDto> menus = new ArrayList<>(menusByKey.values());
             menuSelect.setItems(menus);
 
             if (original != null && original.getMenuCode() != null) {
                 menus.stream()
-                        .filter(m -> Objects.equals(m.getCode(), original.getMenuCode()))
+                        .filter(menu -> Objects.equals(menu.getCode(), original.getMenuCode()))
                         .findFirst()
-                        .ifPresent(menuSelect::setValue);
-            } else if (menuSelect.getValue() != null) {
+                        .ifPresentOrElse(menuSelect::setValue, menuSelect::clear);
+            } else {
                 menuSelect.clear();
             }
         } catch (Exception exception) {
-            log.error("Cannot load canteen menus for week of {}", weekDate, exception);
+            log.error("Cannot load canteen menus from {} to {}", startDate, endDate, exception);
+            menuSelect.clear();
             menuSelect.setItems(List.of());
             Notification.show(
                             I18n.t("canteen.reservation.menu.load.error", exception.getMessage()),
@@ -187,16 +214,40 @@ public class CanteenReservationDialog {
         }
     }
 
+    /**
+     * Fetches the ISO week containing {@code weekDate} and adds only menus
+     * whose meal dates fall inside the requested seven-day window.
+     */
+    private void addMenusForWeek(LocalDate weekDate,
+                                 LocalDate startDate,
+                                 LocalDate endDate,
+                                 Map<String, CanteenMenuMinDto> menusByKey) {
+        var response = menuService.findByWeek(weekDate);
+        List<CanteenMenuMinDto> weeklyMenus = response != null && response.getBody() != null
+                ? response.getBody() : List.of();
+
+        for (CanteenMenuMinDto menu : weeklyMenus) {
+            if (menu == null || menu.getMealDate() == null
+                    || menu.getMealDate().isBefore(startDate)
+                    || menu.getMealDate().isAfter(endDate)) {
+                continue;
+            }
+
+            String key = menu.getMealDate() + "|" + Objects.toString(menu.getCode(), "");
+            menusByKey.putIfAbsent(key, menu);
+        }
+    }
+
+    private static LocalDate mondayOf(LocalDate date) {
+        return date.with(java.time.temporal.TemporalAdjusters.previousOrSame(
+                java.time.DayOfWeek.MONDAY));
+    }
+
     private String formatMenuOption(CanteenMenuMinDto menu) {
         if (menu == null) {
             return "";
         }
         return menu.getMealDate() + " · " + menu.getCode();
-    }
-
-    private static LocalDate mondayOf(LocalDate date) {
-        return date == null ? null
-                : date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
     private static CanteenReservationDto newReservation() {
