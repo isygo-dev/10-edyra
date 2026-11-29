@@ -1,0 +1,28 @@
+package eu.isygoit.repository;
+
+import eu.isygoit.model.TimeTableSlot;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+
+@Repository
+public interface TimeTableSlotRepository extends JpaPagingAndSortingRepository<TimeTableSlot, Long> {
+
+    @Query("SELECT s.department as department, AVG(EXTRACT(HOUR FROM slot.endTime) - EXTRACT(HOUR FROM slot.startTime)) as avgHours " +
+            "FROM TimeTableSlot slot JOIN slot.timeTableRef tt JOIN slot.teacherRef t JOIN t.staffRef s " +
+            "WHERE lower(tt.tenant) = lower(coalesce(:tenant, '')) " +
+            "GROUP BY s.department")
+    List<DepartmentWorkloadView> findWorkloadByDepartment(@Param("tenant") String tenant);
+
+    @Query("SELECT DISTINCT slot FROM TimeTableSlot slot JOIN FETCH slot.timeTableRef tt " +
+            "WHERE lower(tt.tenant) = lower(coalesce(:tenant, ''))")
+    List<TimeTableSlot> findAllWithTimetableByTenant(@Param("tenant") String tenant);
+
+    interface DepartmentWorkloadView {
+        String getDepartment();
+
+        Double getAvgHours();
+    }
+}

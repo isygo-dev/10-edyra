@@ -1,0 +1,17 @@
+.recurrence-rule-builder-dialog__section-label {
+  font-weight: 600;
+}
+
+.recurrence-rule-builder-dialog__days-row {
+  flex-wrap: wrap;
+}
+
+.recurrence-rule-builder-dialog__preview {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-contrast-5pct);
+  font-family: var(--wams-font-mono);
+  font-size: var(--lumo-font-size-s);
+  word-break: break-all;
+}

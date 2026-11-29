@@ -1,0 +1,13 @@
+@use "../../abstracts/studio-variables" as *;
+
+.edyra-dashboard-statistics-panel-this-d1441a9 {
+  background-color: var(--lumo-contrast-5pct);
+  padding: $space-4;
+}
+
+// Welcome-panel layout, typography and color are now fully owned by the
+// `.edyra-dashboard-welcome*` BEM rules in _dashboard.scss (this component no
+// longer carries any shared `dashboard-welcome`/`dashboard-metric` classes),
+// so the per-element hash classes below (still present in the Java markup
+// as DOM hooks) no longer need their own CSS.
+

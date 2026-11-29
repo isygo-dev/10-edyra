@@ -1,0 +1,208 @@
+// Status-driven presentation shared by the student and enrollment screens:
+// a coloured edge on cards (tone of the status) and the transition dialog blocks.
+
+.status-card--info {
+  box-shadow: inset 3px 0 0 var(--lumo-primary-color);
+}
+
+.status-card--success {
+  box-shadow: inset 3px 0 0 var(--lumo-success-color);
+}
+
+.status-card--warning {
+  box-shadow: inset 3px 0 0 var(--lumo-warning-color);
+}
+
+.status-card--danger {
+  box-shadow: inset 3px 0 0 var(--lumo-error-color);
+}
+
+.status-card--neutral {
+  box-shadow: inset 3px 0 0 var(--lumo-contrast-30pct);
+}
+
+[dir="rtl"] {
+  .status-card--info {
+    box-shadow: inset -3px 0 0 var(--lumo-primary-color);
+  }
+
+  .status-card--success {
+    box-shadow: inset -3px 0 0 var(--lumo-success-color);
+  }
+
+  .status-card--warning {
+    box-shadow: inset -3px 0 0 var(--lumo-warning-color);
+  }
+
+  .status-card--danger {
+    box-shadow: inset -3px 0 0 var(--lumo-error-color);
+  }
+
+  .status-card--neutral {
+    box-shadow: inset -3px 0 0 var(--lumo-contrast-30pct);
+  }
+}
+
+.status-transition-impact,
+.status-transition-blockers,
+.status-transition-confirmation {
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  border-radius: var(--lumo-border-radius-m);
+  font-size: var(--lumo-font-size-s);
+}
+
+.status-transition-impact {
+  background: var(--lumo-primary-color-10pct);
+  color: var(--lumo-primary-text-color);
+}
+
+.status-transition-blockers {
+  background: var(--lumo-error-color-10pct);
+  color: var(--lumo-error-text-color);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+}
+
+.status-transition-confirmation {
+  background: var(--lumo-warning-color-10pct);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+}
+
+.status-transition-code {
+  font-family: var(--lumo-font-family-monospace, monospace);
+  font-size: var(--lumo-font-size-xl);
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.status-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-m);
+  border-inline-start: 2px solid var(--lumo-contrast-20pct);
+  padding-inline-start: var(--lumo-space-m);
+}
+
+.status-history__entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+  font-size: var(--lumo-font-size-s);
+}
+
+.status-history__meta {
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-xs);
+}
+
+.wams-card__menu-entry--danger {
+  color: var(--lumo-error-text-color);
+}
+
+// Payments of an enrollment as tag rows (details: read-only, forms: editable).
+.payment-list {
+  width: 100%;
+  align-self: stretch;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+}
+
+.payment-list__rows {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+}
+
+.payment-list__row {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumo-space-s);
+  padding: var(--lumo-space-xs) var(--lumo-space-s);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-m);
+  font-size: var(--lumo-font-size-s);
+}
+
+.payment-list__amount {
+  font-weight: 600;
+}
+
+.payment-list__reference {
+  color: var(--lumo-secondary-text-color);
+}
+
+.payment-list__code {
+  color: var(--lumo-tertiary-text-color);
+  font-size: var(--lumo-font-size-xs);
+}
+
+.payment-list__actions {
+  margin-inline-start: auto;
+  display: flex;
+}
+
+.payment-list__total {
+  font-weight: 600;
+  text-align: end;
+}
+
+.payment-list__empty {
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+}
+
+.payment-list__error {
+  color: var(--lumo-error-text-color);
+  font-size: var(--lumo-font-size-s);
+}
+
+// Schooling of a student: one block per enrollment, payments underneath.
+.student-enrollments {
+  width: 100%;
+  align-self: stretch;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-m);
+}
+
+.student-enrollments__block {
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--lumo-space-s);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-l);
+  background: var(--lumo-contrast-5pct);
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+}
+
+// Payments of one enrollment, nested under it.
+.student-enrollments__payments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+  margin-inline-start: var(--lumo-space-l);
+  padding-inline-start: var(--lumo-space-s);
+  border-inline-start: 2px solid var(--lumo-contrast-20pct);
+}
+
+.student-enrollments__payments-title {
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 600;
+  color: var(--lumo-secondary-text-color);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

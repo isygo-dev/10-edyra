@@ -1,0 +1,15 @@
+.school-life-view {
+  min-width: 0;
+  width: 100%;
+}
+
+.school-life-record-card,
+.school-life-event-card {
+  min-width: 0;
+}
+
+.school-life-record-card__row,
+.school-life-event-card__row {
+  align-items: center;
+  color: var(--lumo-secondary-text-color);
+}

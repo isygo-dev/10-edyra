@@ -1,0 +1,412 @@
+// ═══════════════════════════════════════════════════════════════════════════
+//  Enrollment board (Kanban)
+//  Own stylesheet, loaded by EnrollmentBoard (@CssImport). Every look of the board lives here; the Java class only
+//  sets class names. Colours come from the Lumo tokens, so light / dark and RTL follow the application.
+//
+//  Structure:  .kanban > .kanban__lane > .kanban__columns > .kanban__column > .kanban__column-body > .kanban__card
+//  Tone modifiers (neutral | info | success | warning | danger) set --kanban-accent on columns and cards.
+// ═══════════════════════════════════════════════════════════════════════════
+
+.kanban {
+  --kanban-column-width: clamp(15.5rem, 20vw, 18.5rem);
+  --kanban-radius: var(--lumo-border-radius-l);
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lumo-space-m);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--lumo-space-xs) var(--lumo-space-xs) var(--lumo-space-l);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lumo-contrast-30pct) transparent;
+}
+
+// ─── Phase lanes ─────────────────────────────────────────────────────────────
+
+.kanban__lane {
+  --kanban-lane-accent: var(--lumo-contrast-50pct);
+
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+  box-sizing: border-box;
+  padding: var(--lumo-space-s);
+  border-radius: calc(var(--kanban-radius) + 4px);
+  background: color-mix(in srgb, var(--kanban-lane-accent) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kanban-lane-accent) 14%, transparent);
+}
+
+.kanban__lane--admission {
+  --kanban-lane-accent: var(--lumo-primary-color);
+}
+
+.kanban__lane--registration {
+  --kanban-lane-accent: var(--lumo-warning-color);
+}
+
+.kanban__lane--attending {
+  --kanban-lane-accent: var(--lumo-success-color);
+}
+
+.kanban__lane--closed {
+  --kanban-lane-accent: var(--lumo-contrast-60pct);
+}
+
+.kanban__lane-header {
+  display: flex;
+  align-items: center;
+  gap: var(--lumo-space-s);
+  padding: var(--lumo-space-xs) var(--lumo-space-s);
+  position: sticky;
+  inset-inline-start: var(--lumo-space-s);
+}
+
+.kanban__lane-dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--kanban-lane-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--kanban-lane-accent) 20%, transparent);
+}
+
+.kanban__lane-title {
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lumo-secondary-text-color);
+}
+
+.kanban__lane-count {
+  padding: 0 var(--lumo-space-s);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kanban-lane-accent) 16%, transparent);
+  color: var(--kanban-lane-accent);
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 700;
+}
+
+.kanban__columns {
+  display: flex;
+  gap: var(--lumo-space-s);
+}
+
+// ─── Status columns ──────────────────────────────────────────────────────────
+
+.kanban__column {
+  --kanban-accent: var(--lumo-contrast-50pct);
+
+  flex: 0 0 var(--kanban-column-width);
+  width: var(--kanban-column-width);
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--kanban-radius);
+  background: var(--lumo-base-color);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-top: 4px solid var(--kanban-accent);
+  box-shadow: var(--lumo-box-shadow-xs);
+  scroll-snap-align: start;
+  transition: box-shadow 0.18s ease, opacity 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+}
+
+.kanban__column--info {
+  --kanban-accent: var(--lumo-primary-color);
+}
+
+.kanban__column--success {
+  --kanban-accent: var(--lumo-success-color);
+}
+
+.kanban__column--warning {
+  --kanban-accent: var(--lumo-warning-color);
+}
+
+.kanban__column--danger {
+  --kanban-accent: var(--lumo-error-color);
+}
+
+.kanban__column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lumo-space-s);
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  border-bottom: 1px solid var(--lumo-contrast-5pct);
+}
+
+.kanban__column-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lumo-font-size-s);
+  font-weight: 600;
+  color: var(--lumo-body-text-color);
+}
+
+.kanban__count {
+  flex: none;
+  min-width: 1.7em;
+  padding: 0 var(--lumo-space-xs);
+  text-align: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kanban-accent) 15%, transparent);
+  color: var(--kanban-accent);
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 700;
+}
+
+.kanban__column-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+  min-height: 7.5rem;
+  max-height: calc(100vh - 25rem);
+  box-sizing: border-box;
+  padding: var(--lumo-space-s);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-radius: 0 0 var(--kanban-radius) var(--kanban-radius);
+}
+
+.kanban__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lumo-space-xs);
+  flex: 1;
+  padding: var(--lumo-space-m);
+  border: 1px dashed var(--lumo-contrast-20pct);
+  border-radius: var(--lumo-border-radius-m);
+  color: var(--lumo-tertiary-text-color);
+  font-size: var(--lumo-font-size-xs);
+  text-align: center;
+
+  vaadin-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+    opacity: 0.6;
+  }
+}
+
+// ─── While a card is dragged ─────────────────────────────────────────────────
+
+.kanban__column--possible {
+  background: color-mix(in srgb, var(--lumo-success-color) 7%, var(--lumo-base-color));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lumo-success-color) 50%, transparent);
+
+  .kanban__empty {
+    border-color: var(--lumo-success-color);
+    color: var(--lumo-success-text-color);
+  }
+}
+
+.kanban__column--blocked {
+  opacity: 0.4;
+  filter: grayscale(0.5);
+}
+
+.kanban__column--over {
+  transform: translateY(-3px);
+  background: color-mix(in srgb, var(--lumo-success-color) 12%, var(--lumo-base-color));
+  box-shadow: 0 0 0 2px var(--lumo-success-color), var(--lumo-box-shadow-m);
+}
+
+// ─── Cards ───────────────────────────────────────────────────────────────────
+
+.kanban__card {
+  --kanban-accent: var(--lumo-contrast-50pct);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  padding-inline-start: calc(var(--lumo-space-m) + 3px);
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-base-color);
+  border: 1px solid var(--lumo-contrast-10pct);
+  box-shadow: var(--lumo-box-shadow-xs);
+  cursor: grab;
+  user-select: none;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+
+  // tone stripe on the leading edge
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0.5rem;
+    inset-inline-start: 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--kanban-accent);
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--kanban-accent) 55%, transparent);
+    box-shadow: var(--lumo-box-shadow-s);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lumo-primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.kanban__card--info {
+  --kanban-accent: var(--lumo-primary-color);
+}
+
+.kanban__card--success {
+  --kanban-accent: var(--lumo-success-color);
+}
+
+.kanban__card--warning {
+  --kanban-accent: var(--lumo-warning-color);
+}
+
+.kanban__card--danger {
+  --kanban-accent: var(--lumo-error-color);
+}
+
+.kanban__card--dragging {
+  opacity: 0.45;
+  transform: rotate(2deg) scale(0.98);
+  box-shadow: var(--lumo-box-shadow-l);
+}
+
+.kanban__card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--lumo-space-s);
+  min-width: 0;
+}
+
+// vaadin-avatar: the student photo, or the initials when there is none
+.kanban__avatar {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  --vaadin-avatar-size: 2.2rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kanban-accent) 16%, transparent);
+  color: var(--kanban-accent);
+  box-shadow: 0 0 0 2px var(--lumo-base-color), 0 0 0 3px color-mix(in srgb, var(--kanban-accent) 45%, transparent);
+}
+
+.kanban__card-identity {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kanban__card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lumo-font-size-s);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--lumo-body-text-color);
+}
+
+.kanban__card-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lumo-font-size-xxs);
+  color: var(--lumo-tertiary-text-color);
+}
+
+// "change status" button: the keyboard / touch alternative to dragging
+.kanban__card-action {
+  flex: none;
+  margin: 0;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.kanban__card:hover .kanban__card-action,
+.kanban__card:focus-within .kanban__card-action {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .kanban__card-action {
+    opacity: 1;
+  }
+}
+
+.kanban__card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumo-space-xs);
+
+  > * {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.kanban__card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--lumo-space-xs) var(--lumo-space-m);
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-xxs);
+}
+
+.kanban__meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lumo-space-xs);
+  min-width: 0;
+
+  vaadin-icon {
+    flex: none;
+    width: 0.8rem;
+    height: 0.8rem;
+    color: var(--lumo-tertiary-text-color);
+  }
+}
+
+// ─── Small screens: columns a bit narrower, lanes keep scrolling sideways ────
+
+@media (max-width: 768px) {
+  .kanban {
+    --kanban-column-width: 15rem;
+  }
+  .kanban__column-body {
+    max-height: 60vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kanban__column,
+  .kanban__card,
+  .kanban__card-action {
+    transition: none;
+  }
+}

@@ -1,0 +1,177 @@
+// =============================================================================
+// Canteen Reservation dialog – modern UI
+// Companion to CanteenReservationDialog.java
+// =============================================================================
+
+@keyframes reservation-desc-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 1. Dialog layout polish
+// -----------------------------------------------------------------------------
+.school-life-record-form-dialog[data-record-kind="canteen.reservation"] {
+  .form-layout {
+    row-gap: var(--lumo-space-m);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 2. Date picker — soft, rounded, hover accent
+// -----------------------------------------------------------------------------
+.reservation-date-picker {
+  width: 100%;
+
+  &::part(input-field) {
+    border-radius: var(--lumo-border-radius-l);
+    transition: box-shadow 120ms ease, border-color 120ms ease;
+  }
+
+  &::part(input-field):hover {
+    box-shadow: 0 0 0 1px var(--lumo-primary-color-50pct);
+  }
+
+  &::part(input-field):focus-within {
+    box-shadow: 0 0 0 2px var(--lumo-primary-color-50pct);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 3. Hidden bound field (menuCode) – kept in DOM for the binder,
+//    visually removed without breaking a11y focus order.
+// -----------------------------------------------------------------------------
+.menu-code-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+// -----------------------------------------------------------------------------
+// 4. Menu picker (Select)
+// -----------------------------------------------------------------------------
+.menu-code-select {
+  width: 100%;
+
+  &::part(input-field) {
+    border-radius: var(--lumo-border-radius-l);
+    transition: box-shadow 120ms ease, border-color 120ms ease;
+  }
+
+  &::part(input-field):hover {
+    box-shadow: 0 0 0 1px var(--lumo-primary-color-50pct);
+  }
+
+  &::part(input-field):focus-within {
+    box-shadow: 0 0 0 2px var(--lumo-primary-color-50pct);
+  }
+
+  &::part(label) {
+    font-weight: 600;
+  }
+
+  // Options render as `date · code` – keep the date tabular
+  vaadin-select-item {
+    font-variant-numeric: tabular-nums;
+  }
+
+  // Invalid state on blur (see `menuSelect.addBlurListener` in Java)
+  &[invalid]::part(input-field) {
+    border-color: var(--lumo-error-color);
+    box-shadow: 0 0 0 1px var(--lumo-error-color-50pct);
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 5. Menu description card
+//    Hidden via the `hidden` attribute (setVisible(false) in Java),
+//    animated in when it first appears.
+// -----------------------------------------------------------------------------
+.menu-description-panel {
+  --menu-desc-stripe: var(--lumo-primary-color);
+  --menu-desc-bg-start: var(--lumo-primary-color-10pct);
+  --menu-desc-bg-end: var(--lumo-contrast-5pct);
+
+  width: 100%;
+  margin-top: var(--lumo-space-xs);
+
+  // Vaadin sets `hidden` when setVisible(false) is called.
+  // The animation only kicks in when that attribute is removed.
+  &:not([hidden]) {
+    animation: reservation-desc-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  &::part(input-field) {
+    border: none;
+    border-inline-start: 3px solid var(--menu-desc-stripe);
+    border-radius: var(--lumo-border-radius-m);
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    background: linear-gradient(
+                    to var(--menu-desc-gradient-dir, right),
+                    var(--menu-desc-bg-start) 0%,
+                    var(--menu-desc-bg-end) 100%
+    );
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+  }
+
+  &::part(label) {
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--lumo-primary-text-color);
+    padding-inline-start: calc(var(--lumo-space-m) + 4px);
+  }
+
+  textarea {
+    font-family: var(--lumo-font-family);
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--lumo-body-text-color);
+    background: transparent;
+    resize: none;
+    min-height: 3.5rem;
+  }
+
+  // RTL: flip the gradient direction
+  [dir="rtl"] & {
+    --menu-desc-gradient-dir: left;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 6. RTL micro-adjustments
+// -----------------------------------------------------------------------------
+[dir="rtl"] {
+  .menu-description-panel::part(input-field) {
+    border-inline-start: none;
+    border-inline-end: 3px solid var(--menu-desc-stripe);
+  }
+
+  vaadin-text-field::part(prefix),
+  vaadin-text-field::part(suffix),
+  vaadin-select::part(toggle-button) {
+    flex-direction: row-reverse;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 7. Reduced motion
+// -----------------------------------------------------------------------------
+@media (prefers-reduced-motion: reduce) {
+  .menu-description-panel:not([hidden]) {
+    animation: none !important;
+  }
+}

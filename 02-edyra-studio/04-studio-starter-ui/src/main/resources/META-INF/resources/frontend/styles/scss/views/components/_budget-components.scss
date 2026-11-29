@@ -1,0 +1,16 @@
+.edyra-strategic-budget-budget-card-year-span-93e325f {
+  font-size: var(--lumo-font-size-xs);
+  color: var(--lumo-secondary-text-color);
+}
+
+.detail-color-swatch {
+  background-color: attr(data-color type(< color >), transparent);
+}
+
+.budget-variance-positive {
+  color: var(--lumo-success-color);
+}
+
+.budget-variance-negative {
+  color: var(--lumo-error-color);
+}

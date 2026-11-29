@@ -1,7 +1,7 @@
 <project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <version>EDYRA-1.0.261007-T1703</version>
+    <version>EDYRA-1.0.261129-T0903</version>
 
     <organization>
         <name>isygo-it-services</name>
@@ -9,21 +9,21 @@
     </organization>
 
     <groupId>eu.isygo-it.services</groupId>
-    <artifactId>edyra-pilot-starter-test</artifactId>
+    <artifactId>edyra-studio-starter-test</artifactId>
     <packaging>pom</packaging>
 
-    <name>EDYRA Pilot Starter Test</name>
-    <description>EDYRA Pilot Starter Test</description>
+    <name>EDYRA Studio Starter Test</name>
+    <description>EDYRA Studio Starter Test</description>
 
     <parent>
         <groupId>eu.isygo-it.services</groupId>
         <artifactId>starter-test-edyra</artifactId>
-        <version>EDYRA-1.0.261007-T1703</version>
+        <version>EDYRA-1.0.261129-T0903</version>
     </parent>
 
     <modules>
-        <module>01-pilot-service</module>
-        <module>02-pilot-ui</module>
+        <module>01-studio-service</module>
+        <module>02-studio-ui</module>
     </modules>
 
     <build>

@@ -1,0 +1,640 @@
+// Timetable configuration: summary strip, validation panel, weekly grid cards and sticky action bar.
+// Built only from the shared Lumo/WAMS tokens (tokens.scss) so light, dark and RTL keep working; one unified
+// primary colour, semantic success/warning/error for state.
+
+.timetable-configuration-view {
+  --timetable-teach: var(--lumo-primary-color);
+  --timetable-break: var(--lumo-contrast-30pct);
+  --timetable-lunch: var(--lumo-warning-color);
+  --timetable-recess: var(--lumo-success-color);
+
+  // ── Summary strip ───────────────────────────────────────────────────────
+  .timetable-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    gap: var(--lumo-space-m);
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .timetable-defaults-notice {
+    margin: 0;
+    padding: var(--lumo-space-m) var(--lumo-space-l);
+    border-inline-start: 4px solid var(--lumo-primary-color);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-body-text-color);
+    font-size: var(--lumo-font-size-s);
+  }
+
+  .timetable-plan-status {
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-contrast-5pct);
+
+    &.is-error {
+      color: var(--lumo-error-text-color);
+      background: var(--lumo-error-color-10pct);
+    }
+
+    &.is-success {
+      color: var(--lumo-success-text-color);
+      background: var(--lumo-success-color-10pct);
+    }
+
+    &.is-pending {
+      color: var(--lumo-primary-text-color);
+      background: var(--lumo-primary-color-10pct);
+    }
+  }
+
+  .timetable-stat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+    padding: var(--lumo-space-m) var(--lumo-space-l);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    background: var(--lumo-base-color);
+    min-width: 0;
+  }
+
+  .timetable-stat__value {
+    color: var(--lumo-header-text-color);
+    font-size: var(--lumo-font-size-xxl);
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timetable-stat__label {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+  }
+
+  .timetable-status {
+    align-self: center;
+    padding: var(--lumo-space-xs) var(--lumo-space-m);
+    border-radius: var(--lumo-border-radius-pill);
+    font-size: var(--lumo-font-size-s);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--lumo-secondary-text-color);
+    background: var(--lumo-contrast-10pct);
+
+    &.is-saved {
+      color: var(--lumo-success-text-color);
+      background: var(--lumo-success-color-10pct);
+    }
+
+    &.is-dirty {
+      color: var(--lumo-warning-text-color);
+      background: var(--lumo-warning-color-10pct);
+    }
+
+    &.is-invalid {
+      color: var(--lumo-error-text-color);
+      background: var(--lumo-error-color-10pct);
+    }
+  }
+
+  // ── Validation panel ────────────────────────────────────────────────────
+  .timetable-issues {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+    padding: var(--lumo-space-m) var(--lumo-space-l);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-inline-start-width: 4px;
+    border-radius: var(--lumo-border-radius-l);
+    background: var(--lumo-base-color);
+
+    &.is-error {
+      border-color: var(--lumo-error-color-50pct);
+      border-inline-start-color: var(--lumo-error-color);
+    }
+
+    &.is-warning {
+      border-color: var(--lumo-warning-color-50pct, var(--lumo-contrast-20pct));
+      border-inline-start-color: var(--lumo-warning-color);
+    }
+  }
+
+  .timetable-issues__title {
+    color: var(--lumo-header-text-color);
+    font-weight: 600;
+  }
+
+  .timetable-issue {
+    display: flex;
+    gap: var(--lumo-space-s);
+    align-items: flex-start;
+    font-size: var(--lumo-font-size-s);
+    line-height: 1.4;
+  }
+
+  .timetable-issue__icon {
+    flex: none;
+    width: var(--lumo-icon-size-s);
+    height: var(--lumo-icon-size-s);
+  }
+
+  .timetable-issue--error {
+    color: var(--lumo-error-text-color);
+  }
+
+  .timetable-issue--warning {
+    color: var(--lumo-warning-text-color);
+  }
+
+  // ── Sections (unchanged accordion cards) ────────────────────────────────
+  .timetable-section-row {
+    gap: var(--lumo-space-s);
+    margin-bottom: var(--lumo-space-m);
+  }
+
+  vaadin-details.timetable-section-accordion {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    background: var(--lumo-base-color);
+
+    &::part(summary) {
+      min-height: 3.25rem;
+      padding: var(--lumo-space-m) var(--lumo-space-l);
+      color: var(--lumo-header-text-color);
+      background: var(--lumo-base-color);
+      font-size: var(--lumo-font-size-l);
+      font-weight: 600;
+    }
+
+    &::part(toggle) {
+      margin-inline: 10px;
+    }
+
+    &[opened]::part(summary) {
+      border-bottom: 1px solid var(--lumo-contrast-10pct);
+    }
+
+    &::part(content) {
+      padding: var(--lumo-space-m) var(--lumo-space-l);
+    }
+  }
+
+  .timetable-section-title {
+    font-weight: 700;
+  }
+
+  .timetable-section-status {
+    flex: 0 0 auto;
+    margin-inline: 10px;
+    padding: var(--lumo-space-xs) var(--lumo-space-s);
+    border-radius: var(--lumo-border-radius-pill);
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .timetable-section-status-required {
+    color: var(--lumo-primary-text-color);
+    background: var(--lumo-primary-color-10pct);
+  }
+
+  .timetable-section-status-optional {
+    color: var(--lumo-secondary-text-color);
+    background: var(--lumo-contrast-10pct);
+  }
+
+  vaadin-button.timetable-section-help {
+    flex: 0 0 auto;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-top: var(--lumo-space-xs);
+    border-radius: 50%;
+  }
+
+  // ── Scope fields ────────────────────────────────────────────────────────
+  .timetable-field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--lumo-space-m);
+    width: 100%;
+  }
+
+  .timetable-field {
+    min-width: 0;
+    width: 100%;
+  }
+
+  vaadin-text-field::part(label),
+  vaadin-combo-box::part(label),
+  vaadin-number-field::part(label),
+  vaadin-integer-field::part(label),
+  vaadin-time-picker::part(label),
+  vaadin-date-picker::part(label),
+  vaadin-multi-select-combo-box::part(label),
+  vaadin-checkbox::part(label) {
+    display: block;
+    max-width: 100%;
+    overflow: visible;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+
+  .timetable-input-row {
+    flex-wrap: wrap;
+    gap: var(--lumo-space-m);
+  }
+
+  .timetable-input-row > vaadin-text-field,
+  .timetable-input-row > vaadin-combo-box,
+  .timetable-input-row > vaadin-integer-field,
+  .timetable-input-row > vaadin-number-field,
+  .timetable-input-row > vaadin-time-picker,
+  .timetable-input-row > vaadin-date-picker,
+  .timetable-input-row > vaadin-multi-select-combo-box {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  .timetable-exception-form > vaadin-text-field,
+  .timetable-exception-form > vaadin-combo-box,
+  .timetable-exception-form > vaadin-time-picker,
+  .timetable-exception-form > vaadin-date-picker,
+  .timetable-exception-row > vaadin-text-field,
+  .timetable-exception-row > vaadin-combo-box,
+  .timetable-exception-row > vaadin-time-picker,
+  .timetable-exception-row > vaadin-date-picker {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  // ── Weekly toolbar ──────────────────────────────────────────────────────
+  .timetable-week-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-m);
+    align-items: flex-end;
+    width: 100%;
+  }
+
+  .timetable-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-xs);
+    align-items: center;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+  }
+
+  .timetable-preset {
+    color: #fff;
+    font-weight: 600;
+
+    &--40 {
+      background-color: #1769aa;
+    }
+
+    &--45 {
+      background-color: #287a3e;
+    }
+
+    &--50 {
+      background-color: #a65c00;
+    }
+
+    &--55 {
+      background-color: #b3261e;
+    }
+
+    &--60 {
+      background-color: #7040a0;
+    }
+  }
+
+  // ── Day cards ───────────────────────────────────────────────────────────
+  .timetable-days {
+    gap: var(--lumo-space-s);
+    width: 100%;
+  }
+
+  .timetable-day {
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-base-color);
+    transition: border-color var(--wams-motion-duration, 150ms) ease, background-color var(--wams-motion-duration, 150ms) ease;
+
+    &:hover {
+      border-color: var(--lumo-contrast-20pct);
+    }
+
+    &.is-inactive {
+      background: var(--lumo-contrast-5pct);
+
+      .timetable-day__summary {
+        color: var(--lumo-tertiary-text-color);
+      }
+    }
+
+    &.is-invalid {
+      border-color: var(--lumo-error-color-50pct);
+      background: var(--lumo-error-color-10pct);
+    }
+  }
+
+  .timetable-day__head {
+    display: grid;
+    grid-template-columns: 9rem auto minmax(8rem, 1fr) 11rem;
+    gap: var(--lumo-space-m);
+    align-items: center;
+  }
+
+  .timetable-day__toggle {
+    font-weight: 600;
+  }
+
+  .timetable-day__hours {
+    display: flex;
+    gap: var(--lumo-space-s);
+    align-items: flex-end;
+
+    vaadin-time-picker {
+      width: 10rem;
+    }
+  }
+
+  .timetable-day__summary {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .timetable-day__body {
+    margin-top: var(--lumo-space-s);
+    padding-top: var(--lumo-space-s);
+    padding-inline-start: 9rem;
+    border-top: 1px dashed var(--lumo-contrast-10pct);
+  }
+
+  .timetable-break-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+    align-items: flex-end;
+    margin-bottom: var(--lumo-space-xs);
+
+    vaadin-time-picker {
+      width: 10rem;
+    }
+  }
+
+  // ── Mini timeline (06:00-20:00 axis) ────────────────────────────────────
+  .timetable-timeline {
+    position: relative;
+    height: 0.75rem;
+    min-width: 0;
+    border-radius: var(--lumo-border-radius-s);
+    background-color: var(--lumo-contrast-5pct);
+    background-image: repeating-linear-gradient(
+                    to right,
+                    var(--lumo-contrast-10pct) 0,
+                    var(--lumo-contrast-10pct) 1px,
+                    transparent 1px,
+                    transparent calc(100% / 14));
+    overflow: hidden;
+  }
+
+  .timetable-timeline__teach,
+  .timetable-timeline__break {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+
+  .timetable-timeline__teach {
+    background: var(--timetable-teach);
+    opacity: 0.85;
+  }
+
+  .timetable-timeline__break {
+    background: var(--timetable-break);
+
+    &--lunch {
+      background: var(--timetable-lunch);
+    }
+
+    &--recess {
+      background: var(--timetable-recess);
+    }
+  }
+
+  // ── Exceptions ──────────────────────────────────────────────────────────
+  .timetable-exception-form,
+  .timetable-exception-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+    align-items: flex-end;
+    width: 100%;
+  }
+
+  .timetable-exception-form {
+    padding: var(--lumo-space-m);
+    border: 1px dashed var(--lumo-contrast-20pct);
+    border-radius: var(--lumo-border-radius-m);
+    box-sizing: border-box;
+  }
+
+  .timetable-exception-row {
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-base-color);
+    box-sizing: border-box;
+
+    &.is-invalid {
+      border-color: var(--lumo-error-color-50pct);
+      background: var(--lumo-error-color-10pct);
+    }
+  }
+
+  .timetable-exceptions {
+    gap: var(--lumo-space-s);
+    width: 100%;
+  }
+
+  .timetable-exceptions__empty {
+    margin: 0;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+  }
+
+  .timetable-error-footer {
+    position: sticky;
+    inset-block-end: 4.25rem;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--lumo-space-m) var(--lumo-space-l);
+    border: 1px solid var(--lumo-error-color-50pct);
+    border-inline-start: 4px solid var(--lumo-error-color);
+    border-radius: var(--lumo-border-radius-l);
+    color: var(--lumo-error-text-color);
+    background: var(--lumo-error-color-10pct);
+    box-shadow: var(--lumo-box-shadow-s);
+  }
+
+  .timetable-error-footer__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lumo-space-m);
+  }
+
+  .timetable-error-footer__title {
+    color: var(--lumo-error-text-color);
+    font-weight: 700;
+  }
+
+  .timetable-error-footer__message {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    font-size: var(--lumo-font-size-s);
+    line-height: 1.5;
+  }
+
+  // ── Sticky action bar ───────────────────────────────────────────────────
+  .timetable-action-bar {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 5;
+    display: flex;
+    gap: var(--lumo-space-s);
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    background: var(--lumo-base-color);
+    box-shadow: var(--lumo-box-shadow-s);
+  }
+
+  .timetable-action-bar__spacer {
+    flex: 1 1 auto;
+  }
+
+  @media (max-width: 900px) {
+    .timetable-summary {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .timetable-status {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+
+    .timetable-day__head {
+      grid-template-columns: 1fr;
+    }
+
+    .timetable-day__summary {
+      text-align: start;
+    }
+
+    .timetable-day__body {
+      padding-inline-start: 0;
+    }
+  }
+}
+
+// ── Generation error dialog (rendered in the overlay, outside the view: global selectors) ────────────────
+// What is wrong, what the service checked, and what to do about it.
+.timetable-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-m);
+  max-height: 65vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.timetable-error__summary {
+  display: flex;
+  gap: var(--lumo-space-s);
+  align-items: flex-start;
+  padding: var(--lumo-space-m);
+  border-inline-start: 4px solid var(--lumo-error-color);
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-error-color-10pct);
+}
+
+.timetable-error__icon {
+  flex: none;
+  width: var(--lumo-icon-size-m);
+  height: var(--lumo-icon-size-m);
+  color: var(--lumo-error-text-color);
+}
+
+.timetable-error__summary-text {
+  color: var(--lumo-header-text-color);
+  font-size: var(--lumo-font-size-m);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.timetable-error__section {
+  padding: var(--lumo-space-m);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-base-color);
+
+  &--fix {
+    border-color: var(--lumo-success-color-50pct);
+    background: var(--lumo-success-color-10pct);
+  }
+}
+
+.timetable-error__heading {
+  display: flex;
+  gap: var(--lumo-space-xs);
+  align-items: center;
+  margin-bottom: var(--lumo-space-s);
+  color: var(--lumo-header-text-color);
+  font-weight: 600;
+}
+
+.timetable-error__section-icon {
+  flex: none;
+  width: var(--lumo-icon-size-s);
+  height: var(--lumo-icon-size-s);
+  color: var(--lumo-secondary-text-color);
+}
+
+.timetable-error__section--fix .timetable-error__section-icon {
+  color: var(--lumo-success-text-color);
+}
+
+.timetable-error__list {
+  margin: 0;
+  padding-inline-start: var(--lumo-space-l);
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-s);
+  line-height: 1.5;
+
+  li + li {
+    margin-top: var(--lumo-space-xs);
+  }
+}

@@ -1,0 +1,50 @@
+package eu.isygoit.api;
+
+import eu.isygoit.com.rest.api.IMappedCrudApi;
+import eu.isygoit.dto.data.*;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+import java.util.List;
+
+public interface TimeTableServiceApi extends IMappedCrudApi<Long, TimetableMinDto, TimetableDto> {
+
+    @GetMapping("/{id}/validation")
+    TimetableValidationDto validate(@PathVariable("id") Long id);
+
+    @GetMapping("/{id}/slots/{slotId}/replacement-candidates")
+    List<TimetableReplacementCandidateDto> replacementCandidates(@PathVariable("id") Long id,
+                                                                 @PathVariable("slotId") Long slotId);
+
+    @PostMapping("/{id}/replacement-requests")
+    TimetableReplacementRequestDto requestReplacement(@PathVariable("id") Long id,
+                                                      @RequestBody TimetableReplacementRequestCreateDto request);
+
+    @GetMapping("/{id}/replacement-requests")
+    List<TimetableReplacementRequestDto> replacementRequests(@PathVariable("id") Long id);
+
+    @PostMapping("/replacement-requests/{requestId}/approve")
+    TimetableReplacementRequestDto approveReplacement(@PathVariable("requestId") Long requestId,
+                                                      @RequestBody(required = false)
+                                                      TimetableReplacementDecisionDto decision);
+
+    @PostMapping("/replacement-requests/{requestId}/reject")
+    TimetableReplacementRequestDto rejectReplacement(@PathVariable("requestId") Long requestId,
+                                                     @RequestBody(required = false)
+                                                     TimetableReplacementDecisionDto decision);
+
+    @GetMapping("/{id}/history")
+    List<TimetableChangeHistoryDto> history(@PathVariable("id") Long id);
+
+    @PostMapping("/plan/generate")
+    TimeTablePlanRunDto generatePlan(@Valid @RequestBody TimeTablePlanGenerationRequestDto request);
+
+    @PostMapping("/plan/{runId}/refresh")
+    TimeTablePlanRunDto refreshPlan(@PathVariable("runId") Long runId);
+
+    @GetMapping("/plan/{runId}/timetables")
+    List<TimetableDto> planTimetables(@PathVariable("runId") Long runId);
+}
