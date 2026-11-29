@@ -9,11 +9,11 @@
     </organization>
 
     <groupId>eu.isygo-it.services</groupId>
-    <artifactId>edyra-studio-starter-test</artifactId>
+    <artifactId>edyra-pilot-starter-test</artifactId>
     <packaging>pom</packaging>
 
-    <name>EDYRA Studio Starter Test</name>
-    <description>EDYRA Studio Starter Test</description>
+    <name>EDYRA Pilot Starter Test</name>
+    <description>EDYRA Pilot Starter Test</description>
 
     <parent>
         <groupId>eu.isygo-it.services</groupId>
@@ -22,8 +22,8 @@
     </parent>
 
     <modules>
-        <module>01-studio-service</module>
-        <module>02-studio-ui</module>
+        <module>01-pilot-service</module>
+        <module>02-pilot-ui</module>
     </modules>
 
     <build>

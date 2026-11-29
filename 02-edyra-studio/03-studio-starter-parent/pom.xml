@@ -8,7 +8,7 @@
     <packaging>jar</packaging>
 
     <name>EDYRA Studio Starter Parent</name>
-    <description>EDYRA Studio Starter Parent</description>
+    <description>EDYRA Studio Spring Boot Starter</description>
 
     <parent>
         <groupId>eu.isygo-it.services</groupId>
@@ -76,7 +76,6 @@
             <artifactId>edyra-studio-jpa</artifactId>
             <version>EDYRA-1.0.261007-T1703</version>
         </dependency>
-
         <dependency>
             <groupId>eu.isygo-it.services</groupId>
             <artifactId>edyra-studio-shared</artifactId>
@@ -88,20 +87,20 @@
             <artifactId>service-stack-web</artifactId>
         </dependency>
 
-
         <dependency>
             <groupId>eu.isygo-it.services</groupId>
             <artifactId>service-stack-crypt</artifactId>
         </dependency>
 
         <dependency>
-            <groupId>com.mchange</groupId>
-            <artifactId>c3p0</artifactId>
+            <groupId>eu.isygo-it.services</groupId>
+            <artifactId>service-stack-quartz</artifactId>
         </dependency>
 
         <dependency>
             <groupId>eu.isygo-it.services</groupId>
-            <artifactId>service-stack-quartz</artifactId>
+            <artifactId>key-management-shared</artifactId>
+            <version>WC-1.0.261007-T1703</version>
         </dependency>
 
         <dependency>
@@ -112,7 +111,25 @@
 
         <dependency>
             <groupId>eu.isygo-it.services</groupId>
+            <artifactId>document-management-shared</artifactId>
+            <version>WC-1.0.261007-T1703</version>
+        </dependency>
+
+        <!-- PDF generation reuses the AGPL library already used by the UI. -->
+        <dependency>
+            <groupId>com.itextpdf</groupId>
+            <artifactId>itextpdf</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>eu.isygo-it.services</groupId>
             <artifactId>identity-management-shared</artifactId>
+            <version>WC-1.0.261007-T1703</version>
+        </dependency>
+
+        <dependency>
+            <groupId>eu.isygo-it.services</groupId>
+            <artifactId>plan-management-shared</artifactId>
             <version>WC-1.0.261007-T1703</version>
         </dependency>
 
@@ -120,6 +137,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>com.mchange</groupId>
+            <artifactId>c3p0</artifactId>
         </dependency>
     </dependencies>
 
@@ -130,7 +152,15 @@
                 <filtering>true</filtering>
                 <excludes>
                     <exclude>config/**/*.*</exclude>
+                    <exclude>fonts/**</exclude>
                 </excludes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <includes>
+                    <include>fonts/**</include>
+                </includes>
             </resource>
         </resources>
 

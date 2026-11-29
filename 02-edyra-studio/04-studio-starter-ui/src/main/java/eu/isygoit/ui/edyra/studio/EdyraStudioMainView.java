@@ -1,31 +1,40 @@
 package eu.isygoit.ui.edyra.studio;
 
 import com.vaadin.flow.component.UI;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
-import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.RouteScope;
-import com.vaadin.flow.theme.lumo.LumoUtility;
+import com.vaadin.flow.spring.annotation.SpringComponent;
+import eu.isygoit.api.*;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DashboardShortcutsBar;
+import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
+import eu.isygoit.ui.edyra.studio.views.dashboard.DailyBriefPanel;
 import eu.isygoit.ui.edyra.studio.views.dashboard.EdyraStudioStatisticsPanel;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 
 @RouteAlias(value = "edyra-studio/home", layout = EdyraStudioMainLayout.class)
+@RouteAlias(value = "edyra-studio/dashboard", layout = EdyraStudioMainLayout.class)
 @SpringComponent
 @RouteScope
 @Route(value = "edyra-studio", layout = EdyraStudioMainLayout.class)
+public class EdyraStudioMainView extends ManagementVerticalView implements HasDynamicTitle {
 
-public class EdyraStudioMainView extends ManagementVerticalView {
     private final UI ui;
     private final EdyraStudioStatisticsPanel statsPanel;
 
-    public EdyraStudioMainView() {
+    @Autowired
+    public EdyraStudioMainView(DashboardStatsServiceApi dashboardStatsService,
+                              StudentFacadeServiceApi studentService,
+                              DailyBriefServiceApi dailyBriefService,
+                              StaffFacadeServiceApi staffService,
+                              RecipientGroupServiceApi recipientGroupService) {
         this.ui = UI.getCurrent();
 
         ui.getPushConfiguration().setPushMode(com.vaadin.flow.shared.communication.PushMode.AUTOMATIC);
@@ -33,25 +42,22 @@ public class EdyraStudioMainView extends ManagementVerticalView {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
-        addClassName("edyra-studio-dashboard");
+        addClassName("management-view");
 
-        add(buildShortcutsBar());
         add(buildHeader());
+        add(buildShortcutsBar());
 
-        statsPanel = new EdyraStudioStatisticsPanel(ui);
+        DailyBriefPanel dailyBriefPanel = new DailyBriefPanel(ui, dailyBriefService);
+        add(dailyBriefPanel);
+        statsPanel = new EdyraStudioStatisticsPanel(
+                ui, dashboardStatsService, staffService, recipientGroupService);
+        // Single floating refresh button per page (owned by the statistics panel): reloads the brief too.
+        statsPanel.addRefreshAction(dailyBriefPanel::refresh);
         add(statsPanel);
     }
 
-    @Override
-    public String getPageTitle() {
-        return I18n.t("edyra.studio.dashboard.title");
-    }
-
-    private H2 buildHeader() {
-        H2 title = new H2(I18n.t("edyra.studio.dashboard.title"));
-        title.addClassName(LumoUtility.FontSize.XXLARGE);
-        title.addClassName("edyra-studio-dashboard-title");
-        return title;
+    private PageHeader buildHeader() {
+        return new PageHeader("edyra.studio.dashboard.title", "edyra.studio.dashboard.subtitle");
     }
 
     private DashboardShortcutsBar buildShortcutsBar() {
@@ -59,22 +65,27 @@ public class EdyraStudioMainView extends ManagementVerticalView {
                 I18n.t("edyra.studio.dashboard.quick.actions"),
                 List.of(
                         new DashboardShortcutsBar.Shortcut(
-                                VaadinIcon.PENCIL,
-                                I18n.t("edyra.studio.dashboard.quick.actions.lesson.plan"),
-                                () -> UI.getCurrent().navigate("edyra-studio/lesson-plans")
+                                VaadinIcon.CHART_LINE,
+                                I18n.t("edyra.studio.dashboard.quick.actions.performance"),
+                                () -> UI.getCurrent().navigate("edyra-studio/performance")
                         ),
                         new DashboardShortcutsBar.Shortcut(
-                                VaadinIcon.CHART,
-                                I18n.t("edyra.studio.dashboard.quick.actions.gradebook"),
-                                () -> UI.getCurrent().navigate("edyra-studio/gradebook")
+                                VaadinIcon.MONEY,
+                                I18n.t("edyra.studio.dashboard.quick.actions.budget"),
+                                () -> UI.getCurrent().navigate("edyra-studio/budget")
                         ),
                         new DashboardShortcutsBar.Shortcut(
                                 VaadinIcon.USERS,
-                                I18n.t("edyra.studio.dashboard.quick.actions.students"),
-                                () -> UI.getCurrent().navigate("edyra-studio/students")
+                                I18n.t("edyra.studio.dashboard.quick.actions.staff"),
+                                () -> UI.getCurrent().navigate("edyra-studio/staff")
                         ),
                         new DashboardShortcutsBar.Shortcut(
-                                VaadinIcon.ENVELOPE,
+                                VaadinIcon.BOOK,
+                                I18n.t("edyra.studio.dashboard.quick.actions.classes"),
+                                () -> UI.getCurrent().navigate("edyra-studio/school-classes")   // was edyra-studio/classes
+                        ),
+                        new DashboardShortcutsBar.Shortcut(
+                                VaadinIcon.MEGAPHONE,
                                 I18n.t("edyra.studio.dashboard.quick.actions.messages"),
                                 () -> UI.getCurrent().navigate("edyra-studio/messages")
                         )
@@ -82,5 +93,8 @@ public class EdyraStudioMainView extends ManagementVerticalView {
         );
     }
 
-    // Méthodes utilitaires (copyToClipboard etc.) si nécessaires
+    @Override
+    public String getPageTitle() {
+        return I18n.t("edyra.studio.dashboard.title");
+    }
 }

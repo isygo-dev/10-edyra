@@ -1,6 +1,6 @@
 package eu.isygoit.mapper;
 
-import eu.isygoit.dto.data.ApiPermissionDto;
+import eu.isygoit.dto.tech.ApiPermissionDto;
 import eu.isygoit.model.ApiPermission;
 import org.mapstruct.Mapper;
 import org.mapstruct.NullValueCheckStrategy;
