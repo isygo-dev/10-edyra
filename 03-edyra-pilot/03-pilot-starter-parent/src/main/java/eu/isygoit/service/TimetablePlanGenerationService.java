@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.isygoit.dto.data.PlanJobDto;
 import eu.isygoit.dto.data.PlanJobStatusDto;
+import eu.isygoit.dto.data.PlanScenarioCreateRequest;
+import eu.isygoit.dto.data.PlanScenarioDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.dto.request.PlanningRequest;
@@ -364,15 +366,24 @@ public class TimetablePlanGenerationService {
         TimetablePlanRequestFactory.BuiltPlanningRequest builtRequest =
                 requestFactory.createWithProfile(tenant, input, PlanMode.FULL);
         PlanningRequest request = validateRequest(builtRequest.request());
+        ResponseEntity<PlanScenarioDto> scenarioResponse = planJobClientFeignService.createScenario(
+                new PlanScenarioCreateRequest(clientRef, null, request));
+        PlanScenarioDto scenario = scenarioResponse == null ? null : scenarioResponse.getBody();
+        if (scenarioResponse == null || !scenarioResponse.getStatusCode().is2xxSuccessful()
+                || scenario == null || scenario.id() == null) {
+            throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noScenarioResponse",
+                    "Plan accepted no usable scenario response.");
+        }
         log.info("Submitting timetable planning request to Plan tenant={} clientRef={} {}",
                 tenant, clientRef, describe(request));
         log.debug("Timetable planning request clientRef={} request={}", clientRef, request);
-        ResponseEntity<PlanJobDto> response = planJobClientFeignService.submit(request);
+        ResponseEntity<PlanJobDto> response = planJobClientFeignService.submitScenario(scenario.id(), request);
         PlanJobDto job = response == null ? null : response.getBody();
         log.info("Plan submission response tenant={} clientRef={} httpStatus={} {}",
                 tenant, clientRef, response == null ? null : response.getStatusCode(), describe(job));
         if (response == null || !response.getStatusCode().is2xxSuccessful()
-                || job == null || job.getId() == null || job.getStatus() == null) {
+                || job == null || job.getId() == null || job.getStatus() == null
+                || !Objects.equals(job.getScenarioId(), scenario.id())) {
             throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noResponse",
                     "Plan accepted no usable job response.");
         }
@@ -382,6 +393,7 @@ public class TimetablePlanGenerationService {
         run.setSchoolYear(input.getSchoolYear().trim());
         run.setClientRef(clientRef);
         run.setPlanJobId(job.getId());
+        run.setScenarioId(scenario.id().toString());
         run.setStatus(job.getStatus().name());
         run.setMessage(job.getMessage());
         run.setMode(PlanMode.FULL.name());
@@ -667,7 +679,9 @@ public class TimetablePlanGenerationService {
                             run.getSchoolYear(), null, retryClientRef(run, PlanMode.ESSENTIAL)), PlanMode.ESSENTIAL));
             log.info("Submitting simplified timetable planning request to Plan tenant={} clientRef={} {}",
                     tenant, request.meta() == null ? null : request.meta().clientRef(), describe(request));
-            ResponseEntity<PlanJobDto> response = planJobClientFeignService.submit(request);
+            ResponseEntity<PlanJobDto> response = run.getScenarioId() == null
+                    ? planJobClientFeignService.submit(request)
+                    : planJobClientFeignService.submitScenario(Long.valueOf(run.getScenarioId()), request);
             PlanJobDto retry = response == null ? null : response.getBody();
             log.info("Simplified Plan submission response tenant={} clientRef={} httpStatus={} {}",
                     tenant, request.meta() == null ? null : request.meta().clientRef(),

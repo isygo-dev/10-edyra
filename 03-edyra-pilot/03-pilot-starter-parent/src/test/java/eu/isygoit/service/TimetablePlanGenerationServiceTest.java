@@ -2,6 +2,9 @@ package eu.isygoit.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.isygoit.dto.data.PlanJobStatusDto;
+import eu.isygoit.dto.data.PlanJobDto;
+import eu.isygoit.dto.data.PlanScenarioCreateRequest;
+import eu.isygoit.dto.data.PlanScenarioDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.dto.request.PlanningMeta;
@@ -14,6 +17,7 @@ import eu.isygoit.model.TimeTablePlanRun;
 import eu.isygoit.remote.plan.PlanJobFeignService;
 import eu.isygoit.repository.*;
 import eu.isygoit.service.impl.TimeTableService;
+import eu.isygoit.service.plan.request.PlanMode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -118,6 +122,37 @@ class TimetablePlanGenerationServiceTest {
         assertTrue(exception.getMessage().contains("Use an identifier that exists"));
         verify(planJobFeignService).validate(generated);
         verify(planJobFeignService, never()).submit(any(PlanningRequest.class));
+        verify(planJobFeignService, never()).createScenario(any(PlanScenarioCreateRequest.class));
+    }
+
+    @Test
+    void generateCreatesCoreScenarioAndSubmitsTheJobIntoIt() {
+        TimeTablePlanGenerationRequestDto input =
+                new TimeTablePlanGenerationRequestDto("2026-2027", null, "request-3");
+        PlanningRequest generated = new PlanningRequest(
+                new PlanningMeta(input.getClientRef(), "2.0", "school-timetable", "en", "UTC"),
+                null, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), null, null);
+        ValidationReportDto report = new ValidationReportDto();
+        report.setValid(true);
+        report.setNormalizedRequest(generated);
+        PlanScenarioDto scenario = new PlanScenarioDto(77L, "SCN-77", "request-3", "hash", null, null);
+        PlanJobDto job = PlanJobDto.builder().id(42L).scenarioId(77L).status(IEnumJobStatusCode.Types.CREATED)
+                .message("Queued").build();
+        when(runRepository.findByTenantAndClientRef("school-a", "request-3")).thenReturn(Optional.empty());
+        when(requestFactory.createWithProfile("school-a", input, PlanMode.FULL))
+                .thenReturn(new TimetablePlanRequestFactory.BuiltPlanningRequest(generated, "balanced"));
+        when(planJobFeignService.validate(generated)).thenReturn(ResponseEntity.ok(report));
+        when(planJobFeignService.createScenario(any(PlanScenarioCreateRequest.class)))
+                .thenReturn(ResponseEntity.status(HttpStatus.CREATED).body(scenario));
+        when(planJobFeignService.submitScenario(77L, generated)).thenReturn(ResponseEntity.accepted().body(job));
+        when(runRepository.save(any(TimeTablePlanRun.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        TimeTablePlanRunDto result = service.generate("school-a", input);
+
+        assertEquals("77", result.getScenarioId());
+        assertEquals("balanced", result.getProfile());
+        verify(planJobFeignService).submitScenario(77L, generated);
     }
 
     @Test
