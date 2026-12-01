@@ -283,18 +283,21 @@ public class TimetablePlanRequestFactory {
         }
 
         // Only active objects take part: classes, subjects and school levels here; rooms, teachers and equipment below.
-        Map<String, Boolean> subjectActiveCache = new HashMap<>();
-        Map<String, Boolean> levelEnabledCache = new HashMap<>();
-        List<SchoolClass> classes = schoolClassRepository.findByTenantAndSchoolYear(tenant, year.getCode()).stream()
+        List<SchoolClass> yearClasses = schoolClassRepository.findByTenantAndSchoolYear(tenant, year.getCode()).stream()
                 .filter(schoolClass -> schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE)
-                .filter(schoolClass -> levelEnabled(tenant, schoolClass.getSchoolLevel(), levelEnabledCache))
                 .sorted(Comparator.comparing(SchoolClass::getCode, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        List<TeachingRequirement> yearRequirements = requirementRepository
+                .findAllByTenantAndSchoolYear(tenant, year.getCode());
+        Map<String, Boolean> subjectActiveCache = subjectActivityCache(tenant, yearRequirements);
+        Map<String, Boolean> levelEnabledCache = levelActivityCache(tenant, yearClasses, yearRequirements);
+        List<SchoolClass> classes = yearClasses.stream()
+                .filter(schoolClass -> levelEnabled(tenant, schoolClass.getSchoolLevel(), levelEnabledCache))
                 .toList();
         if (classes.isEmpty()) {
             throw badRequest("classes.none", "The selected school year has no active classes.");
         }
-        List<TeachingRequirement> requirements = requirementRepository
-                .findAllByTenantAndSchoolYear(tenant, year.getCode()).stream()
+        List<TeachingRequirement> requirements = yearRequirements.stream()
                 .filter(requirement -> subjectActive(tenant, requirement.getSubject(), subjectActiveCache))
                 .filter(requirement -> levelEnabled(tenant, requirement.getSchoolLevel(), levelEnabledCache))
                 .toList();
@@ -818,6 +821,43 @@ public class TimetablePlanRequestFactory {
                         .orElse(true));
     }
 
+    private Map<String, Boolean> subjectActivityCache(String tenant, List<TeachingRequirement> requirements) {
+        Set<String> codes = requirements.stream()
+                .map(TeachingRequirement::getSubject)
+                .filter(StringUtils::hasText)
+                .map(this::normalize)
+                .collect(java.util.stream.Collectors.toSet());
+        Map<String, Boolean> activeByCode = new HashMap<>();
+        codes.forEach(code -> activeByCode.put(code, true));
+        if (subjectRepository == null || codes.isEmpty()) {
+            return activeByCode;
+        }
+        subjectRepository.findByTenantAndLowerCodes(tenant, codes).forEach(subject ->
+                activeByCode.put(normalize(subject.getCode()),
+                        subject.getStatus() == null
+                                || subject.getStatus() == eu.isygoit.enums.IEnumSubjectStatus.Types.ACTIVE));
+        return activeByCode;
+    }
+
+    private Map<String, Boolean> levelActivityCache(String tenant, List<SchoolClass> classes,
+                                                    List<TeachingRequirement> requirements) {
+        Set<String> codes = new HashSet<>();
+        classes.stream().map(SchoolClass::getSchoolLevel).filter(StringUtils::hasText)
+                .map(this::normalize).forEach(codes::add);
+        requirements.stream().map(TeachingRequirement::getSchoolLevel).filter(StringUtils::hasText)
+                .map(this::normalize).forEach(codes::add);
+        Map<String, Boolean> enabledByCode = new HashMap<>();
+        codes.forEach(code -> enabledByCode.put(code, true));
+        if (schoolLevelRepository == null || codes.isEmpty()) {
+            return enabledByCode;
+        }
+        schoolLevelRepository.findByTenantAndLowerCodes(tenant, codes).forEach(level ->
+                enabledByCode.put(normalize(level.getCode()),
+                        level.getStatus() == null
+                                || level.getStatus() == eu.isygoit.enums.IEnumEnabledBinaryStatus.Types.ENABLED));
+        return enabledByCode;
+    }
+
     /**
      * "Name (CODE)" of each required equipment, sorted; the code alone when the resource is not found.
      */
@@ -900,11 +940,6 @@ public class TimetablePlanRequestFactory {
         return result;
     }
 
-    private int studentCount(String tenant, SchoolClass schoolClass) {
-        List<String> students = studentRepository.findCodesInClass(tenant, schoolClass.getCode());
-        return students == null ? 0 : students.size();
-    }
-
     private List<String> eligibleTeachers(TeachingRequirement requirement, List<SchoolClass> targetClasses,
                                           Map<String, Teacher> teachersByCode,
                                           Map<String, String> teacherCalendarIds) {
@@ -962,11 +997,22 @@ public class TimetablePlanRequestFactory {
     }
 
     private Map<String, Integer> classSizes(List<SchoolClass> classes, String tenant) {
+        Set<String> classCodes = classes.stream()
+                .map(SchoolClass::getCode)
+                .filter(StringUtils::hasText)
+                .map(this::normalize)
+                .collect(java.util.stream.Collectors.toSet());
+        Map<String, Integer> enrolledByClass = new HashMap<>();
+        if (!classCodes.isEmpty()) {
+            studentRepository.countStudentsByClasses(tenant, classCodes).forEach(count ->
+                    enrolledByClass.put(normalize(count.getClassCode()),
+                            Math.toIntExact(count.getStudentCount())));
+        }
         Map<String, Integer> result = new HashMap<>();
         for (SchoolClass schoolClass : classes) {
             int size = schoolClass.getMaxStudents() != null
                     ? schoolClass.getMaxStudents()
-                    : studentCount(tenant, schoolClass);
+                    : enrolledByClass.getOrDefault(normalize(schoolClass.getCode()), 0);
             result.put(normalize(schoolClass.getCode()), size);
         }
         return result;

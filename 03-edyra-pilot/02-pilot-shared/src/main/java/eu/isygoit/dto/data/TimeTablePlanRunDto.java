@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 @Data
@@ -35,6 +36,7 @@ public class TimeTablePlanRunDto extends AuditableDto {
     private String profile;
     private String mode;
     private String scenarioId;
+    private List<PlanRunUnplannedTaskDto> unplannedTasks;
 
     public record Progress(
             String phase,

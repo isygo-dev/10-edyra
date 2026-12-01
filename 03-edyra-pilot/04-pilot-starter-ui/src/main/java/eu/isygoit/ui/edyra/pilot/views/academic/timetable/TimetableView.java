@@ -3,6 +3,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.HasComponents;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -28,6 +29,7 @@ import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumSchoolYearStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
+import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.*;
 import eu.isygoit.ui.common.notification.AppNotifications;
@@ -128,6 +130,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             I18n.t("timetable.replacement.request.button"), new Icon(VaadinIcon.EXCHANGE));
     private final Button reviewReplacementsButton = new Button(
             I18n.t("timetable.replacement.review.button"), new Icon(VaadinIcon.CLIPBOARD_CHECK));
+    private final Button publicationHistoryButton = new Button(
+            I18n.t("timetable.view.publication.history"), new Icon(VaadinIcon.CLOCK));
     private final Button configureTimeTableButton = new Button(
             I18n.t("timetable.configuration.open"), new Icon(VaadinIcon.COG));    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::reloadFromFilters);
     // ─── State ─────────────────────────────────────────────────────
@@ -416,6 +420,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         reviewReplacementsButton.setVisible(false);
         reviewReplacementsButton.addClickListener(e -> openReplacementReviewDialog());
 
+        publicationHistoryButton.setVisible(false);
+        publicationHistoryButton.addClickListener(event -> openPublicationHistoryDialog());
+
         configureTimeTableButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         configureTimeTableButton.addClickListener(event -> {
             SchoolYearMinDto selectedYear = schoolYearCombo.getValue();
@@ -429,7 +436,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         HorizontalLayout actions = new HorizontalLayout(
                 createSlotButton, publishButton, closeVersionButton,
-                requestReplacementButton, reviewReplacementsButton, configureTimeTableButton);
+                requestReplacementButton, reviewReplacementsButton, publicationHistoryButton,
+                configureTimeTableButton);
         actions.setSpacing(true);
         actions.setPadding(false);
         actions.setAlignItems(FlexComponent.Alignment.END);
@@ -636,6 +644,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 closeVersionButton.setVisible(isCurrentClosable());
                 requestReplacementButton.setVisible(isCurrentClosable());
                 reviewReplacementsButton.setVisible(isCurrentClosable());
+                publicationHistoryButton.setVisible(fresh.getSchoolClass() != null
+                        && !fresh.getSchoolClass().isBlank());
 
                 if (!fresh.equals(versionCombo.getValue())) {
                     versionCombo.setValue(fresh);
@@ -647,6 +657,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 closeVersionButton.setVisible(false);
                 requestReplacementButton.setVisible(false);
                 reviewReplacementsButton.setVisible(false);
+                publicationHistoryButton.setVisible(false);
                 Notification.show(I18n.t("timetable.view.no.timetable"),
                                 3000, Notification.Position.BOTTOM_END)
                         .addThemeVariants(NotificationVariant.LUMO_WARNING);
@@ -688,9 +699,62 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         closeVersionButton.setEnabled(!show);
         requestReplacementButton.setEnabled(!show);
         reviewReplacementsButton.setEnabled(!show);
+        publicationHistoryButton.setEnabled(!show);
         schoolYearCombo.setEnabled(!show);
         classCombo.setEnabled(!show);
         versionCombo.setEnabled(!show);
+    }
+
+    private void openPublicationHistoryDialog() {
+        if (currentTimetable == null || currentTimetable.getId() == null) {
+            return;
+        }
+        Long timetableId = currentTimetable.getId();
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle(I18n.t("timetable.publication.history.title"));
+        dialog.setWidth("min(680px, 95vw)");
+        VerticalLayout content = new VerticalLayout();
+        content.setPadding(false);
+        content.add(new Span(I18n.t("timetable.publication.history.loading")));
+        dialog.add(content);
+        dialog.open();
+
+        UI ui = getUI().orElse(null);
+        if (ui == null) {
+            return;
+        }
+        ContextAwareAsync.supplyAsync(() -> timetableService.publicationHistory(timetableId))
+                .whenComplete((records, failure) -> ui.access(() -> {
+                    if (!isAttached()) {
+                        return;
+                    }
+                    content.removeAll();
+                    if (failure != null) {
+                        log.error("Failed to load publication history for timetable {}", timetableId, failure);
+                        content.add(new Span(I18n.t("timetable.view.load.error", failure.getMessage())));
+                        return;
+                    }
+                    if (records == null || records.isEmpty()) {
+                        content.add(new Span(I18n.t("timetable.publication.history.empty")));
+                        return;
+                    }
+                    for (TimetablePublicationDto record : records) {
+                        Map<String, Object> changes = record.changes() == null ? Map.of() : record.changes();
+                        content.add(new Span(I18n.t("timetable.publication.history.entry",
+                                Objects.toString(record.timetableCode(), ""),
+                                Objects.toString(record.schoolYear(), ""),
+                                Objects.toString(record.publishedAt(), ""),
+                                Objects.toString(record.publishedBy(), ""),
+                                count(changes.get("addedCount")),
+                                count(changes.get("removedCount")),
+                                count(changes.get("changedCount")),
+                                Objects.toString(record.scenarioId(), "—"))));
+                    }
+                }));
+    }
+
+    private static String count(Object value) {
+        return value instanceof Number number ? Long.toString(number.longValue()) : "0";
     }
 
     /* ==================================================================

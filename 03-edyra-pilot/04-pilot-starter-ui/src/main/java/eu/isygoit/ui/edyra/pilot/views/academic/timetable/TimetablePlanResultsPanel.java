@@ -3,8 +3,10 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 import com.vaadin.flow.component.accordion.Accordion;
 import com.vaadin.flow.component.accordion.AccordionPanel;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import eu.isygoit.dto.data.PlanRunUnplannedTaskDto;
 import eu.isygoit.dto.data.TimetableDto;
 import eu.isygoit.dto.data.TimetableSlotDto;
 import eu.isygoit.i18n.I18n;
@@ -80,7 +82,13 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
     }
 
     void showResults(List<TimetableDto> timetables) {
-        if (timetables == null || timetables.isEmpty()) {
+        showResults(timetables, List.of());
+    }
+
+    void showResults(List<TimetableDto> timetables, List<PlanRunUnplannedTaskDto> unplannedTasks) {
+        List<TimetableDto> presentTimetables = timetables == null ? List.of() : timetables;
+        List<PlanRunUnplannedTaskDto> presentUnplanned = unplannedTasks == null ? List.of() : unplannedTasks;
+        if (presentTimetables.isEmpty() && presentUnplanned.isEmpty()) {
             status.setText(I18n.t("timetable.planning.generation.results.empty"));
             retryButton.setVisible(false);
             content.removeAll();
@@ -90,8 +98,23 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
         status.setText("");
         retryButton.setVisible(false);
         content.removeAll();
+        if (!presentUnplanned.isEmpty()) {
+            content.add(new H4(I18n.t("timetable.planning.generation.unplanned.title",
+                    presentUnplanned.size())));
+            for (PlanRunUnplannedTaskDto task : presentUnplanned) {
+                if (task == null) {
+                    continue;
+                }
+                String reason = reasonKey(task.reasonCode());
+                content.add(new Paragraph(I18n.t("timetable.planning.generation.unplanned.task",
+                        Objects.toString(task.taskId(), ""), I18n.t(reason))));
+            }
+        }
+        if (presentTimetables.isEmpty()) {
+            return;
+        }
         Map<String, List<TimetableDto>> byClass = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        for (TimetableDto timetable : timetables) {
+        for (TimetableDto timetable : presentTimetables) {
             if (timetable == null) {
                 continue;
             }
@@ -127,6 +150,7 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
                 if (classTimetables.size() > 1 && StringUtils.hasText(timetable.getName())) {
                     classContent.add(new Paragraph(timetable.getName()));
                 }
+                addQualitySummary(classContent, timetable.getQualityJson());
                 WeeklyTableGrid<TimetableSlotDto> grid = new WeeklyTableGrid<>(readOnlyGridConfig());
                 grid.setItems(timetable.getSlots(), false);
                 classContent.add(grid);
@@ -136,5 +160,29 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
             panel.setOpened(index++ == 0);
         }
         content.add(accordion);
+    }
+
+    private static String reasonKey(String reasonCode) {
+        String suffix = switch (Objects.toString(reasonCode, "")) {
+            case "NO_ELIGIBLE_RESOURCE" -> "noEligibleResource";
+            case "PREDECESSOR_NOT_SELECTED" -> "predecessorNotSelected";
+            case "OUTSIDE_WINDOW" -> "outsideWindow";
+            default -> "notSelected";
+        };
+        return "timetable.planning.generation.unplanned.reason." + suffix;
+    }
+
+    private static void addQualitySummary(VerticalLayout target, Map<String, Object> quality) {
+        if (quality == null || quality.isEmpty()) {
+            return;
+        }
+        target.add(new Paragraph(I18n.t("timetable.planning.generation.quality.summary",
+                number(quality.get("scheduledSlots")),
+                number(quality.get("totalGapMinutes")),
+                number(quality.get("dailyLoadImbalanceMinutes")))));
+    }
+
+    private static String number(Object value) {
+        return value instanceof Number number ? number.toString() : "0";
     }
 }

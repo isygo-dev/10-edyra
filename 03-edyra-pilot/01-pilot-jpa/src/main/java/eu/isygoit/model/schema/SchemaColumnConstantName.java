@@ -152,6 +152,14 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_PLAN_PROFILE = "PLAN_PROFILE";
     String C_PLAN_MODE = "PLAN_MODE";
     String C_PLAN_SCENARIO_ID = "PLAN_SCENARIO_ID";
+    String C_PLAN_UNPLANNED_JSON = "PLAN_UNPLANNED_JSON";
+    String C_QUALITY_JSON = "QUALITY_JSON";
+    String C_TIMETABLE_ID = "TIMETABLE_ID";
+    String C_PREVIOUS_PUBLICATION_ID = "PREVIOUS_PUBLICATION_ID";
+    String C_PUBLISHED_AT = "PUBLISHED_AT";
+    String C_PUBLISHED_BY = "PUBLISHED_BY";
+    String C_SNAPSHOT_JSON = "SNAPSHOT_JSON";
+    String C_DIFF_JSON = "DIFF_JSON";
     String C_SUBJECT = "SUBJECT ";
     String C_TEACHER = "TEACHER ";
     String C_ROOM = "ROOM ";

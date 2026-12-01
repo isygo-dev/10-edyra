@@ -692,6 +692,11 @@ public class TeachingPlanningSection extends VerticalLayout {
                 AppNotifications.success(I18n.t("timetable.planning.generation.saved")
                         + " (" + run.getGeneratedTimetableCount() + ")");
             }
+        } else if (run.getUnplannedTasks() != null && !run.getUnplannedTasks().isEmpty()) {
+            planResults.setVisible(true);
+            if (!Objects.equals(resultsRunId, run.getId())) {
+                planResults.showResults(List.of(), run.getUnplannedTasks());
+            }
         } else if (!Objects.equals(resultsRunId, run.getId())) {
             planResults.setVisible(false);
         }
@@ -721,7 +726,10 @@ public class TeachingPlanningSection extends VerticalLayout {
                         return;
                     }
                     resultsRunId = runId;
-                    planResults.showResults(timetables);
+                    List<eu.isygoit.dto.data.PlanRunUnplannedTaskDto> unplanned = currentPlanRun != null
+                            && Objects.equals(currentPlanRun.getId(), runId)
+                            ? currentPlanRun.getUnplannedTasks() : List.of();
+                    planResults.showResults(timetables, unplanned);
                 }));
     }
 

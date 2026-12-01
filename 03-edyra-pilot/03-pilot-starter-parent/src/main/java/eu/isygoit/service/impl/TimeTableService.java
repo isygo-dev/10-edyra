@@ -8,10 +8,15 @@ import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumTimetableChangeType;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.model.AppNextCode;
+import eu.isygoit.model.SchoolClass;
 import eu.isygoit.model.TimeTable;
 import eu.isygoit.model.TimeTableSlot;
+import eu.isygoit.model.TimetablePublicationRecord;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
+import eu.isygoit.dto.data.TimetablePublicationDto;
 import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
+import eu.isygoit.repository.TimetablePublicationRecordRepository;
+import eu.isygoit.repository.SchoolClassRepository;
 import eu.isygoit.repository.TimeTableRepository;
 import eu.isygoit.service.ITimeTableService;
 import eu.isygoit.service.TimetablePlanningService;
@@ -26,9 +31,16 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.time.Instant;
 
 @Slf4j
 @Service
@@ -45,6 +57,12 @@ public class TimeTableService
 
     @Autowired
     private ApplicationEventPublisher eventPublisher;
+
+    @Autowired
+    private TimetablePublicationRecordRepository publicationRepository;
+
+    @Autowired
+    private SchoolClassRepository schoolClassRepository;
 
     @Override
     public AppNextCode initCodeGenerator() {
@@ -119,6 +137,7 @@ public class TimeTableService
 
         TimeTable updated = super.update(tenant, timetable);
         if (oldStatus == IEnumTimetableStatus.Types.DRAFT && newStatus == IEnumTimetableStatus.Types.ACTIVE) {
+            savePublicationRecord(tenant, updated);
             planningService.recordLifecycleChange(tenant, updated, IEnumTimetableChangeType.Types.PUBLISHED,
                     actor());
             eventPublisher.publishEvent(new TimetablePublishedEvent(tenant, updated.getCode()));
@@ -128,6 +147,166 @@ public class TimeTableService
                     actor());
         }
         return updated;
+    }
+
+    @Transactional(readOnly = true)
+    public List<TimetablePublicationDto> publicationHistory(String tenant, Long timetableId) {
+        TimeTable timetable = findById(tenant, timetableId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Timetable not found."));
+        if (timetable.getSchoolClass() == null || timetable.getSchoolClass().isBlank()) {
+            return List.of();
+        }
+        String schoolYear = schoolClassRepository.findByTenantAndCode(tenant, timetable.getSchoolClass())
+                .map(SchoolClass::getSchoolYear)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "The school class for this timetable no longer exists."));
+        return publicationRepository.findByTenantAndSchoolYearAndSchoolClassOrderByPublishedAtDescIdDesc(
+                        tenant, schoolYear, timetable.getSchoolClass())
+                .stream()
+                .map(this::toPublicationDto)
+                .toList();
+    }
+
+    private void savePublicationRecord(String tenant, TimeTable timetable) {
+        if (timetable.getSchoolClass() == null || timetable.getSchoolClass().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "A published timetable must be associated with a school class.");
+        }
+
+        String schoolYear = schoolClassRepository.findByTenantAndCode(tenant, timetable.getSchoolClass())
+                .map(SchoolClass::getSchoolYear)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "The school class for this timetable could not be resolved."));
+        if (schoolYear == null || schoolYear.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The school class for this timetable has no school year.");
+        }
+        TimetablePublicationRecord previous = publicationRepository
+                .findFirstByTenantAndSchoolYearAndSchoolClassOrderByPublishedAtDescIdDesc(
+                        tenant, schoolYear, timetable.getSchoolClass())
+                .orElse(null);
+        Map<String, Object> snapshot = publicationSnapshot(timetable, schoolYear);
+        TimetablePublicationRecord record = TimetablePublicationRecord.builder()
+                .tenant(tenant)
+                .timetableId(timetable.getId())
+                .timetableCode(timetable.getCode())
+                .schoolClass(timetable.getSchoolClass())
+                .schoolYear(schoolYear)
+                .planRunId(timetable.getPlanningRunId())
+                .scenarioId(timetable.getScenarioId())
+                .previousPublicationId(previous == null ? null : previous.getId())
+                .publishedAt(Instant.now())
+                .publishedBy(actor())
+                .snapshotJson(snapshot)
+                .diffJson(publicationDiff(previous == null ? null : previous.getSnapshotJson(), snapshot))
+                .build();
+        publicationRepository.save(record);
+    }
+
+    private Map<String, Object> publicationSnapshot(TimeTable timetable, String schoolYear) {
+        List<TimeTableSlot> slots = timetable.getSlots() == null
+                ? List.of()
+                : timetable.getSlots().stream()
+                .sorted(Comparator.comparingInt((TimeTableSlot slot) -> slot.getDayOfWeek().getValue())
+                        .thenComparing(TimeTableSlot::getStartTime))
+                .toList();
+        Map<String, Integer> occurrences = new TreeMap<>();
+        List<Map<String, Object>> assignments = new ArrayList<>(slots.size());
+        for (TimeTableSlot slot : slots) {
+            String identity = slot.getTeachingRequirement() != null && !slot.getTeachingRequirement().isBlank()
+                    ? "requirement:" + slot.getTeachingRequirement().trim().toLowerCase(Locale.ROOT)
+                    : slot.getSubject() != null && !slot.getSubject().isBlank()
+                    ? "subject:" + slot.getSubject().trim().toLowerCase(Locale.ROOT)
+                    : "slot:" + Objects.toString(slot.getId(), Integer.toString(assignments.size()));
+            int occurrence = occurrences.merge(identity, 1, Integer::sum);
+            Map<String, Object> assignment = new LinkedHashMap<>();
+            assignment.put("key", identity + "#" + occurrence);
+            assignment.put("requirement", slot.getTeachingRequirement());
+            assignment.put("subject", slot.getSubject());
+            assignment.put("day", slot.getDayOfWeek().name());
+            assignment.put("weekPattern", slot.getWeekPattern());
+            assignment.put("start", slot.getStartTime().toString());
+            assignment.put("end", slot.getEndTime().toString());
+            assignment.put("teacher", slot.getTeacher());
+            assignment.put("room", slot.getRoom());
+            assignments.add(assignment);
+        }
+
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("timetableId", timetable.getId());
+        snapshot.put("timetableCode", timetable.getCode());
+        snapshot.put("schoolClass", timetable.getSchoolClass());
+        snapshot.put("schoolYear", schoolYear);
+        snapshot.put("scenarioId", timetable.getScenarioId());
+        snapshot.put("planRunId", timetable.getPlanningRunId());
+        snapshot.put("assignments", assignments);
+        return snapshot;
+    }
+
+    private Map<String, Object> publicationDiff(Map<String, Object> previous, Map<String, Object> current) {
+        Map<String, Map<String, Object>> oldAssignments = assignmentsByKey(previous);
+        Map<String, Map<String, Object>> newAssignments = assignmentsByKey(current);
+        List<Map<String, Object>> added = new ArrayList<>();
+        List<Map<String, Object>> removed = new ArrayList<>();
+        List<Map<String, Object>> changed = new ArrayList<>();
+
+        for (Map.Entry<String, Map<String, Object>> entry : newAssignments.entrySet()) {
+            Map<String, Object> oldAssignment = oldAssignments.get(entry.getKey());
+            if (oldAssignment == null) {
+                added.add(entry.getValue());
+            } else if (!Objects.equals(oldAssignment, entry.getValue())) {
+                Map<String, Object> change = new LinkedHashMap<>();
+                change.put("key", entry.getKey());
+                change.put("before", oldAssignment);
+                change.put("after", entry.getValue());
+                changed.add(change);
+            }
+        }
+        for (Map.Entry<String, Map<String, Object>> entry : oldAssignments.entrySet()) {
+            if (!newAssignments.containsKey(entry.getKey())) {
+                removed.add(entry.getValue());
+            }
+        }
+
+        Map<String, Object> diff = new LinkedHashMap<>();
+        diff.put("added", added);
+        diff.put("removed", removed);
+        diff.put("changed", changed);
+        diff.put("addedCount", added.size());
+        diff.put("removedCount", removed.size());
+        diff.put("changedCount", changed.size());
+        return diff;
+    }
+
+    private Map<String, Map<String, Object>> assignmentsByKey(Map<String, Object> snapshot) {
+        Map<String, Map<String, Object>> assignments = new TreeMap<>();
+        if (snapshot == null || !(snapshot.get("assignments") instanceof List<?> entries)) {
+            return assignments;
+        }
+        for (Object entry : entries) {
+            if (entry instanceof Map<?, ?> values && values.get("key") instanceof String key) {
+                Map<String, Object> assignment = new LinkedHashMap<>();
+                values.forEach((field, value) -> assignment.put(String.valueOf(field), value));
+                assignments.put(key, assignment);
+            }
+        }
+        return assignments;
+    }
+
+    private TimetablePublicationDto toPublicationDto(TimetablePublicationRecord record) {
+        return new TimetablePublicationDto(
+                record.getId(),
+                record.getTimetableId(),
+                record.getTimetableCode(),
+                record.getSchoolClass(),
+                record.getSchoolYear(),
+                record.getPlanRunId(),
+                record.getScenarioId(),
+                record.getPreviousPublicationId(),
+                record.getPublishedAt(),
+                record.getPublishedBy(),
+                record.getSnapshotJson(),
+                record.getDiffJson());
     }
 
     @Override

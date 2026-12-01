@@ -15,6 +15,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 @Data
@@ -98,6 +99,10 @@ public class TimeTablePlanRun extends AuditableEntity<Long> implements ITenantAs
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = SchemaColumnConstantName.C_PLAN_METRICS_JSON, columnDefinition = "jsonb")
     private Map<String, Object> planMetricsJson;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = SchemaColumnConstantName.C_PLAN_UNPLANNED_JSON, columnDefinition = "jsonb")
+    private List<Map<String, Object>> unplannedJson;
 
     @Column(name = SchemaColumnConstantName.C_PLAN_OBJECTIVE)
     private Double objective;

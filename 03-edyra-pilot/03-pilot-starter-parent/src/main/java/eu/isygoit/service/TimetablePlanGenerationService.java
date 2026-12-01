@@ -4,14 +4,18 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.isygoit.dto.data.PlanJobDto;
 import eu.isygoit.dto.data.PlanJobStatusDto;
+import eu.isygoit.dto.data.PlanRunUnplannedTaskDto;
 import eu.isygoit.dto.data.PlanScenarioCreateRequest;
 import eu.isygoit.dto.data.PlanScenarioDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.data.TimeTablePlanRunDto;
+import eu.isygoit.dto.data.TimetablePlanComparisonDto;
 import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.request.Task;
+import eu.isygoit.dto.request.Resource;
 import eu.isygoit.dto.response.Assignment;
 import eu.isygoit.dto.response.ResourceAssignment;
+import eu.isygoit.dto.response.ScenarioComparison;
 import eu.isygoit.dto.response.SolveResult;
 import eu.isygoit.dto.response.ValidationReportDto;
 import eu.isygoit.enums.IEnumJobStatusCode;
@@ -42,6 +46,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Stream;
 
 @Service
 @Slf4j
@@ -89,6 +94,43 @@ public class TimetablePlanGenerationService {
         this.diagnosis = diagnosis;
         this.objectMapper = objectMapper;
         this.localeService = localeService;
+    }
+
+    private List<Map<String, Object>> toJsonList(List<?> values) {
+        if (values == null || values.isEmpty()) {
+            return List.of();
+        }
+        try {
+            return objectMapper.convertValue(values, new TypeReference<>() {
+            });
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException("Could not convert unplanned task data to JSON", exception);
+        }
+    }
+
+    private List<PlanRunUnplannedTaskDto> unplannedTasks(TimeTablePlanRun run) {
+        if (run.getUnplannedJson() == null) {
+            return List.of();
+        }
+        return run.getUnplannedJson().stream().map(item -> {
+            Object related = item.get("related");
+            List<String> relatedRefs = related instanceof List<?> refs
+                    ? refs.stream().map(ref -> {
+                        if (ref instanceof Map<?, ?> entityRef) {
+                            return Objects.toString(entityRef.get("kind"), "entity") + ":"
+                                    + Objects.toString(entityRef.get("id"), "");
+                        }
+                        return Objects.toString(ref, "");
+                    }).filter(StringUtils::hasText).toList()
+                    : List.of();
+            return new PlanRunUnplannedTaskDto(
+                    Objects.toString(item.get("taskId"), null),
+                    Objects.toString(item.get("reasonCode"), null),
+                    Objects.toString(item.get("reason"), null),
+                    Objects.toString(item.get("suggestion"), null),
+                    item.get("forgonePrize") instanceof Number number ? number.longValue() : 0L,
+                    relatedRefs);
+        }).toList();
     }
 
     /**
@@ -231,6 +273,8 @@ public class TimetablePlanGenerationService {
                 } else {
                     run.setResultStatus(result.status().name());
                     run.setPlanMetricsJson(toJsonObject(result.metrics()));
+                    run.setUnplannedJson(toJsonList(result.solution() == null
+                            ? List.of() : result.solution().unassignedTasks()));
                     if (usableSolution(result)) {
                         applyResult(tenant, run, resultJob, result);
                     } else {
@@ -360,6 +404,81 @@ public class TimetablePlanGenerationService {
             return List.of();
         }
         return timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId);
+    }
+
+    @Transactional(readOnly = true)
+    public TimetablePlanComparisonDto compare(String tenant, Long leftRunId, Long rightRunId) {
+        TimeTablePlanRun leftRun = runRepository.findByTenantAndId(tenant, leftRunId)
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
+                        "Left timetable Plan run not found."));
+        TimeTablePlanRun rightRun = runRepository.findByTenantAndId(tenant, rightRunId)
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
+                        "Right timetable Plan run not found."));
+        if (leftRun.getPlanJobId() == null || rightRun.getPlanJobId() == null) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.comparison.jobUnavailable",
+                    "Both timetable Plan runs must have a submitted Plan job before they can be compared.");
+        }
+
+        ResponseEntity<ScenarioComparison> response = planJobClientFeignService.compare(
+                leftRun.getPlanJobId(), rightRun.getPlanJobId());
+        ScenarioComparison comparison = response == null ? null : response.getBody();
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || comparison == null) {
+            throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.comparison.unavailable",
+                    "Plan did not return a usable comparison for these timetable runs.");
+        }
+
+        PlanningRequest leftRequest = comparisonRequest(leftRun.getPlanJobId());
+        PlanningRequest rightRequest = comparisonRequest(rightRun.getPlanJobId());
+        Map<String, String> taskLabels = new LinkedHashMap<>();
+        Map<String, String> resourceLabels = new LinkedHashMap<>();
+        addComparisonLabels(leftRequest, taskLabels, resourceLabels);
+        addComparisonLabels(rightRequest, taskLabels, resourceLabels);
+
+        Map<String, List<Map<String, Object>>> qualityBySide = new LinkedHashMap<>();
+        qualityBySide.put("left", qualitySummaries(tenant, leftRun.getId()));
+        qualityBySide.put("right", qualitySummaries(tenant, rightRun.getId()));
+        return new TimetablePlanComparisonDto(comparison, taskLabels, resourceLabels, qualityBySide);
+    }
+
+    private PlanningRequest comparisonRequest(Long jobId) {
+        ResponseEntity<PlanJobDto> response = planJobClientFeignService.getWithIncludes(jobId, "request");
+        PlanJobDto job = response == null ? null : response.getBody();
+        if (response == null || !response.getStatusCode().is2xxSuccessful()
+                || job == null || job.getRequest() == null) {
+            throw new TimetablePlanException(HttpStatus.GONE, "plan.comparison.labelsUnavailable",
+                    "The planning request is no longer available to resolve comparison labels.");
+        }
+        return job.getRequest();
+    }
+
+    private void addComparisonLabels(PlanningRequest request, Map<String, String> taskLabels,
+                                     Map<String, String> resourceLabels) {
+        if (request == null) {
+            return;
+        }
+        for (Task task : request.tasks()) {
+            Object classLabel = task.attributes().get("classLabel");
+            Object subjectName = task.attributes().get("subjectName");
+            String label = Stream.of(classLabel, subjectName)
+                    .filter(Objects::nonNull)
+                    .map(Object::toString)
+                    .filter(StringUtils::hasText)
+                    .reduce((first, second) -> first + " - " + second)
+                    .orElse(Objects.toString(task.name(), task.id()));
+            taskLabels.putIfAbsent(task.id(), label);
+        }
+        for (Resource resource : request.resources()) {
+            if (StringUtils.hasText(resource.name())) {
+                resourceLabels.putIfAbsent(resource.id(), resource.name());
+            }
+        }
+    }
+
+    private List<Map<String, Object>> qualitySummaries(String tenant, Long runId) {
+        return timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId).stream()
+                .map(TimeTable::getQualityJson)
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     private TimeTablePlanRunDto submit(String tenant, TimeTablePlanGenerationRequestDto input, String clientRef) {
@@ -545,6 +664,12 @@ public class TimetablePlanGenerationService {
                 .filter(schoolClass -> schoolClass.getStatus()
                         == eu.isygoit.enums.IEnumClassStatus.Types.ACTIVE)
                 .forEach(schoolClass -> classesByCode.put(normalize(schoolClass.getCode()), schoolClass));
+        Map<String, Teacher> teachersByCode = new HashMap<>();
+        teacherRepository.findScheduleCandidatesByTenant(tenant)
+                .forEach(teacher -> teachersByCode.put(normalize(teacher.getCode()), teacher));
+        Map<String, Room> roomsByCode = new HashMap<>();
+        roomRepository.findScheduleCandidatesByTenant(tenant)
+                .forEach(room -> roomsByCode.put(normalize(room.getCode()), room));
 
         Map<String, List<TimeTableSlot>> slotsByClass = new LinkedHashMap<>();
         java.util.Set<String> assignedTaskIds = new java.util.HashSet<>();
@@ -560,14 +685,29 @@ public class TimetablePlanGenerationService {
                 run.setMessage(applyFailure("unknownSession", job, result));
                 return;
             }
-            String teacher = resourceCode(assignment, TEACHER_ROLE, "teacher:");
-            String room = resourceCode(assignment, ROOM_ROLE, "room:");
+            String teacherCode = resourceCode(assignment, TEACHER_ROLE, "teacher:");
+            String roomCode = resourceCode(assignment, ROOM_ROLE, "room:");
             Object classValue = task.attributes().get("classes");
-            if (teacher == null || room == null || !(classValue instanceof List<?> classCodes)
+            if (teacherCode == null || roomCode == null || !(classValue instanceof List<?> classCodes)
                     || classCodes.isEmpty()) {
                 run.setStatus("APPLY_FAILED");
                 run.setMessage(applyFailure("missingResource", job, result));
                 return;
+            }
+            Teacher assignedTeacher = teachersByCode.get(normalize(teacherCode));
+            Room assignedRoom = roomsByCode.get(normalize(roomCode));
+            if (assignedTeacher == null || assignedTeacher.getStaffRef() == null || assignedRoom == null) {
+                run.setStatus("APPLY_FAILED");
+                run.setMessage(applyFailure("missingResource", job, result));
+                return;
+            }
+            String teacherName = assignedTeacher.getStaffRef().getFullName();
+            String roomName = assignedRoom.getName();
+            if (!StringUtils.hasText(teacherName)) {
+                teacherName = teacherCode;
+            }
+            if (!StringUtils.hasText(roomName)) {
+                roomName = roomCode;
             }
 
             if (assignment.start() == null || assignment.end() == null) {
@@ -597,8 +737,6 @@ public class TimetablePlanGenerationService {
                     return;
                 }
 
-                teacher = teacherRepository.findByTenantAndCode(tenant, teacher).get().getStaffRef().getFullName();
-                room = roomRepository.findByTenantAndCode(tenant, room).get().getName();
                 TimeTableSlot slot = TimeTableSlot.builder()
                         .dayOfWeek(start.getDayOfWeek())
                         .weekPattern("DEFAULT")
@@ -606,14 +744,15 @@ public class TimetablePlanGenerationService {
                         .endTime(end.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
                         .status(IEnumTimeSlotStatus.Types.SCHEDULED)
                         .subject(subjectCode)
-                        .teacher(teacher)
-                        .owner(teacher)
-                        .room(room)
-                        .location(room)
+                        .teacher(teacherName)
+                        .owner(teacherName)
+                        .room(roomName)
+                        .location(roomName)
                         .teachingRequirement(requirementCode)
                         .expectedHeadcount(expectedHeadcount)
                         .title(subjectName.split(" — ", 2)[0].trim())
-                        .description(subjectName.split(" — ", 2)[1].trim())
+                        .description(subjectName.contains(" — ")
+                                ? subjectName.split(" — ", 2)[1].trim() : "")
                         .build();
                 slotsByClass.computeIfAbsent(normalize(classCode), ignored -> new ArrayList<>()).add(slot);
             }
@@ -636,10 +775,12 @@ public class TimetablePlanGenerationService {
             timetable.setName(timetableName.substring(0, Math.min(100, timetableName.length())));
             timetable.setSchoolClass(schoolClass.getCode());
             timetable.setPlanningRunId(run.getId());
+            timetable.setScenarioId(run.getScenarioId());
             timetable.setStartDate(year.getStartDate());
             timetable.setEndDate(year.getEndDate());
             timetable.setStatus(IEnumTimetableStatus.Types.DRAFT);
             timetable.setSlots(classSlots);
+            timetable.setQualityJson(TimetableQualityService.analyze(classSlots, result));
             timeTableService.create(tenant, timetable);
         }
         run.setGeneratedTimetableCount(classesByCode.size());
@@ -698,6 +839,7 @@ public class TimetablePlanGenerationService {
             run.setFinishedAt(null);
             run.setProgressJson(null);
             run.setPlanMetricsJson(null);
+            run.setUnplannedJson(null);
             run.setObjective(null);
             run.setResultAvailable(false);
             run.setAppliedAt(null);
@@ -786,6 +928,7 @@ public class TimetablePlanGenerationService {
                 .profile(run.getProfile())
                 .mode(run.getMode())
                 .scenarioId(run.getScenarioId())
+                .unplannedTasks(unplannedTasks(run))
                 .build();
     }
 }

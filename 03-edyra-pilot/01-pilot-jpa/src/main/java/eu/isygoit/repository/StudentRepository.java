@@ -57,6 +57,15 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
             "and lower(c.code) = lower(coalesce(:classCode, ''))")
     List<String> findCodesInClass(@Param("tenant") String tenant, @Param("classCode") String classCode);
 
+    @Query("select lower(c.code) as classCode, count(distinct s.code) as studentCount "
+            + "from Student s join s.classes c "
+            + "where lower(s.tenant) = lower(coalesce(:tenant, '')) "
+            + "and lower(c.tenant) = lower(coalesce(:tenant, '')) "
+            + "and lower(c.code) in :classCodes "
+            + "group by lower(c.code)")
+    List<StudentClassCountView> countStudentsByClasses(@Param("tenant") String tenant,
+                                                       @Param("classCodes") Set<String> normalizedClassCodes);
+
     @Query("SELECT DISTINCT s.email AS email, s.firstName AS firstName, s.lastName AS lastName " +
             "FROM Enrollment e JOIN e.assignments a JOIN e.studentRef s JOIN a.schoolClassRef c " +
             "WHERE lower(e.tenant) = lower(coalesce(:tenant, '')) AND lower(s.tenant) = lower(coalesce(:tenant, '')) " +

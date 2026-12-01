@@ -12,10 +12,13 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @SuperBuilder
@@ -61,6 +64,13 @@ public class TimeTable extends AuditableEntity<Long> implements ITenantAssignabl
 
     @Column(name = SchemaColumnConstantName.C_TIMETABLE_PLAN_RUN)
     private Long planningRunId;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_SCENARIO_ID, length = 128)
+    private String scenarioId;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = SchemaColumnConstantName.C_QUALITY_JSON, columnDefinition = "jsonb")
+    private Map<String, Object> qualityJson;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = SchemaColumnConstantName.C_TIMETABLE_PLAN_RUN,

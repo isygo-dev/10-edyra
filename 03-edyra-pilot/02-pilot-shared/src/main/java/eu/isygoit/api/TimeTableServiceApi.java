@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
@@ -39,6 +40,9 @@ public interface TimeTableServiceApi extends IMappedCrudApi<Long, TimetableMinDt
     @GetMapping("/{id}/history")
     List<TimetableChangeHistoryDto> history(@PathVariable("id") Long id);
 
+    @GetMapping("/{id}/publication-history")
+    List<TimetablePublicationDto> publicationHistory(@PathVariable("id") Long id);
+
     @PostMapping("/plan/generate")
     TimeTablePlanRunDto generatePlan(@Valid @RequestBody TimeTablePlanGenerationRequestDto request);
 
@@ -50,4 +54,8 @@ public interface TimeTableServiceApi extends IMappedCrudApi<Long, TimetableMinDt
 
     @GetMapping("/plan/{runId}/timetables")
     List<TimetableDto> planTimetables(@PathVariable("runId") Long runId);
+
+    @GetMapping("/plan/compare")
+    TimetablePlanComparisonDto comparePlanRuns(@RequestParam("leftRunId") Long leftRunId,
+                                               @RequestParam("rightRunId") Long rightRunId);
 }

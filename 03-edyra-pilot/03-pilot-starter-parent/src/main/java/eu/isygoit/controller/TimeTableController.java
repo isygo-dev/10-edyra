@@ -65,6 +65,11 @@ public class TimeTableController
     }
 
     @Override
+    public TimetablePlanComparisonDto comparePlanRuns(Long leftRunId, Long rightRunId) {
+        return planGenerationService.compare(tenant(), leftRunId, rightRunId);
+    }
+
+    @Override
     public TimetableValidationDto validate(Long id) {
         return planningService.validate(tenant(), id);
     }
@@ -104,6 +109,11 @@ public class TimeTableController
     @Override
     public List<TimetableChangeHistoryDto> history(Long id) {
         return planningService.history(tenant(), id);
+    }
+
+    @Override
+    public List<TimetablePublicationDto> publicationHistory(Long id) {
+        return timeTableService().publicationHistory(tenant(), id);
     }
 
     private String tenant() {
