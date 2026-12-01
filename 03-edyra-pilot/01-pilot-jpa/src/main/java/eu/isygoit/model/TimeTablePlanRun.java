@@ -11,8 +11,11 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Map;
 
 @Data
 @SuperBuilder
@@ -27,8 +30,13 @@ import java.time.Instant;
                 @UniqueConstraint(name = SchemaUcConstantName.UC_TIME_TABLE_PLAN_RUN_TENANT_JOB_ID,
                         columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_PLAN_JOB_ID})
         },
-        indexes = @Index(name = SchemaIndexConstantName.IDX_TIME_TABLE_PLAN_RUN_TENANT_YEAR,
-                columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_SCHOOL_YEAR))
+        indexes = {
+                @Index(name = SchemaIndexConstantName.IDX_TIME_TABLE_PLAN_RUN_TENANT_YEAR,
+                        columnList = SchemaColumnConstantName.C_TENANT + "," + SchemaColumnConstantName.C_SCHOOL_YEAR),
+                @Index(name = SchemaIndexConstantName.IDX_TIME_TABLE_PLAN_RUN_STATUS_UPDATED,
+                        columnList = SchemaColumnConstantName.C_PLAN_STATUS + ","
+                                + SchemaColumnConstantName.C_UPDATE_DATE)
+        })
 public class TimeTablePlanRun extends AuditableEntity<Long> implements ITenantAssignable {
 
     @Id
@@ -76,4 +84,32 @@ public class TimeTablePlanRun extends AuditableEntity<Long> implements ITenantAs
 
     @Column(name = SchemaColumnConstantName.C_PLAN_APPLIED_AT)
     private Instant appliedAt;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_STARTED_AT)
+    private Instant startedAt;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_FINISHED_AT)
+    private Instant finishedAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = SchemaColumnConstantName.C_PLAN_PROGRESS_JSON, columnDefinition = "jsonb")
+    private Map<String, Object> progressJson;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = SchemaColumnConstantName.C_PLAN_METRICS_JSON, columnDefinition = "jsonb")
+    private Map<String, Object> planMetricsJson;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_OBJECTIVE)
+    private Double objective;
+
+    @ColumnDefault("false")
+    @Column(name = SchemaColumnConstantName.C_PLAN_RESULT_AVAILABLE, nullable = false)
+    @Builder.Default
+    private boolean resultAvailable = false;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_PROFILE, length = 64)
+    private String profile;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_SCENARIO_ID, length = 128)
+    private String scenarioId;
 }

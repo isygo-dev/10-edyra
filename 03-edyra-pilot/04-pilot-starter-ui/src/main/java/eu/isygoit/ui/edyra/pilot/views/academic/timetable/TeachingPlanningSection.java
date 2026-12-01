@@ -616,7 +616,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         }
         planRefreshInFlight = true;
         refreshPlanButton.setEnabled(false);
-        ContextAwareAsync.supplyAsync(() -> timetableService.refreshPlan(requestedRunId))
+        ContextAwareAsync.supplyAsync(() -> timetableService.getPlanRun(requestedRunId))
                 .whenComplete((run, failure) -> ui.access(() -> {
                     planRefreshInFlight = false;
                     if (!Objects.equals(planRunId, requestedRunId) || !isAttached()) {
@@ -658,7 +658,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         rememberPlanRunInUrl(run.getId());
         boolean failed = isGenerationFailure(run);
         String message = StringUtils.hasText(run.getMessage()) ? run.getMessage().trim() : null;
-        String details = message != null && !failed ? " — " + message : "";
+        String details = (message != null && !failed ? " — " + message : "") + progressDetails(run.getProgress());
         planStatus.setText(I18n.t("timetable.planning.generation.status")
                 + ": " + I18n.t(generationStateKey(run)) + details);
         planStatus.removeClassNames("is-error", "is-success", "is-pending");
@@ -701,6 +701,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (runId == null || planResultsLoading || Objects.equals(resultsRunId, runId)) {
             return;
         }
+
         UI ui = getUI().orElse(null);
         if (ui == null) {
             return;
@@ -722,6 +723,26 @@ public class TeachingPlanningSection extends VerticalLayout {
                     resultsRunId = runId;
                     planResults.showResults(timetables);
                 }));
+    }
+
+    private String progressDetails(TimeTablePlanRunDto.Progress progress) {
+        if (progress == null) {
+            return "";
+        }
+        StringBuilder details = new StringBuilder(" — ")
+                .append(progress.phase() == null ? "Planning" : progress.phase())
+                .append(": ").append(progress.solutions()).append(" solutions");
+        if (progress.objective() != null) {
+            details.append(", objective ").append(progress.objective());
+        }
+        if (progress.bound() != null) {
+            details.append(", bound ").append(progress.bound());
+        }
+        if (progress.gap() != null) {
+            details.append(", gap ").append(progress.gap() * 100.0).append('%');
+        }
+        details.append(", ").append(progress.elapsedMs()).append(" ms");
+        return details.toString();
     }
 
     private void startPlanPolling() {

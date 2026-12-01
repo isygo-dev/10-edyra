@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.time.Instant;
+import java.util.Map;
 
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -25,4 +26,22 @@ public class TimeTablePlanRunDto extends AuditableDto {
     private String message;
     private Integer generatedTimetableCount;
     private Instant appliedAt;
+    private Instant startedAt;
+    private Instant finishedAt;
+    private Progress progress;
+    private Double objective;
+    private Map<String, Object> metrics;
+    private boolean resultAvailable;
+    private String profile;
+    private String scenarioId;
+
+    public record Progress(
+            String phase,
+            int tier,
+            int solutions,
+            Double objective,
+            Double bound,
+            Double gap,
+            long elapsedMs) {
+    }
 }

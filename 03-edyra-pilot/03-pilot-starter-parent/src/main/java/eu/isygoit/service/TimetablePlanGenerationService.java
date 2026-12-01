@@ -1,7 +1,9 @@
 package eu.isygoit.service;
 
-import eu.isygoit.api.PlanJobServiceApi;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.isygoit.dto.data.PlanJobDto;
+import eu.isygoit.dto.data.PlanJobStatusDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.dto.request.PlanningRequest;
@@ -15,21 +17,28 @@ import eu.isygoit.enums.IEnumSolverStatus;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.exception.TimetablePlanException;
+import eu.isygoit.i18n.service.LocaleService;
 import eu.isygoit.model.*;
+import eu.isygoit.remote.plan.PlanJobFeignService;
 import eu.isygoit.repository.*;
 import eu.isygoit.service.impl.TimeTableService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.text.MessageFormat;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
 @Slf4j
@@ -39,16 +48,20 @@ public class TimetablePlanGenerationService {
     private static final String ROOM_ROLE = "room";
     private static final String ESSENTIAL_SUFFIX = "-essential";
     private static final int LOG_MESSAGE_LENGTH = 300;
+    private static final long UI_STATUS_REFRESH_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(2);
     private final TimeTablePlanRunRepository runRepository;
     private final SchoolYearRepository schoolYearRepository;
     private final SchoolClassRepository schoolClassRepository;
     private final RoomRepository roomRepository;
     private final TeacherRepository teacherRepository;
     private final TimeTableRepository timeTableRepository;
-    private final PlanJobServiceApi planJobClientFeignService;
+    private final PlanJobFeignService planJobClientFeignService;
     private final TimeTableService timeTableService;
     private final TimetablePlanRequestFactory requestFactory;
     private final TimetablePlanDiagnosis diagnosis;
+    private final ObjectMapper objectMapper;
+    private final LocaleService localeService;
+    private final Map<RunKey, Long> lastUiStatusFetch = new ConcurrentHashMap<>();
 
     public TimetablePlanGenerationService(TimeTablePlanRunRepository runRepository,
                                           SchoolYearRepository schoolYearRepository,
@@ -56,10 +69,12 @@ public class TimetablePlanGenerationService {
                                           RoomRepository roomRepository,
                                           TeacherRepository teacherRepository,
                                           TimeTableRepository timeTableRepository,
-                                          PlanJobServiceApi planJobClientFeignService,
+                                          PlanJobFeignService planJobClientFeignService,
                                           TimeTableService timeTableService,
                                           TimetablePlanRequestFactory requestFactory,
-                                          TimetablePlanDiagnosis diagnosis) {
+                                          TimetablePlanDiagnosis diagnosis,
+                                          ObjectMapper objectMapper,
+                                          LocaleService localeService) {
         this.runRepository = runRepository;
         this.schoolYearRepository = schoolYearRepository;
         this.schoolClassRepository = schoolClassRepository;
@@ -70,6 +85,8 @@ public class TimetablePlanGenerationService {
         this.timeTableService = timeTableService;
         this.requestFactory = requestFactory;
         this.diagnosis = diagnosis;
+        this.objectMapper = objectMapper;
+        this.localeService = localeService;
     }
 
     /**
@@ -140,59 +157,196 @@ public class TimetablePlanGenerationService {
 
     @Transactional
     public TimeTablePlanRunDto refresh(String tenant, Long runId) {
-        TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId)
+        TimeTablePlanRun run = runRepository.lockByTenantAndId(tenant, runId)
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
-        if (run.getAppliedAt() != null || run.getResultStatus() != null || isTerminal(run.getStatus())) {
-            if (run.getAppliedAt() != null || !"SUCCEEDED".equals(run.getStatus())) {
-                return toDto(run);
-            }
+        if (run.getAppliedAt() != null || (isTerminal(run.getStatus())
+                && !("SUCCEEDED".equals(run.getStatus()) && run.getResultStatus() == null))) {
+            return toDto(run);
         }
 
-        ResponseEntity<PlanJobDto> response = planJobClientFeignService.findById(run.getPlanJobId());
-        PlanJobDto job = response == null ? null : response.getBody();
-        // A poll every few seconds: the status is only worth an INFO line when it changes, the body (the whole
-        // request and result, over a megabyte for a school) is kept for DEBUG.
+        ResponseEntity<PlanJobStatusDto> response = planJobClientFeignService.getStatus(run.getPlanJobId());
+        PlanJobStatusDto status = response == null ? null : response.getBody();
         String previousStatus = run.getStatus();
-        if (job != null && job.getStatus() != null && !job.getStatus().name().equals(previousStatus)) {
-            log.info("Plan job response tenant={} planJobId={} httpStatus={} {}",
-                    tenant, run.getPlanJobId(), response.getStatusCode(), describe(job));
+        if (status != null && status.status() != null && !status.status().name().equals(previousStatus)) {
+            log.info("Plan job status tenant={} planJobId={} httpStatus={} status={} resultStatus={} "
+                            + "resultAvailable={} errorCode={}",
+                    tenant, run.getPlanJobId(), response.getStatusCode(), status.status(), status.resultStatus(),
+                    status.resultAvailable(), status.errorCode());
         } else {
-            log.debug("Plan job response tenant={} planJobId={} httpStatus={} {}",
-                    tenant, run.getPlanJobId(), response == null ? null : response.getStatusCode(), describe(job));
+            log.debug("Plan job status tenant={} planJobId={} httpStatus={} status={} resultStatus={} "
+                            + "resultAvailable={}",
+                    tenant, run.getPlanJobId(), response == null ? null : response.getStatusCode(),
+                    status == null ? null : status.status(), status == null ? null : status.resultStatus(),
+                    status != null && status.resultAvailable());
         }
-        log.trace("Plan job response body planJobId={} body={}", run.getPlanJobId(), job);
         if (response == null || !response.getStatusCode().is2xxSuccessful()
-                || job == null || job.getStatus() == null) {
+                || status == null || status.status() == null) {
             throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noJob",
                     "Plan did not return the requested job.");
         }
-        run.setStatus(job.getStatus().name());
-        run.setMessage(job.getMessage());
-        if (job.getStatus() == IEnumJobStatusCode.Types.INFEASIBLE) {
-            run.setMessage(explain(() -> diagnosis.infeasible(job, job.getResult()), job.getMessage()));
-        } else if (job.getStatus() == IEnumJobStatusCode.Types.FAILED) {
-            if (retryEssential(tenant, run, job)) {
-                return toDto(runRepository.save(run));
+        run.setStatus(status.status().name());
+        run.setMessage(status.message());
+        run.setResultStatus(status.resultStatus());
+        run.setStartedAt(status.startedAt());
+        run.setFinishedAt(status.completedAt());
+        run.setObjective(status.objective());
+        run.setResultAvailable(status.resultAvailable());
+        run.setProgressJson(toJsonObject(status.progress()));
+
+        PlanJobDto job = jobFromStatus(status);
+        if (status.status() == IEnumJobStatusCode.Types.INFEASIBLE) {
+            job = getJobWithIncludes(run.getPlanJobId(), "diagnostics", job);
+            PlanJobDto infeasibleJob = job;
+            run.setMessage(explain(
+                    () -> diagnosis.infeasible(infeasibleJob, infeasibleJob.getResult()), status.message()));
+        } else if (status.status() == IEnumJobStatusCode.Types.FAILED) {
+            if ("SOLVER_UNKNOWN".equals(status.errorCode())) {
+                job.setRequest(getRequestIfAvailable(run.getPlanJobId()));
             }
-            run.setMessage(explain(() -> diagnosis.failed(job), job.getMessage()));
-        } else if (job.getStatus() == IEnumJobStatusCode.Types.SUCCEEDED) {
-            SolveResult result = job.getResult();
-            if (result == null || result.status() == null) {
+            if (retryEssential(tenant, run, job)) {
+                TimeTablePlanRun saved = runRepository.save(run);
+                lastUiStatusFetch.remove(new RunKey(tenant, runId));
+                return toDto(saved);
+            }
+            PlanJobDto failedJob = job;
+            run.setMessage(explain(() -> diagnosis.failed(failedJob), status.message()));
+        } else if (status.status() == IEnumJobStatusCode.Types.SUCCEEDED) {
+            if (!status.resultAvailable()) {
                 run.setResultStatus("NO_RESULT");
-                run.setMessage(explain(() -> diagnosis.noResult(job),
-                        "The Plan job completed without a solve result; no drafts were created."));
+                PlanJobDto noResultJob = job;
+                run.setMessage(explain(() -> diagnosis.noResult(noResultJob),
+                        message("timetable.plan.diagnosis.noResult.summary")));
             } else {
-                run.setResultStatus(result.status().name());
-                if (usableSolution(result)) {
-                    applyResult(tenant, run, job, result);
+                SolveResult result = getRequiredResult(run.getPlanJobId());
+                job.setResult(result);
+                job.setRequest(getRequiredRequest(run.getPlanJobId()));
+                PlanJobDto resultJob = job;
+                if (result == null || result.status() == null) {
+                    run.setResultStatus("NO_RESULT");
+                    run.setMessage(explain(() -> diagnosis.noResult(resultJob),
+                            message("timetable.plan.diagnosis.noResult.summary")));
                 } else {
-                    run.setMessage(explain(() -> diagnosis.noUsableSolution(job, result),
-                            "Plan completed with " + result.status().name() + "; no timetable drafts were created."));
+                    run.setResultStatus(result.status().name());
+                    run.setPlanMetricsJson(toJsonObject(result.metrics()));
+                    if (usableSolution(result)) {
+                        applyResult(tenant, run, resultJob, result);
+                    } else {
+                        run.setMessage(explain(() -> diagnosis.noUsableSolution(resultJob, result),
+                                message("timetable.plan.diagnosis.unknown.summary", result.status().name())));
+                    }
                 }
             }
         }
-        return toDto(runRepository.save(run));
+        TimeTablePlanRun saved = runRepository.save(run);
+        RunKey key = new RunKey(tenant, runId);
+        if (isTerminal(saved.getStatus())) {
+            lastUiStatusFetch.remove(key);
+        } else {
+            lastUiStatusFetch.put(key, System.nanoTime());
+        }
+        return toDto(saved);
+    }
+
+    @Transactional
+    public TimeTablePlanRunDto getRunForUi(String tenant, Long runId) {
+        TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId)
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
+                        "Timetable Plan run not found."));
+        boolean needsTerminalResult = "SUCCEEDED".equals(run.getStatus())
+                && run.getAppliedAt() == null && run.getResultStatus() == null;
+        if (run.getAppliedAt() != null || (isTerminal(run.getStatus()) && !needsTerminalResult)) {
+            lastUiStatusFetch.remove(new RunKey(tenant, runId));
+            return toDto(run);
+        }
+        RunKey key = new RunKey(tenant, runId);
+        long now = System.nanoTime();
+        AtomicBoolean refreshClaimed = new AtomicBoolean();
+        lastUiStatusFetch.compute(key, (ignored, lastFetch) -> {
+            if (lastFetch == null || now - lastFetch >= UI_STATUS_REFRESH_INTERVAL_NANOS) {
+                refreshClaimed.set(true);
+                return now;
+            }
+            return lastFetch;
+        });
+        return refreshClaimed.get() ? refresh(tenant, runId) : toDto(run);
+    }
+
+    @Transactional
+    public void refreshForPlanJobEvent(String tenant, Long planJobId) {
+        if (tenant == null || tenant.isBlank() || planJobId == null) {
+            log.warn("Ignoring malformed Plan job event tenant={} planJobId={}", tenant, planJobId);
+            return;
+        }
+        runRepository.findByTenantAndPlanJobId(tenant, planJobId)
+                .ifPresent(run -> refresh(tenant, run.getId()));
+    }
+
+    private PlanJobDto jobFromStatus(PlanJobStatusDto status) {
+        PlanJobDto job = new PlanJobDto();
+        job.setId(status.id());
+        job.setCode(status.code());
+        job.setStatus(status.status());
+        job.setErrorCode(status.errorCode());
+        job.setMessage(status.message());
+        return job;
+    }
+
+    private PlanJobDto getJobWithIncludes(Long jobId, String includes, PlanJobDto fallback) {
+        ResponseEntity<PlanJobDto> response = planJobClientFeignService.getWithIncludes(jobId, includes);
+        return response != null && response.getStatusCode().is2xxSuccessful() && response.getBody() != null
+                ? response.getBody() : fallback;
+    }
+
+    private PlanningRequest getRequestIfAvailable(Long jobId) {
+        ResponseEntity<PlanningRequest> response = planJobClientFeignService.getRequest(jobId);
+        return response != null && response.getStatusCode().is2xxSuccessful() ? response.getBody() : null;
+    }
+
+    private PlanningRequest getRequiredRequest(Long jobId) {
+        PlanningRequest request = getRequestIfAvailable(jobId);
+        if (request == null) {
+            throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noRequest",
+                    "Plan did not return the request needed to apply the result.");
+        }
+        return request;
+    }
+
+    private SolveResult getRequiredResult(Long jobId) {
+        ResponseEntity<SolveResult> response = planJobClientFeignService.getResult(jobId);
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noResult",
+                    "Plan did not return the completed solve result.");
+        }
+        return response.getBody();
+    }
+
+    private Map<String, Object> toJsonObject(Object value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return objectMapper.convertValue(value, new TypeReference<>() {
+            });
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException("Could not convert timetable plan run data to JSON", exception);
+        }
+    }
+
+    private TimeTablePlanRunDto.Progress readProgress(Map<String, Object> json) {
+        if (json == null) {
+            return null;
+        }
+        try {
+            PlanJobStatusDto.Progress progress = objectMapper.convertValue(json, PlanJobStatusDto.Progress.class);
+            return new TimeTablePlanRunDto.Progress(progress.phase(), progress.tier(), progress.solutions(),
+                    progress.objective(), progress.bound(), progress.gap(), progress.elapsedMs());
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException("Could not deserialize timetable plan progress", exception);
+        }
+    }
+
+    private record RunKey(String tenant, Long runId) {
     }
 
     @Transactional(readOnly = true)
@@ -250,16 +404,9 @@ public class TimetablePlanGenerationService {
         }
         if (!report.isValid()) {
             List<ValidationReportDto.Issue> errors = report.getErrors() == null ? List.of() : report.getErrors();
-            String language = languageOf(request);
-            String details = validationDetails(errors, language);
+            String details = validationDetails(errors, request);
             if (!StringUtils.hasText(details)) {
-                details = translated(language,
-                        "Plan rejected the generated timetable request without validation details."
-                                + "\n#> How to fix\n- Review the timetable configuration and its referenced classes, teachers, rooms, slots, and constraints, then retry.",
-                        "Plan a refusé la requête sans fournir de détail de validation."
-                                + "\n#> Comment corriger\n- Vérifiez la configuration et ses classes, enseignants, salles, créneaux et contraintes référencés, puis réessayez.",
-                        "رفض Plan طلب إنشاء الجدول دون تفاصيل تحقق."
-                                + "\n#> طريقة التصحيح\n- راجع إعداد الجدول والصفوف والمعلمين والقاعات والفترات والقيود المشار إليها، ثم أعد المحاولة.");
+                details = message(request, "timetable.plan.generation.validation.noDetails");
             }
             throw new TimetablePlanException(HttpStatus.BAD_REQUEST, "request.planValidation",
                     details, details);
@@ -271,19 +418,18 @@ public class TimetablePlanGenerationService {
         return report.getNormalizedRequest();
     }
 
-    private String validationDetails(List<ValidationReportDto.Issue> errors, String language) {
+    private String validationDetails(List<ValidationReportDto.Issue> errors, PlanningRequest request) {
         List<ValidationReportDto.Issue> present = errors.stream().filter(Objects::nonNull).toList();
         if (present.isEmpty()) {
             return null;
         }
-        StringBuilder details = new StringBuilder(translated(language,
-                "Plan rejected the generated timetable request. Review each error and apply its correction.",
-                "Plan a refusé la requête de génération. Examinez chaque erreur et appliquez la correction proposée.",
-                "رفض Plan طلب إنشاء الجدول. راجع كل خطأ وطبّق التصحيح المقترح."));
+        StringBuilder details = new StringBuilder(message(
+                request, "timetable.plan.generation.validation.summary"));
         for (int index = 0; index < present.size(); index++) {
             ValidationReportDto.Issue issue = present.get(index);
-            details.append("\n# ").append(translated(language, "Error ", "Erreur ", "الخطأ "))
-                    .append(index + 1);
+            details.append("\n# ").append(message(
+                    request, "timetable.plan.generation.validation.errorPrefix",
+                    String.valueOf(index + 1)));
             if (StringUtils.hasText(issue.getCode())) {
                 details.append(" — ").append(issue.getCode());
             }
@@ -291,103 +437,77 @@ public class TimetablePlanGenerationService {
             if (StringUtils.hasText(issue.getPath())) {
                 details.append(issue.getPath()).append(": ");
             }
-            details.append(localizedIssueMessage(language, issue));
+            details.append(localizedIssueMessage(request, issue));
             if (StringUtils.hasText(issue.getRemediation())) {
-                details.append("\n#> ").append(translated(language, "How to fix", "Comment corriger",
-                                "طريقة التصحيح"))
+                details.append("\n#> ").append(message(
+                                request, "timetable.plan.generation.validation.howToFix"))
                         .append("\n- ").append(issue.getRemediation());
             }
             if (issue.getArgs() != null && !issue.getArgs().isEmpty()) {
-                details.append("\n#> ").append(translated(language, "Plan details",
-                                "Détails Plan", "تفاصيل Plan"))
+                details.append("\n#> ").append(message(
+                                request, "timetable.plan.generation.validation.planDetails"))
                         .append("\n- ").append(issue.getArgs());
             }
         }
         return details.toString();
     }
 
-    private String localizedIssueMessage(String language, ValidationReportDto.Issue issue) {
-        return switch (Objects.toString(issue.getCode(), "")) {
-            case "MISSING_REQUIRED_FIELD" -> translated(language, "A required value is missing.",
-                    "Une valeur obligatoire est manquante.", "قيمة مطلوبة غير موجودة.");
-            case "LIMIT_EXCEEDED" -> translated(language, "The request exceeds a configured Plan service limit.",
-                    "La requête dépasse une limite configurée du service Plan.",
-                    "يتجاوز الطلب أحد الحدود المهيأة في خدمة Plan.");
-            case "UNKNOWN_REFERENCE" -> translated(language, "A referenced item does not exist in the request.",
-                    "Un élément référencé n'existe pas dans la requête.",
-                    "العنصر المشار إليه غير موجود في الطلب.");
-            case "DUPLICATE_ID" -> translated(language, "An identifier is duplicated.",
-                    "Un identifiant est utilisé plusieurs fois.", "يوجد معرّف مكرر.");
-            case "TIME_NOT_ALIGNED" -> translated(language, "A time point is not aligned to the Plan time grid.",
-                    "Un point temporel n'est pas aligné sur la grille de temps Plan.",
-                    "إحدى نقاط الوقت غير متوافقة مع شبكة الزمن في Plan.");
-            case "TIME_OUT_OF_HORIZON" -> translated(language, "A time point is outside the planning horizon.",
-                    "Un point temporel se trouve hors de l'horizon de planification.",
-                    "إحدى نقاط الوقت خارج أفق التخطيط.");
-            case "INVALID_TIMEZONE" -> translated(language, "The time-zone identifier is invalid.",
-                    "L'identifiant du fuseau horaire est invalide.", "معرّف المنطقة الزمنية غير صالح.");
-            case "INVALID_HORIZON", "HORIZON_TOO_LARGE" -> translated(language,
-                    "The planning horizon is invalid or exceeds its configured limit.",
-                    "L'horizon de planification est invalide ou dépasse la limite configurée.",
-                    "أفق التخطيط غير صالح أو يتجاوز الحد المهيأ.");
-            case "CALENDAR_INVALID" -> translated(language, "A calendar interval or time zone is invalid.",
-                    "Un intervalle ou un fuseau horaire du calendrier est invalide.",
-                    "إحدى فترات التقويم أو منطقته الزمنية غير صالحة.");
-            case "INVALID_DURATION", "DURATION_REQUIRED" -> translated(language,
-                    "A task duration is missing or invalid.", "La durée d'une tâche est absente ou invalide.",
-                    "مدة إحدى المهام مفقودة أو غير صالحة.");
-            case "INVALID_CAPACITY", "INVALID_DEMAND" -> translated(language,
-                    "A resource capacity or task demand is invalid.",
-                    "La capacité d'une ressource ou la demande d'une tâche est invalide.",
-                    "سعة أحد الموارد أو طلب إحدى المهام غير صالح.");
-            case "UNKNOWN_SOLVER" -> translated(language, "The selected solver is not available.",
-                    "Le solveur sélectionné n'est pas disponible.", "المحلّل المحدد غير متاح.");
+    private String localizedIssueMessage(PlanningRequest request, ValidationReportDto.Issue issue) {
+        String key = switch (Objects.toString(issue.getCode(), "")) {
+            case "MISSING_REQUIRED_FIELD" -> "missingRequired";
+            case "LIMIT_EXCEEDED" -> "limitExceeded";
+            case "UNKNOWN_REFERENCE" -> "unknownReference";
+            case "DUPLICATE_ID" -> "duplicateId";
+            case "TIME_NOT_ALIGNED" -> "timeNotAligned";
+            case "TIME_OUT_OF_HORIZON" -> "timeOutOfHorizon";
+            case "INVALID_TIMEZONE" -> "invalidTimezone";
+            case "INVALID_HORIZON", "HORIZON_TOO_LARGE" -> "invalidHorizon";
+            case "CALENDAR_INVALID" -> "invalidCalendar";
+            case "INVALID_DURATION", "DURATION_REQUIRED" -> "invalidDuration";
+            case "INVALID_CAPACITY", "INVALID_DEMAND" -> "invalidCapacity";
+            case "UNKNOWN_SOLVER" -> "unknownSolver";
             case "ENGINE_UNSUPPORTED_FEATURE", "ENGINE_UNSUPPORTED_CONSTRAINT",
-                 "ENGINE_UNSUPPORTED_ENFORCEMENT", "ENGINE_UNSUPPORTED_OBJECTIVE" ->
-                    translated(language, "The selected solver does not support a request feature.",
-                            "Le solveur sélectionné ne prend pas en charge une fonctionnalité de la requête.",
-                            "المحلّل المحدد لا يدعم إحدى ميزات الطلب.");
-            case "PRECEDENCE_CYCLE" -> translated(language, "Task precedence links form a cycle.",
-                    "Les liens de précédence entre tâches forment un cycle.",
-                    "روابط أسبقية المهام تشكّل دورة.");
-            case "INVALID_SCOPE" -> translated(language, "A constraint scope is invalid.",
-                    "La portée d'une contrainte est invalide.", "نطاق إحدى القواعد غير صالح.");
-            case "INVALID_REQUIREMENT" -> translated(language, "A task resource requirement is invalid.",
-                    "Une exigence de ressource d'une tâche est invalide.",
-                    "متطلب المورد لإحدى المهام غير صالح.");
-            case "INVALID_INITIAL_SOLUTION" -> translated(language, "The supplied initial assignment is invalid.",
-                    "L'affectation initiale fournie est invalide.",
-                    "التعيين الابتدائي المقدم غير صالح.");
-            case "UNSUPPORTED_SCHEMA_VERSION" -> translated(language,
-                    "The Plan request schema version is not supported.",
-                    "La version du schéma de requête Plan n'est pas prise en charge.",
-                    "إصدار مخطط طلب Plan غير مدعوم.");
-            default -> translated(language, "The Plan request contains an invalid value.",
-                    "La requête Plan contient une valeur invalide.",
-                    "يحتوي طلب Plan على قيمة غير صالحة.");
+                 "ENGINE_UNSUPPORTED_ENFORCEMENT", "ENGINE_UNSUPPORTED_OBJECTIVE" -> "unsupportedFeature";
+            case "PRECEDENCE_CYCLE" -> "precedenceCycle";
+            case "INVALID_SCOPE" -> "invalidScope";
+            case "INVALID_REQUIREMENT" -> "invalidRequirement";
+            case "INVALID_INITIAL_SOLUTION" -> "invalidInitialSolution";
+            case "UNSUPPORTED_SCHEMA_VERSION" -> "unsupportedSchemaVersion";
+            default -> "invalidValue";
         };
+        return message(request, "timetable.plan.generation.validation.issue." + key);
     }
 
-    private String translated(String language, String english, String french, String arabic) {
-        String normalized = language == null ? "en" : language.trim().toLowerCase(Locale.ROOT);
-        if (normalized.startsWith("fr")) {
-            return french;
-        }
-        if (normalized.startsWith("ar")) {
-            return arabic;
-        }
-        return english;
+    private Locale localeOf(PlanningRequest request) {
+        String language = request == null || request.meta() == null || !StringUtils.hasText(request.meta().locale())
+                ? "en" : request.meta().locale();
+        return Locale.forLanguageTag(language.replace('_', '-'));
     }
 
-    private String languageOf(PlanningRequest request) {
-        return request == null || request.meta() == null ? "en" : request.meta().locale();
+    private String message(PlanningRequest request, String key, Object... args) {
+        return message(localeOf(request), key, args);
+    }
+
+    private String message(String key, Object... args) {
+        return message(LocaleContextHolder.getLocale(), key, args);
+    }
+
+    private String message(Locale locale, String key, Object... args) {
+        String pattern = localeService.getMessage(key, locale);
+        if (!StringUtils.hasText(pattern) || pattern.equals(key)) {
+            pattern = localeService.getMessage(key, Locale.ENGLISH);
+        }
+        if (!StringUtils.hasText(pattern) || pattern.equals(key)) {
+            throw new IllegalStateException("Missing translation for " + key);
+        }
+        return args == null || args.length == 0 ? pattern : new MessageFormat(pattern, locale).format(args);
     }
 
     private void applyResult(String tenant, TimeTablePlanRun run, PlanJobDto job, SolveResult result) {
         if (job.getRequest() == null || job.getRequest().meta() == null
                 || job.getRequest().tasks().isEmpty()) {
             run.setStatus("APPLY_FAILED");
-            run.setMessage(applyFailure("job", job, result, "The Plan job request is unavailable; no drafts were created."));
+            run.setMessage(applyFailure("job", job, result));
             return;
         }
         Map<String, Task> tasksById = new HashMap<>();
@@ -396,7 +516,7 @@ public class TimetablePlanGenerationService {
                 || !result.solution().unassignedTasks().isEmpty()
                 || !result.solution().hardViolations().isEmpty()) {
             run.setStatus("APPLY_FAILED");
-            run.setMessage(applyFailure("incomplete", job, result, "The Plan result does not contain every required session; no drafts were created."));
+            run.setMessage(applyFailure("incomplete", job, result));
             return;
         }
 
@@ -415,13 +535,13 @@ public class TimetablePlanGenerationService {
         for (Assignment assignment : result.solution().assignments()) {
             if (!assignedTaskIds.add(assignment.taskId())) {
                 run.setStatus("APPLY_FAILED");
-                run.setMessage(applyFailure("duplicate", job, result, "The Plan result contains a duplicate session; no drafts were created."));
+                run.setMessage(applyFailure("duplicate", job, result));
                 return;
             }
             Task task = tasksById.get(assignment.taskId());
             if (task == null || task.attributes() == null) {
                 run.setStatus("APPLY_FAILED");
-                run.setMessage(applyFailure("unknownSession", job, result, "The Plan result references an unknown session; no drafts were created."));
+                run.setMessage(applyFailure("unknownSession", job, result));
                 return;
             }
             String teacher = resourceCode(assignment, TEACHER_ROLE, "teacher:");
@@ -430,20 +550,20 @@ public class TimetablePlanGenerationService {
             if (teacher == null || room == null || !(classValue instanceof List<?> classCodes)
                     || classCodes.isEmpty()) {
                 run.setStatus("APPLY_FAILED");
-                run.setMessage(applyFailure("missingResource", job, result, "The Plan result is missing a teacher, room, or class; no drafts were created."));
+                run.setMessage(applyFailure("missingResource", job, result));
                 return;
             }
 
             if (assignment.start() == null || assignment.end() == null) {
                 run.setStatus("APPLY_FAILED");
-                run.setMessage(applyFailure("missingTime", job, result, "The Plan result is missing a session time; no drafts were created."));
+                run.setMessage(applyFailure("missingTime", job, result));
                 return;
             }
             LocalDateTime start = assignment.start().atZone(zone).toLocalDateTime();
             LocalDateTime end = assignment.end().atZone(zone).toLocalDateTime();
             if (!start.toLocalDate().equals(end.toLocalDate()) || !start.isBefore(end)) {
                 run.setStatus("APPLY_FAILED");
-                run.setMessage(applyFailure("crossesDay", job, result, "The Plan result contains a session crossing a day boundary; no drafts were created."));
+                run.setMessage(applyFailure("crossesDay", job, result));
                 return;
             }
             Integer expectedHeadcount = task.attributes().get("expectedHeadcount") instanceof Number number
@@ -457,8 +577,7 @@ public class TimetablePlanGenerationService {
                 SchoolClass schoolClass = classesByCode.get(normalize(classCode));
                 if (schoolClass == null) {
                     run.setStatus("APPLY_FAILED");
-                    run.setMessage(applyFailure("outsideYear", job, result,
-                            "The Plan result refers to a class outside the active school year; no drafts were created."));
+                    run.setMessage(applyFailure("outsideYear", job, result));
                     return;
                 }
 
@@ -487,7 +606,7 @@ public class TimetablePlanGenerationService {
         if (slotsByClass.size() != classesByCode.size()
                 || !slotsByClass.keySet().containsAll(classesByCode.keySet())) {
             run.setStatus("APPLY_FAILED");
-            run.setMessage(applyFailure("notEveryClass", job, result, "The Plan result does not cover every active class; no drafts were created."));
+            run.setMessage(applyFailure("notEveryClass", job, result));
             return;
         }
 
@@ -510,9 +629,10 @@ public class TimetablePlanGenerationService {
         run.setGeneratedTimetableCount(classesByCode.size());
         run.setAppliedAt(Instant.now());
         run.setMessage(simplifiedRetry(job)
-                ? explain(() -> diagnosis.simplifiedDone(), "Draft timetables were created from a simplified search.")
+                ? explain(() -> diagnosis.simplifiedDone(),
+                        message("timetable.plan.diagnosis.simplified.done"))
                 : explain(() -> diagnosis.relaxed(job, result),
-                "Draft timetables were created for all active classes."));
+                        message("timetable.plan.generation.applied")));
     }
 
     private String resourceCode(Assignment assignment, String role, String prefix) {
@@ -554,6 +674,15 @@ public class TimetablePlanGenerationService {
             }
             run.setPlanJobId(retry.getId());
             run.setStatus(retry.getStatus().name());
+            run.setResultStatus(null);
+            run.setStartedAt(null);
+            run.setFinishedAt(null);
+            run.setProgressJson(null);
+            run.setPlanMetricsJson(null);
+            run.setObjective(null);
+            run.setResultAvailable(false);
+            run.setAppliedAt(null);
+            run.setGeneratedTimetableCount(0);
             run.setMessage(explain(() -> diagnosis.retried(), retry.getMessage()));
             return true;
         } catch (RuntimeException e) {
@@ -572,8 +701,10 @@ public class TimetablePlanGenerationService {
                 && job.getRequest().meta().clientRef().endsWith(ESSENTIAL_SUFFIX);
     }
 
-    private String applyFailure(String reason, PlanJobDto job, SolveResult result, String fallback) {
-        return explain(() -> diagnosis.applyFailed(reason, job, result), fallback);
+    private String applyFailure(String reason, PlanJobDto job, SolveResult result) {
+        Locale locale = job == null ? LocaleContextHolder.getLocale() : localeOf(job.getRequest());
+        return explain(() -> diagnosis.applyFailed(reason, job, result),
+                message(locale, "timetable.plan.diagnosis.apply." + reason));
     }
 
     /**
@@ -624,6 +755,14 @@ public class TimetablePlanGenerationService {
                 .message(run.getMessage())
                 .generatedTimetableCount(run.getGeneratedTimetableCount())
                 .appliedAt(run.getAppliedAt())
+                .startedAt(run.getStartedAt())
+                .finishedAt(run.getFinishedAt())
+                .progress(readProgress(run.getProgressJson()))
+                .objective(run.getObjective())
+                .metrics(run.getPlanMetricsJson())
+                .resultAvailable(run.isResultAvailable())
+                .profile(run.getProfile())
+                .scenarioId(run.getScenarioId())
                 .build();
     }
 }

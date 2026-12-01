@@ -1,10 +1,15 @@
 package eu.isygoit.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.isygoit.dto.data.PlanJobStatusDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
+import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.dto.request.PlanningMeta;
 import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.response.ValidationReportDto;
+import eu.isygoit.enums.IEnumJobStatusCode;
 import eu.isygoit.exception.TimetablePlanException;
+import eu.isygoit.i18n.service.LocaleService;
 import eu.isygoit.model.TimeTablePlanRun;
 import eu.isygoit.remote.plan.PlanJobFeignService;
 import eu.isygoit.repository.*;
@@ -16,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,6 +33,7 @@ class TimetablePlanGenerationServiceTest {
     private TimeTableRepository timeTableRepository;
     private PlanJobFeignService planJobFeignService;
     private TimetablePlanRequestFactory requestFactory;
+    private LocaleService localeService;
     private TimetablePlanGenerationService service;
 
     @BeforeEach
@@ -35,10 +42,26 @@ class TimetablePlanGenerationServiceTest {
         timeTableRepository = mock(TimeTableRepository.class);
         planJobFeignService = mock(PlanJobFeignService.class);
         requestFactory = mock(TimetablePlanRequestFactory.class);
+        localeService = mock(LocaleService.class);
+        when(localeService.getMessage(anyString(), any(Locale.class))).thenAnswer(invocation -> {
+            String key = invocation.getArgument(0);
+            Locale locale = invocation.getArgument(1);
+            return switch (key) {
+                case "timetable.plan.generation.validation.summary" ->
+                        "localized-summary-" + locale.getLanguage();
+                case "timetable.plan.generation.validation.errorPrefix" ->
+                        "localized-error-{0}-" + locale.getLanguage();
+                case "timetable.plan.generation.validation.issue.unknownReference" ->
+                        "localized-unknown-reference-" + locale.getLanguage();
+                case "timetable.plan.generation.validation.howToFix" ->
+                        "localized-how-to-fix-" + locale.getLanguage();
+                default -> key;
+            };
+        });
         service = new TimetablePlanGenerationService(runRepository, mock(SchoolYearRepository.class),
                 mock(SchoolClassRepository.class), mock(RoomRepository.class), mock(TeacherRepository.class),
-                timeTableRepository, planJobFeignService,
-                mock(TimeTableService.class), requestFactory, mock(TimetablePlanDiagnosis.class));
+                timeTableRepository, planJobFeignService, mock(TimeTableService.class), requestFactory,
+                mock(TimetablePlanDiagnosis.class), new ObjectMapper(), localeService);
     }
 
     @Test
@@ -111,9 +134,7 @@ class TimetablePlanGenerationServiceTest {
                     .code("UNKNOWN_REFERENCE")
                     .severity("ERROR")
                     .path("tasks[0].requirements[0].selector")
-                    .remediation(locale.startsWith("fr")
-                            ? "Utilisez un identifiant présent dans la requête."
-                            : "استخدم معرّفاً موجوداً في الطلب.")
+                    .remediation("remediation supplied by Plan")
                     .build()));
             when(requestFactory.create("school-a", input)).thenReturn(generated);
             when(planJobFeignService.validate(generated)).thenReturn(ResponseEntity.ok(report));
@@ -121,12 +142,14 @@ class TimetablePlanGenerationServiceTest {
             TimetablePlanException exception = assertThrows(TimetablePlanException.class,
                     () -> service.generate("school-a", input));
 
-            assertTrue(exception.getMessage().contains(locale.startsWith("fr")
-                    ? "Erreur 1" : "الخطأ 1"));
-            assertTrue(exception.getMessage().contains(locale.startsWith("fr")
-                    ? "Un élément référencé" : "العنصر المشار إليه"));
-            assertTrue(exception.getMessage().contains(locale.startsWith("fr")
-                    ? "Utilisez un identifiant" : "استخدم معرّفاً"));
+            String language = locale.startsWith("fr") ? "fr" : "ar";
+            assertTrue(exception.getMessage().contains("localized-summary-" + language));
+            assertTrue(exception.getMessage().contains("localized-error-1-" + language));
+            assertTrue(exception.getMessage().contains("localized-unknown-reference-" + language));
+            assertTrue(exception.getMessage().contains("localized-how-to-fix-" + language));
+            assertTrue(exception.getMessage().contains("remediation supplied by Plan"));
+            verify(localeService).getMessage("timetable.plan.generation.validation.summary",
+                    Locale.forLanguageTag(locale));
         }
     }
 
@@ -149,6 +172,46 @@ class TimetablePlanGenerationServiceTest {
 
         assertEquals(List.of(), service.findTimetablesForRun("school-a", 1L));
         verifyNoInteractions(timeTableRepository);
+    }
+
+    @Test
+    void refreshUsesLightweightStatusAndPersistsProgress() {
+        TimeTablePlanRun run = existingRun("2026-2027");
+        when(runRepository.lockByTenantAndId("school-a", 1L)).thenReturn(Optional.of(run));
+        when(runRepository.save(any(TimeTablePlanRun.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        PlanJobStatusDto status = new PlanJobStatusDto(
+                42L, "job-42", IEnumJobStatusCode.Types.SOLVING, "cp_sat",
+                Instant.now(), Instant.now(), null, null, "Solving", false, null, 42.0,
+                new PlanJobStatusDto.Progress("SEARCH", 1, 3, 42.0, 40.0, 0.05, 2_000), 1);
+        when(planJobFeignService.getStatus(42L)).thenReturn(ResponseEntity.ok(status));
+
+        TimeTablePlanRunDto result = service.refresh("school-a", 1L);
+
+        assertEquals("SOLVING", result.getStatus());
+        assertEquals("SEARCH", result.getProgress().phase());
+        assertEquals(3, result.getProgress().solutions());
+        assertEquals(42.0, result.getObjective());
+        verify(planJobFeignService).getStatus(42L);
+        verify(planJobFeignService, never()).findById(42L);
+    }
+
+    @Test
+    void uiRunEndpointThrottlesPlanStatusReadsToTwoSeconds() {
+        TimeTablePlanRun run = existingRun("2026-2027");
+        when(runRepository.findByTenantAndId("school-a", 1L)).thenReturn(Optional.of(run));
+        when(runRepository.lockByTenantAndId("school-a", 1L)).thenReturn(Optional.of(run));
+        when(runRepository.save(any(TimeTablePlanRun.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        PlanJobStatusDto status = new PlanJobStatusDto(
+                42L, "job-42", IEnumJobStatusCode.Types.SOLVING, "cp_sat",
+                Instant.now(), Instant.now(), null, null, "Solving", false, null, null, null, 1);
+        when(planJobFeignService.getStatus(42L)).thenReturn(ResponseEntity.ok(status));
+
+        service.getRunForUi("school-a", 1L);
+        service.getRunForUi("school-a", 1L);
+
+        verify(planJobFeignService, times(1)).getStatus(42L);
     }
 
     private TimeTablePlanRun existingRun(String schoolYear) {
