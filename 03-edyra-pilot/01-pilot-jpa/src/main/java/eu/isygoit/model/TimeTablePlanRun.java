@@ -110,6 +110,10 @@ public class TimeTablePlanRun extends AuditableEntity<Long> implements ITenantAs
     @Column(name = SchemaColumnConstantName.C_PLAN_PROFILE, length = 64)
     private String profile;
 
+    @ColumnDefault("'FULL'")
+    @Column(name = SchemaColumnConstantName.C_PLAN_MODE, length = 16, nullable = false)
+    private String mode;
+
     @Column(name = SchemaColumnConstantName.C_PLAN_SCENARIO_ID, length = 128)
     private String scenarioId;
 }

@@ -33,6 +33,7 @@ public class TimeTablePlanRunDto extends AuditableDto {
     private Map<String, Object> metrics;
     private boolean resultAvailable;
     private String profile;
+    private String mode;
     private String scenarioId;
 
     public record Progress(

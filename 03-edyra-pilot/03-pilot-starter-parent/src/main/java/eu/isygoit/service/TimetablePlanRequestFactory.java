@@ -12,7 +12,12 @@ import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.i18n.service.LocaleService;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
+import eu.isygoit.service.plan.request.CalendarBuilder;
+import eu.isygoit.service.plan.request.DayPlan;
 import eu.isygoit.service.plan.request.PlanMode;
+import eu.isygoit.service.plan.request.SchoolSlotBuilder;
+import eu.isygoit.service.plan.request.TimeRange;
+import eu.isygoit.service.plan.request.TimeRanges;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -47,10 +52,6 @@ public class TimetablePlanRequestFactory {
      */
     private static final int OBJECTIVE_TIER_COMFORT = 1;
     private static final double SOLVER_GAP_TOLERANCE = 0.01;
-    /**
-     * Cost of one rank in the day of a start slot; the objective scale (100) turns it into 10 per rank.
-     */
-    private static final double SLOT_RANK_COST = 0.1;
     private static final int CAPACITY_LISTED_NAMES = 12;
     private static final int CAPACITY_LISTED_SUBJECTS = 6;
 
@@ -224,6 +225,11 @@ public class TimetablePlanRequestFactory {
      * Builds the requested planning mode. {@link PlanMode#ESSENTIAL} keeps only hard rules and may search twice as long.
      */
     public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input, PlanMode mode) {
+        return createWithProfile(tenant, input, mode).request();
+    }
+
+    public BuiltPlanningRequest createWithProfile(
+            String tenant, TimeTablePlanGenerationRequestDto input, PlanMode mode) {
         Objects.requireNonNull(mode, "mode");
         if (mode == PlanMode.REOPTIMIZE) {
             throw badRequest("mode.reoptimizeUnsupported",
@@ -267,7 +273,8 @@ public class TimetablePlanRequestFactory {
                 || configuration.getSlotDurationMinutes() > 1440) {
             throw badRequest("slot.invalid", "The school-wide timetable configuration has no valid slot duration.");
         }
-        Profile levelProfile = profile(levelOf(configuration));
+        int generationLevel = levelOf(configuration);
+        Profile levelProfile = profile(generationLevel);
         // the retry replaces the comfort of the level by the bare hard rules
         boolean simplified = mode == PlanMode.ESSENTIAL || !levelProfile.comfort();
         Map<DayOfWeek, DayPlan> dayPlans = dayPlans(configuration, configuration.getSlotDurationMinutes());
@@ -311,15 +318,16 @@ public class TimetablePlanRequestFactory {
         Horizon horizon = new Horizon(horizonStart, horizonEnd, 60);
         List<Calendar> calendars = new ArrayList<>();
         List<Resource> resources = new ArrayList<>();
-        List<Slot> slots = new ArrayList<>();
-        Map<DayOfWeek, List<Slot>> slotsByDay = createSchoolSlots(dayPlans, weekStartDate, zone,
-                configuration.getSlotDurationMinutes(), slots);
+        SchoolSlotBuilder.BuiltSlots builtSlots = SchoolSlotBuilder.build(
+                dayPlans, weekStartDate, zone, configuration.getSlotDurationMinutes());
+        List<Slot> slots = builtSlots.all();
+        Map<DayOfWeek, List<Slot>> slotsByDay = builtSlots.byDay();
 
         for (SchoolClass schoolClass : classes) {
             String resourceId = CLASS_RESOURCE + schoolClass.getCode();
             String calendarId = "calendar-class-" + safeId(schoolClass.getCode());
-            calendars.add(calendar(calendarId, "Class " + schoolClass.getCode(), zone,
-                    dayPlansToRecurringWindows(dayPlans, Set.of())));
+            calendars.add(CalendarBuilder.calendar(calendarId, "Class " + schoolClass.getCode(), zone,
+                    CalendarBuilder.schoolWindows(dayPlans, Set.of())));
             resources.add(resource(resourceId, "class", label(schoolClass.getName(), schoolClass.getCode()), calendarId,
                     null, null, Set.of("class")));
         }
@@ -330,13 +338,13 @@ public class TimetablePlanRequestFactory {
                 continue;
             }
             TeacherPlanningProfile profile = profilesByTeacher.get(normalize(teacher.getCode()));
-            List<RecurringWindow> windows = teacherWindows(profile, dayPlans, year, zone);
+            List<RecurringWindow> windows = CalendarBuilder.teacherWindows(profile, dayPlans);
             if (windows.isEmpty()) {
                 continue;
             }
             String resourceId = TEACHER_RESOURCE + teacher.getCode();
             String calendarId = "calendar-teacher-" + safeId(teacher.getCode());
-            calendars.add(calendar(calendarId, "Teacher " + teacher.getCode(), zone, windows));
+            calendars.add(CalendarBuilder.calendar(calendarId, "Teacher " + teacher.getCode(), zone, windows));
             teacherCalendarIds.put(normalize(teacher.getCode()), calendarId);
             Integer maxWeeklyTicks = profile == null ? null : profile.getMaxWeeklyMinutes();
             resources.add(resource(resourceId, "teacher", teacherLabel(teacher), calendarId,
@@ -346,13 +354,13 @@ public class TimetablePlanRequestFactory {
         Map<String, String> roomCalendarIds = new HashMap<>();
         Map<String, Integer> sizeCache = classSizes(classes, tenant);
         for (Room room : rooms) {
-            List<RecurringWindow> windows = roomWindows(room, dayPlans, year);
+            List<RecurringWindow> windows = CalendarBuilder.roomWindows(room, dayPlans, year);
             if (windows.isEmpty()) {
                 continue;
             }
             String resourceId = ROOM_RESOURCE + room.getCode();
             String calendarId = "calendar-room-" + safeId(room.getCode());
-            calendars.add(calendar(calendarId, "Room " + room.getCode(), zone, windows));
+            calendars.add(CalendarBuilder.calendar(calendarId, "Room " + room.getCode(), zone, windows));
             roomCalendarIds.put(normalize(room.getCode()), calendarId);
             resources.add(resource(resourceId, "room", label(room.getName(), room.getCode()), calendarId,
                     null, null, Set.of("room")));
@@ -561,8 +569,18 @@ public class TimetablePlanRequestFactory {
         boolean reproducible = Boolean.TRUE.equals(configuration.getGenerationReproducible());
         SolverOptions options = new SolverOptions(SolverOptions.ENGINE_CP_SAT, seconds, 8, 42L,
                 false, List.of(), reproducible, null, gap, null, null, null, null, false);
-        return new PlanningRequest(meta, null, horizon, slots, calendars, List.of(), resources, tasks,
-                constraints, objectives, options, null);
+        PlanningRequest request = new PlanningRequest(meta, null, horizon, slots, calendars, List.of(), resources,
+                tasks, constraints, objectives, options, null);
+        return new BuiltPlanningRequest(request, profileName(generationLevel));
+    }
+
+    static String profileName(int generationLevel) {
+        return switch (generationLevel) {
+            case 1 -> "flexible";
+            case 3 -> "demanding";
+            case 4 -> "strict";
+            default -> "balanced";
+        };
     }
 
     /**
@@ -612,15 +630,15 @@ public class TimetablePlanRequestFactory {
             if (rule == null || rule.getType() != TeacherWeeklyTimeRule.Type.PREFERRED
                     || !"DEFAULT".equalsIgnoreCase(defaultPattern(rule.getWeekPattern()))
                     || rule.getDayOfWeek() == null || rule.getStartTime() == null || rule.getEndTime() == null
-                    || !workingDay(profile, rule.getDayOfWeek())
+                    || !CalendarBuilder.workingDay(profile, rule.getDayOfWeek())
                     || !dayPlans.containsKey(rule.getDayOfWeek())) {
                 ruleIndex++;
                 continue;
             }
             DayPlan dayPlan = dayPlans.get(rule.getDayOfWeek());
-            List<TimeRange> preference = intersect(dayPlan.windows(),
+            List<TimeRange> preference = TimeRanges.intersect(dayPlan.windows(),
                     List.of(new TimeRange(rule.getStartTime(), rule.getEndTime())));
-            List<PreferredWindowsParams.Window> windows = absoluteWindows(
+            List<PreferredWindowsParams.Window> windows = CalendarBuilder.absoluteWindows(
                     rule.getDayOfWeek(), preference, weekStartDate, zone);
             if (!windows.isEmpty()) {
                 constraints.add(new Constraint(
@@ -676,20 +694,10 @@ public class TimetablePlanRequestFactory {
             TimeRange preferred = preferredPeriod == TeachingRequirement.PreferredPeriod.MORNING
                     ? new TimeRange(schedule.getStartTime(), boundary)
                     : new TimeRange(boundary, schedule.getEndTime());
-            List<TimeRange> dailyWindows = intersect(entry.getValue().windows(), List.of(preferred));
-            result.addAll(absoluteWindows(entry.getKey(), dailyWindows, weekStartDate, zone));
+            List<TimeRange> dailyWindows = TimeRanges.intersect(entry.getValue().windows(), List.of(preferred));
+            result.addAll(CalendarBuilder.absoluteWindows(entry.getKey(), dailyWindows, weekStartDate, zone));
         }
         return result;
-    }
-
-    private List<PreferredWindowsParams.Window> absoluteWindows(
-            DayOfWeek day, List<TimeRange> ranges, LocalDate weekStartDate, ZoneId zone) {
-        LocalDate date = weekStartDate.with(TemporalAdjusters.nextOrSame(day));
-        return ranges.stream().filter(range -> range.start().isBefore(range.end()))
-                .map(range -> new PreferredWindowsParams.Window(
-                        date.atTime(range.start()).atZone(zone).toInstant(),
-                        date.atTime(range.end()).atZone(zone).toInstant()))
-                .toList();
     }
 
     private List<Map<String, Object>> windowParams(List<PreferredWindowsParams.Window> windows) {
@@ -866,9 +874,9 @@ public class TimetablePlanRequestFactory {
                         + " must have start and end times with start before end; configured "
                         + schedule.getStartTime() + "–" + schedule.getEndTime() + ".");
             }
-            List<TimeRange> windows = splitAroundBreaks(schedule.getDayOfWeek(),
-                    schedule.getStartTime(), schedule.getEndTime(),
-                    schedule.getBreaks());
+            List<TimeRange> windows = SchoolSlotBuilder.splitAroundBreaks(schedule.getDayOfWeek(),
+                    schedule.getStartTime(), schedule.getEndTime(), schedule.getBreaks(),
+                    (code, reason) -> badRequest(code, reason));
             int longestWindow = windows.stream()
                     .mapToInt(window -> (int) ChronoUnit.MINUTES.between(window.start(), window.end()))
                     .max().orElse(0);
@@ -895,180 +903,6 @@ public class TimetablePlanRequestFactory {
     private int studentCount(String tenant, SchoolClass schoolClass) {
         List<String> students = studentRepository.findCodesInClass(tenant, schoolClass.getCode());
         return students == null ? 0 : students.size();
-    }
-
-    private List<TimeRange> splitAroundBreaks(DayOfWeek day, LocalTime start, LocalTime end,
-                                              List<TimeTableConfigurationDto.BreakPeriod> breaks) {
-        List<TimeRange> result = new ArrayList<>();
-        LocalTime cursor = start;
-        List<TimeTableConfigurationDto.BreakPeriod> ordered = breaks == null ? List.of()
-                : breaks.stream().sorted(Comparator.comparing(
-                TimeTableConfigurationDto.BreakPeriod::getStartTime,
-                Comparator.nullsFirst(Comparator.naturalOrder()))).toList();
-        for (int index = 0; index < ordered.size(); index++) {
-            TimeTableConfigurationDto.BreakPeriod period = ordered.get(index);
-            if (period == null || period.getType() == null
-                    || period.getStartTime() == null || period.getEndTime() == null
-                    || !period.getStartTime().isBefore(period.getEndTime())
-                    || period.getStartTime().isBefore(start) || period.getEndTime().isAfter(end)
-                    || period.getStartTime().isBefore(cursor)) {
-                throw badRequest("week.invalidDay", "Break " + (index + 1) + " on DEFAULT day " + day
-                        + " is invalid or overlaps another interval: "
-                        + (period == null ? "missing break data"
-                        : Objects.toString(period.getStartTime(), "missing start") + "–"
-                        + Objects.toString(period.getEndTime(), "missing end"))
-                        + " within " + start + "–" + end + ".");
-            }
-            if (cursor.isBefore(period.getStartTime())) {
-                result.add(new TimeRange(cursor, period.getStartTime()));
-            }
-            cursor = period.getEndTime();
-        }
-        if (cursor.isBefore(end)) {
-            result.add(new TimeRange(cursor, end));
-        }
-        return result;
-    }
-
-    private Map<DayOfWeek, List<Slot>> createSchoolSlots(Map<DayOfWeek, DayPlan> dayPlans,
-                                                         LocalDate weekStartDate, ZoneId zone,
-                                                         Integer slotMinutes, List<Slot> allSlots) {
-        Map<DayOfWeek, List<Slot>> result = new LinkedHashMap<>();
-        for (Map.Entry<DayOfWeek, DayPlan> entry : dayPlans.entrySet()) {
-            LocalDate date = weekStartDate.plusDays(Math.floorMod(entry.getKey().getValue()
-                    - DayOfWeek.SUNDAY.getValue(), 7));
-            List<Slot> daySlots = new ArrayList<>();
-            int rank = 0;
-            for (TimeRange range : entry.getValue().windows()) {
-                for (LocalTime start = range.start(); !start.isAfter(range.end().minusMinutes(slotMinutes));
-                     start = start.plusMinutes(slotMinutes)) {
-                    Instant instantStart = date.atTime(start).atZone(zone).toInstant();
-                    Instant instantEnd = date.atTime(range.end()).atZone(zone).toInstant();
-                    String id = entry.getKey().name().toLowerCase(Locale.ROOT) + "-"
-                            + start.toString().replace(":", "");
-                    Slot slot = new Slot(id, "lesson-start", start + " " + entry.getKey(),
-                            instantStart, instantEnd, rank++ * SLOT_RANK_COST, Map.of());
-                    daySlots.add(slot);
-                    allSlots.add(slot);
-                }
-            }
-            result.put(entry.getKey(), daySlots);
-        }
-        return result;
-    }
-
-    private List<RecurringWindow> dayPlansToRecurringWindows(Map<DayOfWeek, DayPlan> dayPlans,
-                                                             Set<DayOfWeek> onlyDays) {
-        List<RecurringWindow> result = new ArrayList<>();
-        dayPlans.forEach((day, plan) -> {
-            if (!onlyDays.isEmpty() && !onlyDays.contains(day)) {
-                return;
-            }
-            plan.windows().forEach(window -> result.add(recurring(day, window)));
-        });
-        return result;
-    }
-
-    private List<RecurringWindow> teacherWindows(TeacherPlanningProfile profile,
-                                                 Map<DayOfWeek, DayPlan> dayPlans,
-                                                 SchoolYear year, ZoneId zone) {
-        List<RecurringWindow> result = new ArrayList<>();
-        for (Map.Entry<DayOfWeek, DayPlan> entry : dayPlans.entrySet()) {
-            DayOfWeek day = entry.getKey();
-            if (profile != null && !workingDay(profile, day)) {
-                continue;
-            }
-            List<TimeRange> available = new ArrayList<>(entry.getValue().windows());
-            if (profile != null) {
-                List<TimeRange> blocked = new ArrayList<>();
-                if (profile.getWeeklyRules() != null) {
-                    profile.getWeeklyRules().stream()
-                            .filter(rule -> rule.getType() == TeacherWeeklyTimeRule.Type.UNAVAILABLE
-                                    && rule.getDayOfWeek() == day && "DEFAULT".equalsIgnoreCase(rule.getWeekPattern()))
-                            .map(rule -> new TimeRange(rule.getStartTime(), rule.getEndTime()))
-                            .forEach(blocked::add);
-                }
-                // Dated unavailabilities (leave, absence) are not part of the recurring weekly template.
-                available = subtract(available, blocked);
-            }
-            available.forEach(window -> result.add(recurring(day, window)));
-        }
-        return result;
-    }
-
-    /**
-     * The timetable is a recurring weekly template: a room follows its configured weekly ranges (day, start, end)
-     * of the school year. Without any range the room is available on every active school day. Validity dates,
-     * closed dates and public holidays are deliberately not part of the weekly plan.
-     */
-    private List<RecurringWindow> roomWindows(Room room, Map<DayOfWeek, DayPlan> dayPlans, SchoolYear year) {
-        List<RoomAvailabilityPeriod> periods = room.getAvailabilityPeriods() == null ? List.of()
-                : room.getAvailabilityPeriods().stream()
-                .filter(period -> period != null && period.getDayOfWeek() != null
-                        && period.getStartTime() != null && period.getEndTime() != null
-                        && period.getStartTime().isBefore(period.getEndTime())
-                        && period.getSchoolYear() != null
-                        && period.getSchoolYear().equalsIgnoreCase(year.getCode()))
-                .toList();
-        List<RecurringWindow> result = new ArrayList<>();
-        dayPlans.forEach((day, plan) -> {
-            List<TimeRange> windows = plan.windows();
-            if (!periods.isEmpty()) {
-                windows = intersect(windows, periods.stream()
-                        .filter(period -> period.getDayOfWeek() == day)
-                        .map(period -> new TimeRange(period.getStartTime(), period.getEndTime()))
-                        .toList());
-            }
-            windows.forEach(window -> result.add(recurring(day, window)));
-        });
-        return result;
-    }
-
-    private List<TimeRange> intersect(List<TimeRange> first, List<TimeRange> second) {
-        List<TimeRange> result = new ArrayList<>();
-        for (TimeRange a : first) {
-            for (TimeRange b : second) {
-                LocalTime start = a.start().isAfter(b.start()) ? a.start() : b.start();
-                LocalTime end = a.end().isBefore(b.end()) ? a.end() : b.end();
-                if (start.isBefore(end)) {
-                    result.add(new TimeRange(start, end));
-                }
-            }
-        }
-        return result;
-    }
-
-    private List<TimeRange> subtract(List<TimeRange> source, List<TimeRange> blocked) {
-        List<TimeRange> available = new ArrayList<>(source);
-        for (TimeRange unavailable : blocked) {
-            List<TimeRange> next = new ArrayList<>();
-            for (TimeRange window : available) {
-                if (!unavailable.start().isBefore(window.end()) || !window.start().isBefore(unavailable.end())) {
-                    next.add(window);
-                    continue;
-                }
-                if (window.start().isBefore(unavailable.start())) {
-                    next.add(new TimeRange(window.start(), unavailable.start()));
-                }
-                if (unavailable.end().isBefore(window.end())) {
-                    next.add(new TimeRange(unavailable.end(), window.end()));
-                }
-            }
-            available = next;
-        }
-        return available;
-    }
-
-    private boolean workingDay(TeacherPlanningProfile profile, DayOfWeek day) {
-        Collection<TeacherWorkingDay> days = profile.getWorkingDays() == null
-                ? List.of() : profile.getWorkingDays();
-        if (days.isEmpty()) {
-            return true;
-        }
-        TeacherWorkingDay defaultDay = days.stream()
-                .filter(rule -> rule.getDayOfWeek() == day && "DEFAULT".equalsIgnoreCase(rule.getWeekPattern()))
-                .findFirst().orElse(null);
-        return defaultDay == null || !Boolean.FALSE.equals(defaultDay.getWorking());
     }
 
     private List<String> eligibleTeachers(TeachingRequirement requirement, List<SchoolClass> targetClasses,
@@ -1157,18 +991,10 @@ public class TimetablePlanRequestFactory {
                 || teacher.getTeachingLevels().stream().anyMatch(item -> same(item.getCode(), level));
     }
 
-    private Calendar calendar(String id, String name, ZoneId zone, List<RecurringWindow> windows) {
-        return new Calendar(id, name, zone.getId(), List.of(), windows, List.of(), List.of());
-    }
-
     private Resource resource(String id, String type, String name, String calendarId,
                               Integer maxLoadTicks, Integer capacity, Set<String> tags) {
         return new Resource(id, type, name, capacity, Set.of(), tags, calendarId, List.of(),
                 null, null, maxLoadTicks, null, Map.of());
-    }
-
-    private RecurringWindow recurring(DayOfWeek day, TimeRange range) {
-        return new RecurringWindow(Set.of(day), range.start(), range.end(), null, null);
     }
 
     private String defaultPattern(String pattern) {
@@ -1270,9 +1096,7 @@ public class TimetablePlanRequestFactory {
     record Profile(boolean comfort, boolean sameTeacher, boolean strict, int seconds, double gap) {
     }
 
-    private record TimeRange(LocalTime start, LocalTime end) {
+    public record BuiltPlanningRequest(PlanningRequest request, String profile) {
     }
 
-    private record DayPlan(LocalTime start, LocalTime end, List<TimeRange> windows) {
-    }
 }

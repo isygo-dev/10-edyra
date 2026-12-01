@@ -47,7 +47,6 @@ public class TimetablePlanGenerationService {
 
     private static final String TEACHER_ROLE = "teacher";
     private static final String ROOM_ROLE = "room";
-    private static final String ESSENTIAL_SUFFIX = "-essential";
     private static final int LOG_MESSAGE_LENGTH = 300;
     private static final long UI_STATUS_REFRESH_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(2);
     private final TimeTablePlanRunRepository runRepository;
@@ -362,7 +361,9 @@ public class TimetablePlanGenerationService {
     }
 
     private TimeTablePlanRunDto submit(String tenant, TimeTablePlanGenerationRequestDto input, String clientRef) {
-        PlanningRequest request = validateRequest(requestFactory.create(tenant, input));
+        TimetablePlanRequestFactory.BuiltPlanningRequest builtRequest =
+                requestFactory.createWithProfile(tenant, input, PlanMode.FULL);
+        PlanningRequest request = validateRequest(builtRequest.request());
         log.info("Submitting timetable planning request to Plan tenant={} clientRef={} {}",
                 tenant, clientRef, describe(request));
         log.debug("Timetable planning request clientRef={} request={}", clientRef, request);
@@ -383,6 +384,8 @@ public class TimetablePlanGenerationService {
         run.setPlanJobId(job.getId());
         run.setStatus(job.getStatus().name());
         run.setMessage(job.getMessage());
+        run.setMode(PlanMode.FULL.name());
+        run.setProfile(builtRequest.profile());
         run.setGeneratedTimetableCount(0);
         return toDto(runRepository.save(run));
     }
@@ -629,7 +632,7 @@ public class TimetablePlanGenerationService {
         }
         run.setGeneratedTimetableCount(classesByCode.size());
         run.setAppliedAt(Instant.now());
-        run.setMessage(simplifiedRetry(job)
+        run.setMessage(simplifiedRetry(run)
                 ? explain(() -> diagnosis.simplifiedDone(),
                         message("timetable.plan.diagnosis.simplified.done"))
                 : explain(() -> diagnosis.relaxed(job, result),
@@ -661,7 +664,7 @@ public class TimetablePlanGenerationService {
         try {
             PlanningRequest request = validateRequest(requestFactory.create(tenant,
                     new TimeTablePlanGenerationRequestDto(
-                            run.getSchoolYear(), null, run.getClientRef() + ESSENTIAL_SUFFIX), PlanMode.ESSENTIAL));
+                            run.getSchoolYear(), null, retryClientRef(run, PlanMode.ESSENTIAL)), PlanMode.ESSENTIAL));
             log.info("Submitting simplified timetable planning request to Plan tenant={} clientRef={} {}",
                     tenant, request.meta() == null ? null : request.meta().clientRef(), describe(request));
             ResponseEntity<PlanJobDto> response = planJobClientFeignService.submit(request);
@@ -675,6 +678,7 @@ public class TimetablePlanGenerationService {
             }
             run.setPlanJobId(retry.getId());
             run.setStatus(retry.getStatus().name());
+            run.setMode(PlanMode.ESSENTIAL.name());
             run.setResultStatus(null);
             run.setStartedAt(null);
             run.setFinishedAt(null);
@@ -694,12 +698,15 @@ public class TimetablePlanGenerationService {
     }
 
     /**
-     * Whether the job is the simplified retry started by {@link #retryEssential}.
+     * Whether the run follows the simplified retry started by {@link #retryEssential}.
      */
-    private boolean simplifiedRetry(PlanJobDto job) {
-        return job.getRequest() != null && job.getRequest().meta() != null
-                && job.getRequest().meta().clientRef() != null
-                && job.getRequest().meta().clientRef().endsWith(ESSENTIAL_SUFFIX);
+    private boolean simplifiedRetry(TimeTablePlanRun run) {
+        return PlanMode.ESSENTIAL.name().equals(run.getMode());
+    }
+
+    private String retryClientRef(TimeTablePlanRun run, PlanMode mode) {
+        String identity = "edyra-plan-run:" + run.getId() + ":" + mode.name();
+        return UUID.nameUUIDFromBytes(identity.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
     }
 
     private String applyFailure(String reason, PlanJobDto job, SolveResult result) {
@@ -763,6 +770,7 @@ public class TimetablePlanGenerationService {
                 .metrics(run.getPlanMetricsJson())
                 .resultAvailable(run.isResultAvailable())
                 .profile(run.getProfile())
+                .mode(run.getMode())
                 .scenarioId(run.getScenarioId())
                 .build();
     }

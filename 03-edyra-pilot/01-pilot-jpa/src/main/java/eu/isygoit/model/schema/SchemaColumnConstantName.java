@@ -150,6 +150,7 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_PLAN_OBJECTIVE = "PLAN_OBJECTIVE";
     String C_PLAN_RESULT_AVAILABLE = "PLAN_RESULT_AVAILABLE";
     String C_PLAN_PROFILE = "PLAN_PROFILE";
+    String C_PLAN_MODE = "PLAN_MODE";
     String C_PLAN_SCENARIO_ID = "PLAN_SCENARIO_ID";
     String C_SUBJECT = "SUBJECT ";
     String C_TEACHER = "TEACHER ";

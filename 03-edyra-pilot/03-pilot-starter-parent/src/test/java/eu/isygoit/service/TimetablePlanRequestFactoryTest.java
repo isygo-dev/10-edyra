@@ -173,14 +173,18 @@ class TimetablePlanRequestFactoryTest {
         TimetablePlanRequestFactory requestFactory = new TimetablePlanRequestFactory(
                 configurationService, schoolYears, schoolClasses, students, requirements, teachers, profiles,
                 rooms, resources, localeService());
-        PlanningRequest request = requestFactory.create("school-a",
-                new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref"));
+        TimetablePlanRequestFactory.BuiltPlanningRequest builtRequest = requestFactory.createWithProfile("school-a",
+                new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref"), PlanMode.FULL);
+        PlanningRequest request = builtRequest.request();
+        assertEquals("balanced", builtRequest.profile());
 
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("teacher:TEACHER-1")));
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("teacher:TEACHER-2")));
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("room:ROOM-NONE")));
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("room:ROOM-OTHER-YEAR")));
         assertEquals(2, request.slots().size());
+        assertEquals(List.of("monday-0900", "monday-1000"),
+                request.slots().stream().map(slot -> slot.id()).toList());
 
         // quality: one objective that prefers early start slots; the cost of a slot is its rank in the day
         assertEquals(1, request.objectives().size());
@@ -268,17 +272,22 @@ class TimetablePlanRequestFactoryTest {
         TimetablePlanRequestFactory.Profile flexible = TimetablePlanRequestFactory.profile(1);
         assertEquals(false, flexible.comfort());
         assertEquals(300, flexible.seconds());
+        assertEquals("flexible", TimetablePlanRequestFactory.profileName(1));
         TimetablePlanRequestFactory.Profile balanced = TimetablePlanRequestFactory.profile(2);
         assertEquals(true, balanced.comfort());
         assertEquals(false, balanced.strict());
         assertEquals(600, balanced.seconds());
+        assertEquals("balanced", TimetablePlanRequestFactory.profileName(2));
         assertEquals(1200, TimetablePlanRequestFactory.profile(3).seconds());
+        assertEquals("demanding", TimetablePlanRequestFactory.profileName(3));
         TimetablePlanRequestFactory.Profile strict = TimetablePlanRequestFactory.profile(4);
         assertEquals(true, strict.strict());
         assertEquals(1800, strict.seconds());
         assertEquals(0.0, strict.gap(), 1e-9);
+        assertEquals("strict", TimetablePlanRequestFactory.profileName(4));
         // an unknown level is the balanced one
         assertEquals(balanced, TimetablePlanRequestFactory.profile(9));
+        assertEquals("balanced", TimetablePlanRequestFactory.profileName(9));
     }
 
     @Test
