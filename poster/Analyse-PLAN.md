@@ -1,4 +1,4 @@
-# ISYGO PLAN & EDYRA
+# ISYGO PLAN & EDYRA Pilot
 # Document directeur d'architecture, de transformation, d'optimisation et d'évolution
 
 **Version :** 2.0  
