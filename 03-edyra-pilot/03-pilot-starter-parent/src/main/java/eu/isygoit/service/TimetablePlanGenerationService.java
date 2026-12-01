@@ -22,6 +22,7 @@ import eu.isygoit.model.*;
 import eu.isygoit.remote.plan.PlanJobFeignService;
 import eu.isygoit.repository.*;
 import eu.isygoit.service.impl.TimeTableService;
+import eu.isygoit.service.plan.request.PlanMode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
@@ -660,7 +661,7 @@ public class TimetablePlanGenerationService {
         try {
             PlanningRequest request = validateRequest(requestFactory.create(tenant,
                     new TimeTablePlanGenerationRequestDto(
-                            run.getSchoolYear(), null, run.getClientRef() + ESSENTIAL_SUFFIX), true));
+                            run.getSchoolYear(), null, run.getClientRef() + ESSENTIAL_SUFFIX), PlanMode.ESSENTIAL));
             log.info("Submitting simplified timetable planning request to Plan tenant={} clientRef={} {}",
                     tenant, request.meta() == null ? null : request.meta().clientRef(), describe(request));
             ResponseEntity<PlanJobDto> response = planJobClientFeignService.submit(request);

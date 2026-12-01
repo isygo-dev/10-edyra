@@ -9,6 +9,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Component
@@ -35,7 +36,7 @@ public class TimetablePlanRunFallbackPoller {
 
     @Scheduled(fixedDelayString = "${app.plan.following.fallback-poll-ms:30000}")
     public void refreshStaleRuns() {
-        LocalDateTime staleBefore = LocalDateTime.now().minusMillis(pollIntervalMs);
+        LocalDateTime staleBefore = LocalDateTime.now().minus(pollIntervalMs, ChronoUnit.MILLIS);
         List<TimeTablePlanRun> runs;
         try {
             runs = runRepository.findRunsNeedingRefresh(staleBefore, PageRequest.of(0, BATCH_SIZE));

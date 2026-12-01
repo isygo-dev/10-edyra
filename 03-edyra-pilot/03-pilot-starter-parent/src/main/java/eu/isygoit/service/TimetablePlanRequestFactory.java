@@ -9,8 +9,10 @@ import eu.isygoit.dto.request.params.PreferredWindowsParams;
 import eu.isygoit.enums.*;
 import eu.isygoit.exception.ObjectNotFoundException;
 import eu.isygoit.exception.TimetablePlanException;
+import eu.isygoit.i18n.service.LocaleService;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
+import eu.isygoit.service.plan.request.PlanMode;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -61,6 +63,7 @@ public class TimetablePlanRequestFactory {
     private final TeacherPlanningProfileRepository profileRepository;
     private final RoomRepository roomRepository;
     private final ResourceRepository resourceRepository;
+    private final LocaleService localeService;
     /**
      * Only used to show names in refusals; absent (null) means the code is shown alone.
      */
@@ -77,7 +80,8 @@ public class TimetablePlanRequestFactory {
                                        TeacherRepository teacherRepository,
                                        TeacherPlanningProfileRepository profileRepository,
                                        RoomRepository roomRepository,
-                                       ResourceRepository resourceRepository) {
+                                       ResourceRepository resourceRepository,
+                                       LocaleService localeService) {
         this.configurationService = configurationService;
         this.schoolYearRepository = schoolYearRepository;
         this.schoolClassRepository = schoolClassRepository;
@@ -87,6 +91,7 @@ public class TimetablePlanRequestFactory {
         this.profileRepository = profileRepository;
         this.roomRepository = roomRepository;
         this.resourceRepository = resourceRepository;
+        this.localeService = localeService;
     }
 
     /**
@@ -183,9 +188,9 @@ public class TimetablePlanRequestFactory {
         return Math.max(MIN_TIME_LIMIT_SECONDS, Math.min(MAX_TIME_LIMIT_SECONDS, asked));
     }
 
-    private static String duration(String language, long totalMinutes) {
-        String hour = translated(language, "h", "h", "س");
-        String minute = translated(language, "min", "min", "د");
+    private String duration(long totalMinutes) {
+        String hour = message("timetable.plan.duration.hour");
+        String minute = message("timetable.plan.duration.minute");
         long hours = totalMinutes / 60;
         long minutes = totalMinutes % 60;
         if (hours == 0) {
@@ -194,29 +199,36 @@ public class TimetablePlanRequestFactory {
         return hours + " " + hour + (minutes > 0 ? " " + minutes + " " + minute : "");
     }
 
-    private static String requestLanguage() {
-        String language = LocaleContextHolder.getLocale().getLanguage();
-        return language.startsWith("fr") ? "fr" : language.startsWith("ar") ? "ar" : "en";
+    private String requestLocaleTag() {
+        String languageTag = LocaleContextHolder.getLocale().toLanguageTag();
+        return StringUtils.hasText(languageTag) && !"und".equalsIgnoreCase(languageTag) ? languageTag : "en";
     }
 
-    private static String translated(String language, String english, String french, String arabic) {
-        return switch (language) {
-            case "fr" -> french;
-            case "ar" -> arabic;
-            default -> english;
-        };
+    private String message(String key) {
+        Locale locale = LocaleContextHolder.getLocale();
+        String value = localeService.getMessage(key, locale);
+        if (!StringUtils.hasText(value) || key.equals(value)) {
+            value = localeService.getMessage(key, Locale.ENGLISH);
+        }
+        if (!StringUtils.hasText(value) || key.equals(value)) {
+            throw new IllegalStateException("Missing translation for " + key);
+        }
+        return value;
     }
 
     public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input) {
-        return create(tenant, input, false);
+        return create(tenant, input, PlanMode.FULL);
     }
 
     /**
-     * @param essential {@code true} builds the simplified request used when the full one found no timetable in time:
-     *                  only the hard rules remain (no comfort objective, no soft preference, no relaxable rule) and the
-     *                  search may last twice as long. A request without objective is how a job is recognised as simplified.
+     * Builds the requested planning mode. {@link PlanMode#ESSENTIAL} keeps only hard rules and may search twice as long.
      */
-    public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input, boolean essential) {
+    public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input, PlanMode mode) {
+        Objects.requireNonNull(mode, "mode");
+        if (mode == PlanMode.REOPTIMIZE) {
+            throw badRequest("mode.reoptimizeUnsupported",
+                    "Re-optimization mode is not available for timetable generation yet.");
+        }
         if (input == null || !StringUtils.hasText(input.getSchoolYear())
                 || !StringUtils.hasText(input.getClientRef())) {
             throw badRequest("request.invalid", "schoolYear and clientRef are required.");
@@ -257,7 +269,7 @@ public class TimetablePlanRequestFactory {
         }
         Profile levelProfile = profile(levelOf(configuration));
         // the retry replaces the comfort of the level by the bare hard rules
-        boolean simplified = essential || !levelProfile.comfort();
+        boolean simplified = mode == PlanMode.ESSENTIAL || !levelProfile.comfort();
         Map<DayOfWeek, DayPlan> dayPlans = dayPlans(configuration, configuration.getSlotDurationMinutes());
         if (dayPlans.isEmpty()) {
             throw badRequest("week.noActiveDay", "The DEFAULT week pattern has no active school days.");
@@ -526,7 +538,7 @@ public class TimetablePlanRequestFactory {
         }
 
         PlanningMeta meta = new PlanningMeta(input.getClientRef().trim(), "2.0", "school-timetable",
-                requestLanguage(),
+                requestLocaleTag(),
                 configuration.getTimeZone());
         // Quality of the timetable: among the valid ones prefer short, early, evenly spread school days. The cost of a
         // start slot grows with its rank in the day (see createSchoolSlots), so a lesson moves to an earlier free
@@ -543,8 +555,9 @@ public class TimetablePlanRequestFactory {
         // The default full parallel search finds a valid timetable much more reliably, at the price of two runs that
         // may give two different (equally valid) timetables.
         int levelSeconds = timeLimitSeconds(input, levelProfile.seconds());
-        int seconds = essential ? Math.min(MAX_TIME_LIMIT_SECONDS, 2 * levelSeconds) : levelSeconds;
-        double gap = essential ? SOLVER_GAP_TOLERANCE : levelProfile.gap();
+        int seconds = mode == PlanMode.ESSENTIAL
+                ? Math.min(MAX_TIME_LIMIT_SECONDS, 2 * levelSeconds) : levelSeconds;
+        double gap = mode == PlanMode.ESSENTIAL ? SOLVER_GAP_TOLERANCE : levelProfile.gap();
         boolean reproducible = Boolean.TRUE.equals(configuration.getGenerationReproducible());
         SolverOptions options = new SolverOptions(SolverOptions.ENGINE_CP_SAT, seconds, 8, 42L,
                 false, List.of(), reproducible, null, gap, null, null, null, null, false);
@@ -860,8 +873,9 @@ public class TimetablePlanRequestFactory {
                     .mapToInt(window -> (int) ChronoUnit.MINUTES.between(window.start(), window.end()))
                     .max().orElse(0);
             if (longestWindow < slotMinutes) {
-                throw badRequest("week.noSlot", "No teaching period on " + schedule.getDayOfWeek()
-                        + " is long enough for a " + slotMinutes + "-minute slot.");
+                throw badRequest("week.noSlot", new Object[]{schedule.getDayOfWeek(), slotMinutes},
+                        "No teaching period on " + schedule.getDayOfWeek()
+                                + " is long enough for a " + slotMinutes + "-minute slot.");
             }
             result.put(schedule.getDayOfWeek(), new DayPlan(schedule.getStartTime(),
                     schedule.getEndTime(), windows));
@@ -1191,7 +1205,6 @@ public class TimetablePlanRequestFactory {
         if (shortages.isEmpty()) {
             return List.of();
         }
-        String language = requestLanguage();
         Map<String, Resource> resourcesById = new HashMap<>();
         resources.forEach(resource -> resourcesById.put(resource.id(), resource));
         Map<String, String> subjectLabels = new HashMap<>();
@@ -1226,8 +1239,8 @@ public class TimetablePlanRequestFactory {
             String listedSubjects = String.join("\n- ", subjects)
                     + (sessionsBySubject.size() > subjects.size() ? "\n- …" : "");
             Object[] args = {String.valueOf(names.size()), listedNames, listedSubjects, String.valueOf(sessions),
-                    duration(language, shortage.demandMinutes()), duration(language, shortage.supplyMinutes()),
-                    duration(language, deficit), String.valueOf(missingSessions), String.valueOf(missingResources)};
+                    duration(shortage.demandMinutes()), duration(shortage.supplyMinutes()),
+                    duration(deficit), String.valueOf(missingSessions), String.valueOf(missingResources)};
             String code = teachers ? "capacity.teachers" : "capacity.rooms";
             problems.add(badRequest(code, args, (teachers ? "Not enough teacher time: " : "Not enough room time: ")
                     + names.size() + (teachers ? " teachers" : " rooms") + " can host these " + sessions
@@ -1238,104 +1251,11 @@ public class TimetablePlanRequestFactory {
     }
 
     private TimetablePlanException badRequest(String code, String message) {
-        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, withCorrection(code, message));
+        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message);
     }
 
     private TimetablePlanException badRequest(String code, Object[] args, String message) {
-        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, withCorrection(code, message), args);
-    }
-
-    private String withCorrection(String code, String message) {
-        String language = requestLanguage();
-        String correction = switch (code) {
-            case "request.invalid" -> translated(language, "Provide a schoolYear and a unique clientRef, then retry.",
-                    "Renseignez schoolYear et une référence client (clientRef) unique, puis réessayez.",
-                    "أدخل schoolYear ومرجع عميل فريداً (clientRef)، ثم أعد المحاولة.");
-            case "scope.siteSpecific" -> translated(language,
-                    "Select the school-wide scope; site-specific timetable generation is not supported.",
-                    "Sélectionnez le périmètre de l'établissement ; la génération par site n'est pas prise en charge.",
-                    "اختر نطاق المدرسة بالكامل؛ إنشاء الجداول لنطاق موقع محدد غير مدعوم.");
-            case "year.unknown" -> translated(language, "Choose an existing school year belonging to this school.",
-                    "Choisissez une année scolaire existante de cet établissement.",
-                    "اختر سنة دراسية موجودة تابعة لهذه المدرسة.");
-            case "year.dates" -> translated(language, "Set valid start and end dates for the school year.",
-                    "Renseignez des dates de début et de fin valides pour l'année scolaire.",
-                    "حدّد تاريخي بداية ونهاية صالحين للسنة الدراسية.");
-            case "config.required" -> translated(language,
-                    "Create and save the school-wide recurring timetable configuration first.",
-                    "Créez et enregistrez d'abord la configuration hebdomadaire récurrente de l'établissement.",
-                    "أنشئ واحفظ أولاً إعداد الجدول الأسبوعي المتكرر للمدرسة.");
-            case "timezone.missing", "timezone.invalid" -> translated(language,
-                    "Set a valid IANA time-zone identifier on the school-wide configuration.",
-                    "Renseignez un identifiant de fuseau horaire IANA valide dans la configuration de l'établissement.",
-                    "عيّن معرّف منطقة زمنية صالحاً وفق IANA في إعداد المدرسة.");
-            case "slot.invalid" -> translated(language,
-                    "Set the slot duration to a whole number of minutes from 1 through 1440.",
-                    "Définissez une durée de créneau entière comprise entre 1 et 1440 minutes.",
-                    "حدّد مدة فترة بعدد صحيح من الدقائق بين 1 و1440.");
-            case "week.patternUnsupported" -> translated(language,
-                    "Use a single DEFAULT weekly pattern; alternating A/B patterns require a separate planning cycle.",
-                    "Utilisez un seul modèle hebdomadaire DEFAULT ; les semaines A/B nécessitent un cycle de planification distinct.",
-                    "استخدم نمطاً أسبوعياً واحداً من نوع DEFAULT؛ يتطلب التناوب A/B دورة تخطيط منفصلة.");
-            case "week.invalidDay" -> translated(language,
-                    "Define each DEFAULT weekday exactly once and correct its active hours and non-overlapping breaks.",
-                    "Définissez chaque jour DEFAULT une seule fois et corrigez ses horaires actifs et pauses sans chevauchement.",
-                    "عرّف كل يوم ضمن DEFAULT مرة واحدة، وصحّح ساعات العمل والاستراحات دون تداخل.");
-            case "week.noActiveDay" -> translated(language,
-                    "Mark at least one DEFAULT weekday as active and give it valid teaching hours.",
-                    "Activez au moins un jour DEFAULT et renseignez des horaires de cours valides.",
-                    "فعّل يوماً واحداً على الأقل ضمن DEFAULT وحدّد ساعات تدريس صالحة.");
-            case "week.noSlot" -> translated(language,
-                    "Lengthen a teaching window, shorten its breaks, or reduce the configured slot duration.",
-                    "Allongez une plage de cours, raccourcissez ses pauses ou réduisez la durée de créneau configurée.",
-                    "وسّع فترة التدريس أو قصّر الاستراحات أو قلّل مدة الفترة المحددة.");
-            case "classes.none" ->
-                    translated(language, "Add or activate at least one class in the selected school year.",
-                            "Ajoutez ou activez au moins une classe pour l'année scolaire sélectionnée.",
-                            "أضف أو فعّل صفاً واحداً على الأقل في السنة الدراسية المحددة.");
-            case "requirements.none" -> translated(language,
-                    "Add at least one valid teaching requirement for the selected school year.",
-                    "Ajoutez au moins une exigence d'enseignement valide pour l'année scolaire sélectionnée.",
-                    "أضف متطلب تدريس صالحاً واحداً على الأقل للسنة الدراسية المحددة.");
-            case "requirement.invalid" -> translated(language,
-                    "Set positive weekly session counts and a positive session duration; session limits must not exceed the weekly count.",
-                    "Renseignez un nombre hebdomadaire et une durée de séance positifs ; les limites ne doivent pas dépasser le nombre hebdomadaire.",
-                    "حدّد عدداً أسبوعياً ومدة حصة موجبين؛ يجب ألا تتجاوز الحدود العدد الأسبوعي.");
-            case "requirement.noClass" -> translated(language,
-                    "Add an active class at the requirement's school level or correct the requirement's level.",
-                    "Ajoutez une classe active au niveau scolaire de l'exigence ou corrigez le niveau de celle-ci.",
-                    "أضف صفاً نشطاً في المستوى الدراسي للمتطلب أو صحّح مستوى المتطلب.");
-            case "requirement.noTeacher" -> translated(language,
-                    "Activate a qualified teacher, match the subject and school level, and check teacher candidates and recurring availability.",
-                    "Activez un enseignant qualifié, vérifiez la matière et le niveau, puis contrôlez les candidats et disponibilités récurrentes.",
-                    "فعّل معلماً مؤهلاً، وطابق المادة والمستوى، وتحقق من المرشحين والتوافر المتكرر.");
-            case "requirement.noRoom" -> translated(language,
-                    "Provide an available room matching the required type, capacity, accessibility, equipment, and recurring availability.",
-                    "Mettez à disposition une salle correspondant au type, à la capacité, à l'accessibilité, aux équipements et aux disponibilités récurrentes requis.",
-                    "وفّر قاعة متاحة تطابق النوع والسعة وإمكانية الوصول والتجهيزات والتوافر المتكرر المطلوب.");
-            case "requirement.noSlot" -> translated(language,
-                    "Increase the teaching window or reduce the requirement's session duration so at least one slot can contain it.",
-                    "Allongez la plage de cours ou réduisez la durée de séance afin qu'au moins un créneau puisse la contenir.",
-                    "وسّع فترة التدريس أو قلّل مدة الحصة ليتمكن نطاق زمني واحد على الأقل من استيعابها.");
-            case "classes.uncovered" -> translated(language,
-                    "Add a teaching requirement for every active class at its school level.",
-                    "Ajoutez une exigence d'enseignement pour chaque classe active, au niveau scolaire correspondant.",
-                    "أضف متطلب تدريس لكل صف نشط في مستواه الدراسي.");
-            case "capacity.teachers" -> translated(language,
-                    "Qualify more teachers for these subjects, widen their working days and hours, or reduce the weekly sessions of the requirements concerned.",
-                    "Qualifiez davantage d'enseignants pour ces matières, élargissez leurs jours et horaires de travail, ou réduisez les séances hebdomadaires des exigences concernées.",
-                    "أهّل مزيداً من المعلمين لهذه المواد، أو وسّع أيام عملهم وساعاته، أو قلّل الحصص الأسبوعية للمتطلبات المعنية.");
-            case "capacity.rooms" -> translated(language,
-                    "Make more rooms of the required type available, widen their weekly availability, or reduce the weekly sessions of the requirements concerned.",
-                    "Mettez à disposition davantage de salles du type requis, élargissez leurs disponibilités hebdomadaires, ou réduisez les séances hebdomadaires des exigences concernées.",
-                    "وفّر مزيداً من القاعات من النوع المطلوب، أو وسّع توافرها الأسبوعي، أو قلّل الحصص الأسبوعية للمتطلبات المعنية.");
-            default -> translated(language,
-                    "Correct the indicated value and review the field path and constraints in the error detail.",
-                    "Corrigez la valeur indiquée et vérifiez le chemin du champ et les contraintes dans le détail.",
-                    "صحّح القيمة المشار إليها وراجع مسار الحقل والقيود في تفاصيل الخطأ.");
-        };
-        return message + "\n#> " + translated(language, "How to fix", "Comment corriger", "طريقة التصحيح")
-                + "\n- " + correction;
+        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message, args);
     }
 
     /**

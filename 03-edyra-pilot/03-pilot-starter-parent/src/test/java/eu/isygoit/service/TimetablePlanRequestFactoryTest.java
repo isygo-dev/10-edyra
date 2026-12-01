@@ -6,8 +6,10 @@ import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.request.PrecedenceRef;
 import eu.isygoit.enums.*;
 import eu.isygoit.exception.TimetablePlanException;
+import eu.isygoit.i18n.service.LocaleService;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
+import eu.isygoit.service.plan.request.PlanMode;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
@@ -21,7 +23,9 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -42,7 +46,17 @@ class TimetablePlanRequestFactoryTest {
                 mock(TeacherRepository.class),
                 mock(TeacherPlanningProfileRepository.class),
                 mock(RoomRepository.class),
-                mock(ResourceRepository.class));
+                mock(ResourceRepository.class),
+                localeService());
+    }
+
+    private LocaleService localeService() {
+        LocaleService service = mock(LocaleService.class);
+        when(service.getMessage(anyString(), any(Locale.class))).thenAnswer(invocation -> {
+            String key = invocation.getArgument(0);
+            return key.endsWith(".hour") ? "h" : key.endsWith(".minute") ? "min" : key;
+        });
+        return service;
     }
 
     @Test
@@ -66,6 +80,15 @@ class TimetablePlanRequestFactoryTest {
         requirement.setConsecutiveSlots(1);
 
         assertEquals(List.of(), factory().consecutiveSessionPredecessors(requirement, 2, "7A"));
+    }
+
+    @Test
+    void reoptimizationModeFailsWithLocalizedUnsupportedModeError() {
+        TimetablePlanException exception = assertThrows(TimetablePlanException.class,
+                () -> factory().create("school-a", request(30), PlanMode.REOPTIMIZE));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
+        assertTrue(exception.getMsgLocale().endsWith("mode.reoptimizeUnsupported"));
     }
 
     @Test
@@ -149,7 +172,7 @@ class TimetablePlanRequestFactoryTest {
 
         TimetablePlanRequestFactory requestFactory = new TimetablePlanRequestFactory(
                 configurationService, schoolYears, schoolClasses, students, requirements, teachers, profiles,
-                rooms, resources);
+                rooms, resources, localeService());
         PlanningRequest request = requestFactory.create("school-a",
                 new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref"));
 
@@ -175,7 +198,7 @@ class TimetablePlanRequestFactoryTest {
 
         // the simplified request: no objective, twice the time, same lessons
         PlanningRequest essential = requestFactory.create("school-a",
-                new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref"), true);
+                new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref"), PlanMode.ESSENTIAL);
         assertTrue(essential.objectives().isEmpty());
         assertEquals(1200, essential.solverOptions().maxTimeSeconds());
         assertEquals(request.tasks().size(), essential.tasks().size());
@@ -194,6 +217,21 @@ class TimetablePlanRequestFactoryTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getHttpStatus());
         assertTrue(exception.getMsgLocale().endsWith("week.patternUnsupported"));
+    }
+
+    @Test
+    void localizedNoSlotErrorIncludesDayAndSlotDurationArguments() {
+        TimeTableConfigurationDto configuration = configurationWithWeek(
+                new TimeTableConfigurationDto.DaySchedule(null, "DEFAULT", DayOfWeek.MONDAY, true,
+                        LocalTime.of(9, 0), LocalTime.of(10, 0), List.of()));
+        configuration.setSlotDurationMinutes(90);
+
+        TimetablePlanException exception = assertThrows(TimetablePlanException.class,
+                () -> factoryFor(configuration).create("school-a",
+                        new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref")));
+
+        assertEquals("timetable.plan.error.week.noSlot", exception.getMsgLocale());
+        assertEquals(List.of("MONDAY", "90"), exception.getArgs());
     }
 
     @Test
@@ -349,7 +387,7 @@ class TimetablePlanRequestFactoryTest {
         when(resources.findRoomEquipmentByTenant(eq("school-a"), anyList(), anyList())).thenReturn(List.of());
 
         return new TimetablePlanRequestFactory(configurationService, schoolYears, schoolClasses,
-                mock(StudentRepository.class), requirements, teachers, profiles, rooms, resources)
+                mock(StudentRepository.class), requirements, teachers, profiles, rooms, resources, localeService())
                 .create("school-a", new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref"));
     }
 
@@ -379,7 +417,7 @@ class TimetablePlanRequestFactoryTest {
                 mock(SchoolClassRepository.class), mock(StudentRepository.class),
                 mock(TeachingRequirementRepository.class), mock(TeacherRepository.class),
                 mock(TeacherPlanningProfileRepository.class), mock(RoomRepository.class),
-                mock(ResourceRepository.class));
+                mock(ResourceRepository.class), localeService());
     }
 
     private TimeTableConfigurationDto configurationWithWeek(TimeTableConfigurationDto.DaySchedule... configuredDays) {
