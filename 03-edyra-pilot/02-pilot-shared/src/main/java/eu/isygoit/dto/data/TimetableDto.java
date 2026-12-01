@@ -19,6 +19,8 @@ public class TimetableDto extends TimetableMinDto {
      */
     private String schoolClassName;
 
+    private Long planningRunId;
+
     private String scenarioId;
 
     private Map<String, Object> qualityJson;

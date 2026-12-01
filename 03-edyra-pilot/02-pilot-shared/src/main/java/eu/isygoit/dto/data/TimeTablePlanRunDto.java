@@ -36,6 +36,7 @@ public class TimeTablePlanRunDto extends AuditableDto {
     private String profile;
     private String mode;
     private String scenarioId;
+    private Long parentRunId;
     private List<PlanRunUnplannedTaskDto> unplannedTasks;
 
     public record Progress(

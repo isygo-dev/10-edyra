@@ -121,4 +121,7 @@ public class TimeTablePlanRun extends AuditableEntity<Long> implements ITenantAs
 
     @Column(name = SchemaColumnConstantName.C_PLAN_SCENARIO_ID, length = 128)
     private String scenarioId;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_PARENT_RUN_ID)
+    private Long parentRunId;
 }

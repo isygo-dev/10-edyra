@@ -10,3 +10,11 @@ spring:
     multipart:
       max-file-size: -1
       max-request-size: -1
+  cloud:
+    openfeign:
+      compression:
+        request:
+          enabled: true
+          min-request-size: 2048
+        response:
+          enabled: true

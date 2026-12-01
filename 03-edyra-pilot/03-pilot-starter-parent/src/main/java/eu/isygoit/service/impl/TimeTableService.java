@@ -7,6 +7,7 @@ import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
 import eu.isygoit.constants.TenantConstants;
 import eu.isygoit.enums.IEnumTimetableChangeType;
 import eu.isygoit.enums.IEnumTimetableStatus;
+import eu.isygoit.enums.TimetableSlotSource;
 import eu.isygoit.model.AppNextCode;
 import eu.isygoit.model.SchoolClass;
 import eu.isygoit.model.TimeTable;
@@ -135,6 +136,7 @@ public class TimeTableService
                     "Published timetables are read-only; use the replacement approval workflow.");
         }
 
+        prepareDraftSlots(original, timetable);
         TimeTable updated = super.update(tenant, timetable);
         if (oldStatus == IEnumTimetableStatus.Types.DRAFT && newStatus == IEnumTimetableStatus.Types.ACTIVE) {
             savePublicationRecord(tenant, updated);
@@ -147,6 +149,43 @@ public class TimeTableService
                     actor());
         }
         return updated;
+    }
+
+    private void prepareDraftSlots(TimeTable original, TimeTable updated) {
+        Map<Long, TimeTableSlot> originalById = (original.getSlots() == null ? List.<TimeTableSlot>of()
+                : original.getSlots()).stream()
+                .filter(slot -> slot.getId() != null)
+                .collect(Collectors.toMap(TimeTableSlot::getId, slot -> slot));
+        Instant now = Instant.now();
+        String actor = actor();
+        for (TimeTableSlot slot : updated.getSlots() == null ? List.<TimeTableSlot>of() : updated.getSlots()) {
+            TimeTableSlot previous = slot.getId() == null ? null : originalById.get(slot.getId());
+            if (previous == null) {
+                slot.setSource(TimetableSlotSource.MANUAL);
+                slot.setPlanTaskId(null);
+                if (slot.isLocked()) {
+                    slot.setLockedAt(now);
+                    slot.setLockedBy(actor);
+                }
+                continue;
+            }
+
+            boolean scheduleChanged = !sameSlot(previous, slot);
+            slot.setPlanTaskId(previous.getPlanTaskId());
+            slot.setSource(scheduleChanged ? TimetableSlotSource.MANUAL : previous.getSource());
+            if (slot.isLocked()) {
+                if (!previous.isLocked() || previous.getLockedAt() == null) {
+                    slot.setLockedAt(now);
+                    slot.setLockedBy(actor);
+                } else {
+                    slot.setLockedAt(previous.getLockedAt());
+                    slot.setLockedBy(previous.getLockedBy());
+                }
+            } else {
+                slot.setLockedAt(null);
+                slot.setLockedBy(null);
+            }
+        }
     }
 
     @Transactional(readOnly = true)

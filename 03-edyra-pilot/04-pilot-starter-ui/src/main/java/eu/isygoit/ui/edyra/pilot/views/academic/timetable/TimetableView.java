@@ -132,6 +132,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             I18n.t("timetable.replacement.review.button"), new Icon(VaadinIcon.CLIPBOARD_CHECK));
     private final Button publicationHistoryButton = new Button(
             I18n.t("timetable.view.publication.history"), new Icon(VaadinIcon.CLOCK));
+    private final Button reoptimizeButton = new Button(
+            I18n.t("timetable.view.reoptimize"), new Icon(VaadinIcon.REFRESH));
     private final Button configureTimeTableButton = new Button(
             I18n.t("timetable.configuration.open"), new Icon(VaadinIcon.COG));    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::reloadFromFilters);
     // ─── State ─────────────────────────────────────────────────────
@@ -423,6 +425,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         publicationHistoryButton.setVisible(false);
         publicationHistoryButton.addClickListener(event -> openPublicationHistoryDialog());
 
+        reoptimizeButton.setVisible(false);
+        reoptimizeButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        reoptimizeButton.addClickListener(event -> reoptimizeCurrentTimetable());
+
         configureTimeTableButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         configureTimeTableButton.addClickListener(event -> {
             SchoolYearMinDto selectedYear = schoolYearCombo.getValue();
@@ -436,7 +442,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         HorizontalLayout actions = new HorizontalLayout(
                 createSlotButton, publishButton, closeVersionButton,
-                requestReplacementButton, reviewReplacementsButton, publicationHistoryButton,
+                requestReplacementButton, reviewReplacementsButton, publicationHistoryButton, reoptimizeButton,
                 configureTimeTableButton);
         actions.setSpacing(true);
         actions.setPadding(false);
@@ -646,6 +652,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 reviewReplacementsButton.setVisible(isCurrentClosable());
                 publicationHistoryButton.setVisible(fresh.getSchoolClass() != null
                         && !fresh.getSchoolClass().isBlank());
+                reoptimizeButton.setVisible(fresh.getPlanningRunId() != null
+                        && fresh.getStatus() != IEnumTimetableStatus.Types.CLOSED
+                        && fresh.getStatus() != IEnumTimetableStatus.Types.ARCHIVED);
 
                 if (!fresh.equals(versionCombo.getValue())) {
                     versionCombo.setValue(fresh);
@@ -658,6 +667,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 requestReplacementButton.setVisible(false);
                 reviewReplacementsButton.setVisible(false);
                 publicationHistoryButton.setVisible(false);
+                reoptimizeButton.setVisible(false);
                 Notification.show(I18n.t("timetable.view.no.timetable"),
                                 3000, Notification.Position.BOTTOM_END)
                         .addThemeVariants(NotificationVariant.LUMO_WARNING);
@@ -700,6 +710,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         requestReplacementButton.setEnabled(!show);
         reviewReplacementsButton.setEnabled(!show);
         publicationHistoryButton.setEnabled(!show);
+        reoptimizeButton.setEnabled(!show);
         schoolYearCombo.setEnabled(!show);
         classCombo.setEnabled(!show);
         versionCombo.setEnabled(!show);
@@ -791,9 +802,35 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 break;
             }
         }
+
         tt.setSlots(slots);
 
         timetableService.update(timetableId, tt);
+    }
+
+    private void reoptimizeCurrentTimetable() {
+        if (currentTimetable == null || currentTimetable.getId() == null
+                || currentTimetable.getPlanningRunId() == null) {
+            return;
+        }
+        showLoading(true);
+        try {
+            TimeTablePlanRunDto run = timetableService.reoptimizePlan(
+                    currentTimetable.getId(), new TimetableReoptimizationRequestDto());
+            if (run == null || run.getId() == null) {
+                throw new IllegalStateException("Plan did not return the re-optimization run.");
+            }
+            AppNotifications.success(I18n.t("timetable.view.reoptimize.submitted", run.getId()));
+            String year = schoolYearCombo.getValue() == null ? ""
+                    : UriUtils.encodeQueryParam(schoolYearCombo.getValue().getCode(), StandardCharsets.UTF_8);
+            getUI().ifPresent(ui -> ui.navigate("edyra-pilot/timetable-configuration?schoolYear="
+                    + year + "&planRunId=" + run.getId()));
+        } catch (Exception exception) {
+            log.error("Failed to re-optimize timetable {}", currentTimetable.getId(), exception);
+            AppNotifications.error(I18n.t("timetable.view.reoptimize.error", exception.getMessage()));
+        } finally {
+            showLoading(false);
+        }
     }
 
     public void removeSlot(Long timetableId, Long slotId) {

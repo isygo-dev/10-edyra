@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog;
 
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
@@ -79,6 +80,7 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
     ComboBox<String> weekPatternCombo;
     IntegerField expectedHeadcountField;
     TextArea descriptionField;
+    private Checkbox lockedCheckbox;
     private List<TeachingRequirementDto> availableRequirements = new ArrayList<>();
 
     AbstractTimetableSlotFormDialog(String title,
@@ -224,6 +226,7 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
 
         descriptionField = PilotDialogLayout.tall(new TextArea(I18n.t("timetable.slot.field.description")));
         descriptionField.setMaxLength(255);
+        lockedCheckbox = new Checkbox(I18n.t("timetable.slot.field.locked"));
 
         form.add(dayCombo, statusCombo);
         form.add(startTime, endTime);
@@ -231,6 +234,7 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         form.add(roomCombo, expectedHeadcountField);
         form.add(weekPatternCombo, teachingRequirementCombo);
         form.add(descriptionField, 2);
+        form.add(lockedCheckbox, 2);
         add(form);
     }
 
@@ -283,6 +287,8 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         selectByCode(roomCombo, slot.getRoom(), RoomMinDto::getCode);
 
         descriptionField.setValue(slot.getDescription() != null ? slot.getDescription() : "");
+        lockedCheckbox.setValue(slot.isLocked());
+        lockedCheckbox.setVisible(slot.getPlanTaskId() != null);
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -309,6 +315,7 @@ abstract class AbstractTimetableSlotFormDialog extends AbstractEditionDialog {
         slot.setOwner(teacherFullName(teacher));
         slot.setLocation(room.getName());
         slot.setDescription(descriptionField.getValue());
+        slot.setLocked(lockedCheckbox.isVisible() && lockedCheckbox.getValue());
     }
 
     private boolean isValid() {

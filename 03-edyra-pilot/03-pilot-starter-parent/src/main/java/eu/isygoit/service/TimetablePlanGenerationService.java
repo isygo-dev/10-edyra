@@ -10,7 +10,10 @@ import eu.isygoit.dto.data.PlanScenarioDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.dto.data.TimetablePlanComparisonDto;
+import eu.isygoit.dto.data.TimetableReoptimizationRequestDto;
+import eu.isygoit.dto.request.InitialAssignment;
 import eu.isygoit.dto.request.PlanningRequest;
+import eu.isygoit.dto.request.SolveAgainRequest;
 import eu.isygoit.dto.request.Task;
 import eu.isygoit.dto.request.Resource;
 import eu.isygoit.dto.response.Assignment;
@@ -22,6 +25,7 @@ import eu.isygoit.enums.IEnumJobStatusCode;
 import eu.isygoit.enums.IEnumSolverStatus;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.enums.IEnumTimetableStatus;
+import eu.isygoit.enums.TimetableSlotSource;
 import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.i18n.service.LocaleService;
 import eu.isygoit.model.*;
@@ -40,6 +44,7 @@ import org.springframework.util.StringUtils;
 import java.text.MessageFormat;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -197,6 +202,147 @@ public class TimetablePlanGenerationService {
             return toDto(existing);
         }
         return submit(tenant, request, clientRef);
+    }
+
+    @Transactional
+    public TimeTablePlanRunDto reoptimize(String tenant, Long timetableId,
+                                          TimetableReoptimizationRequestDto request) {
+        if (request == null) {
+            throw new TimetablePlanException(HttpStatus.BAD_REQUEST, "reoptimization.request.invalid",
+                    "A re-optimization request is required.");
+        }
+        TimeTable sourceTimetable = timeTableRepository.findByTenantAndIdWithSlots(tenant, timetableId)
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "timetable.notFound",
+                        "Timetable not found."));
+        if (sourceTimetable.getPlanningRunId() == null) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "reoptimization.source.invalid",
+                    "This timetable is not linked to a planning run.");
+        }
+        TimeTablePlanRun sourceRun = runRepository.findByTenantAndId(tenant, sourceTimetable.getPlanningRunId())
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.CONFLICT, "reoptimization.source.missing",
+                        "The source planning run no longer exists."));
+        if (!"SUCCEEDED".equals(sourceRun.getStatus()) || sourceRun.getPlanJobId() == null) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "reoptimization.source.incomplete",
+                    "Only a completed planning run can be re-optimized.");
+        }
+
+        ResponseEntity<PlanJobDto> sourceResponse =
+                planJobClientFeignService.getWithIncludes(sourceRun.getPlanJobId(), "result");
+        PlanJobDto sourceJob = sourceResponse == null ? null : sourceResponse.getBody();
+        if (sourceResponse == null || !sourceResponse.getStatusCode().is2xxSuccessful()
+                || sourceJob == null || sourceJob.getRequest() == null || sourceJob.getResult() == null
+                || sourceJob.getResult().solution() == null) {
+            throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "reoptimization.source.result",
+                    "Plan did not return the source solution required for re-optimization.");
+        }
+        if (sourceJob.getRequest().meta() == null || sourceJob.getRequest().meta().timezone() == null
+                || sourceJob.getRequest().horizon() == null) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "reoptimization.source.metadata",
+                    "The source plan is missing the time-zone or horizon metadata required for re-optimization.");
+        }
+
+        Map<String, Assignment> assignmentsByTask = new HashMap<>();
+        sourceJob.getResult().solution().assignments()
+                .forEach(assignment -> assignmentsByTask.put(assignment.taskId(), assignment));
+        List<TimeTable> sourceTimetables =
+                timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, sourceRun.getId());
+        Set<Long> sourceTimetableIds = new HashSet<>();
+        sourceTimetables.forEach(timetable -> sourceTimetableIds.add(timetable.getId()));
+        if (!sourceTimetableIds.contains(sourceTimetable.getId())) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "reoptimization.source.membership",
+                    "The timetable is not part of its recorded planning run.");
+        }
+
+        ZoneId zone = ZoneId.of(sourceJob.getRequest().meta().timezone());
+        LocalDate horizonDate = sourceJob.getRequest().horizon().start().atZone(zone).toLocalDate();
+        Map<String, InitialAssignment> lockedAssignmentsByTask = new LinkedHashMap<>();
+        for (TimeTable timetable : sourceTimetables) {
+            boolean outsideSelectedClass = !Objects.equals(timetable.getId(), sourceTimetable.getId());
+            for (TimeTableSlot slot : timetable.getSlots() == null ? List.<TimeTableSlot>of() : timetable.getSlots()) {
+                if (slot.getStatus() != IEnumTimeSlotStatus.Types.SCHEDULED) {
+                    continue;
+                }
+                if (!outsideSelectedClass && !slot.isLocked()) {
+                    continue;
+                }
+                String taskId = slot.getPlanTaskId();
+                Assignment assignment = taskId == null ? null : assignmentsByTask.get(taskId);
+                if (assignment == null) {
+                    throw new TimetablePlanException(HttpStatus.CONFLICT, "reoptimization.slot.unlinked",
+                            "A slot to preserve is not linked to an assignment in the source plan.");
+                }
+                if (slot.getDayOfWeek() == null || slot.getStartTime() == null
+                        || !StringUtils.hasText(slot.getTeacher()) || !StringUtils.hasText(slot.getRoom())) {
+                    throw new TimetablePlanException(HttpStatus.CONFLICT, "reoptimization.slot.incomplete",
+                            "A slot to preserve is missing its day, time, teacher, or room.");
+                }
+                LocalDate slotDate = horizonDate.plusDays(slot.getDayOfWeek().getValue() % 7);
+                Instant start = LocalDateTime.of(slotDate, slot.getStartTime()).atZone(zone).toInstant();
+                List<String> resourceIds = assignment.resources().stream().map(resource -> {
+                    if (TEACHER_ROLE.equals(resource.role())) {
+                        return "teacher:" + slot.getTeacher();
+                    }
+                    if (ROOM_ROLE.equals(resource.role())) {
+                        return "room:" + slot.getRoom();
+                    }
+                    return resource.resourceId();
+                }).toList();
+                InitialAssignment locked = new InitialAssignment(taskId, start, resourceIds, true);
+                InitialAssignment previous = lockedAssignmentsByTask.putIfAbsent(taskId, locked);
+                if (previous != null && !previous.equals(locked)) {
+                    throw new TimetablePlanException(HttpStatus.CONFLICT, "reoptimization.slot.diverged",
+                            "Copies of the same lesson in the source run do not have matching assignments.");
+                }
+            }
+        }
+        List<InitialAssignment> lockedAssignments = List.copyOf(lockedAssignmentsByTask.values());
+
+        String clientRef = StringUtils.hasText(request.getClientRef())
+                ? request.getClientRef().trim() : UUID.randomUUID().toString();
+        TimeTablePlanRun existing = runRepository.findByTenantAndClientRef(tenant, clientRef).orElse(null);
+        if (existing != null) {
+            if (!Objects.equals(existing.getParentRunId(), sourceRun.getId())) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "clientRef.conflict",
+                        "The clientRef is already associated with a different source run.");
+            }
+            return toDto(existing);
+        }
+
+        SolveAgainRequest solveAgain = new SolveAgainRequest(
+                StringUtils.hasText(request.getProfile()) ? request.getProfile().trim() : sourceRun.getProfile(),
+                request.getMaxTimeSeconds(),
+                sourceRun.getPlanJobId(),
+                lockedAssignments,
+                clientRef);
+        ResponseEntity<PlanJobDto> response =
+                planJobClientFeignService.solveAgain(sourceRun.getPlanJobId(), solveAgain);
+        PlanJobDto job = response == null ? null : response.getBody();
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || job == null
+                || job.getId() == null) {
+            throw new TimetablePlanException(HttpStatus.BAD_GATEWAY, "plan.noJob",
+                    "Plan did not return the re-optimization job.");
+        }
+
+        TimeTablePlanRun run = new TimeTablePlanRun();
+        run.setTenant(tenant);
+        run.setSchoolYear(sourceRun.getSchoolYear());
+        run.setClientRef(clientRef);
+        run.setPlanJobId(job.getId());
+        run.setStatus(job.getStatus() == null ? "QUEUED" : job.getStatus().name());
+        run.setMessage(job.getMessage());
+        run.setProfile(solveAgain.profile());
+        run.setMode(PlanMode.REOPTIMIZE.name());
+        run.setScenarioId(job.getScenarioId() == null ? sourceRun.getScenarioId()
+                : job.getScenarioId().toString());
+        run.setParentRunId(sourceRun.getId());
+        run.setResultAvailable(false);
+        run.setGeneratedTimetableCount(0);
+        run.setStartedAt(job.getStartedAt());
+        run.setFinishedAt(job.getCompletedAt());
+        run = runRepository.save(run);
+        log.info("Submitted timetable re-optimization tenant={} sourceRunId={} runId={} jobId={} lockedSlots={}",
+                tenant, sourceRun.getId(), run.getId(), job.getId(), lockedAssignments.size());
+        return toDto(run);
     }
 
     @Transactional
@@ -744,12 +890,15 @@ public class TimetablePlanGenerationService {
                         .endTime(end.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
                         .status(IEnumTimeSlotStatus.Types.SCHEDULED)
                         .subject(subjectCode)
-                        .teacher(teacherName)
+                        .teacher(teacherCode)
                         .owner(teacherName)
-                        .room(roomName)
+                        .room(roomCode)
                         .location(roomName)
                         .teachingRequirement(requirementCode)
                         .expectedHeadcount(expectedHeadcount)
+                        .planTaskId(task.id())
+                        .locked(false)
+                        .source(TimetableSlotSource.SOLVER)
                         .title(subjectName.split(" — ", 2)[0].trim())
                         .description(subjectName.contains(" — ")
                                 ? subjectName.split(" — ", 2)[1].trim() : "")
@@ -810,7 +959,8 @@ public class TimetablePlanGenerationService {
      * @return {@code true} when the run now follows a new job
      */
     private boolean retryEssential(String tenant, TimeTablePlanRun run, PlanJobDto job) {
-        if (!"SOLVER_UNKNOWN".equals(job.getErrorCode())
+        if (PlanMode.REOPTIMIZE.name().equals(run.getMode())
+                || !"SOLVER_UNKNOWN".equals(job.getErrorCode())
                 || !TimetablePlanRequestFactory.retryable(job.getRequest())) {
             return false;
         }
@@ -928,6 +1078,7 @@ public class TimetablePlanGenerationService {
                 .profile(run.getProfile())
                 .mode(run.getMode())
                 .scenarioId(run.getScenarioId())
+                .parentRunId(run.getParentRunId())
                 .unplannedTasks(unplannedTasks(run))
                 .build();
     }

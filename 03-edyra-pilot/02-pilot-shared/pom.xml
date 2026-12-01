@@ -29,6 +29,12 @@
         </dependency>
 
         <dependency>
+            <groupId>eu.isygo-it.services</groupId>
+            <artifactId>plan-management-shared</artifactId>
+            <version>WC-1.0.261129-T0903</version>
+        </dependency>
+
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <version>${lombok.version}</version>

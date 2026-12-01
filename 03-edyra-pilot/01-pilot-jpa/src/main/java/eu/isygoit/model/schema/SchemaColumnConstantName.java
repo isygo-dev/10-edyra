@@ -151,6 +151,7 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_PLAN_RESULT_AVAILABLE = "PLAN_RESULT_AVAILABLE";
     String C_PLAN_PROFILE = "PLAN_PROFILE";
     String C_PLAN_MODE = "PLAN_MODE";
+    String C_PLAN_PARENT_RUN_ID = "PLAN_PARENT_RUN_ID";
     String C_PLAN_SCENARIO_ID = "PLAN_SCENARIO_ID";
     String C_PLAN_UNPLANNED_JSON = "PLAN_UNPLANNED_JSON";
     String C_QUALITY_JSON = "QUALITY_JSON";
@@ -260,6 +261,11 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_CALENDAR_EXCEPTION_TYPE = "CALENDAR_EXCEPTION_TYPE";
     String C_EXCEPTION_DATE = "EXCEPTION_DATE";
     String C_SLOT_ID = "SLOT_ID";
+    String C_PLAN_TASK_ID = "PLAN_TASK_ID";
+    String C_SLOT_LOCKED = "SLOT_LOCKED";
+    String C_SLOT_LOCKED_BY = "SLOT_LOCKED_BY";
+    String C_SLOT_LOCKED_AT = "SLOT_LOCKED_AT";
+    String C_SLOT_SOURCE = "SLOT_SOURCE";
     String C_PREVIOUS_TEACHER = "PREVIOUS_TEACHER";
     String C_NEW_TEACHER = "NEW_TEACHER";
     String C_PREVIOUS_ROOM = "PREVIOUS_ROOM";

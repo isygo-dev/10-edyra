@@ -2,6 +2,7 @@ package eu.isygoit.model;
 
 import eu.isygoit.dto.common.DayTimeSlot;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
+import eu.isygoit.enums.TimetableSlotSource;
 import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.*;
 import jakarta.persistence.*;
@@ -9,9 +10,11 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalTime;
 
 @Data
@@ -27,7 +30,19 @@ import java.time.LocalTime;
                 @Index(name = SchemaIndexConstantName.IDX_SLOT_TEACHER, columnList = SchemaColumnConstantName.C_TEACHER),
                 @Index(name = SchemaIndexConstantName.IDX_SLOT_TEACHING_REQUIREMENT,
                         columnList = SchemaColumnConstantName.C_TEACHING_REQUIREMENT),
-                @Index(name = SchemaIndexConstantName.IDX_SLOT_ROOM, columnList = SchemaColumnConstantName.C_ROOM)
+                @Index(name = SchemaIndexConstantName.IDX_SLOT_ROOM, columnList = SchemaColumnConstantName.C_ROOM),
+                @Index(name = SchemaIndexConstantName.IDX_SLOT_TIMETABLE_TIME,
+                        columnList = SchemaColumnConstantName.C_TIME_TABLE + ","
+                                + SchemaColumnConstantName.C_DAY_OF_WEEK + ","
+                                + SchemaColumnConstantName.C_START_TIME),
+                @Index(name = SchemaIndexConstantName.IDX_SLOT_TEACHER_TIME,
+                        columnList = SchemaColumnConstantName.C_TEACHER + ","
+                                + SchemaColumnConstantName.C_DAY_OF_WEEK + ","
+                                + SchemaColumnConstantName.C_START_TIME),
+                @Index(name = SchemaIndexConstantName.IDX_SLOT_ROOM_TIME,
+                        columnList = SchemaColumnConstantName.C_ROOM + ","
+                                + SchemaColumnConstantName.C_DAY_OF_WEEK + ","
+                                + SchemaColumnConstantName.C_START_TIME)
         })
 public class TimeTableSlot extends AuditableEntity<Long>
         implements DayTimeSlot<LocalTime, IEnumTimeSlotStatus.Types>,
@@ -164,4 +179,21 @@ public class TimeTableSlot extends AuditableEntity<Long>
             updatable = false,
             foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_SLOT_REF_ROOM))
     private Room roomRef;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_TASK_ID, length = 128)
+    private String planTaskId;
+
+    @ColumnDefault("false")
+    @Column(name = SchemaColumnConstantName.C_SLOT_LOCKED, nullable = false)
+    private boolean locked;
+
+    @Column(name = SchemaColumnConstantName.C_SLOT_LOCKED_BY, length = 128)
+    private String lockedBy;
+
+    @Column(name = SchemaColumnConstantName.C_SLOT_LOCKED_AT)
+    private Instant lockedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = SchemaColumnConstantName.C_SLOT_SOURCE, length = 16)
+    private TimetableSlotSource source;
 }

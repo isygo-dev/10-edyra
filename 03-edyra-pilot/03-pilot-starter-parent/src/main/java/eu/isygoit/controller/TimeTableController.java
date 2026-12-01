@@ -50,6 +50,12 @@ public class TimeTableController
     }
 
     @Override
+    public TimeTablePlanRunDto reoptimizePlan(@PathVariable("id") Long id,
+                                              @Valid @RequestBody TimetableReoptimizationRequestDto request) {
+        return planGenerationService.reoptimize(tenant(), id, request);
+    }
+
+    @Override
     public TimeTablePlanRunDto refreshPlan(@PathVariable("runId") Long runId) {
         return planGenerationService.refresh(tenant(), runId);
     }
@@ -113,7 +119,7 @@ public class TimeTableController
 
     @Override
     public List<TimetablePublicationDto> publicationHistory(Long id) {
-        return timeTableService().publicationHistory(tenant(), id);
+        return crudService().publicationHistory(tenant(), id);
     }
 
     private String tenant() {
