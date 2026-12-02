@@ -66,6 +66,11 @@ public class TimeTableController
     }
 
     @Override
+    public TimeTablePlanRunDto cancelPlan(@PathVariable("runId") Long runId) {
+        return planGenerationService.cancel(tenant(), runId);
+    }
+
+    @Override
     public TimeTablePlanRunDto getPlanRun(@PathVariable("runId") Long runId) {
         return planGenerationService.getRunForUi(tenant(), runId);
     }

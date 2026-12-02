@@ -47,7 +47,7 @@ class TimetablePlanningServiceTest {
         service = new TimetablePlanningService(timetables, slots, teachers, rooms, resources, schoolClasses,
                 students, requirements, profiles, replacements, history);
 
-        when(slots.findAllWithTimetableByTenant("school-a")).thenReturn(List.of());
+        when(slots.findAllWithTimetableByTenantAndStatus(org.mockito.ArgumentMatchers.eq("school-a"), org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
         when(teachers.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(activeMathTeacher()));
         when(rooms.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(availableRoom()));
         when(schoolClasses.findByTenantAndCode("school-a", "CLASS-1"))
@@ -321,7 +321,7 @@ class TimetablePlanningServiceTest {
         TimeTableSlot otherSlot = slot(2L, "ROOM-1", "TEACHER-1",
                 LocalTime.of(9, 30), LocalTime.of(10, 30));
         otherSlot.setTimeTableRef(otherTimetable);
-        when(slots.findAllWithTimetableByTenant("school-a")).thenReturn(List.of(otherSlot));
+        when(slots.findAllWithTimetableByTenantAndStatus(org.mockito.ArgumentMatchers.eq("school-a"), org.mockito.ArgumentMatchers.any())).thenReturn(List.of(otherSlot));
 
         TimetableValidationDto result = service.validate("school-a", timetable);
 
@@ -345,7 +345,7 @@ class TimetablePlanningServiceTest {
         TimeTableSlot otherSlot = slot(2L, "ROOM-1", "TEACHER-1",
                 LocalTime.of(9, 30), LocalTime.of(10, 30));
         otherSlot.setTimeTableRef(otherTimetable);
-        when(slots.findAllWithTimetableByTenant("school-a")).thenReturn(List.of(otherSlot));
+        when(slots.findAllWithTimetableByTenantAndStatus(org.mockito.ArgumentMatchers.eq("school-a"), org.mockito.ArgumentMatchers.any())).thenReturn(List.of(otherSlot));
 
         TimetableValidationDto result = service.validate("school-a", timetable);
 

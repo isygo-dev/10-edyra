@@ -29,10 +29,18 @@ public interface TimeTablePlanRunRepository extends JpaRepository<TimeTablePlanR
     Optional<TimeTablePlanRun> findByTenantAndClientRef(@Param("tenant") String tenant,
                                                         @Param("clientRef") String clientRef);
 
-    @Query("select r from TimeTablePlanRun r where r.tenant = :tenant and r.planJobId = :planJobId")
+    @Query("select r from TimeTablePlanRun r where lower(r.tenant) = lower(:tenant) and r.planJobId = :planJobId")
     Optional<TimeTablePlanRun> findByTenantAndPlanJobId(
             @Param("tenant") String tenant, @Param("planJobId") Long planJobId);
 
+    /** Runs of the school year that are still being computed (recently updated, not in a terminal status). */
+    @Query("select r from TimeTablePlanRun r where lower(r.tenant) = lower(coalesce(:tenant, '')) "
+            + "and lower(r.schoolYear) = lower(coalesce(:schoolYear, '')) "
+            + "and r.status not in ('SUCCEEDED', 'INFEASIBLE', 'FAILED', 'CANCELLED', 'APPLY_FAILED') "
+            + "and r.updateDate > :since")
+    List<TimeTablePlanRun> findActiveBySchoolYear(@Param("tenant") String tenant,
+                                                  @Param("schoolYear") String schoolYear,
+                                                  @Param("since") LocalDateTime since);
     @Query("select r from TimeTablePlanRun r "
             + "where r.status not in ('SUCCEEDED', 'INFEASIBLE', 'FAILED', 'CANCELLED', 'APPLY_FAILED') "
             + "and r.updateDate <= :staleBefore order by r.updateDate asc")

@@ -59,6 +59,9 @@ public class TeachingPlanningSection extends VerticalLayout {
     private final TimeTableServiceApi timetableService;
     private final Button refreshPlanButton =
             new Button(I18n.t("timetable.planning.generation.refresh"), VaadinIcon.REFRESH.create());
+    // stops a calculation that is still running (the run then leaves the queue and no longer blocks a new generation)
+    private final Button cancelPlanButton =
+            new Button(I18n.t("timetable.planning.generation.cancel"), VaadinIcon.CLOSE_CIRCLE_O.create());
     private final Button precheckPlanButton =
             new Button(I18n.t("timetable.planning.generation.precheck"), VaadinIcon.CHECK.create());
     // opens the full explanation (what is in conflict and how to fix it) of a failed generation
@@ -186,6 +189,8 @@ public class TeachingPlanningSection extends VerticalLayout {
                 () -> schoolYear, this::saveRequirement, message -> showError(message));
 
         refreshPlanButton.addClickListener(event -> refreshPlan());
+        cancelPlanButton.setVisible(false);
+        cancelPlanButton.addClickListener(event -> confirmCancelPlan());
         planDetailButton.setVisible(false);
         planDetailButton.addClickListener(event -> {
             if (currentPlanRun != null) {
@@ -193,6 +198,7 @@ public class TeachingPlanningSection extends VerticalLayout {
             }
         });
         comparePlanButton.setVisible(false);
+        cancelPlanButton.setVisible(false);
         comparePlanButton.addClickListener(event -> {
             if (planRunId != null) {
                 new TimetablePlanComparisonDialog(timetableService, planRunId).open();
@@ -489,6 +495,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         planStatus.removeClassNames("is-error", "is-success", "is-pending");
         planDetailButton.setVisible(false);
         comparePlanButton.setVisible(false);
+        cancelPlanButton.setVisible(false);
         precheckPlanButton.setVisible(false);
         refreshPlanButton.setEnabled(false);
         if (!StringUtils.hasText(schoolYear)) {
@@ -559,7 +566,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         panel.setPadding(false);
         panel.setSpacing(true);
         HorizontalLayout actions = new HorizontalLayout(
-                precheckPlanButton, refreshPlanButton, planDetailButton, comparePlanButton);
+                precheckPlanButton, refreshPlanButton, cancelPlanButton, planDetailButton, comparePlanButton);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
         panel.add(new Paragraph(I18n.t("timetable.planning.generation.description")),
                 generationOptions, generationProgress, actions, planStatus, planResults);
@@ -623,6 +630,43 @@ public class TeachingPlanningSection extends VerticalLayout {
                         generationClientRef = null;
                     }
                 }));
+    }
+
+    private void confirmCancelPlan() {
+        Long runId = planRunId;
+        if (runId == null || currentPlanRun == null || isPlanTerminal(currentPlanRun)) {
+            return;
+        }
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle(I18n.t("timetable.planning.generation.cancel.title"));
+        dialog.add(new Paragraph(I18n.t("timetable.planning.generation.cancel.confirm")));
+        Button keep = new Button(I18n.t("timetable.planning.generation.cancel.keep"), event -> dialog.close());
+        Button stop = new Button(I18n.t("timetable.planning.generation.cancel"), VaadinIcon.CLOSE_CIRCLE_O.create());
+        stop.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_ERROR,
+                com.vaadin.flow.component.button.ButtonVariant.LUMO_PRIMARY);
+        stop.addClickListener(event -> {
+            stop.setEnabled(false);
+            UI ui = getUI().orElse(null);
+            if (ui == null) {
+                dialog.close();
+                return;
+            }
+            ContextAwareAsync.supplyAsync(() -> timetableService.cancelPlan(runId))
+                    .whenComplete((run, failure) -> ui.access(() -> {
+                        dialog.close();
+                        if (!isAttached() || !Objects.equals(planRunId, runId)) {
+                            return;
+                        }
+                        if (failure != null) {
+                            log.error("Failed to cancel timetable Plan run {}", runId, failure);
+                            showPlanError(failure);
+                            return;
+                        }
+                        updatePlanRun(run);
+                    }));
+        });
+        dialog.getFooter().add(keep, stop);
+        dialog.open();
     }
 
     private void refreshPlan() {
@@ -702,6 +746,8 @@ public class TeachingPlanningSection extends VerticalLayout {
             activeGenerationButton = null;
         }
         refreshPlanButton.setEnabled(!terminal);
+        cancelPlanButton.setVisible(!terminal);
+        cancelPlanButton.setEnabled(!terminal);
         comparePlanButton.setEnabled(terminal);
         if (terminal) {
             stopPlanPolling();

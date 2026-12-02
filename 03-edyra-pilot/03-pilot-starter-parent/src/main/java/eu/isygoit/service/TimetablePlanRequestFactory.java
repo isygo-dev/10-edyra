@@ -118,7 +118,7 @@ public class TimetablePlanRequestFactory {
     public BuiltPlanningRequest createWithProfile(
             String tenant, TimeTablePlanGenerationRequestDto input, PlanMode mode) {
         PlanRequestAssembler.AssembledRequest assembled = assembler.create(tenant, input, mode);
-        return new BuiltPlanningRequest(assembled.request(), assembled.profile());
+        return new BuiltPlanningRequest(assembled.request(), assembled.profile(), assembled.notes());
     }
 
     static String profileName(int generationLevel) {
@@ -142,7 +142,15 @@ public class TimetablePlanRequestFactory {
     record Profile(boolean comfort, boolean sameTeacher, boolean strict, int seconds, double gap) {
     }
 
-    public record BuiltPlanningRequest(PlanningRequest request, String profile) {
+    public record BuiltPlanningRequest(PlanningRequest request, String profile,
+                                       java.util.List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> notes) {
+        public BuiltPlanningRequest {
+            notes = notes == null ? java.util.List.of() : java.util.List.copyOf(notes);
+        }
+
+        public BuiltPlanningRequest(PlanningRequest request, String profile) {
+            this(request, profile, java.util.List.of());
+        }
     }
 
 }

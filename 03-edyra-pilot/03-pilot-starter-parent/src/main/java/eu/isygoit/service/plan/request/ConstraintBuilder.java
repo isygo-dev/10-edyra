@@ -108,6 +108,26 @@ public final class ConstraintBuilder {
                 PrecedenceRef.Type.FINISH_START, 0, 0, null));
     }
 
+    /**
+     * Symmetry cut between the interchangeable weekly sessions of one (requirement, class): sessions that are NOT part of
+     * the consecutive block are identical tasks (same teachers, rooms, slots, duration), so any plan can be re-labelled
+     * so that session {@code k+1} starts after session {@code k} ends. The class resource is unary, so two sessions of
+     * the same class never overlap and such an order always exists: no plan is lost, only equivalent permutations.
+     * Sessions {@code 1..consecutiveSlots} keep their own (adjacency) edges and are not touched.
+     */
+    public static List<PrecedenceRef> symmetryPredecessors(TeachingRequirement requirement, int session,
+                                                           String classCode) {
+        int block = requirement.getConsecutiveSlots() != null && requirement.getConsecutiveSlots() >= 2
+                ? requirement.getConsecutiveSlots() : 0;
+        if (session < block + 2) {
+            return List.of();
+        }
+        return List.of(new PrecedenceRef(
+                "requirement-" + requirement.getId() + "-session-" + (session - 1)
+                        + "-class-" + safeId(classCode),
+                PrecedenceRef.Type.FINISH_START, 0, null, null));
+    }
+
     public static List<PreferredWindowsParams.Window> preferredPeriodWindows(
             TeachingRequirement.PreferredPeriod preferredPeriod,
             TimeTableConfigurationDto configuration, Map<DayOfWeek, DayPlan> dayPlans,

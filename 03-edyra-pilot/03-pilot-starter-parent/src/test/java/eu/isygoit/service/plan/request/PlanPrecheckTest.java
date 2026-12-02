@@ -79,6 +79,37 @@ class PlanPrecheckTest {
         assertEquals(2_400L, result.requestSummary().requiredTeachingMinutes());
     }
 
+    @Test
+    void soleTeacherOverloadIsReportedAndProblemsAreListedFirst() {
+        PlanPrecheck.Result result = precheck.analyze("2026", request(2_760, List.of(), null));
+
+        TimetablePlanPrecheckCheckDto forced = check(result, "FORCED_RESOURCE_LOAD");
+        assertEquals("ERROR", forced.severity());
+        assertEquals(2_760L, forced.requiredMinutes().longValue());
+        assertEquals(2_700L, forced.availableMinutes().longValue());
+        assertEquals("ERROR", result.checks().get(0).severity());
+        assertEquals("PASS", result.checks().get(result.checks().size() - 1).severity());
+    }
+
+    @Test
+    void tightButFeasibleSoleTeacherIsAWarningNotAnError() {
+        // 2,500 of 2,700 available minutes = 92 %
+        PlanPrecheck.Result result = precheck.analyze("2026", request(2_500, List.of(), null));
+
+        assertEquals("WARNING", check(result, "FORCED_RESOURCE_LOAD").severity());
+        assertTrue(result.issues().isEmpty());
+    }
+
+    @Test
+    void modelSizeIsReportedAsACount() {
+        PlanPrecheck.Result result = precheck.analyze("2026", request(2_400, List.of(), null));
+
+        TimetablePlanPrecheckCheckDto size = check(result, "MODEL_SIZE");
+        assertEquals(TimetablePlanPrecheckCheckDto.UNIT_COUNT, size.unit());
+        assertEquals("PASS", size.severity());
+        assertEquals(3L, size.requiredMinutes().longValue()); // teacher + room + class candidates of one lesson
+    }
+
     private static TimetablePlanPrecheckCheckDto check(PlanPrecheck.Result result, String code) {
         return result.checks().stream().filter(row -> code.equals(row.code())).findFirst().orElseThrow();
     }

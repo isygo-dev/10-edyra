@@ -42,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 
 public final class PlanRequestAssembler {
@@ -178,7 +179,10 @@ public final class PlanRequestAssembler {
                 requirements, classes, teachersByCode, rooms, builtResources.teacherCalendarIds(),
                 builtResources.roomCalendarIds(), planningData.classSizes(), planningData.equipmentCodesByRoom(),
                 dayPlans, builtSlots.byDay(), configuration, horizon, year, weekStartDate, zone, planningData,
-                labels, simplified, levelProfile.strict());
+                labels, simplified, levelProfile.strict(),
+                // fast/balanced levels trade room freedom for a much smaller model; demanding/strict keep every room
+                levelProfile.solverProfile() != eu.isygoit.dto.request.SolverOptions.SolverProfile.OPTIMAL_QUALITY,
+                true);
         List<Constraint> constraints = new ArrayList<>(builtResources.constraints());
         constraints.addAll(builtRequirements.constraints());
         RequirementPlanBuilder.throwIfInvalid(builtRequirements, planningData, horizon, slots,
@@ -197,8 +201,54 @@ public final class PlanRequestAssembler {
                 false, List.of(), reproducible, null, gap, null, null, null, null, false,
                 levelProfile.feasibilityMode(), 0, levelProfile.solverProfile());
         PlanningRequest request = new PlanningRequest(meta, null, horizon, slots, calendars, List.of(), resources,
-                builtRequirements.tasks(), constraints, objectives, options, null);
-        return new AssembledRequest(request, PlanGenerationPolicy.profileName(generationLevel));
+                builtRequirements.tasks(), constraints, objectives, options,
+                // warm start: unlocked hint from a greedy heuristic (the solver repairs/ignores what is wrong)
+                GreedyHintBuilder.build(builtRequirements.tasks(), slots, horizon.tickSeconds()));
+        return new AssembledRequest(request, PlanGenerationPolicy.profileName(generationLevel),
+                availabilityNotes(teachersByCode, profilesByTeacher, rooms, builtResources, labels));
+    }
+
+    /**
+     * What the weekly-template request leaves out, so the pre-check can say so instead of the user discovering it when
+     * the post-hoc validation rejects the plan: teachers and rooms with no usable weekly availability are not offered to
+     * the solver at all, and dated unavailability (specific dates) cannot be expressed in a one-week horizon.
+     */
+    private static List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> availabilityNotes(
+            Map<String, Teacher> teachersByCode, Map<String, TeacherPlanningProfile> profilesByTeacher,
+            List<Room> rooms, SchoolResourceBuilder.BuiltResources built, LabelCatalog labels) {
+        List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> notes = new ArrayList<>();
+        List<String> droppedTeachers = teachersByCode.values().stream()
+                .filter(EligibilityBuilder::teacherEligibleForPlanning)
+                .filter(teacher -> !built.teacherCalendarIds().containsKey(normalize(teacher.getCode())))
+                .map(labels::teacherLabel).sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        addNote(notes, "TEACHER_NO_AVAILABILITY", "timetable.plan.precheck.check.teacherNoAvailability",
+                droppedTeachers, "timetable.plan.precheck.note.dropped", "timetable.plan.precheck.fix.availability");
+        List<String> droppedRooms = rooms.stream()
+                .filter(room -> !built.roomCalendarIds().containsKey(normalize(room.getCode())))
+                .map(room -> labels.label(room.getName(), room.getCode()))
+                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        addNote(notes, "ROOM_NO_AVAILABILITY", "timetable.plan.precheck.check.roomNoAvailability",
+                droppedRooms, "timetable.plan.precheck.note.dropped", "timetable.plan.precheck.fix.availability");
+        List<String> dated = profilesByTeacher.values().stream()
+                .filter(profile -> profile.getDatedUnavailabilities() != null
+                        && !profile.getDatedUnavailabilities().isEmpty())
+                .map(TeacherPlanningProfile::getTeacher).filter(Objects::nonNull)
+                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        addNote(notes, "DATED_UNAVAILABILITY_NOT_APPLIED", "timetable.plan.precheck.check.datedUnavailability",
+                dated, "timetable.plan.precheck.note.weeklyTemplate", "timetable.plan.precheck.fix.validate");
+        return notes;
+    }
+
+    private static void addNote(List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> notes, String code,
+                                String labelKey, List<String> names, String detailKey, String fixKey) {
+        if (names.isEmpty()) {
+            return;
+        }
+        String scope = names.size() <= 5 ? String.join(", ", names)
+                : String.join(", ", names.subList(0, 5)) + " … (+" + (names.size() - 5) + ")";
+        notes.add(new eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto(code, "WARNING", labelKey, scope,
+                (long) names.size(), null, detailKey, fixKey,
+                eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto.UNIT_COUNT));
     }
 
     private static <T> Map<String, T> indexByCode(List<T> values, Function<T, String> code) {
@@ -215,7 +265,15 @@ public final class PlanRequestAssembler {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
-    public record AssembledRequest(PlanningRequest request, String profile) {
+    public record AssembledRequest(PlanningRequest request, String profile,
+                                   List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> notes) {
+        public AssembledRequest {
+            notes = notes == null ? List.of() : List.copyOf(notes);
+        }
+
+        public AssembledRequest(PlanningRequest request, String profile) {
+            this(request, profile, List.of());
+        }
     }
 
 }

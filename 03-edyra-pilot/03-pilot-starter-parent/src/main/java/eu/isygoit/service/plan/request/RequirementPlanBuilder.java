@@ -49,7 +49,15 @@ public final class RequirementPlanBuilder {
                                           SchoolPlanningData.Snapshot planningData,
                                           LabelCatalog labels,
                                           boolean simplified,
-                                          boolean strict) {
+                                          boolean strict,
+                                          boolean narrowRooms,
+                                          boolean symmetryBreaking) {
+        Map<String, Integer> homeRoomUse = new java.util.HashMap<>();
+        for (SchoolClass schoolClass : classes) {
+            if (schoolClass.getHomeRoom() != null && !schoolClass.getHomeRoom().isBlank()) {
+                homeRoomUse.merge(normalize(schoolClass.getHomeRoom()), 1, Integer::sum);
+            }
+        }
         List<Task> tasks = new ArrayList<>();
         List<Constraint> constraints = new ArrayList<>();
         List<TimetablePlanException> problems = new ArrayList<>();
@@ -122,6 +130,9 @@ public final class RequirementPlanBuilder {
                                     + " for class " + targetClass.getCode() + "."));
                     continue;
                 }
+                if (narrowRooms) {
+                    roomIds = EligibilityBuilder.narrowRooms(requirement, targetClass, roomIds, rooms, homeRoomUse);
+                }
                 int duration = requirement.getSessionDurationMinutes();
                 List<String> eligibleSlots = slotsByDay.values().stream().flatMap(Collection::stream)
                         .filter(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) >= duration * 60L)
@@ -144,7 +155,7 @@ public final class RequirementPlanBuilder {
                         requirement, targetClass, pairTag, constraints, simplified, strict);
                 for (int session = 1; session <= requirement.getSessionsPerWeek(); session++) {
                     tasks.add(TaskBuilder.build(requirement, targetClass, session, teacherIds, roomIds, eligibleSlots,
-                            expectedHeadcount, requirementTag, pairTag, horizon.tickSeconds()));
+                            expectedHeadcount, requirementTag, pairTag, horizon.tickSeconds(), symmetryBreaking));
                 }
             }
         }

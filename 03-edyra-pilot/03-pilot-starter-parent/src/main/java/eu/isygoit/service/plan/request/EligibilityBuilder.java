@@ -61,6 +61,45 @@ public final class EligibilityBuilder {
                 .toList();
     }
 
+    /**
+     * Narrows the room candidates of an ORDINARY lesson (no required room type, equipment or accessibility) to shrink the
+     * model: every extra room is an optional interval per lesson in the solver.
+     * <ol>
+     *   <li>the class's home room, when it is eligible and used by this class alone (a shared home room would turn the
+     *       narrowing into a hard clash);</li>
+     *   <li>otherwise the eligible CLASSROOM-type rooms, when that is a strict subset (labs, gyms, amphitheatres are kept
+     *       for lessons that ask for them);</li>
+     *   <li>otherwise the unchanged list.</li>
+     * </ol>
+     * This is a heuristic restriction, not a pure symmetry cut: it is applied for the fast/balanced generation levels only.
+     */
+    public static List<String> narrowRooms(TeachingRequirement requirement, SchoolClass schoolClass,
+                                           List<String> eligibleRoomIds, List<Room> rooms,
+                                           Map<String, Integer> homeRoomUse) {
+        boolean specialised = StringUtils.hasText(requirement.getRequiredRoomType())
+                || Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
+                || requirement.getRequiredEquipmentCodes() != null
+                && requirement.getRequiredEquipmentCodes().stream().anyMatch(StringUtils::hasText);
+        if (specialised || eligibleRoomIds.size() < 2) {
+            return eligibleRoomIds;
+        }
+        String home = schoolClass.getHomeRoom();
+        if (StringUtils.hasText(home) && homeRoomUse.getOrDefault(normalize(home), 0) == 1) {
+            String homeId = ROOM_RESOURCE + home.trim();
+            for (String id : eligibleRoomIds) {
+                if (id.equalsIgnoreCase(homeId)) {
+                    return List.of(id);
+                }
+            }
+        }
+        Set<String> classroomIds = rooms.stream()
+                .filter(room -> room.getType() == eu.isygoit.enums.IEnumRoomType.Types.CLASSROOM)
+                .map(room -> ROOM_RESOURCE + room.getCode())
+                .collect(Collectors.toSet());
+        List<String> classrooms = eligibleRoomIds.stream().filter(classroomIds::contains).toList();
+        return !classrooms.isEmpty() && classrooms.size() < eligibleRoomIds.size() ? classrooms : eligibleRoomIds;
+    }
+
     public static boolean teacherEligibleForPlanning(Teacher teacher) {
         return teacher.getStatus() == IEnumTeacherStatus.Types.ACTIVE
                 && teacher.getStaffRef() != null

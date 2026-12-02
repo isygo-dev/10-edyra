@@ -49,6 +49,16 @@ public final class TimetableQualityService {
 
     public static Map<String, Object> analyze(List<TimeTableSlot> slots, SolveResult result,
                                               PlanningRequest request, String schoolClass) {
+        return analyze(slots, result, request, schoolClass, null);
+    }
+
+    /**
+     * @param runSlots every slot of the planning run (all classes): room utilisation is computed on them, because a room is
+     *                 shared by the classes; {@code null} falls back to this timetable only
+     */
+    public static Map<String, Object> analyze(List<TimeTableSlot> slots, SolveResult result,
+                                              PlanningRequest request, String schoolClass,
+                                              List<TimeTableSlot> runSlots) {
         List<TimeTableSlot> scheduled = slots == null ? List.of() : slots.stream()
                 .filter(slot -> slot != null && slot.getStatus() == IEnumTimeSlotStatus.Types.SCHEDULED)
                 .filter(slot -> slot.getDayOfWeek() != null
@@ -80,14 +90,19 @@ public final class TimetableQualityService {
             }
         }
 
-        for (List<TimeTableSlot> daySlots : byDay.values()) {
+        // configured breaks (lunch, recess) are structural, not idle time: they are subtracted from the gaps
+        List<RecurringWindow> classBreaks = classBreaks(request, schoolClass);
+        for (Map.Entry<DayOfWeek, List<TimeTableSlot>> dayEntry : byDay.entrySet()) {
+            List<TimeTableSlot> daySlots = dayEntry.getValue();
             daySlots.sort(Comparator.comparing(TimeTableSlot::getStartTime)
                     .thenComparing(TimeTableSlot::getEndTime));
             for (int index = 1; index < daySlots.size(); index++) {
                 TimeTableSlot previous = daySlots.get(index - 1);
                 TimeTableSlot current = daySlots.get(index);
                 if (current.getStartTime().isAfter(previous.getEndTime())) {
-                    gapMinutes += Duration.between(previous.getEndTime(), current.getStartTime()).toMinutes();
+                    long gap = Duration.between(previous.getEndTime(), current.getStartTime()).toMinutes();
+                    gapMinutes += Math.max(0, gap - breakMinutesWithin(classBreaks, dayEntry.getKey(),
+                            previous.getEndTime(), current.getStartTime()));
                 }
             }
         }
@@ -112,12 +127,24 @@ public final class TimetableQualityService {
                 .count());
         quality.put("softViolationCount", result == null || result.solution() == null
                 ? 0 : result.solution().softViolations().stream()
-                .filter(violation -> schoolClass == null || classTaskIds.contains(violation.taskId()))
+                .filter(violation -> schoolClass == null || classTaskIds.contains(violation.taskId())
+                        || violation.taskId() == null && usesResource(violation.resourceId(), schoolClass, teachers,
+                        rooms))
                 .count());
         Map<String, Object> preferenceQuality = preferenceQuality(result, request, schoolClass);
         quality.put("preferenceSatisfactionRate", preferenceQuality.get("rate"));
         quality.put("preferenceEvaluatedCount", preferenceQuality.get("evaluated"));
-        Map<String, Object> roomQuality = roomUtilization(scheduled, request);
+        // a room is shared by the classes: its utilisation is measured on every slot of the run, then reported for the
+        // rooms this timetable uses
+        List<TimeTableSlot> occupancySlots = runSlots == null ? scheduled : runSlots.stream()
+                .filter(slot -> slot != null && slot.getStatus() == IEnumTimeSlotStatus.Types.SCHEDULED)
+                .filter(slot -> slot.getDayOfWeek() != null
+                        && slot.getStartTime() != null && slot.getEndTime() != null
+                        && slot.getEndTime().isAfter(slot.getStartTime()))
+                .toList();
+        Map<String, Object> roomQuality = roomUtilization(occupancySlots, rooms, request);
+        quality.put("roomUtilizationScope", runSlots == null ? "TIMETABLE" : "RUN");
+        quality.put("objectiveTiersScope", "RUN");
         quality.put("roomOccupiedMinutes", roomQuality.get("occupiedMinutes"));
         quality.put("roomAvailableMinutes", roomQuality.get("availableMinutes"));
         quality.put("roomUtilizationRate", roomQuality.get("rate"));
@@ -126,11 +153,61 @@ public final class TimetableQualityService {
         return quality;
     }
 
-    private static Map<String, Object> roomUtilization(List<TimeTableSlot> scheduled, PlanningRequest request) {
+    private static boolean usesResource(String resourceId, String schoolClass, Set<String> teachers, Set<String> rooms) {
+        if (resourceId == null) {
+            return false;
+        }
+        String id = resourceId.trim();
+        int colon = id.indexOf(':');
+        String code = colon < 0 ? id : id.substring(colon + 1);
+        String kind = colon < 0 ? "" : id.substring(0, colon).toLowerCase(Locale.ROOT);
+        return switch (kind) {
+            case "teacher" -> teachers.contains(code);
+            case "room" -> rooms.contains(code);
+            case "class" -> schoolClass != null && schoolClass.equalsIgnoreCase(code);
+            default -> false;
+        };
+    }
+
+    /** Break windows of the class calendar (lunch, recess), empty when the request or the calendar is unknown. */
+    private static List<RecurringWindow> classBreaks(PlanningRequest request, String schoolClass) {
+        if (request == null || schoolClass == null || request.resources() == null || request.calendars() == null) {
+            return List.of();
+        }
+        String calendarId = request.resources().stream()
+                .filter(resource -> resource.id() != null && resource.id().equalsIgnoreCase("class:" + schoolClass))
+                .map(Resource::calendarId).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        if (calendarId == null) {
+            return List.of();
+        }
+        return request.calendars().stream().filter(calendar -> calendarId.equals(calendar.id()))
+                .findFirst().map(Calendar::breaks).orElse(List.of());
+    }
+
+    private static long breakMinutesWithin(List<RecurringWindow> breaks, DayOfWeek day,
+                                           java.time.LocalTime from, java.time.LocalTime to) {
+        long total = 0;
+        for (RecurringWindow window : breaks) {
+            if (window == null || window.from() == null || window.to() == null
+                    || !window.days().isEmpty() && !window.days().contains(day)
+                    || !window.to().isAfter(window.from())) {
+                continue;
+            }
+            java.time.LocalTime start = window.from().isAfter(from) ? window.from() : from;
+            java.time.LocalTime end = window.to().isBefore(to) ? window.to() : to;
+            if (end.isAfter(start)) {
+                total += Duration.between(start, end).toMinutes();
+            }
+        }
+        return total;
+    }
+
+    private static Map<String, Object> roomUtilization(List<TimeTableSlot> scheduled, Set<String> classRooms,
+                                                       PlanningRequest request) {
         Map<String, Resource> roomsByCode = new HashMap<>();
         Map<String, Long> occupiedByRoom = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (TimeTableSlot slot : scheduled) {
-            if (slot.getRoom() != null && !slot.getRoom().isBlank()) {
+            if (slot.getRoom() != null && !slot.getRoom().isBlank() && classRooms.contains(slot.getRoom())) {
                 occupiedByRoom.merge(slot.getRoom(), Duration.between(slot.getStartTime(), slot.getEndTime()).toMinutes(),
                         Long::sum);
             }
@@ -315,6 +392,30 @@ public final class TimetableQualityService {
                 evaluated++;
                 if (preferenceSatisfied(preference, assignment)) {
                     satisfied++;
+                }
+            }
+        }
+        // The Pilot expresses preferences as SOFT preferred_windows constraints scoped by task tag (not as task
+        // preferences): a covered task is satisfied unless the solver reported a violation of that constraint on it.
+        java.util.Set<String> violated = new java.util.HashSet<>();
+        result.solution().softViolations().forEach(violation ->
+                violated.add(violation.constraintId() + "\u0000" + violation.taskId()));
+        if (request.constraints() != null) {
+            for (eu.isygoit.dto.request.Constraint constraint : request.constraints()) {
+                if (constraint.enforcement() != eu.isygoit.enums.IEnumEnforcement.Types.SOFT
+                        || !"preferred_windows".equals(constraint.type())
+                        || constraint.scope() == null || !"tag".equals(constraint.scope().kind())) {
+                    continue;
+                }
+                for (Task task : request.tasks()) {
+                    if (!belongsToClass(task, schoolClass) || !assignments.containsKey(task.id())
+                            || task.tags() == null || !task.tags().contains(constraint.scope().value())) {
+                        continue;
+                    }
+                    evaluated++;
+                    if (!violated.contains(constraint.id() + "\u0000" + task.id())) {
+                        satisfied++;
+                    }
                 }
             }
         }

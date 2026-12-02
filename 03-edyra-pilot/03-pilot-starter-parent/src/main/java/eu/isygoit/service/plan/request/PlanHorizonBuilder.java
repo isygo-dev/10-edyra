@@ -57,8 +57,6 @@ public final class PlanHorizonBuilder {
         }
         if (profiles != null) {
             profiles.stream().filter(profile -> profile != null).forEach(profile -> {
-                addDuration(alignedSeconds, profile.getMaxWeeklyMinutes());
-                addDuration(alignedSeconds, profile.getMaxDailyMinutes());
                 if (profile.getWeeklyRules() != null) {
                     profile.getWeeklyRules().stream()
                             .filter(rule -> rule != null && isDefaultWeek(rule.getWeekPattern()))
@@ -89,7 +87,9 @@ public final class PlanHorizonBuilder {
                             requirement.getSessionDurationMinutes()));
         }
 
-        long tickSeconds = alignedSeconds.stream().reduce(0L, PlanHorizonBuilder::gcd);
+        // Weekly/daily load caps are NOT aligned to the grid: they are converted with a floor (conservative), so they
+        // must not shrink the tick. The tick must also divide a day (Horizon invariant), hence the final gcd.
+        long tickSeconds = gcd(alignedSeconds.stream().reduce(0L, PlanHorizonBuilder::gcd), 86_400L);
         return new Horizon(start, end, Math.toIntExact(tickSeconds));
     }
 

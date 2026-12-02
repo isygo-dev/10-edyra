@@ -24,11 +24,15 @@ public final class TaskBuilder {
 
     public static Task build(TeachingRequirement requirement, SchoolClass schoolClass, int session,
                              List<String> teacherIds, List<String> roomIds, List<String> eligibleSlots,
-                             Integer expectedHeadcount, String requirementTag, String pairTag, int tickSeconds) {
+                             Integer expectedHeadcount, String requirementTag, String pairTag, int tickSeconds,
+                             boolean symmetryBreaking) {
         String taskId = "requirement-" + requirement.getId() + "-session-" + session
                 + "-class-" + safeId(schoolClass.getCode());
-        List<PrecedenceRef> predecessors = ConstraintBuilder.consecutiveSessionPredecessors(
-                requirement, session, schoolClass.getCode());
+        List<PrecedenceRef> predecessors = new ArrayList<>(ConstraintBuilder.consecutiveSessionPredecessors(
+                requirement, session, schoolClass.getCode()));
+        if (symmetryBreaking) {
+            predecessors.addAll(ConstraintBuilder.symmetryPredecessors(requirement, session, schoolClass.getCode()));
+        }
         List<ResourceRequirement> taskRequirements = new ArrayList<>();
         taskRequirements.add(new ResourceRequirement("teacher",
                 new ResourceSelector(teacherIds, null, null, null, null, null), 1, null));

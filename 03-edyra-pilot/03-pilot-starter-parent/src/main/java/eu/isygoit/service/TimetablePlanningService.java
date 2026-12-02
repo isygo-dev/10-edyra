@@ -91,7 +91,7 @@ public class TimetablePlanningService {
             conflicts.add(conflict("INVALID_SLOT", null, null, null, timetable.getSchoolClass(),
                     null, timetable.getCode(), "Every timetable slot must have a status."));
         }
-        List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenant(tenant);
+        List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenantAndStatus(tenant, IEnumTimeSlotStatus.Types.SCHEDULED);
         List<Teacher> teachers = teacherRepository.findScheduleCandidatesByTenant(tenant);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant);
         Map<Long, Set<String>> equipmentCodesByRoom = roomEquipmentCodesByRoom(tenant);
@@ -126,7 +126,7 @@ public class TimetablePlanningService {
         ensureReplaceable(timetable, slot);
 
         SchoolClass schoolClass = findClass(tenant, timetable.getSchoolClass());
-        List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenant(tenant);
+        List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenantAndStatus(tenant, IEnumTimeSlotStatus.Types.SCHEDULED);
         List<Teacher> teachers = teacherRepository.findScheduleCandidatesByTenant(tenant);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant);
         Map<Long, Set<String>> equipmentCodesByRoom = roomEquipmentCodesByRoom(tenant);
@@ -310,7 +310,7 @@ public class TimetablePlanningService {
         List<Teacher> teachers = teacherRepository.findScheduleCandidatesByTenant(tenant);
         List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant);
         Map<Long, Set<String>> equipmentCodesByRoom = roomEquipmentCodesByRoom(tenant);
-        List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenant(tenant);
+        List<TimeTableSlot> allTenantSlots = slotRepository.findAllWithTimetableByTenantAndStatus(tenant, IEnumTimeSlotStatus.Types.SCHEDULED);
         List<TeacherPlanningProfile> profiles = profilesForClass(tenant, schoolClass);
         List<SchoolClass> schoolYearClasses = classesForYear(tenant, schoolClass);
         Map<String, TeachingRequirement> requirementCache = new HashMap<>();

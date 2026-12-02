@@ -20,6 +20,15 @@ public interface TimeTableSlotRepository extends JpaPagingAndSortingRepository<T
             "WHERE lower(tt.tenant) = lower(coalesce(:tenant, ''))")
     List<TimeTableSlot> findAllWithTimetableByTenant(@Param("tenant") String tenant);
 
+    /**
+     * Only the SCHEDULED slots (the only ones every validation consumer looks at), so cancelled/replaced history is not
+     * loaded and scanned on each validation.
+     */
+    @Query("SELECT DISTINCT slot FROM TimeTableSlot slot JOIN FETCH slot.timeTableRef tt "
+            + "WHERE lower(tt.tenant) = lower(coalesce(:tenant, '')) AND slot.status = :status")
+    List<TimeTableSlot> findAllWithTimetableByTenantAndStatus(@Param("tenant") String tenant,
+                                                              @Param("status") eu.isygoit.enums.IEnumTimeSlotStatus.Types status);
+
     interface DepartmentWorkloadView {
         String getDepartment();
 

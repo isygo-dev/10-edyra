@@ -36,7 +36,7 @@ public class PlanJobEventConsumer {
             event = objectMapper.readValue(payload, PlanJobEvent.class);
         } catch (JsonProcessingException exception) {
             log.error("Could not deserialize Plan job event", exception);
-            throw new IllegalArgumentException("Invalid Plan job event payload", exception);
+            return; // a poison pill can never succeed: retrying it only delays the partition
         }
         if (event == null || event.jobId() == null || !StringUtils.hasText(event.tenant())) {
             log.warn("Ignoring malformed Plan job event");
@@ -49,6 +49,12 @@ public class PlanJobEventConsumer {
         }
         log.debug("Received terminal Plan job event tenant={} jobId={} status={}",
                 event.tenant(), event.jobId(), event.status());
-        planGenerationService.refreshForPlanJobEvent(event.tenant(), event.jobId());
+        try {
+            planGenerationService.refreshForPlanJobEvent(event.tenant(), event.jobId());
+        } catch (RuntimeException failure) {
+            // no hot retry loop against Plan: the fallback poller (app.plan.following.fallback-poll-ms) refreshes the run
+            log.warn("Plan job event refresh failed tenant={} jobId={}, left to the fallback poller: {}",
+                    event.tenant(), event.jobId(), failure.toString());
+        }
     }
 }

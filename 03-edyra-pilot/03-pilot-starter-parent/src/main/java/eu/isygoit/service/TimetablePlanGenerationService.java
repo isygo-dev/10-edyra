@@ -79,6 +79,12 @@ public class TimetablePlanGenerationService {
     private final LocaleService localeService;
     private final PlanPrecheck planPrecheck;
     private final Map<RunKey, Long> lastUiStatusFetch = new ConcurrentHashMap<>();
+    /** Short transaction around the apply step of {@link #refresh}; null (tests) runs it without one. */
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+    /** Consecutive failed attempts to apply a Plan result, per run (bounds the refresh retry loop). */
+    private final Map<RunKey, Integer> applyFailures = new ConcurrentHashMap<>();
+    private static final int MAX_APPLY_ATTEMPTS = 3;
+    private static final long ACTIVE_RUN_WINDOW_HOURS = 2;
 
     @Autowired
     public TimetablePlanGenerationService(TimeTablePlanRunRepository runRepository,
@@ -124,6 +130,12 @@ public class TimetablePlanGenerationService {
         this(runRepository, schoolYearRepository, schoolClassRepository, roomRepository, teacherRepository,
                 timeTableRepository, planJobClientFeignService, timeTableService, requestFactory, diagnosis,
                 objectMapper, localeService, new PlanPrecheck());
+    }
+
+    @Autowired(required = false)
+    void setTransactionManager(org.springframework.transaction.PlatformTransactionManager transactionManager) {
+        this.transactionTemplate = transactionManager == null
+                ? null : new org.springframework.transaction.support.TransactionTemplate(transactionManager);
     }
 
     private List<Map<String, Object>> toJsonList(List<?> values) {
@@ -220,6 +232,16 @@ public class TimetablePlanGenerationService {
                 TimetablePlanRequestFactory.BuiltPlanningRequest builtRequest =
                         requestFactory.createWithProfile(tenant, input, PlanMode.FULL);
                 result = planPrecheck.analyze(input.getSchoolYear(), builtRequest.request());
+                if (!builtRequest.notes().isEmpty()) {
+                    // what the weekly template leaves out (warnings, listed after the errors and before the passes)
+                    List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> checks = new ArrayList<>(result.checks());
+                    int firstPass = 0;
+                    while (firstPass < checks.size() && !"PASS".equals(checks.get(firstPass).severity())) {
+                        firstPass++;
+                    }
+                    checks.addAll(firstPass, builtRequest.notes());
+                    result = new PlanPrecheck.Result(result.issues(), checks, result.requestSummary());
+                }
             } catch (TimetablePlanException exception) {
                 result = new PlanPrecheck.Result(precheckIssues(input.getSchoolYear(), exception), List.of(), null);
             }
@@ -269,7 +291,45 @@ public class TimetablePlanGenerationService {
             }
             return toDto(existing);
         }
+        // one computation per school year at a time: a second run doubles the CPU load on the solver and the two
+        // results would overwrite each other's drafts. A stuck run can be released with cancel(), and stops
+        // counting after ACTIVE_RUN_WINDOW_HOURS without any update.
+        List<TimeTablePlanRun> active = runRepository.findActiveBySchoolYear(tenant, request.getSchoolYear().trim(),
+                LocalDateTime.now().minusHours(ACTIVE_RUN_WINDOW_HOURS));
+        if (!active.isEmpty()) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "run.alreadyActive",
+                    "A timetable computation is already running for this school year (run "
+                            + active.get(0).getId() + "). Wait for it or cancel it first.");
+        }
         return submit(tenant, request, clientRef);
+    }
+
+    /**
+     * Cancels a run that is still computing: asks Plan to cancel the job (best effort, a job that is already finished
+     * is not an error) and closes the run so it leaves the refresh queue and no longer blocks a new generation.
+     */
+    @Transactional
+    public TimeTablePlanRunDto cancel(String tenant, Long runId) {
+        TimeTablePlanRun run = runRepository.lockByTenantAndId(tenant, runId)
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
+                        "Timetable Plan run not found."));
+        if (run.getAppliedAt() != null || isTerminal(run.getStatus())) {
+            return toDto(run);
+        }
+        if (run.getPlanJobId() != null) {
+            try {
+                planJobClientFeignService.cancel(run.getPlanJobId());
+            } catch (RuntimeException failure) {
+                log.warn("Plan job cancel failed tenant={} runId={} planJobId={}: {}", tenant, runId,
+                        run.getPlanJobId(), failure.toString());
+            }
+        }
+        run.setStatus(IEnumJobStatusCode.Types.CANCELLED.name());
+        run.setMessage("The computation was cancelled.");
+        RunKey key = new RunKey(tenant, runId);
+        lastUiStatusFetch.remove(key);
+        applyFailures.remove(key);
+        return toDto(runRepository.save(run));
     }
 
     @Transactional
@@ -413,8 +473,47 @@ public class TimetablePlanGenerationService {
         return toDto(run);
     }
 
-    @Transactional
+    /**
+     * Brings the run up to date with its Plan job. The slow remote reads (status, and for a finished job the result and
+     * the request) are done FIRST, outside any transaction; only the short apply step runs in a transaction holding the
+     * row lock. Previously the lock and a database connection were held across up to three HTTP calls, which stalled
+     * the poller, the UI polling and the Kafka event path whenever Plan was slow.
+     * <p>
+     * Must not be called from inside a surrounding transaction (it would join it and bring the old behaviour back).
+     */
     public TimeTablePlanRunDto refresh(String tenant, Long runId) {
+        Prefetched prefetched = prefetch(tenant, runId);
+        if (transactionTemplate == null) {
+            return refreshLocked(tenant, runId, prefetched);
+        }
+        return transactionTemplate.execute(status -> refreshLocked(tenant, runId, prefetched));
+    }
+
+    private Prefetched prefetch(String tenant, Long runId) {
+        TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId).orElse(null);
+        if (run == null || run.getPlanJobId() == null || run.getAppliedAt() != null
+                || isTerminal(run.getStatus()) && !("SUCCEEDED".equals(run.getStatus())
+                && run.getResultStatus() == null)
+                || applyFailures.getOrDefault(new RunKey(tenant, runId), 0) >= MAX_APPLY_ATTEMPTS) {
+            return null; // nothing to fetch: the locked step decides (and returns early) on its own
+        }
+        Long jobId = run.getPlanJobId();
+        ResponseEntity<PlanJobStatusDto> response = planJobClientFeignService.getStatus(jobId);
+        PlanJobStatusDto status = response == null ? null : response.getBody();
+        SolveResult result = null;
+        PlanningRequest request = null;
+        if (status != null && status.status() == IEnumJobStatusCode.Types.SUCCEEDED && status.resultAvailable()) {
+            result = getRequiredResult(jobId);
+            request = getRequiredRequest(jobId);
+        }
+        return new Prefetched(jobId, response, result, request);
+    }
+
+    private record Prefetched(Long planJobId, ResponseEntity<PlanJobStatusDto> status, SolveResult result,
+                              PlanningRequest request) {
+    }
+
+    private TimeTablePlanRunDto refreshLocked(String tenant, Long runId, Prefetched prefetched) {
         TimeTablePlanRun run = runRepository.lockByTenantAndId(tenant, runId)
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
@@ -422,8 +521,22 @@ public class TimetablePlanGenerationService {
                 && !("SUCCEEDED".equals(run.getStatus()) && run.getResultStatus() == null))) {
             return toDto(run);
         }
+        RunKey applyKey = new RunKey(tenant, runId);
+        if (applyFailures.getOrDefault(applyKey, 0) >= MAX_APPLY_ATTEMPTS) {
+            // The result could not be applied several times in a row: stop the poller/event retry loop (an exception
+            // rolls the whole refresh back, so the status could never be recorded from inside the failing attempt).
+            run.setStatus("APPLY_FAILED");
+            run.setMessage("The Plan result could not be applied to the timetable after " + MAX_APPLY_ATTEMPTS
+                    + " attempts. See the server log for the cause, correct the data and generate again.");
+            applyFailures.remove(applyKey);
+            lastUiStatusFetch.remove(applyKey);
+            return toDto(runRepository.save(run));
+        }
 
-        ResponseEntity<PlanJobStatusDto> response = planJobClientFeignService.getStatus(run.getPlanJobId());
+        Prefetched fresh = prefetched != null && Objects.equals(prefetched.planJobId(), run.getPlanJobId())
+                ? prefetched : null;
+        ResponseEntity<PlanJobStatusDto> response = fresh != null
+                ? fresh.status() : planJobClientFeignService.getStatus(run.getPlanJobId());
         PlanJobStatusDto status = response == null ? null : response.getBody();
         String previousStatus = run.getStatus();
         if (status != null && status.status() != null && !status.status().name().equals(previousStatus)) {
@@ -454,7 +567,8 @@ public class TimetablePlanGenerationService {
 
         PlanJobDto job = jobFromStatus(status);
         if (status.status() == IEnumJobStatusCode.Types.INFEASIBLE) {
-            job = getJobWithIncludes(run.getPlanJobId(), "diagnostics", job);
+            // the request is needed by the diagnosis (entity names, weekly-capacity facts); without it both are lost
+            job = getJobWithIncludes(run.getPlanJobId(), "request,diagnostics", job);
             PlanJobDto infeasibleJob = job;
             run.setMessage(explain(
                     () -> diagnosis.infeasible(infeasibleJob, infeasibleJob.getResult()), status.message()));
@@ -476,9 +590,11 @@ public class TimetablePlanGenerationService {
                 run.setMessage(explain(() -> diagnosis.noResult(noResultJob),
                         message("timetable.plan.diagnosis.noResult.summary")));
             } else {
-                SolveResult result = getRequiredResult(run.getPlanJobId());
+                SolveResult result = fresh != null && fresh.result() != null
+                        ? fresh.result() : getRequiredResult(run.getPlanJobId());
                 job.setResult(result);
-                job.setRequest(getRequiredRequest(run.getPlanJobId()));
+                job.setRequest(fresh != null && fresh.request() != null
+                        ? fresh.request() : getRequiredRequest(run.getPlanJobId()));
                 PlanJobDto resultJob = job;
                 if (result == null || result.status() == null) {
                     run.setResultStatus("NO_RESULT");
@@ -490,7 +606,15 @@ public class TimetablePlanGenerationService {
                     run.setUnplannedJson(toJsonList(result.solution() == null
                             ? List.of() : result.solution().unassignedTasks()));
                     if (usableSolution(result)) {
-                        applyResult(tenant, run, resultJob, result);
+                        try {
+                            applyResult(tenant, run, resultJob, result);
+                            applyFailures.remove(applyKey);
+                        } catch (RuntimeException failure) {
+                            int attempts = applyFailures.merge(applyKey, 1, Integer::sum);
+                            log.error("Applying the Plan result failed tenant={} runId={} planJobId={} attempt={}/{}",
+                                    tenant, runId, run.getPlanJobId(), attempts, MAX_APPLY_ATTEMPTS, failure);
+                            throw failure; // roll back the partial timetables; the next refresh retries or gives up
+                        }
                     } else {
                         run.setMessage(explain(() -> diagnosis.noUsableSolution(resultJob, result),
                                 message("timetable.plan.diagnosis.unknown.summary", result.status().name())));
@@ -508,7 +632,7 @@ public class TimetablePlanGenerationService {
         return toDto(saved);
     }
 
-    @Transactional
+    // no @Transactional: refresh() manages its own short transaction (see refresh)
     public TimeTablePlanRunDto getRunForUi(String tenant, Long runId) {
         TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId)
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
@@ -532,7 +656,7 @@ public class TimetablePlanGenerationService {
         return refreshClaimed.get() ? refresh(tenant, runId) : toDto(run);
     }
 
-    @Transactional
+    // no @Transactional: refresh() manages its own short transaction (see refresh)
     public void refreshForPlanJobEvent(String tenant, Long planJobId) {
         if (tenant == null || tenant.isBlank() || planJobId == null) {
             log.warn("Ignoring malformed Plan job event tenant={} planJobId={}", tenant, planJobId);
@@ -1017,6 +1141,7 @@ public class TimetablePlanGenerationService {
             return;
         }
 
+        List<TimeTableSlot> runSlots = slotsByClass.values().stream().flatMap(List::stream).toList();
         for (SchoolClass schoolClass : classesByCode.values()) {
             List<TimeTableSlot> classSlots = slotsByClass.get(normalize(schoolClass.getCode()));
             classSlots.sort(Comparator.comparing(TimeTableSlot::getDayOfWeek)
@@ -1033,7 +1158,7 @@ public class TimetablePlanGenerationService {
             timetable.setStatus(IEnumTimetableStatus.Types.DRAFT);
             timetable.setSlots(classSlots);
             timetable.setQualityJson(TimetableQualityService.analyze(
-                    classSlots, result, job.getRequest(), schoolClass.getCode()));
+                    classSlots, result, job.getRequest(), schoolClass.getCode(), runSlots));
             timeTableService.create(tenant, timetable);
         }
         run.setGeneratedTimetableCount(classesByCode.size());

@@ -33,6 +33,8 @@ import java.util.Set;
 public final class PlanPrecheck {
 
     private static final long SECONDS_PER_WEEK = 7L * 24 * 60 * 60;
+    /** Candidate count from which the pre-check advises narrowing eligibility (engine default limit is 500,000). */
+    private static final long MODEL_SIZE_WARNING = 150_000L;
     private static final Set<DayOfWeek> DEFAULT_WORKING_DAYS = Set.of(
             DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
             DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
@@ -55,7 +57,8 @@ public final class PlanPrecheck {
 
         List<PlanIssue> issues = new ArrayList<>();
         List<TimetablePlanPrecheckCheckDto> checks = new ArrayList<>();
-        checkTaskEligibility(schoolYear, request, resourcesById, issues);
+        Resolver resolver = new Resolver(resourcesById);
+        checkTaskEligibility(schoolYear, request, resolver, issues);
 
         Map<String, Long> capacitiesByResource = new HashMap<>();
         for (Resource resource : request.resources()) {
@@ -88,7 +91,7 @@ public final class PlanPrecheck {
         Map<String, String> classLabels = new LinkedHashMap<>();
         Map<String, DemandGroup> subjectDemand = new LinkedHashMap<>();
         Map<String, DemandGroup> subjectClassDemand = new LinkedHashMap<>();
-        collectGroupedDemand(request, resourcesById, classDemand, classLabels, subjectDemand,
+        collectGroupedDemand(request, resolver, classDemand, classLabels, subjectDemand,
                 subjectClassDemand);
 
         classDemand.forEach((classCode, requiredSeconds) -> {
@@ -118,19 +121,171 @@ public final class PlanPrecheck {
                     "timetable.plan.precheck.fix.roomCapacity");
         });
 
+        addForcedLoadChecks(schoolYear, request, resolver, resourcesById, capacitiesByResource, checks, issues);
+        addSlotFitCheck(schoolYear, request, checks, issues);
+        addModelSizeCheck(request, resolver, checks);
+        // problems first (stable sort keeps the discovery order inside one severity)
+        List<TimetablePlanPrecheckCheckDto> ordered = new ArrayList<>(checks);
+        ordered.sort(Comparator.comparingInt(check -> severityRank(check.severity())));
+
         TimetablePlanRequestSummaryDto summary = requestSummary(schoolYear, request, totalDemandSeconds,
                 teachers.size(), classes.size(), rooms.size(), teacherCapacity, classCapacity, roomCapacity);
-        return new Result(issues, checks, summary);
+        return new Result(issues, ordered, summary);
+    }
+
+    private static int severityRank(String severity) {
+        return switch (String.valueOf(severity)) {
+            case "ERROR" -> 0;
+            case "WARNING" -> 1;
+            default -> 2;
+        };
+    }
+
+    /**
+     * A resource that is the ONLY possible choice of a lesson (as many candidates as the lesson needs) carries that lesson's
+     * time whatever the solver does. Summed per resource this is a much sharper necessary condition than the pooled
+     * subject/teacher totals: it catches the overloaded sole teacher or the single lab that the pooled checks average away.
+     * Classes are skipped (already covered by the class capacity checks). Rows are emitted only for overloads (ERROR) and
+     * for resources loaded at 90 % or more (WARNING), to keep the table readable.
+     */
+    private static void addForcedLoadChecks(String schoolYear, PlanningRequest request, Resolver resolver,
+                                            Map<String, Resource> resourcesById,
+                                            Map<String, Long> capacitiesByResource,
+                                            List<TimetablePlanPrecheckCheckDto> checks, List<PlanIssue> issues) {
+        Map<String, Long> forcedSeconds = new LinkedHashMap<>();
+        long tick = request.horizon().tickSeconds();
+        for (Task task : request.tasks()) {
+            if (!task.requiredTask() || task.duration() == null) {
+                continue;
+            }
+            long seconds = task.duration().longValue() * tick;
+            for (ResourceRequirement requirement : task.effectiveRequirements()) {
+                List<Resource> candidates = resolver.candidates(requirement.selector());
+                if (candidates.isEmpty() || candidates.size() != requirement.count()) {
+                    continue;
+                }
+                for (Resource candidate : candidates) {
+                    if (!"class".equalsIgnoreCase(candidate.typeId())) {
+                        forcedSeconds.merge(candidate.id(), seconds, Long::sum);
+                    }
+                }
+            }
+        }
+        forcedSeconds.forEach((resourceId, required) -> {
+            Long available = capacitiesByResource.get(resourceId);
+            if (available == null || available <= 0 && required <= 0) {
+                return;
+            }
+            boolean over = required > available;
+            boolean tight = !over && available > 0 && required * 10 >= available * 9;
+            if (!over && !tight) {
+                return;
+            }
+            Resource resource = resourcesById.get(resourceId);
+            String scope = resource == null || !StringUtils.hasText(resource.name())
+                    ? resourceId : resource.name();
+            if (over) {
+                addCapacityCheck(schoolYear, checks, issues, "FORCED_RESOURCE_LOAD",
+                        "timetable.plan.precheck.check.forcedResourceLoad", scope,
+                        resource == null ? "RESOURCE" : resource.typeId().toUpperCase(java.util.Locale.ROOT),
+                        required, available, "timetable.plan.precheck.fix.forcedResourceLoad");
+            } else {
+                checks.add(new TimetablePlanPrecheckCheckDto("FORCED_RESOURCE_LOAD", "WARNING",
+                        "timetable.plan.precheck.check.forcedResourceLoad", scope, ceilMinutes(required),
+                        available / 60, "timetable.plan.precheck.capacity.tight", ""));
+            }
+        });
+    }
+
+    /**
+     * A lesson longer than every start slot it may use can never be placed (the engine drops start values whose slot is
+     * shorter than the lesson). Reported once per lesson group with the first few examples as issues.
+     */
+    private static void addSlotFitCheck(String schoolYear, PlanningRequest request,
+                                        List<TimetablePlanPrecheckCheckDto> checks, List<PlanIssue> issues) {
+        if (request.slots().isEmpty()) {
+            return;
+        }
+        Map<String, Long> slotSeconds = new HashMap<>();
+        long longest = 0;
+        for (var slot : request.slots()) {
+            if (slot.start() == null || slot.end() == null) {
+                continue;
+            }
+            long length = slot.end().getEpochSecond() - slot.start().getEpochSecond();
+            slotSeconds.put(slot.id(), length);
+            longest = Math.max(longest, length);
+        }
+        if (slotSeconds.isEmpty()) {
+            return;
+        }
+        long tick = request.horizon().tickSeconds();
+        int misfits = 0;
+        long worstSeconds = 0;
+        Set<String> reported = new HashSet<>();
+        for (Task task : request.tasks()) {
+            if (task.duration() == null) {
+                continue;
+            }
+            long seconds = task.duration().longValue() * tick;
+            long allowed = longest;
+            if (task.startSlots() != null && !task.startSlots().isEmpty()) {
+                allowed = task.startSlots().stream().mapToLong(id -> slotSeconds.getOrDefault(id, 0L)).max().orElse(0);
+            }
+            if (seconds <= allowed) {
+                continue;
+            }
+            misfits++;
+            worstSeconds = Math.max(worstSeconds, seconds);
+            String label = text(task.attributes().get("requirementLabel"), text(task.name(), task.id()));
+            String classLabel = text(task.attributes().get("classLabel"), "");
+            String scope = classLabel.isBlank() ? label : label + " — " + classLabel;
+            if (reported.size() < 10 && reported.add(scope)) {
+                issues.add(new PlanIssue("LESSON_LONGER_THAN_SLOT", "ERROR", "TASK", scope,
+                        "timetable.plan.precheck.lessonLongerThanSlot",
+                        "The lesson lasts " + ceilMinutes(seconds) + " minutes but its longest allowed slot lasts "
+                                + (allowed / 60) + " minutes.",
+                        List.of(scope, String.valueOf(ceilMinutes(seconds)), String.valueOf(allowed / 60)),
+                        "timetable.plan.precheck.fix.slotLength", deepLink(schoolYear), ""));
+            }
+        }
+        boolean fail = misfits > 0;
+        checks.add(new TimetablePlanPrecheckCheckDto("LESSON_FITS_SLOT", fail ? "ERROR" : "PASS",
+                "timetable.plan.precheck.check.lessonFitsSlot", "timetable.plan.precheck.scope.allLessons",
+                fail ? ceilMinutes(worstSeconds) : ceilMinutes(0), longest / 60,
+                fail ? "timetable.plan.precheck.slot.misfit" : "timetable.plan.precheck.slot.pass",
+                fail ? "timetable.plan.precheck.fix.slotLength" : ""));
+    }
+
+    /**
+     * Informational size estimate: the number of (lesson, requirement, resource) candidates the engine will have to
+     * model. Large values are the main driver of presolve time and of solutions not being found in time.
+     */
+    private static void addModelSizeCheck(PlanningRequest request, Resolver resolver,
+                                          List<TimetablePlanPrecheckCheckDto> checks) {
+        long candidates = 0;
+        for (Task task : request.tasks()) {
+            for (ResourceRequirement requirement : task.effectiveRequirements()) {
+                candidates += resolver.candidates(requirement.selector()).size();
+            }
+        }
+        boolean large = candidates >= MODEL_SIZE_WARNING;
+        checks.add(new TimetablePlanPrecheckCheckDto("MODEL_SIZE", large ? "WARNING" : "PASS",
+                "timetable.plan.precheck.check.modelSize", "timetable.plan.precheck.scope.allLessons",
+                candidates, MODEL_SIZE_WARNING,
+                large ? "timetable.plan.precheck.modelSize.large" : "timetable.plan.precheck.modelSize.ok",
+                large ? "timetable.plan.precheck.fix.modelSize" : "",
+                TimetablePlanPrecheckCheckDto.UNIT_COUNT));
     }
 
     private static void checkTaskEligibility(String schoolYear, PlanningRequest request,
-                                             Map<String, Resource> resourcesById, List<PlanIssue> issues) {
+                                             Resolver resolver, List<PlanIssue> issues) {
         for (int taskIndex = 0; taskIndex < request.tasks().size(); taskIndex++) {
             Task task = request.tasks().get(taskIndex);
             List<ResourceRequirement> requirements = task.effectiveRequirements();
             for (int requirementIndex = 0; requirementIndex < requirements.size(); requirementIndex++) {
                 ResourceRequirement requirement = requirements.get(requirementIndex);
-                int candidateCount = candidates(requirement.selector(), resourcesById).size();
+                int candidateCount = resolver.candidates(requirement.selector()).size();
                 if (candidateCount >= requirement.count()) {
                     continue;
                 }
@@ -156,7 +311,7 @@ public final class PlanPrecheck {
         }
     }
 
-    private static void collectGroupedDemand(PlanningRequest request, Map<String, Resource> resourcesById,
+    private static void collectGroupedDemand(PlanningRequest request, Resolver resolver,
                                              Map<String, Long> classDemand, Map<String, String> classLabels,
                                              Map<String, DemandGroup> subjectDemand,
                                              Map<String, DemandGroup> subjectClassDemand) {
@@ -171,8 +326,8 @@ public final class PlanPrecheck {
                     text(task.attributes().get("requirementLabel"), subjectCode));
             String subjectLabel = subjectName.equals(subjectCode)
                     ? subjectName : subjectName + " (" + subjectCode + ")";
-            Set<String> teacherIds = eligibleResourceIds(task, "teacher", "teacher", resourcesById);
-            Set<String> roomIds = eligibleResourceIds(task, "room", "room", resourcesById);
+            Set<String> teacherIds = eligibleResourceIds(task, "teacher", "teacher", resolver);
+            Set<String> roomIds = eligibleResourceIds(task, "room", "room", resolver);
             DemandGroup subjectGroup = subjectDemand.computeIfAbsent(subjectCode,
                     ignored -> new DemandGroup(subjectLabel));
             subjectGroup.add(taskSeconds, teacherIds, roomIds);
@@ -201,13 +356,13 @@ public final class PlanPrecheck {
     }
 
     private static Set<String> eligibleResourceIds(Task task, String role, String resourceType,
-                                                   Map<String, Resource> resourcesById) {
+                                                   Resolver resolver) {
         Set<String> ids = new HashSet<>();
         for (ResourceRequirement requirement : task.effectiveRequirements()) {
             if (!role.equalsIgnoreCase(requirement.role())) {
                 continue;
             }
-            candidates(requirement.selector(), resourcesById).stream()
+            resolver.candidates(requirement.selector()).stream()
                     .filter(resource -> resourceType.equalsIgnoreCase(resource.typeId()))
                     .map(Resource::id)
                     .forEach(ids::add);
@@ -457,23 +612,40 @@ public final class PlanPrecheck {
         return seconds == null ? null : seconds / 60;
     }
 
-    private static List<Resource> candidates(ResourceSelector selector, Map<String, Resource> resourcesById) {
-        Set<String> selectedIds = new HashSet<>(selector.resourceIds());
-        Set<String> excludedIds = new HashSet<>(selector.excludeResourceIds());
-        List<String> types = selector.resourceTypeIds();
-        List<String> skills = selector.skills();
-        List<String> anySkills = selector.anySkills();
-        List<String> tags = selector.tags();
-        return resourcesById.values().stream()
-                .filter(resource -> selectedIds.isEmpty() || selectedIds.contains("ALL")
-                        || selectedIds.contains(resource.id()))
-                .filter(resource -> types.isEmpty() || types.contains(resource.typeId()))
-                .filter(resource -> skills.isEmpty() || resource.skills().containsAll(skills))
-                .filter(resource -> anySkills.isEmpty()
-                        || anySkills.stream().anyMatch(resource.skills()::contains))
-                .filter(resource -> tags.isEmpty() || resource.tags().containsAll(tags))
-                .filter(resource -> !excludedIds.contains(resource.id()))
-                .toList();
+    /**
+     * Resolves selectors once per distinct selector: the lesson tasks share a handful of selectors, so the former
+     * per-task scan of every resource (done twice per task) is avoided.
+     */
+    private static final class Resolver {
+        private final Map<String, Resource> resourcesById;
+        private final Map<ResourceSelector, List<Resource>> cache = new HashMap<>();
+
+        private Resolver(Map<String, Resource> resourcesById) {
+            this.resourcesById = resourcesById;
+        }
+
+        private List<Resource> candidates(ResourceSelector selector) {
+            return cache.computeIfAbsent(selector, this::resolve);
+        }
+
+        private List<Resource> resolve(ResourceSelector selector) {
+            Set<String> selectedIds = new HashSet<>(selector.resourceIds());
+            Set<String> excludedIds = new HashSet<>(selector.excludeResourceIds());
+            List<String> types = selector.resourceTypeIds();
+            List<String> skills = selector.skills();
+            List<String> anySkills = selector.anySkills();
+            List<String> tags = selector.tags();
+            return resourcesById.values().stream()
+                    .filter(resource -> selectedIds.isEmpty() || selectedIds.contains("ALL")
+                            || selectedIds.contains(resource.id()))
+                    .filter(resource -> types.isEmpty() || types.contains(resource.typeId()))
+                    .filter(resource -> skills.isEmpty() || resource.skills().containsAll(skills))
+                    .filter(resource -> anySkills.isEmpty()
+                            || anySkills.stream().anyMatch(resource.skills()::contains))
+                    .filter(resource -> tags.isEmpty() || resource.tags().containsAll(tags))
+                    .filter(resource -> !excludedIds.contains(resource.id()))
+                    .toList();
+        }
     }
 
     private static String deepLink(String schoolYear) {
