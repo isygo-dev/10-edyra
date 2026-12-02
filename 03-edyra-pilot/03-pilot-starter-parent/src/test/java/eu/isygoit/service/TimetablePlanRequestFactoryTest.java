@@ -1,5 +1,11 @@
 package eu.isygoit.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.request.PlanningRequest;
@@ -10,6 +16,8 @@ import eu.isygoit.i18n.service.LocaleService;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
 import eu.isygoit.service.plan.request.PlanMode;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
@@ -17,8 +25,15 @@ import org.springframework.http.HttpStatus;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -31,6 +46,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class TimetablePlanRequestFactoryTest {
+
+    private Locale originalLocale;
+
+    @BeforeEach
+    void useEnglishLocale() {
+        originalLocale = LocaleContextHolder.getLocale();
+        LocaleContextHolder.setLocale(Locale.ENGLISH);
+    }
+
+    @AfterEach
+    void restoreLocale() {
+        LocaleContextHolder.setLocale(originalLocale);
+    }
 
     private static TimeTablePlanGenerationRequestDto request(int seconds) {
         return new TimeTablePlanGenerationRequestDto("Y", null, "r", seconds);
@@ -92,7 +120,7 @@ class TimetablePlanRequestFactoryTest {
     }
 
     @Test
-    void missingRoomAndTeacherAvailabilityDefaultsToSchoolSchedule() {
+    void schoolResourcesAndSerializedPlanningRequestRemainEquivalentForTheSameMockInput() throws Exception {
         ITimeTableConfigurationService configurationService = mock(ITimeTableConfigurationService.class);
         SchoolYearRepository schoolYears = mock(SchoolYearRepository.class);
         SchoolClassRepository schoolClasses = mock(SchoolClassRepository.class);
@@ -173,10 +201,24 @@ class TimetablePlanRequestFactoryTest {
         TimetablePlanRequestFactory requestFactory = new TimetablePlanRequestFactory(
                 configurationService, schoolYears, schoolClasses, students, requirements, teachers, profiles,
                 rooms, resources, localeService());
-        TimetablePlanRequestFactory.BuiltPlanningRequest builtRequest = requestFactory.createWithProfile("school-a",
-                new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref"), PlanMode.FULL);
+        TimeTablePlanGenerationRequestDto input =
+                new TimeTablePlanGenerationRequestDto("YEAR-1", null, "client-ref");
+        TimetablePlanRequestFactory.BuiltPlanningRequest builtRequest =
+                requestFactory.createWithProfile("school-a", input, PlanMode.FULL);
         PlanningRequest request = builtRequest.request();
         assertEquals("balanced", builtRequest.profile());
+
+        ObjectMapper canonicalJson = new ObjectMapper()
+                .registerModule(new JavaTimeModule())
+                .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
+        String characterizedRequest = canonicalSerializedRequest(canonicalJson, request);
+        String requestHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(characterizedRequest.getBytes(StandardCharsets.UTF_8)));
+        assertEquals("2f4c88745bdd186e5134b43b9e6afd8dbef624ae063094e1df844e29597d6492", requestHash,
+                "Post-refactor serialized PlanningRequest characterization; this is not a historical baseline.");
+        PlanningRequest repeatedRequest = requestFactory.createWithProfile("school-a", input, PlanMode.FULL).request();
+        assertEquals(characterizedRequest, canonicalSerializedRequest(canonicalJson, repeatedRequest),
+                "The same mocked school input must produce byte-for-byte equivalent PlanningRequest JSON.");
 
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("teacher:TEACHER-1")));
         assertTrue(request.resources().stream().anyMatch(resource -> resource.id().equals("teacher:TEACHER-2")));
@@ -206,6 +248,35 @@ class TimetablePlanRequestFactoryTest {
         assertTrue(essential.objectives().isEmpty());
         assertEquals(1200, essential.solverOptions().maxTimeSeconds());
         assertEquals(request.tasks().size(), essential.tasks().size());
+    }
+
+    private static void sortSetArrays(JsonNode node) {
+        if (node instanceof ObjectNode objectNode) {
+            Iterator<Map.Entry<String, JsonNode>> fields = objectNode.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> field = fields.next();
+                if (Set.of("days", "skills", "tags").contains(field.getKey())
+                        && field.getValue() instanceof ArrayNode array) {
+                    List<JsonNode> values = new ArrayList<>();
+                    array.forEach(values::add);
+                    values.sort(Comparator.comparing(JsonNode::asText));
+                    array.removeAll();
+                    values.forEach(array::add);
+                } else {
+                    sortSetArrays(field.getValue());
+                }
+            }
+
+        } else if (node.isArray()) {
+            node.forEach(TimetablePlanRequestFactoryTest::sortSetArrays);
+        }
+    }
+
+    private static String canonicalSerializedRequest(ObjectMapper mapper, PlanningRequest request) throws Exception {
+        JsonNode requestTree = mapper.valueToTree(request);
+        // Canonicalize set-valued fields only; ordered IR lists such as slots and tasks retain their order.
+        sortSetArrays(requestTree);
+        return mapper.writeValueAsString(requestTree);
     }
 
     @Test

@@ -1,38 +1,28 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
-import eu.isygoit.dto.request.*;
-import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.params.PreferredWindowsParams;
-import eu.isygoit.enums.*;
-import eu.isygoit.exception.ObjectNotFoundException;
-import eu.isygoit.exception.TimetablePlanException;
+import eu.isygoit.dto.request.PlanningRequest;
+import eu.isygoit.dto.request.PrecedenceRef;
 import eu.isygoit.i18n.service.LocaleService;
-import eu.isygoit.model.*;
-import eu.isygoit.repository.*;
-import eu.isygoit.service.plan.request.CalendarBuilder;
 import eu.isygoit.service.plan.request.ConstraintBuilder;
-import eu.isygoit.service.plan.request.DayPlan;
-import eu.isygoit.service.plan.request.EligibilityBuilder;
+import eu.isygoit.service.plan.request.ObjectiveBuilder;
+import eu.isygoit.service.plan.request.PlanGenerationPolicy;
+import eu.isygoit.service.plan.request.PlanRequestAssembler;
 import eu.isygoit.service.plan.request.PlanMode;
-import eu.isygoit.service.plan.request.ResourceBuilder;
 import eu.isygoit.service.plan.request.SchoolPlanningData;
-import eu.isygoit.service.plan.request.SchoolSlotBuilder;
-import eu.isygoit.service.plan.request.TaskBuilder;
-import eu.isygoit.service.plan.request.TimeRange;
-import eu.isygoit.service.plan.request.TimeRanges;
+import eu.isygoit.model.TeachingRequirement;
+import eu.isygoit.repository.RoomRepository;
+import eu.isygoit.repository.SchoolClassRepository;
+import eu.isygoit.repository.SchoolYearRepository;
+import eu.isygoit.repository.TeacherPlanningProfileRepository;
+import eu.isygoit.repository.TeacherRepository;
+import eu.isygoit.repository.TeachingRequirementRepository;
+import eu.isygoit.repository.ResourceRepository;
+import eu.isygoit.repository.StudentRepository;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.i18n.LocaleContextHolder;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 
-import java.time.*;
-import java.time.temporal.ChronoUnit;
-import java.time.temporal.TemporalAdjusters;
-import java.util.*;
+import java.util.List;
 
 @Component
 public class TimetablePlanRequestFactory {
@@ -41,43 +31,16 @@ public class TimetablePlanRequestFactory {
      * Id prefix of the relaxable rule "one teacher per class and requirement".
      */
     static final String SAME_TEACHER_PREFIX = ConstraintBuilder.SAME_TEACHER_PREFIX;
-    static final String OBJECTIVE_EARLY_COMPACT_DAYS = "early-compact-days";
+    static final String OBJECTIVE_EARLY_COMPACT_DAYS = ObjectiveBuilder.EARLY_COMPACT_DAYS;
     /**
      * Objective id of the strict level: its request is never retried in a simplified form.
      */
-    static final String OBJECTIVE_EARLY_COMPACT_DAYS_STRICT = "early-compact-days-strict";
-    static final int DEFAULT_LEVEL = 2;
-    static final int DEFAULT_TIME_LIMIT_SECONDS = 600;
-    static final int MIN_TIME_LIMIT_SECONDS = 10;
-    static final int MAX_TIME_LIMIT_SECONDS = 3600;
-    private static final String TEACHER_RESOURCE = "teacher:";
-    private static final String ROOM_RESOURCE = "room:";
-    private static final String CLASS_RESOURCE = "class:";
-    /**
-     * Soft preferences and relaxations live in tier 0 and below: comfort objectives come after them.
-     */
-    private static final int OBJECTIVE_TIER_COMFORT = 1;
-    private static final double SOLVER_GAP_TOLERANCE = 0.01;
-    private static final int CAPACITY_LISTED_NAMES = 12;
-    private static final int CAPACITY_LISTED_SUBJECTS = 6;
-
-    private final ITimeTableConfigurationService configurationService;
-    private final SchoolYearRepository schoolYearRepository;
-    private final SchoolClassRepository schoolClassRepository;
-    private final TeachingRequirementRepository requirementRepository;
-    private final TeacherRepository teacherRepository;
-    private final TeacherPlanningProfileRepository profileRepository;
-    private final RoomRepository roomRepository;
-    private final ResourceRepository resourceRepository;
-    private final LocaleService localeService;
-    private final SchoolPlanningData schoolPlanningData;
-    /**
-     * Only used to show names in refusals; absent (null) means the code is shown alone.
-     */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private eu.isygoit.repository.SubjectRepository subjectRepository;
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private eu.isygoit.repository.SchoolLevelRepository schoolLevelRepository;
+    static final String OBJECTIVE_EARLY_COMPACT_DAYS_STRICT = ObjectiveBuilder.EARLY_COMPACT_DAYS_STRICT;
+    static final int DEFAULT_LEVEL = PlanGenerationPolicy.DEFAULT_LEVEL;
+    static final int DEFAULT_TIME_LIMIT_SECONDS = PlanGenerationPolicy.DEFAULT_TIME_LIMIT_SECONDS;
+    static final int MIN_TIME_LIMIT_SECONDS = PlanGenerationPolicy.MIN_TIME_LIMIT_SECONDS;
+    static final int MAX_TIME_LIMIT_SECONDS = PlanGenerationPolicy.MAX_TIME_LIMIT_SECONDS;
+    private final PlanRequestAssembler assembler;
 
     @Autowired
     public TimetablePlanRequestFactory(ITimeTableConfigurationService configurationService,
@@ -91,16 +54,9 @@ public class TimetablePlanRequestFactory {
                                        ResourceRepository resourceRepository,
                                        LocaleService localeService,
                                        SchoolPlanningData schoolPlanningData) {
-        this.configurationService = configurationService;
-        this.schoolYearRepository = schoolYearRepository;
-        this.schoolClassRepository = schoolClassRepository;
-        this.requirementRepository = requirementRepository;
-        this.teacherRepository = teacherRepository;
-        this.profileRepository = profileRepository;
-        this.roomRepository = roomRepository;
-        this.resourceRepository = resourceRepository;
-        this.localeService = localeService;
-        this.schoolPlanningData = schoolPlanningData;
+        this.assembler = new PlanRequestAssembler(configurationService, schoolYearRepository, schoolClassRepository,
+                requirementRepository, teacherRepository, profileRepository, roomRepository, localeService,
+                schoolPlanningData);
     }
 
     public TimetablePlanRequestFactory(ITimeTableConfigurationService configurationService,
@@ -119,73 +75,13 @@ public class TimetablePlanRequestFactory {
     }
 
     /**
-     * "Name (CODE)" when the object has a name, the code alone otherwise: names speak to users, codes do not.
-     */
-    private static String label(String name, String code) {
-        if (!StringUtils.hasText(name)) {
-            return Objects.toString(code, "—");
-        }
-        return StringUtils.hasText(code) && !name.trim().equalsIgnoreCase(code.trim())
-                ? name.trim() + " (" + code.trim() + ")" : name.trim();
-    }
-
-    private static String teacherLabel(Teacher teacher) {
-        String name = teacher.getStaffRef() == null ? "" : (Objects.toString(teacher.getStaffRef().getFirstName(), "")
-                + " " + Objects.toString(teacher.getStaffRef().getLastName(), "")).trim();
-        return label(name, teacher.getCode());
-    }
-
-    private static String teacherStep(List<Teacher> teachers) {
-        return step(teachers.stream().map(TimetablePlanRequestFactory::teacherLabel).toList());
-    }
-
-    private static String roomStep(List<Room> rooms) {
-        return step(rooms.stream().map(room -> label(room.getName(), room.getCode())).toList());
-    }
-
-    /**
-     * "0" when nothing is left, otherwise "N — CODE1, CODE2" (codes sorted): readable in every language.
-     */
-    private static String step(List<String> codes) {
-        return codes.isEmpty() ? "0" : codes.size() + " — " + codes.stream()
-                .sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", "));
-    }
-
-    private static String codeList(List<String> codes) {
-        return codes == null || codes.isEmpty() ? "all qualified" : String.join(", ", codes);
-    }
-
-    private static String teacherCodes(List<Teacher> teachers) {
-        return teachers.isEmpty() ? "none" : teachers.stream()
-                .map(Teacher::getCode)
-                .sorted(String.CASE_INSENSITIVE_ORDER)
-                .collect(java.util.stream.Collectors.joining(", "));
-    }
-
-    private static String roomCodes(List<Room> rooms) {
-        return rooms.isEmpty() ? "none" : rooms.stream()
-                .map(Room::getCode)
-                .sorted(String.CASE_INSENSITIVE_ORDER)
-                .collect(java.util.stream.Collectors.joining(", "));
-    }
-
-    /**
      * 1 flexible: hard rules only, fast. 2 balanced (default): preferences, comfort objective, relaxable one-teacher
      * rule. 3 demanding: same as 2 with a longer search that proves optimality. 4 strict: the one-teacher rule is
      * mandatory, long search, no simplified retry (a failure is explained instead).
      */
     static Profile profile(int level) {
-        return switch (level) {
-            case 1 -> new Profile(false, false, false, 300, 0.05);
-            case 3 -> new Profile(true, true, false, 1200, 0.0);
-            case 4 -> new Profile(true, true, true, 1800, 0.0);
-            default -> new Profile(true, true, false, DEFAULT_TIME_LIMIT_SECONDS, SOLVER_GAP_TOLERANCE);
-        };
-    }
-
-    private static int levelOf(TimeTableConfigurationDto configuration) {
-        Integer level = configuration.getGenerationLevel();
-        return level == null || level < 1 || level > 4 ? DEFAULT_LEVEL : level;
+        PlanGenerationPolicy.Profile profile = PlanGenerationPolicy.profile(level);
+        return new Profile(profile.comfort(), profile.sameTeacher(), profile.strict(), profile.seconds(), profile.gap());
     }
 
     /**
@@ -194,50 +90,18 @@ public class TimetablePlanRequestFactory {
      */
     static boolean retryable(PlanningRequest request) {
         return request != null && request.objectives().stream()
-                .anyMatch(objective -> OBJECTIVE_EARLY_COMPACT_DAYS.equals(objective.id()));
+                .anyMatch(objective -> ObjectiveBuilder.isComfortObjective(objective.id()));
     }
 
     /**
      * The time limit asked for, kept between {@link #MIN_TIME_LIMIT_SECONDS} and {@link #MAX_TIME_LIMIT_SECONDS}.
      */
     static int timeLimitSeconds(TimeTablePlanGenerationRequestDto input) {
-        return timeLimitSeconds(input, DEFAULT_TIME_LIMIT_SECONDS);
+        return PlanGenerationPolicy.timeLimitSeconds(input);
     }
 
     static int timeLimitSeconds(TimeTablePlanGenerationRequestDto input, int levelDefault) {
-        Integer asked = input == null ? null : input.getMaxTimeSeconds();
-        if (asked == null) {
-            return levelDefault;
-        }
-        return Math.max(MIN_TIME_LIMIT_SECONDS, Math.min(MAX_TIME_LIMIT_SECONDS, asked));
-    }
-
-    private String duration(long totalMinutes) {
-        String hour = message("timetable.plan.duration.hour");
-        String minute = message("timetable.plan.duration.minute");
-        long hours = totalMinutes / 60;
-        long minutes = totalMinutes % 60;
-        if (hours == 0) {
-            return minutes + " " + minute;
-        }
-        return hours + " " + hour + (minutes > 0 ? " " + minutes + " " + minute : "");
-    }
-
-    private String requestLocaleTag() {
-        String languageTag = LocaleContextHolder.getLocale().toLanguageTag();
-        return StringUtils.hasText(languageTag) && !"und".equalsIgnoreCase(languageTag) ? languageTag : "en";
-    }
-
-    private String message(String key) {
-        Locale locale = LocaleContextHolder.getLocale();
-        String value = localeService.getMessage(key, locale);
-        if (!StringUtils.hasText(value) || key.equals(value)) {
-            value = localeService.getMessage(key, Locale.ENGLISH);
-        }
-        if (!StringUtils.hasText(value) || key.equals(value)) {
-            throw new IllegalStateException("Missing translation for " + key);
-        }
-        return value;
+        return PlanGenerationPolicy.timeLimitSeconds(input, levelDefault);
     }
 
     public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input) {
@@ -253,669 +117,17 @@ public class TimetablePlanRequestFactory {
 
     public BuiltPlanningRequest createWithProfile(
             String tenant, TimeTablePlanGenerationRequestDto input, PlanMode mode) {
-        Objects.requireNonNull(mode, "mode");
-        if (mode == PlanMode.REOPTIMIZE) {
-            throw badRequest("mode.reoptimizeUnsupported",
-                    "Re-optimization mode is not available for timetable generation yet.");
-        }
-        if (input == null || !StringUtils.hasText(input.getSchoolYear())
-                || !StringUtils.hasText(input.getClientRef())) {
-            throw badRequest("request.invalid", "schoolYear and clientRef are required.");
-        }
-        if (StringUtils.hasText(input.getSite())) {
-            throw badRequest("scope.siteSpecific", "Year-wide timetable generation is not supported for a site-specific scope.");
-        }
-
-        SchoolYear year = schoolYearRepository.findByTenantAndCode(tenant, input.getSchoolYear().trim())
-                .orElseThrow(() -> badRequest("year.unknown", "The selected school year does not exist."));
-        if (year.getStartDate() == null || year.getEndDate() == null
-                || year.getStartDate().isAfter(year.getEndDate())) {
-            throw badRequest("year.dates", "The selected school year must have a valid start and end date.");
-        }
-
-        TimeTableConfigurationDto configuration;
-        try {
-            configuration = configurationService.findByScope(tenant, year.getCode(), null);
-        } catch (ObjectNotFoundException exception) {
-            throw badRequest("config.required", "A school-wide timetable configuration is required before generation.");
-        }
-        if (configuration == null) {
-            throw badRequest("config.required", "A school-wide timetable configuration is required before generation.");
-        }
-        if (!StringUtils.hasText(configuration.getTimeZone())) {
-            throw badRequest("timezone.missing", "The school-wide timetable configuration has no valid time zone.");
-        }
-        ZoneId zone;
-        try {
-            zone = ZoneId.of(configuration.getTimeZone());
-        } catch (DateTimeException exception) {
-            throw badRequest("timezone.invalid", "The school-wide timetable configuration has an invalid time zone.");
-        }
-        if (configuration.getSlotDurationMinutes() == null
-                || configuration.getSlotDurationMinutes() < 1
-                || configuration.getSlotDurationMinutes() > 1440) {
-            throw badRequest("slot.invalid", "The school-wide timetable configuration has no valid slot duration.");
-        }
-        int generationLevel = levelOf(configuration);
-        Profile levelProfile = profile(generationLevel);
-        // the retry replaces the comfort of the level by the bare hard rules
-        boolean simplified = mode == PlanMode.ESSENTIAL || !levelProfile.comfort();
-        Map<DayOfWeek, DayPlan> dayPlans = dayPlans(configuration, configuration.getSlotDurationMinutes());
-        if (dayPlans.isEmpty()) {
-            throw badRequest("week.noActiveDay", "The DEFAULT week pattern has no active school days.");
-        }
-
-        // Only active objects take part: classes, subjects and school levels here; rooms, teachers and equipment below.
-        List<SchoolClass> yearClasses = schoolClassRepository.findByTenantAndSchoolYear(tenant, year.getCode()).stream()
-                .filter(schoolClass -> schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE)
-                .sorted(Comparator.comparing(SchoolClass::getCode, String.CASE_INSENSITIVE_ORDER))
-                .toList();
-        List<TeachingRequirement> yearRequirements = requirementRepository
-                .findAllByTenantAndSchoolYear(tenant, year.getCode());
-        Map<String, Boolean> subjectActiveCache = subjectActivityCache(tenant, yearRequirements);
-        Map<String, Boolean> levelEnabledCache = levelActivityCache(tenant, yearClasses, yearRequirements);
-        List<SchoolClass> classes = yearClasses.stream()
-                .filter(schoolClass -> levelEnabled(tenant, schoolClass.getSchoolLevel(), levelEnabledCache))
-                .toList();
-        if (classes.isEmpty()) {
-            throw badRequest("classes.none", "The selected school year has no active classes.");
-        }
-        List<TeachingRequirement> requirements = yearRequirements.stream()
-                .filter(requirement -> subjectActive(tenant, requirement.getSubject(), subjectActiveCache))
-                .filter(requirement -> levelEnabled(tenant, requirement.getSchoolLevel(), levelEnabledCache))
-                .toList();
-        if (requirements.isEmpty()) {
-            throw badRequest("requirements.none", "No teaching requirements are configured for the selected school year.");
-        }
-        Map<String, TeacherPlanningProfile> profilesByTeacher = indexByCode(
-                profileRepository.findAllWithRulesByTenantAndSchoolYear(tenant, year.getCode()),
-                TeacherPlanningProfile::getTeacher);
-        Map<String, Teacher> teachersByCode = indexByCode(
-                teacherRepository.findScheduleCandidatesByTenant(tenant), Teacher::getCode);
-        List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant).stream()
-                .filter(room -> room.getStatus() == IEnumRoomStatus.Types.AVAILABLE)
-                .toList();
-        SchoolPlanningData.Snapshot planningData = schoolPlanningData.load(tenant, classes);
-        Map<Long, Set<String>> equipmentCodesByRoom = planningData.equipmentCodesByRoom();
-
-        LocalDate weekStartDate = year.getStartDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
-        Instant horizonStart = weekStartDate.atStartOfDay(zone).toInstant();
-        Instant horizonEnd = weekStartDate.plusWeeks(1).atStartOfDay(zone).toInstant();
-        Horizon horizon = new Horizon(horizonStart, horizonEnd, 60);
-        List<Calendar> calendars = new ArrayList<>();
-        List<Resource> resources = new ArrayList<>();
-        SchoolSlotBuilder.BuiltSlots builtSlots = SchoolSlotBuilder.build(
-                dayPlans, weekStartDate, zone, configuration.getSlotDurationMinutes());
-        List<Slot> slots = builtSlots.all();
-        Map<DayOfWeek, List<Slot>> slotsByDay = builtSlots.byDay();
-
-        for (SchoolClass schoolClass : classes) {
-            String resourceId = CLASS_RESOURCE + schoolClass.getCode();
-            String calendarId = "calendar-class-" + safeId(schoolClass.getCode());
-            calendars.add(CalendarBuilder.calendar(calendarId, "Class " + schoolClass.getCode(), zone,
-                    CalendarBuilder.schoolWindows(dayPlans, Set.of())));
-            resources.add(ResourceBuilder.build(resourceId, "class",
-                    label(schoolClass.getName(), schoolClass.getCode()), calendarId,
-                    null, null, Set.of("class")));
-        }
-
-        Map<String, String> teacherCalendarIds = new HashMap<>();
-        for (Teacher teacher : teachersByCode.values()) {
-            if (!EligibilityBuilder.teacherEligibleForPlanning(teacher)) {
-                continue;
-            }
-            TeacherPlanningProfile profile = profilesByTeacher.get(normalize(teacher.getCode()));
-            List<RecurringWindow> windows = CalendarBuilder.teacherWindows(profile, dayPlans);
-            if (windows.isEmpty()) {
-                continue;
-            }
-            String resourceId = TEACHER_RESOURCE + teacher.getCode();
-            String calendarId = "calendar-teacher-" + safeId(teacher.getCode());
-            calendars.add(CalendarBuilder.calendar(calendarId, "Teacher " + teacher.getCode(), zone, windows));
-            teacherCalendarIds.put(normalize(teacher.getCode()), calendarId);
-            Integer maxWeeklyTicks = profile == null ? null : profile.getMaxWeeklyMinutes();
-            resources.add(ResourceBuilder.build(resourceId, "teacher", teacherLabel(teacher), calendarId,
-                    maxWeeklyTicks, null, Set.of("teacher")));
-        }
-
-        Map<String, String> roomCalendarIds = new HashMap<>();
-        Map<String, Integer> sizeCache = planningData.classSizes();
-        for (Room room : rooms) {
-            List<RecurringWindow> windows = CalendarBuilder.roomWindows(room, dayPlans, year);
-            if (windows.isEmpty()) {
-                continue;
-            }
-            String resourceId = ROOM_RESOURCE + room.getCode();
-            String calendarId = "calendar-room-" + safeId(room.getCode());
-            calendars.add(CalendarBuilder.calendar(calendarId, "Room " + room.getCode(), zone, windows));
-            roomCalendarIds.put(normalize(room.getCode()), calendarId);
-            resources.add(ResourceBuilder.build(resourceId, "room",
-                    label(room.getName(), room.getCode()), calendarId,
-                    null, null, Set.of("room")));
-        }
-
-        List<Task> tasks = new ArrayList<>();
-        List<Constraint> constraints = new ArrayList<>();
-        Set<String> scheduledClassCodes = new HashSet<>();
-        for (TeacherPlanningProfile profile : profilesByTeacher.values()) {
-            String teacherId = TEACHER_RESOURCE + profile.getTeacher();
-            if (teacherCalendarIds.containsKey(normalize(profile.getTeacher()))) {
-                if (profile.getMaxDailyMinutes() != null) {
-                    constraints.add(new Constraint(
-                            "daily-load-" + safeId(profile.getTeacher()),
-                            "max_load_per_period",
-                            null,
-                            new ConstraintScope("resource", teacherId),
-                            Map.of("period", Map.of("unit", "DAY"),
-                                    "metric", "TICKS",
-                                    "max", profile.getMaxDailyMinutes()),
-                            null,
-                            0,
-                            null));
-                }
-                if (profile.getMaxDaysPerWeek() != null) {
-                    constraints.add(new Constraint(
-                            "max-days-" + safeId(profile.getTeacher()),
-                            "max_worked_periods",
-                            null,
-                            new ConstraintScope("resource", teacherId),
-                            Map.of("period", Map.of("unit", "DAY"), "max", profile.getMaxDaysPerWeek()),
-                            null,
-                            0,
-                            null));
-                }
-                if (profile.getMaxConsecutiveSessions() != null) {
-                    constraints.add(new Constraint(
-                            "max-adjacent-sessions-" + safeId(profile.getTeacher()),
-                            "max_adjacent_tasks",
-                            null,
-                            new ConstraintScope("resource", teacherId),
-                            Map.of("max", profile.getMaxConsecutiveSessions()),
-                            null,
-                            0,
-                            null));
-                }
-                if (!simplified) {
-                    ConstraintBuilder.addTeacherPreferredWindowConstraints(
-                            profile, teacherId, dayPlans, weekStartDate, zone, constraints);
-                }
-            }
-        }
-
-        // Every problem of the requirements is collected and reported together: fixing them one run at a time is slow.
-        List<TimetablePlanException> problems = new ArrayList<>();
-        for (TeachingRequirement requirement : requirements) {
-            if (requirement.getSessionsPerWeek() == null || requirement.getSessionsPerWeek() < 1
-                    || requirement.getSessionDurationMinutes() == null
-                    || requirement.getSessionDurationMinutes() < 1
-                    || requirement.getConsecutiveSlots() != null
-                    && requirement.getConsecutiveSlots() > requirement.getSessionsPerWeek()
-                    || requirement.getMaxSessionsPerDay() != null
-                    && requirement.getMaxSessionsPerDay() > requirement.getSessionsPerWeek()) {
-                problems.add(badRequest("requirement.invalid",
-                        new Object[]{label(requirement.getName(), requirement.getCode())},
-                        "Teaching requirement " + requirement.getCode()
-                                + " has invalid weekly session counts or duration."));
-                continue;
-            }
-            String requirementTag = "requirement-" + safeId(requirement.getCode());
-            if (!simplified && requirement.getPreferredPeriod() != null) {
-                List<PreferredWindowsParams.Window> windows = ConstraintBuilder.preferredPeriodWindows(
-                        requirement.getPreferredPeriod(), configuration, dayPlans, weekStartDate, zone);
-                if (!windows.isEmpty()) {
-                    constraints.add(new Constraint(
-                            "preferred-period-" + safeId(requirement.getCode()),
-                            "preferred_windows",
-                            IEnumEnforcement.Types.SOFT,
-                            new ConstraintScope("tag", requirementTag),
-                            Map.of("windows", ConstraintBuilder.windowParams(windows)),
-                            null,
-                            1,
-                            0));
-                }
-            }
-            List<SchoolClass> targetClasses = classes.stream()
-                    .filter(schoolClass -> same(schoolClass.getSchoolLevel(), requirement.getSchoolLevel()))
-                    .toList();
-            if (targetClasses.isEmpty()) {
-                problems.add(badRequest("requirement.noClass",
-                        new Object[]{label(requirement.getName(), requirement.getCode()),
-                                levelLabel(tenant, requirement.getSchoolLevel()), label(year.getName(), year.getCode())},
-                        "Teaching requirement " + requirement.getCode()
-                                + " does not target an active class at school level "
-                                + requirement.getSchoolLevel() + " in the selected year."));
-                continue;
-            }
-            targetClasses.forEach(schoolClass -> scheduledClassCodes.add(normalize(schoolClass.getCode())));
-            for (SchoolClass targetClass : targetClasses) {
-                Integer expectedHeadcount = sizeCache.get(normalize(targetClass.getCode()));
-                List<String> teacherIds = EligibilityBuilder.eligibleTeachers(
-                        requirement, List.of(targetClass), teachersByCode,
-                        teacherCalendarIds);
-                if (teacherIds.isEmpty()) {
-                    problems.add(badRequest("requirement.noTeacher",
-                            teacherEligibilityArgs(tenant, requirement, targetClass, teachersByCode, teacherCalendarIds),
-                            "No available qualified teacher matches teaching requirement "
-                                    + requirement.getCode() + " for class " + targetClass.getCode() + "."));
-                    continue;
-                }
-                List<String> roomIds = EligibilityBuilder.eligibleRooms(
-                        requirement, expectedHeadcount, rooms, roomCalendarIds,
-                        equipmentCodesByRoom);
-                if (roomIds.isEmpty()) {
-                    problems.add(badRequest("requirement.noRoom",
-                            roomEligibilityArgs(tenant, requirement, targetClass, expectedHeadcount, rooms, roomCalendarIds,
-                                    equipmentCodesByRoom),
-                            "No available room matches teaching requirement " + requirement.getCode()
-                                    + " for class " + targetClass.getCode() + "."));
-                    continue;
-                }
-                int duration = requirement.getSessionDurationMinutes();
-                List<String> eligibleSlots = slotsByDay.values().stream().flatMap(Collection::stream)
-                        .filter(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) >= duration * 60L)
-                        .map(Slot::id)
-                        .toList();
-                if (eligibleSlots.isEmpty()) {
-                    long longestSlotMinutes = slotsByDay.values().stream().flatMap(Collection::stream)
-                            .mapToLong(slot -> ChronoUnit.SECONDS.between(slot.start(), slot.end()) / 60)
-                            .max().orElse(0);
-                    problems.add(badRequest("requirement.noSlot",
-                            new Object[]{label(requirement.getName(), requirement.getCode()),
-                                    label(targetClass.getName(), targetClass.getCode()), duration,
-                                    longestSlotMinutes},
-                            "No school-day slot can fit the duration of teaching requirement "
-                                    + requirement.getCode() + "."));
-                    continue;
-                }
-                String pairTag = requirementTag + "-class-" + safeId(targetClass.getCode());
-                ConstraintBuilder.addPairConstraints(
-                        requirement, targetClass, pairTag, constraints, simplified, levelProfile.strict());
-                for (int session = 1; session <= requirement.getSessionsPerWeek(); session++) {
-                    tasks.add(TaskBuilder.build(requirement, targetClass, session, teacherIds, roomIds, eligibleSlots,
-                            expectedHeadcount, requirementTag, pairTag));
-                }
-            }
-        }
-        List<String> missingClasses = classes.stream()
-                .filter(schoolClass -> !scheduledClassCodes.contains(normalize(schoolClass.getCode())))
-                .map(schoolClass -> label(schoolClass.getName(), schoolClass.getCode()) + " — "
-                        + levelLabel(tenant, schoolClass.getSchoolLevel()))
-                .toList();
-        if (!missingClasses.isEmpty()) {
-            problems.add(badRequest("classes.uncovered", new Object[]{String.join("\n- ", missingClasses)}, "Every active class needs at least one teaching requirement before generation. "
-                    + "Missing class codes and levels: " + String.join(", ", missingClasses)));
-        }
-        if (problems.isEmpty()) {
-            problems.addAll(capacityProblems(tenant, horizon, slots, calendars, resources, tasks, constraints));
-        }
-        if (problems.size() == 1) {
-            throw problems.get(0);
-        }
-        if (!problems.isEmpty()) {
-            throw TimetablePlanException.problems(problems);
-        }
-
-        PlanningMeta meta = new PlanningMeta(input.getClientRef().trim(), "2.0", "school-timetable",
-                requestLocaleTag(),
-                configuration.getTimeZone());
-        // Quality of the timetable: among the valid ones prefer short, early, evenly spread school days. The cost of a
-        // start slot grows with its rank in the day (see createSchoolSlots), so a lesson moves to an earlier free
-        // slot, which both removes the gaps and spreads the lessons over the days. It sits in a lower tier than the
-        // soft preferences and the relaxations: it never wins over a preference of a teacher or a requirement.
-        List<Objective> objectives = simplified ? List.of()
-                : List.of(new Objective(levelProfile.strict() ? OBJECTIVE_EARLY_COMPACT_DAYS_STRICT
-                : OBJECTIVE_EARLY_COMPACT_DAYS, "minimize_slot_cost", 1,
-                OBJECTIVE_TIER_COMFORT, null, null, Map.of()));
-        // The gap tolerance stops the search once the timetable is proven within 1% of the best possible one:
-        // proving the very last percent can take the whole time limit for no visible gain.
-        // Reproducible only when the school asks for it: the reproducible mode of CP-SAT runs a single interleaved
-        // search bounded by a deterministic time; on a tight timetable it often ends with no solution at all (UNKNOWN).
-        // The default full parallel search finds a valid timetable much more reliably, at the price of two runs that
-        // may give two different (equally valid) timetables.
-        int levelSeconds = timeLimitSeconds(input, levelProfile.seconds());
-        int seconds = mode == PlanMode.ESSENTIAL
-                ? Math.min(MAX_TIME_LIMIT_SECONDS, 2 * levelSeconds) : levelSeconds;
-        double gap = mode == PlanMode.ESSENTIAL ? SOLVER_GAP_TOLERANCE : levelProfile.gap();
-        boolean reproducible = Boolean.TRUE.equals(configuration.getGenerationReproducible());
-        SolverOptions options = new SolverOptions(SolverOptions.ENGINE_CP_SAT, seconds, 8, 42L,
-                false, List.of(), reproducible, null, gap, null, null, null, null, false);
-        PlanningRequest request = new PlanningRequest(meta, null, horizon, slots, calendars, List.of(), resources,
-                tasks, constraints, objectives, options, null);
-        return new BuiltPlanningRequest(request, profileName(generationLevel));
+        PlanRequestAssembler.AssembledRequest assembled = assembler.create(tenant, input, mode);
+        return new BuiltPlanningRequest(assembled.request(), assembled.profile());
     }
 
     static String profileName(int generationLevel) {
-        return switch (generationLevel) {
-            case 1 -> "flexible";
-            case 3 -> "demanding";
-            case 4 -> "strict";
-            default -> "balanced";
-        };
+        return PlanGenerationPolicy.profileName(generationLevel);
     }
 
     List<PrecedenceRef> consecutiveSessionPredecessors(TeachingRequirement requirement, int session,
                                                        String classCode) {
         return ConstraintBuilder.consecutiveSessionPredecessors(requirement, session, classCode);
-    }
-
-    private Object[] teacherEligibilityArgs(String tenant, TeachingRequirement requirement, SchoolClass schoolClass,
-                                            Map<String, Teacher> teachersByCode,
-                                            Map<String, String> teacherCalendarIds) {
-        List<Teacher> teachers = new ArrayList<>(teachersByCode.values());
-        List<Teacher> active = teachers.stream()
-                .filter(EligibilityBuilder::teacherEligibleForPlanning).toList();
-        List<Teacher> subjectQualified = active.stream()
-                .filter(teacher -> EligibilityBuilder.canTeachSubject(teacher, requirement.getSubject())).toList();
-        List<Teacher> levelQualified = subjectQualified.stream()
-                .filter(teacher -> EligibilityBuilder.canTeachLevel(teacher, schoolClass.getSchoolLevel())).toList();
-        List<Teacher> candidateMatched = levelQualified.stream()
-                .filter(teacher -> requirement.getCandidateTeacherCodes() == null
-                        || requirement.getCandidateTeacherCodes().isEmpty()
-                        || requirement.getCandidateTeacherCodes().stream()
-                        .anyMatch(code -> same(code, teacher.getCode())))
-                .toList();
-        List<Teacher> available = candidateMatched.stream()
-                .filter(teacher -> teacherCalendarIds.containsKey(normalize(teacher.getCode())))
-                .toList();
-        // Placeholders of timetable.plan.error.requirement.noTeacher: every check narrows the previous list.
-        return new Object[]{label(requirement.getName(), requirement.getCode()),
-                label(schoolClass.getName(), schoolClass.getCode()), subjectLabel(tenant, requirement.getSubject()),
-                levelLabel(tenant, schoolClass.getSchoolLevel()), teachers.size(),
-                teacherStep(active), teacherStep(subjectQualified), teacherStep(levelQualified),
-                requirement.getCandidateTeacherCodes() == null || requirement.getCandidateTeacherCodes().isEmpty()
-                        ? "—" : requirement.getCandidateTeacherCodes().stream()
-                        .map(code -> teachersByCode.containsKey(normalize(code))
-                                ? teacherLabel(teachersByCode.get(normalize(code))) : code)
-                        .sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", ")),
-                teacherStep(candidateMatched), teacherStep(available)};
-    }
-
-    private Object[] roomEligibilityArgs(String tenant, TeachingRequirement requirement, SchoolClass schoolClass,
-                                         Integer headcount, List<Room> rooms,
-                                         Map<String, String> roomCalendarIds,
-                                         Map<Long, Set<String>> equipmentCodesByRoom) {
-        List<Room> scheduled = rooms.stream()
-                .filter(room -> roomCalendarIds.containsKey(normalize(room.getCode()))).toList();
-        List<Room> capacityMatched = scheduled.stream()
-                .filter(room -> room.getCapacity() != null && headcount != null
-                        && room.getCapacity() >= headcount).toList();
-        List<Room> typeMatched = capacityMatched.stream()
-                .filter(room -> !StringUtils.hasText(requirement.getRequiredRoomType())
-                        || room.getType() != null
-                        && room.getType().name().equalsIgnoreCase(requirement.getRequiredRoomType())).toList();
-        List<Room> accessibilityMatched = typeMatched.stream()
-                .filter(room -> !Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom())
-                        || Boolean.TRUE.equals(room.getAccessible())).toList();
-        Set<String> requiredEquipment = requirement.getRequiredEquipmentCodes() == null
-                ? Set.of() : requirement.getRequiredEquipmentCodes().stream().filter(StringUtils::hasText)
-                .map(this::normalize).collect(java.util.stream.Collectors.toSet());
-        List<Room> equipmentMatched = accessibilityMatched.stream()
-                .filter(room -> equipmentCodesByRoom.getOrDefault(room.getId(), Set.of())
-                        .containsAll(requiredEquipment)).toList();
-        // Placeholders of timetable.plan.error.requirement.noRoom: every check narrows the previous list.
-        return new Object[]{label(requirement.getName(), requirement.getCode()),
-                label(schoolClass.getName(), schoolClass.getCode()), rooms.size(), roomStep(scheduled),
-                Objects.toString(headcount, "—"), roomStep(capacityMatched),
-                StringUtils.hasText(requirement.getRequiredRoomType())
-                        ? "i18n:room.type." + requirement.getRequiredRoomType().trim().toUpperCase(Locale.ROOT) : "—",
-                roomStep(typeMatched),
-                Boolean.TRUE.equals(requirement.getRequiresAccessibleRoom()) ? "✓" : "—",
-                roomStep(accessibilityMatched),
-                equipmentLabels(tenant, requirement.getRequiredEquipmentCodes()),
-                roomStep(equipmentMatched)};
-    }
-
-    private String subjectLabel(String tenant, String code) {
-        if (!StringUtils.hasText(code) || subjectRepository == null) {
-            return Objects.toString(code, "—");
-        }
-        return subjectRepository.findByTenantAndCode(tenant, code.trim())
-                .map(subject -> label(subject.getName(), subject.getCode())).orElse(code);
-    }
-
-    private String levelLabel(String tenant, String code) {
-        if (!StringUtils.hasText(code)) {
-            return "—";
-        }
-        if (schoolLevelRepository == null) {
-            return code;
-        }
-        return schoolLevelRepository.findByTenantAndCode(tenant, code.trim())
-                .map(level -> label(level.getName(), level.getCode())).orElse(code);
-    }
-
-    /**
-     * A subject takes part unless it is archived or inactive (unknown or unreachable subjects are kept).
-     */
-    private boolean subjectActive(String tenant, String code, Map<String, Boolean> cache) {
-        if (!StringUtils.hasText(code) || subjectRepository == null) {
-            return true;
-        }
-        return cache.computeIfAbsent(code.trim().toLowerCase(Locale.ROOT),
-                key -> subjectRepository.findByTenantAndCode(tenant, code.trim())
-                        .map(subject -> subject.getStatus() == null
-                                || subject.getStatus() == eu.isygoit.enums.IEnumSubjectStatus.Types.ACTIVE)
-                        .orElse(true));
-    }
-
-    /**
-     * A school level takes part unless it is disabled (unknown or unreachable levels are kept).
-     */
-    private boolean levelEnabled(String tenant, String code, Map<String, Boolean> cache) {
-        if (!StringUtils.hasText(code) || schoolLevelRepository == null) {
-            return true;
-        }
-        return cache.computeIfAbsent(code.trim().toLowerCase(Locale.ROOT),
-                key -> schoolLevelRepository.findByTenantAndCode(tenant, code.trim())
-                        .map(level -> level.getStatus() == null
-                                || level.getStatus() == eu.isygoit.enums.IEnumEnabledBinaryStatus.Types.ENABLED)
-                        .orElse(true));
-    }
-
-    private Map<String, Boolean> subjectActivityCache(String tenant, List<TeachingRequirement> requirements) {
-        Set<String> codes = requirements.stream()
-                .map(TeachingRequirement::getSubject)
-                .filter(StringUtils::hasText)
-                .map(this::normalize)
-                .collect(java.util.stream.Collectors.toSet());
-        Map<String, Boolean> activeByCode = new HashMap<>();
-        codes.forEach(code -> activeByCode.put(code, true));
-        if (subjectRepository == null || codes.isEmpty()) {
-            return activeByCode;
-        }
-        subjectRepository.findByTenantAndLowerCodes(tenant, codes).forEach(subject ->
-                activeByCode.put(normalize(subject.getCode()),
-                        subject.getStatus() == null
-                                || subject.getStatus() == eu.isygoit.enums.IEnumSubjectStatus.Types.ACTIVE));
-        return activeByCode;
-    }
-
-    private Map<String, Boolean> levelActivityCache(String tenant, List<SchoolClass> classes,
-                                                    List<TeachingRequirement> requirements) {
-        Set<String> codes = new HashSet<>();
-        classes.stream().map(SchoolClass::getSchoolLevel).filter(StringUtils::hasText)
-                .map(this::normalize).forEach(codes::add);
-        requirements.stream().map(TeachingRequirement::getSchoolLevel).filter(StringUtils::hasText)
-                .map(this::normalize).forEach(codes::add);
-        Map<String, Boolean> enabledByCode = new HashMap<>();
-        codes.forEach(code -> enabledByCode.put(code, true));
-        if (schoolLevelRepository == null || codes.isEmpty()) {
-            return enabledByCode;
-        }
-        schoolLevelRepository.findByTenantAndLowerCodes(tenant, codes).forEach(level ->
-                enabledByCode.put(normalize(level.getCode()),
-                        level.getStatus() == null
-                                || level.getStatus() == eu.isygoit.enums.IEnumEnabledBinaryStatus.Types.ENABLED));
-        return enabledByCode;
-    }
-
-    /**
-     * "Name (CODE)" of each required equipment, sorted; the code alone when the resource is not found.
-     */
-    private String equipmentLabels(String tenant, List<String> codes) {
-        List<String> wanted = codes == null ? List.of() : codes.stream().filter(StringUtils::hasText)
-                .map(String::trim).distinct().toList();
-        if (wanted.isEmpty()) {
-            return "—";
-        }
-        Map<String, String> byCode = new HashMap<>();
-        resourceRepository.findByTenantAndLowerCodes(tenant,
-                        wanted.stream().map(code -> code.toLowerCase(Locale.ROOT)).toList())
-                .forEach(resource -> byCode.put(normalize(resource.getCode()),
-                        label(resource.getName(), resource.getCode())));
-        return wanted.stream().map(code -> byCode.getOrDefault(normalize(code), code))
-                .sorted(String.CASE_INSENSITIVE_ORDER).collect(java.util.stream.Collectors.joining(", "));
-    }
-
-    private Map<DayOfWeek, DayPlan> dayPlans(TimeTableConfigurationDto configuration, int slotMinutes) {
-        Map<DayOfWeek, DayPlan> result = new LinkedHashMap<>();
-        List<TimeTableConfigurationDto.DaySchedule> schedules = configuration.getDaySchedules();
-        if (schedules == null || schedules.isEmpty()) {
-            throw badRequest("week.invalidDay", "The school-wide timetable configuration has no weekly schedules.");
-        }
-        Set<DayOfWeek> configuredDays = EnumSet.noneOf(DayOfWeek.class);
-        for (TimeTableConfigurationDto.DaySchedule schedule : schedules) {
-            if (schedule == null || schedule.getDayOfWeek() == null) {
-                throw badRequest("week.invalidDay", "Every weekly schedule must specify a day of week.");
-            }
-            if (!"DEFAULT".equalsIgnoreCase(defaultPattern(schedule.getWeekPattern()))) {
-                throw badRequest("week.patternUnsupported",
-                        "Plan generation supports only the DEFAULT weekly pattern; " + schedule.getWeekPattern()
-                                + " requires alternating-week planning.");
-            }
-            if (!configuredDays.add(schedule.getDayOfWeek())) {
-                throw badRequest("week.invalidDay", "The DEFAULT week pattern contains more than one schedule for "
-                        + schedule.getDayOfWeek() + ".");
-            }
-            if (schedule.getActive() == null) {
-                throw badRequest("week.invalidDay", "The DEFAULT schedule for " + schedule.getDayOfWeek()
-                        + " must specify whether the day is active.");
-            }
-            if (!schedule.getActive()) {
-                if (schedule.getStartTime() != null || schedule.getEndTime() != null
-                        || schedule.getBreaks() != null && !schedule.getBreaks().isEmpty()) {
-                    throw badRequest("week.invalidDay", "Inactive DEFAULT day " + schedule.getDayOfWeek()
-                            + " has configured hours or breaks.");
-                }
-                continue;
-            }
-            if (schedule.getStartTime() == null
-                    || schedule.getEndTime() == null || !schedule.getStartTime().isBefore(schedule.getEndTime())) {
-                throw badRequest("week.invalidDay", "Active DEFAULT day " + schedule.getDayOfWeek()
-                        + " must have start and end times with start before end; configured "
-                        + schedule.getStartTime() + "–" + schedule.getEndTime() + ".");
-            }
-            List<TimeRange> windows = SchoolSlotBuilder.splitAroundBreaks(schedule.getDayOfWeek(),
-                    schedule.getStartTime(), schedule.getEndTime(), schedule.getBreaks(),
-                    (code, reason) -> badRequest(code, reason));
-            int longestWindow = windows.stream()
-                    .mapToInt(window -> (int) ChronoUnit.MINUTES.between(window.start(), window.end()))
-                    .max().orElse(0);
-            if (longestWindow < slotMinutes) {
-                throw badRequest("week.noSlot", new Object[]{schedule.getDayOfWeek(), slotMinutes},
-                        "No teaching period on " + schedule.getDayOfWeek()
-                                + " is long enough for a " + slotMinutes + "-minute slot.");
-            }
-            result.put(schedule.getDayOfWeek(), new DayPlan(schedule.getStartTime(),
-                    schedule.getEndTime(), windows));
-        }
-        if (configuredDays.size() != DayOfWeek.values().length) {
-            Set<DayOfWeek> missingDays = EnumSet.allOf(DayOfWeek.class);
-            missingDays.removeAll(configuredDays);
-            throw badRequest("week.invalidDay",
-                    "The DEFAULT week pattern is missing day schedules for " + missingDays + ".");
-        }
-        if (result.isEmpty()) {
-            throw badRequest("week.noActiveDay", "The DEFAULT week pattern has no active school days.");
-        }
-        return result;
-    }
-
-    private String defaultPattern(String pattern) {
-        return StringUtils.hasText(pattern) ? pattern.trim() : "DEFAULT";
-    }
-
-    private String safeId(String value) {
-        return value.replaceAll("[^A-Za-z0-9_-]", "_");
-    }
-
-    private boolean same(String first, String second) {
-        return first != null && second != null && first.equalsIgnoreCase(second);
-    }
-
-    private String normalize(String value) {
-        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private <T> Map<String, T> indexByCode(List<T> values, java.util.function.Function<T, String> code) {
-        Map<String, T> result = new LinkedHashMap<>();
-        values.forEach(value -> result.put(normalize(code.apply(value)), value));
-        return result;
-    }
-
-    /**
-     * Teachers or rooms that are the only candidates of more lessons than they can give in a week: each lesson has
-     * a candidate and every resource looks free enough on its own, yet the group cannot hold them all.
-     */
-    private List<TimetablePlanException> capacityProblems(String tenant, Horizon horizon, List<Slot> slots,
-                                                          List<Calendar> calendars, List<Resource> resources,
-                                                          List<Task> tasks, List<Constraint> constraints) {
-        List<TimetableGroupCapacity.Shortage> shortages = TimetableGroupCapacity.find(
-                horizon, slots, calendars, resources, tasks, constraints);
-        if (shortages.isEmpty()) {
-            return List.of();
-        }
-        Map<String, Resource> resourcesById = new HashMap<>();
-        resources.forEach(resource -> resourcesById.put(resource.id(), resource));
-        Map<String, String> subjectLabels = new HashMap<>();
-        List<TimetablePlanException> problems = new ArrayList<>();
-        for (TimetableGroupCapacity.Shortage shortage : shortages) {
-            boolean teachers = TimetableGroupCapacity.TEACHER_ROLE.equals(shortage.role());
-            List<String> names = shortage.resourceIds().stream()
-                    .map(id -> {
-                        Resource resource = resourcesById.get(id);
-                        return resource != null && StringUtils.hasText(resource.name()) ? resource.name() : id;
-                    })
-                    .sorted().toList();
-            Map<String, Long> sessionsBySubject = new TreeMap<>();
-            for (Task task : shortage.tasks()) {
-                Object code = task.attributes().get("subjectCode");
-                String subject = code == null ? Objects.toString(task.name(), task.id())
-                        : subjectLabels.computeIfAbsent(code.toString(), key -> subjectLabel(tenant, key));
-                sessionsBySubject.merge(subject, 1L, Long::sum);
-            }
-            List<String> subjects = sessionsBySubject.entrySet().stream()
-                    .sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry::getKey))
-                    .limit(CAPACITY_LISTED_SUBJECTS)
-                    .map(entry -> entry.getKey() + " × " + entry.getValue()).toList();
-            long deficit = Math.max(1, shortage.deficitMinutes());
-            int sessions = shortage.tasks().size();
-            double averageSession = (double) shortage.demandMinutes() / sessions;
-            double averageSupply = (double) shortage.supplyMinutes() / names.size();
-            long missingSessions = Math.max(1, (long) Math.ceil(deficit / averageSession));
-            long missingResources = averageSupply > 0 ? Math.max(1, (long) Math.ceil(deficit / averageSupply)) : 1;
-            String listedNames = String.join(", ", names.subList(0, Math.min(names.size(), CAPACITY_LISTED_NAMES)))
-                    + (names.size() > CAPACITY_LISTED_NAMES ? ", … (+" + (names.size() - CAPACITY_LISTED_NAMES) + ")" : "");
-            String listedSubjects = String.join("\n- ", subjects)
-                    + (sessionsBySubject.size() > subjects.size() ? "\n- …" : "");
-            Object[] args = {String.valueOf(names.size()), listedNames, listedSubjects, String.valueOf(sessions),
-                    duration(shortage.demandMinutes()), duration(shortage.supplyMinutes()),
-                    duration(deficit), String.valueOf(missingSessions), String.valueOf(missingResources)};
-            String code = teachers ? "capacity.teachers" : "capacity.rooms";
-            problems.add(badRequest(code, args, (teachers ? "Not enough teacher time: " : "Not enough room time: ")
-                    + names.size() + (teachers ? " teachers" : " rooms") + " can host these " + sessions
-                    + " lessons, which need " + args[4] + " per week, but offer only " + args[5]
-                    + " (" + args[6] + " short, about " + missingSessions + " lessons): " + listedNames + "."));
-        }
-        return problems;
-    }
-
-    private TimetablePlanException badRequest(String code, String message) {
-        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message);
-    }
-
-    private TimetablePlanException badRequest(String code, Object[] args, String message) {
-        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message, args);
     }
 
     /**

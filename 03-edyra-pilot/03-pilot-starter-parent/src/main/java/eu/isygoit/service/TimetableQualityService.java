@@ -3,14 +3,22 @@ package eu.isygoit.service;
 import eu.isygoit.dto.response.SolveResult;
 import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.request.Preference;
+import eu.isygoit.dto.request.RecurringWindow;
+import eu.isygoit.dto.request.Resource;
 import eu.isygoit.dto.request.Task;
+import eu.isygoit.dto.request.TimeWindow;
 import eu.isygoit.dto.response.Assignment;
 import eu.isygoit.dto.response.ResourceAssignment;
+import eu.isygoit.dto.request.Calendar;
 import eu.isygoit.model.TimeTableSlot;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 
 import java.time.Duration;
 import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -18,13 +26,16 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
  * Calculates descriptive quality indicators from the persisted timetable draft.
+ * Room utilization is scoped to the rooms used by this timetable and their request calendars, not tenant-wide usage.
  * These metrics do not replace the Pilot's validation rules or the solver's objective values.
  */
 public final class TimetableQualityService {
@@ -106,8 +117,177 @@ public final class TimetableQualityService {
         Map<String, Object> preferenceQuality = preferenceQuality(result, request, schoolClass);
         quality.put("preferenceSatisfactionRate", preferenceQuality.get("rate"));
         quality.put("preferenceEvaluatedCount", preferenceQuality.get("evaluated"));
+        Map<String, Object> roomQuality = roomUtilization(scheduled, request);
+        quality.put("roomOccupiedMinutes", roomQuality.get("occupiedMinutes"));
+        quality.put("roomAvailableMinutes", roomQuality.get("availableMinutes"));
+        quality.put("roomUtilizationRate", roomQuality.get("rate"));
+        quality.put("roomUtilizationByRoom", roomQuality.get("byRoom"));
         quality.put("objectiveTiers", objectiveTiers(result));
         return quality;
+    }
+
+    private static Map<String, Object> roomUtilization(List<TimeTableSlot> scheduled, PlanningRequest request) {
+        Map<String, Resource> roomsByCode = new HashMap<>();
+        Map<String, Long> occupiedByRoom = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (TimeTableSlot slot : scheduled) {
+            if (slot.getRoom() != null && !slot.getRoom().isBlank()) {
+                occupiedByRoom.merge(slot.getRoom(), Duration.between(slot.getStartTime(), slot.getEndTime()).toMinutes(),
+                        Long::sum);
+            }
+        }
+        if (request != null && request.resources() != null) {
+            request.resources().stream()
+                    .filter(resource -> resource.id() != null && resource.id().regionMatches(
+                            true, 0, "room:", 0, "room:".length()))
+                    .forEach(resource -> roomsByCode.put(normalize(resource.id().substring("room:".length())), resource));
+        }
+
+        Map<String, eu.isygoit.dto.request.Calendar> calendarsById = new HashMap<>();
+        if (request != null && request.calendars() != null) {
+            request.calendars().stream().filter(calendar -> calendar.id() != null)
+                    .forEach(calendar -> calendarsById.put(calendar.id(), calendar));
+        }
+
+        Map<String, Object> byRoom = new LinkedHashMap<>();
+        long occupiedMinutes = 0;
+        long availableMinutes = 0;
+        for (Map.Entry<String, Long> entry : occupiedByRoom.entrySet()) {
+            Resource resource = roomsByCode.get(normalize(entry.getKey()));
+            Long roomAvailableMinutes = resource == null || request == null
+                    ? null
+                    : availableMinutes(request, calendarsById.get(resource.calendarId()));
+            Double rate = roomAvailableMinutes == null || roomAvailableMinutes <= 0
+                    ? null : (double) entry.getValue() / roomAvailableMinutes;
+            Map<String, Object> room = new LinkedHashMap<>();
+            room.put("occupiedMinutes", entry.getValue());
+            room.put("availableMinutes", roomAvailableMinutes);
+            room.put("rate", rate);
+            byRoom.put(entry.getKey(), Collections.unmodifiableMap(room));
+            if (roomAvailableMinutes != null && roomAvailableMinutes > 0) {
+                occupiedMinutes += entry.getValue();
+                availableMinutes += roomAvailableMinutes;
+            }
+        }
+
+        Map<String, Object> quality = new LinkedHashMap<>();
+        quality.put("occupiedMinutes", occupiedMinutes);
+        quality.put("availableMinutes", availableMinutes == 0 ? null : availableMinutes);
+        quality.put("rate", availableMinutes == 0 ? null : (double) occupiedMinutes / availableMinutes);
+        quality.put("byRoom", Collections.unmodifiableMap(byRoom));
+        return Collections.unmodifiableMap(quality);
+    }
+
+    private static long availableMinutes(PlanningRequest request, Calendar calendar) {
+        if (request.horizon() == null) {
+            return 0L;
+        }
+        Instant horizonStart = request.horizon().start();
+        Instant horizonEnd = request.horizon().end();
+        if (calendar == null) {
+            return Duration.between(horizonStart, horizonEnd).toMinutes();
+        }
+        ZoneId zone = ZoneId.of(calendar.timezone() == null
+                ? request.meta() == null ? "UTC" : request.meta().timezone()
+                : calendar.timezone());
+        List<TimeRange> available = new ArrayList<>();
+        if (calendar.windows().isEmpty() && calendar.recurring().isEmpty()) {
+            available.add(new TimeRange(horizonStart, horizonEnd));
+        } else {
+            calendar.windows().forEach(window -> addClipped(available, window, horizonStart, horizonEnd));
+            calendar.recurring().forEach(window ->
+                    addRecurring(available, window, zone, horizonStart, horizonEnd));
+        }
+        List<TimeRange> unavailable = new ArrayList<>();
+        calendar.exceptions().forEach(window -> addClipped(unavailable, window, horizonStart, horizonEnd));
+        calendar.breaks().forEach(window -> addRecurring(unavailable, window, zone, horizonStart, horizonEnd));
+        List<TimeRange> remaining = subtract(merge(available), merge(unavailable));
+        return remaining.stream().mapToLong(range -> Duration.between(range.start(), range.end()).toMinutes()).sum();
+    }
+
+    private static void addClipped(List<TimeRange> target, TimeWindow window, Instant horizonStart, Instant horizonEnd) {
+        if (window != null && window.start() != null && window.end() != null) {
+            addClipped(target, window.start(), window.end(), horizonStart, horizonEnd);
+        }
+    }
+
+    private static void addRecurring(List<TimeRange> target, RecurringWindow window, ZoneId zone,
+                                     Instant horizonStart, Instant horizonEnd) {
+        if (window == null || window.from() == null || window.to() == null) {
+            return;
+        }
+        LocalDate firstDate = horizonStart.atZone(zone).toLocalDate().minusDays(1);
+        LocalDate lastDate = horizonEnd.atZone(zone).toLocalDate().plusDays(1);
+        for (LocalDate date = firstDate; !date.isAfter(lastDate); date = date.plusDays(1)) {
+            if ((!window.days().isEmpty() && !window.days().contains(date.getDayOfWeek()))
+                    || (window.validFrom() != null && date.isBefore(window.validFrom()))
+                    || (window.validTo() != null && date.isAfter(window.validTo()))) {
+                continue;
+            }
+            LocalDate endDate = window.to().isAfter(window.from()) ? date : date.plusDays(1);
+            Instant start = LocalDateTime.of(date, window.from()).atZone(zone).toInstant();
+            Instant end = LocalDateTime.of(endDate, window.to()).atZone(zone).toInstant();
+            addClipped(target, start, end, horizonStart, horizonEnd);
+        }
+    }
+
+    private static void addClipped(List<TimeRange> target, Instant start, Instant end,
+                                   Instant horizonStart, Instant horizonEnd) {
+        Instant clippedStart = start.isAfter(horizonStart) ? start : horizonStart;
+        Instant clippedEnd = end.isBefore(horizonEnd) ? end : horizonEnd;
+        if (clippedStart.isBefore(clippedEnd)) {
+            target.add(new TimeRange(clippedStart, clippedEnd));
+        }
+    }
+
+    private static List<TimeRange> merge(List<TimeRange> ranges) {
+        List<TimeRange> sorted = ranges.stream().sorted(Comparator.comparing(TimeRange::start)).toList();
+        List<TimeRange> merged = new ArrayList<>();
+        for (TimeRange range : sorted) {
+            if (merged.isEmpty() || range.start().isAfter(merged.get(merged.size() - 1).end())) {
+                merged.add(range);
+                continue;
+            }
+            TimeRange previous = merged.remove(merged.size() - 1);
+            Instant end = range.end().isAfter(previous.end()) ? range.end() : previous.end();
+            merged.add(new TimeRange(previous.start(), end));
+        }
+        return merged;
+    }
+
+    private static List<TimeRange> subtract(List<TimeRange> available, List<TimeRange> unavailable) {
+        List<TimeRange> remaining = new ArrayList<>();
+        for (TimeRange window : available) {
+            Instant cursor = window.start();
+            for (TimeRange blocked : unavailable) {
+                if (!blocked.end().isAfter(cursor)) {
+                    continue;
+                }
+                if (!blocked.start().isBefore(window.end())) {
+                    break;
+                }
+                if (blocked.start().isAfter(cursor)) {
+                    remaining.add(new TimeRange(cursor,
+                            blocked.start().isBefore(window.end()) ? blocked.start() : window.end()));
+                }
+                if (blocked.end().isAfter(cursor)) {
+                    cursor = blocked.end();
+                }
+                if (!cursor.isBefore(window.end())) {
+                    break;
+                }
+            }
+            if (cursor.isBefore(window.end())) {
+                remaining.add(new TimeRange(cursor, window.end()));
+            }
+        }
+        return remaining;
+    }
+
+    private static String normalize(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private record TimeRange(Instant start, Instant end) {
     }
 
     private static Map<String, Object> preferenceQuality(SolveResult result, PlanningRequest request,

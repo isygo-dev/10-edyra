@@ -591,6 +591,9 @@ public class TimetablePlanningService {
         LocalDate occurrence = timetableStartDate.plusDays(offset);
         for (; !occurrence.isAfter(timetableEndDate); occurrence = occurrence.plusWeeks(1)) {
             LocalDate current = occurrence;
+            if (isClosed(room, current, schoolClass)) {
+                return false;
+            }
             if (!configuredPeriods.isEmpty() && periods.stream().noneMatch(period ->
                     period.getDayOfWeek() == current.getDayOfWeek()
                             && (period.getValidFrom() == null || !current.isBefore(period.getValidFrom()))
@@ -601,6 +604,15 @@ public class TimetablePlanningService {
             }
         }
         return true;
+    }
+
+    private boolean isClosed(Room room, LocalDate date, SchoolClass schoolClass) {
+        String schoolYear = schoolClass == null ? null : schoolClass.getSchoolYear();
+        List<RoomSchoolYearClosedDate> closedDates = room.getSchoolYearClosedDates();
+        return closedDates != null && closedDates.stream()
+                .anyMatch(closedDate -> closedDate != null && date.equals(closedDate.getDate())
+                        && schoolYear != null && closedDate.getSchoolYear() != null
+                        && schoolYear.equalsIgnoreCase(closedDate.getSchoolYear()));
     }
 
     private Integer classSize(String tenant, SchoolClass schoolClass) {

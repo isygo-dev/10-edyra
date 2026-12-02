@@ -110,7 +110,8 @@ class TimetablePlanGenerationServiceTest {
                 .message("unknown resource")
                 .remediation("Use an identifier that exists in the request.")
                 .build()));
-        when(requestFactory.create("school-a", input)).thenReturn(generated);
+        when(requestFactory.createWithProfile("school-a", input, PlanMode.FULL))
+                .thenReturn(new TimetablePlanRequestFactory.BuiltPlanningRequest(generated, "balanced"));
         when(planJobFeignService.validate(generated)).thenReturn(ResponseEntity.ok(report));
 
         TimetablePlanException exception = assertThrows(TimetablePlanException.class,
@@ -171,7 +172,8 @@ class TimetablePlanGenerationServiceTest {
                     .path("tasks[0].requirements[0].selector")
                     .remediation("remediation supplied by Plan")
                     .build()));
-            when(requestFactory.create("school-a", input)).thenReturn(generated);
+            when(requestFactory.createWithProfile("school-a", input, PlanMode.FULL))
+                    .thenReturn(new TimetablePlanRequestFactory.BuiltPlanningRequest(generated, "balanced"));
             when(planJobFeignService.validate(generated)).thenReturn(ResponseEntity.ok(report));
 
             TimetablePlanException exception = assertThrows(TimetablePlanException.class,

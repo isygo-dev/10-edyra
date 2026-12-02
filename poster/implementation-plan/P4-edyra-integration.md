@@ -9,8 +9,19 @@ Pilot `03-pilot-starter-parent` `eu.isygoit.service`:
 - `TimetablePlanGenerationService` (629 l): `generate(tenant, dto)` (idempotent by `clientRef`, unique per tenant),
   `refresh(tenant, runId)` (polls Plan, applies result → drafts), `retryEssential` (re-submits a reduced "-essential"
   request on FAILED), `applyResult`, `findTimetablesForRun`.
-- `TimetablePlanRequestFactory` (1 358 l): builds the whole `PlanningRequest` — day plans, slots, recurring windows,
-  teacher/room windows, eligibility, pair constraints, teacher preferred windows, class sizes, equipment, labels, languages.
+- `TimetablePlanRequestFactory` (148 l): public compatibility facade over `PlanRequestAssembler` (218 l); generation
+  policy, school-week validation, school resources, requirement tasks, and request diagnostics are separate collaborators.
+  The request builders remain below 250 lines (`RequirementPlanBuilder`: 207, `SchoolResourceBuilder`: 158,
+  `RequestDiagnostics`: 118, `SchoolWeekBuilder`: 97; `TimetableCapacityDiagnostics`: 89).
+  `SchoolPlanningData` now bulk-loads class sizes, active subject/level state and labels, room equipment, and equipment
+  labels into one immutable per-request snapshot, avoiding per-requirement subject/level/equipment lookups.
+  `LabelCatalog` owns reusable labels, locale tagging, and translated durations. `PlanHorizonBuilder` and
+  `ObjectiveBuilder` own horizon and objective creation. The factory extraction and representative mocked-input
+  characterization are implemented; the focused factory/integration selection passed 22 tests (0 failures/errors).
+  The frozen canonical serialized-request SHA-256 is
+  `2f4c88745bdd186e5134b43b9e6afd8dbef624ae063094e1df844e29597d6492`; it characterizes post-refactor output,
+  not a pre-refactor baseline. Remaining P4-2 gaps are the absent historical/benchmark-corpus serialized comparison
+  and the fixed 60-second horizon tick (not the planned duration GCD).
 - `TimetablePlanDiagnosis` (730 l): i18n explanation of INFEASIBLE/FAILED/no-result (uses `Diagnostics`, group capacity).
 - `TimetableGroupCapacity` (392 l) — weekly capacity pre-check; `TimetablePlanningService` (1 140 l): validation of a
   timetable, replacement requests/approval, change history, lifecycle.
@@ -148,3 +159,11 @@ PlanRequestAssembler        orchestrates the above; the only public entry (`crea
 - A user sees, for any failure, which course/teacher/room/class and which correction (named, linked).
 - Scenarios can be compared; published timetables keep history; locked lessons survive re-optimisation.
 - No school rule is added to Core; no Core solver class is imported by Pilot.
+
+**P4-2 status (2026-12-02):** The facade/decomposition and a post-refactor golden for one representative mocked school
+input are in place; `TimetablePlanRequestFactoryTest` and `TimetablePlanGenerationServiceTest` pass (22 tests total).
+The canonical serialized request is SHA-256
+`2f4c88745bdd186e5134b43b9e6afd8dbef624ae063094e1df844e29597d6492`. This is a frozen post-refactor
+characterization, not proof of historical equivalence. Remaining gaps: no pre-refactor golden or benchmark-corpus
+serialized diff is available, and `PlanHorizonBuilder` still uses a fixed 60-second tick rather than the planned
+duration GCD.

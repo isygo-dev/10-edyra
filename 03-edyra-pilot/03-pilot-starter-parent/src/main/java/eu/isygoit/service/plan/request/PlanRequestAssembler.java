@@ -1,0 +1,218 @@
+package eu.isygoit.service.plan.request;
+
+import eu.isygoit.dto.data.TimeTableConfigurationDto;
+import eu.isygoit.dto.request.Calendar;
+import eu.isygoit.dto.request.Constraint;
+import eu.isygoit.dto.request.Horizon;
+import eu.isygoit.dto.request.Objective;
+import eu.isygoit.dto.request.PlanningMeta;
+import eu.isygoit.dto.request.PlanningRequest;
+import eu.isygoit.dto.request.Resource;
+import eu.isygoit.dto.request.Slot;
+import eu.isygoit.dto.request.SolverOptions;
+import eu.isygoit.enums.IEnumClassStatus;
+import eu.isygoit.enums.IEnumRoomStatus;
+import eu.isygoit.exception.ObjectNotFoundException;
+import eu.isygoit.exception.TimetablePlanException;
+import eu.isygoit.i18n.service.LocaleService;
+import eu.isygoit.model.Room;
+import eu.isygoit.model.SchoolClass;
+import eu.isygoit.model.SchoolYear;
+import eu.isygoit.model.Teacher;
+import eu.isygoit.model.TeacherPlanningProfile;
+import eu.isygoit.model.TeachingRequirement;
+import eu.isygoit.repository.RoomRepository;
+import eu.isygoit.repository.SchoolClassRepository;
+import eu.isygoit.repository.SchoolYearRepository;
+import eu.isygoit.repository.TeacherPlanningProfileRepository;
+import eu.isygoit.repository.TeacherRepository;
+import eu.isygoit.repository.TeachingRequirementRepository;
+import eu.isygoit.service.ITimeTableConfigurationService;
+import org.springframework.http.HttpStatus;
+import org.springframework.util.StringUtils;
+
+import java.time.DateTimeException;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+
+public final class PlanRequestAssembler {
+
+    private final ITimeTableConfigurationService configurationService;
+    private final SchoolYearRepository schoolYearRepository;
+    private final SchoolClassRepository schoolClassRepository;
+    private final TeachingRequirementRepository requirementRepository;
+    private final TeacherRepository teacherRepository;
+    private final TeacherPlanningProfileRepository profileRepository;
+    private final RoomRepository roomRepository;
+    private final LabelCatalog labels;
+    private final SchoolPlanningData schoolPlanningData;
+
+    public PlanRequestAssembler(ITimeTableConfigurationService configurationService,
+                                SchoolYearRepository schoolYearRepository,
+                                SchoolClassRepository schoolClassRepository,
+                                TeachingRequirementRepository requirementRepository,
+                                TeacherRepository teacherRepository,
+                                TeacherPlanningProfileRepository profileRepository,
+                                RoomRepository roomRepository,
+                                LocaleService localeService,
+                                SchoolPlanningData schoolPlanningData) {
+        this.configurationService = configurationService;
+        this.schoolYearRepository = schoolYearRepository;
+        this.schoolClassRepository = schoolClassRepository;
+        this.requirementRepository = requirementRepository;
+        this.teacherRepository = teacherRepository;
+        this.profileRepository = profileRepository;
+        this.roomRepository = roomRepository;
+        this.labels = new LabelCatalog(localeService);
+        this.schoolPlanningData = schoolPlanningData;
+    }
+
+    public AssembledRequest create(
+            String tenant, eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto input, PlanMode mode) {
+        java.util.Objects.requireNonNull(mode, "mode");
+        if (mode == PlanMode.REOPTIMIZE) {
+            throw badRequest("mode.reoptimizeUnsupported",
+                    "Re-optimization mode is not available for timetable generation yet.");
+        }
+        if (input == null || !StringUtils.hasText(input.getSchoolYear())
+                || !StringUtils.hasText(input.getClientRef())) {
+            throw badRequest("request.invalid", "schoolYear and clientRef are required.");
+        }
+        if (StringUtils.hasText(input.getSite())) {
+            throw badRequest("scope.siteSpecific",
+                    "Year-wide timetable generation is not supported for a site-specific scope.");
+        }
+
+        SchoolYear year = schoolYearRepository.findByTenantAndCode(tenant, input.getSchoolYear().trim())
+                .orElseThrow(() -> badRequest("year.unknown", "The selected school year does not exist."));
+        if (year.getStartDate() == null || year.getEndDate() == null
+                || year.getStartDate().isAfter(year.getEndDate())) {
+            throw badRequest("year.dates", "The selected school year must have a valid start and end date.");
+        }
+
+        TimeTableConfigurationDto configuration;
+        try {
+            configuration = configurationService.findByScope(tenant, year.getCode(), null);
+        } catch (ObjectNotFoundException exception) {
+            throw badRequest("config.required",
+                    "A school-wide timetable configuration is required before generation.");
+        }
+        if (configuration == null) {
+            throw badRequest("config.required", "A school-wide timetable configuration is required before generation.");
+        }
+        if (!StringUtils.hasText(configuration.getTimeZone())) {
+            throw badRequest("timezone.missing", "The school-wide timetable configuration has no valid time zone.");
+        }
+        ZoneId zone;
+        try {
+            zone = ZoneId.of(configuration.getTimeZone());
+        } catch (DateTimeException exception) {
+            throw badRequest("timezone.invalid", "The school-wide timetable configuration has an invalid time zone.");
+        }
+        if (configuration.getSlotDurationMinutes() == null
+                || configuration.getSlotDurationMinutes() < 1
+                || configuration.getSlotDurationMinutes() > 1440) {
+            throw badRequest("slot.invalid", "The school-wide timetable configuration has no valid slot duration.");
+        }
+        int generationLevel = PlanGenerationPolicy.levelOf(configuration);
+        PlanGenerationPolicy.Profile levelProfile = PlanGenerationPolicy.profile(generationLevel);
+        boolean simplified = mode == PlanMode.ESSENTIAL || !levelProfile.comfort();
+        Map<DayOfWeek, DayPlan> dayPlans = SchoolWeekBuilder.build(
+                configuration, configuration.getSlotDurationMinutes());
+
+        List<SchoolClass> yearClasses = schoolClassRepository.findByTenantAndSchoolYear(tenant, year.getCode()).stream()
+                .filter(schoolClass -> schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE)
+                .sorted(Comparator.comparing(SchoolClass::getCode, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        List<TeachingRequirement> yearRequirements = requirementRepository
+                .findAllByTenantAndSchoolYear(tenant, year.getCode());
+        SchoolPlanningData.Snapshot planningData = schoolPlanningData.load(tenant, yearClasses, yearRequirements);
+        List<SchoolClass> classes = yearClasses.stream()
+                .filter(schoolClass -> planningData.levelEnabledByCode()
+                        .getOrDefault(normalize(schoolClass.getSchoolLevel()), true))
+                .toList();
+        if (classes.isEmpty()) {
+            throw badRequest("classes.none", "The selected school year has no active classes.");
+        }
+        List<TeachingRequirement> requirements = yearRequirements.stream()
+                .filter(requirement -> planningData.subjectActiveByCode()
+                        .getOrDefault(normalize(requirement.getSubject()), true))
+                .filter(requirement -> planningData.levelEnabledByCode()
+                        .getOrDefault(normalize(requirement.getSchoolLevel()), true))
+                .toList();
+        if (requirements.isEmpty()) {
+            throw badRequest("requirements.none",
+                    "No teaching requirements are configured for the selected school year.");
+        }
+        Map<String, TeacherPlanningProfile> profilesByTeacher = indexByCode(
+                profileRepository.findAllWithRulesByTenantAndSchoolYear(tenant, year.getCode()),
+                TeacherPlanningProfile::getTeacher);
+        Map<String, Teacher> teachersByCode = indexByCode(
+                teacherRepository.findScheduleCandidatesByTenant(tenant), Teacher::getCode);
+        List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant).stream()
+                .filter(room -> room.getStatus() == IEnumRoomStatus.Types.AVAILABLE)
+                .toList();
+
+        LocalDate weekStartDate = year.getStartDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
+        Horizon horizon = PlanHorizonBuilder.build(weekStartDate, zone);
+        SchoolSlotBuilder.BuiltSlots builtSlots = SchoolSlotBuilder.build(
+                dayPlans, weekStartDate, zone, configuration.getSlotDurationMinutes());
+        List<Slot> slots = builtSlots.all();
+        SchoolResourceBuilder.BuiltResources builtResources = SchoolResourceBuilder.build(
+                classes, teachersByCode, profilesByTeacher, rooms, dayPlans, weekStartDate, zone, year,
+                labels, simplified);
+        List<Calendar> calendars = new ArrayList<>(builtResources.calendars());
+        List<Resource> resources = new ArrayList<>(builtResources.resources());
+        RequirementPlanBuilder.BuiltRequirements builtRequirements = RequirementPlanBuilder.build(
+                requirements, classes, teachersByCode, rooms, builtResources.teacherCalendarIds(),
+                builtResources.roomCalendarIds(), planningData.classSizes(), planningData.equipmentCodesByRoom(),
+                dayPlans, builtSlots.byDay(), configuration, year, weekStartDate, zone, planningData,
+                labels, simplified, levelProfile.strict());
+        List<Constraint> constraints = new ArrayList<>(builtResources.constraints());
+        constraints.addAll(builtRequirements.constraints());
+        RequirementPlanBuilder.throwIfInvalid(builtRequirements, planningData, horizon, slots,
+                calendars, resources, constraints, labels);
+
+        PlanningMeta meta = new PlanningMeta(input.getClientRef().trim(), "2.0", "school-timetable",
+                labels.localeTag(), configuration.getTimeZone());
+        List<Objective> objectives = ObjectiveBuilder.build(simplified, levelProfile.strict());
+        int levelSeconds = PlanGenerationPolicy.timeLimitSeconds(input, levelProfile.seconds());
+        int seconds = mode == PlanMode.ESSENTIAL
+                ? Math.min(PlanGenerationPolicy.MAX_TIME_LIMIT_SECONDS, 2 * levelSeconds) : levelSeconds;
+        double gap = mode == PlanMode.ESSENTIAL
+                ? PlanGenerationPolicy.ESSENTIAL_GAP_TOLERANCE : levelProfile.gap();
+        boolean reproducible = Boolean.TRUE.equals(configuration.getGenerationReproducible());
+        SolverOptions options = new SolverOptions(SolverOptions.ENGINE_CP_SAT, seconds, 8, 42L,
+                false, List.of(), reproducible, null, gap, null, null, null, null, false);
+        PlanningRequest request = new PlanningRequest(meta, null, horizon, slots, calendars, List.of(), resources,
+                builtRequirements.tasks(), constraints, objectives, options, null);
+        return new AssembledRequest(request, PlanGenerationPolicy.profileName(generationLevel));
+    }
+
+    private static <T> Map<String, T> indexByCode(List<T> values, Function<T, String> code) {
+        Map<String, T> result = new LinkedHashMap<>();
+        values.forEach(value -> result.put(normalize(code.apply(value)), value));
+        return result;
+    }
+
+    private static TimetablePlanException badRequest(String code, String message) {
+        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message);
+    }
+
+    private static String normalize(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    public record AssembledRequest(PlanningRequest request, String profile) {
+    }
+
+}
