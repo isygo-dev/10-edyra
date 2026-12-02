@@ -42,6 +42,7 @@ public final class RequirementPlanBuilder {
                                           Map<DayOfWeek, DayPlan> dayPlans,
                                           Map<DayOfWeek, List<Slot>> slotsByDay,
                                           TimeTableConfigurationDto configuration,
+                                          Horizon horizon,
                                           SchoolYear year,
                                           LocalDate weekStartDate,
                                           ZoneId zone,
@@ -143,7 +144,7 @@ public final class RequirementPlanBuilder {
                         requirement, targetClass, pairTag, constraints, simplified, strict);
                 for (int session = 1; session <= requirement.getSessionsPerWeek(); session++) {
                     tasks.add(TaskBuilder.build(requirement, targetClass, session, teacherIds, roomIds, eligibleSlots,
-                            expectedHeadcount, requirementTag, pairTag));
+                            expectedHeadcount, requirementTag, pairTag, horizon.tickSeconds()));
                 }
             }
         }

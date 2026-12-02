@@ -19,9 +19,9 @@ Pilot `03-pilot-starter-parent` `eu.isygoit.service`:
   `ObjectiveBuilder` own horizon and objective creation. The factory extraction and representative mocked-input
   characterization are implemented; the focused factory/integration selection passed 22 tests (0 failures/errors).
   The frozen canonical serialized-request SHA-256 is
-  `2f4c88745bdd186e5134b43b9e6afd8dbef624ae063094e1df844e29597d6492`; it characterizes post-refactor output,
-  not a pre-refactor baseline. Remaining P4-2 gaps are the absent historical/benchmark-corpus serialized comparison
-  and the fixed 60-second horizon tick (not the planned duration GCD).
+  `090a90c6de01fb4f4e5c9f2092b4b6cffc8c2073ab169f79c183e664ea4e8a1d`; it characterizes post-refactor output,
+  not a pre-refactor baseline. The horizon tick now uses the GCD of schedule boundaries, slot/session durations,
+  and teacher load limits. The remaining P4-2 gap is the absent historical/benchmark-corpus serialized comparison.
 - `TimetablePlanDiagnosis` (730 l): i18n explanation of INFEASIBLE/FAILED/no-result (uses `Diagnostics`, group capacity).
 - `TimetableGroupCapacity` (392 l) — weekly capacity pre-check; `TimetablePlanningService` (1 140 l): validation of a
   timetable, replacement requests/approval, change history, lifecycle.
@@ -160,10 +160,11 @@ PlanRequestAssembler        orchestrates the above; the only public entry (`crea
 - Scenarios can be compared; published timetables keep history; locked lessons survive re-optimisation.
 - No school rule is added to Core; no Core solver class is imported by Pilot.
 
-**P4-2 status (2026-12-02):** The facade/decomposition and a post-refactor golden for one representative mocked school
-input are in place; `TimetablePlanRequestFactoryTest` and `TimetablePlanGenerationServiceTest` pass (22 tests total).
-The canonical serialized request is SHA-256
-`2f4c88745bdd186e5134b43b9e6afd8dbef624ae063094e1df844e29597d6492`. This is a frozen post-refactor
-characterization, not proof of historical equivalence. Remaining gaps: no pre-refactor golden or benchmark-corpus
-serialized diff is available, and `PlanHorizonBuilder` still uses a fixed 60-second tick rather than the planned
-duration GCD.
+**P4-2 status (2026-12-02):** The facade/decomposition, GCD-based horizon tick, and a post-refactor golden for one
+representative mocked school input are in place. The GCD includes slot/session durations, school-day and break
+boundaries, applicable teacher weekly-rule and room-availability boundaries, and teacher weekly/daily load limits.
+Task durations and teacher load limits are converted from minutes into the selected horizon ticks. The canonical
+serialized request is SHA-256
+`090a90c6de01fb4f4e5c9f2092b4b6cffc8c2073ab169f79c183e664ea4e8a1d`. This is a frozen post-refactor
+characterization, not proof of historical equivalence. The remaining gap is a pre-refactor golden or benchmark-corpus
+serialized diff.

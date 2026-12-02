@@ -37,6 +37,7 @@ public final class SchoolResourceBuilder {
                                        Map<DayOfWeek, DayPlan> dayPlans,
                                        LocalDate weekStartDate,
                                        ZoneId zone,
+                                       int tickSeconds,
                                        SchoolYear year,
                                        LabelCatalog labels,
                                        boolean simplified) {
@@ -67,7 +68,8 @@ public final class SchoolResourceBuilder {
             String calendarId = "calendar-teacher-" + safeId(teacher.getCode());
             calendars.add(CalendarBuilder.calendar(calendarId, "Teacher " + teacher.getCode(), zone, windows));
             teacherCalendarIds.put(normalize(teacher.getCode()), calendarId);
-            Integer maxWeeklyTicks = profile == null ? null : profile.getMaxWeeklyMinutes();
+            Integer maxWeeklyTicks = profile == null ? null
+                    : minutesToTicks(profile.getMaxWeeklyMinutes(), tickSeconds);
             resources.add(ResourceBuilder.build(resourceId, "teacher", labels.teacherLabel(teacher), calendarId,
                     maxWeeklyTicks, null, Set.of("teacher")));
         }
@@ -100,7 +102,7 @@ public final class SchoolResourceBuilder {
                         new ConstraintScope("resource", teacherId),
                         Map.of("period", Map.of("unit", "DAY"),
                                 "metric", "TICKS",
-                                "max", profile.getMaxDailyMinutes()),
+                                "max", minutesToTicks(profile.getMaxDailyMinutes(), tickSeconds)),
                         null,
                         0,
                         null));
@@ -141,6 +143,10 @@ public final class SchoolResourceBuilder {
 
     private static String normalize(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static Integer minutesToTicks(Integer minutes, int tickSeconds) {
+        return minutes == null ? null : Math.toIntExact(minutes * 60L / tickSeconds);
     }
 
     public record BuiltResources(List<Calendar> calendars, List<Resource> resources,

@@ -187,6 +187,8 @@ class TimetablePlanRequestFactoryTest {
         TeacherPlanningProfile profile = new TeacherPlanningProfile();
         profile.setTeacher("TEACHER-1");
         profile.setWorkingDays(Set.of(new TeacherWorkingDay("DEFAULT", DayOfWeek.MONDAY, null)));
+        profile.setMaxWeeklyMinutes(120);
+        profile.setMaxDailyMinutes(90);
         when(profiles.findAllWithRulesByTenantAndSchoolYear("school-a", "YEAR-1"))
                 .thenReturn(List.of(profile));
 
@@ -207,6 +209,14 @@ class TimetablePlanRequestFactoryTest {
                 requestFactory.createWithProfile("school-a", input, PlanMode.FULL);
         PlanningRequest request = builtRequest.request();
         assertEquals("balanced", builtRequest.profile());
+        assertEquals(1800, request.horizon().tickSeconds());
+        assertEquals(2, request.tasks().get(0).duration());
+        assertEquals(4, request.resources().stream()
+                .filter(resource -> resource.id().equals("teacher:TEACHER-1"))
+                .findFirst().orElseThrow().maxLoadTicks());
+        assertEquals(3, request.constraints().stream()
+                .filter(constraint -> constraint.id().equals("daily-load-TEACHER-1"))
+                .findFirst().orElseThrow().params().get("max"));
 
         ObjectMapper canonicalJson = new ObjectMapper()
                 .registerModule(new JavaTimeModule())
@@ -214,7 +224,7 @@ class TimetablePlanRequestFactoryTest {
         String characterizedRequest = canonicalSerializedRequest(canonicalJson, request);
         String requestHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest(characterizedRequest.getBytes(StandardCharsets.UTF_8)));
-        assertEquals("2f4c88745bdd186e5134b43b9e6afd8dbef624ae063094e1df844e29597d6492", requestHash,
+        assertEquals("090a90c6de01fb4f4e5c9f2092b4b6cffc8c2073ab169f79c183e664ea4e8a1d", requestHash,
                 "Post-refactor serialized PlanningRequest characterization; this is not a historical baseline.");
         PlanningRequest repeatedRequest = requestFactory.createWithProfile("school-a", input, PlanMode.FULL).request();
         assertEquals(characterizedRequest, canonicalSerializedRequest(canonicalJson, repeatedRequest),

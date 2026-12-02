@@ -24,7 +24,7 @@ public final class TaskBuilder {
 
     public static Task build(TeachingRequirement requirement, SchoolClass schoolClass, int session,
                              List<String> teacherIds, List<String> roomIds, List<String> eligibleSlots,
-                             Integer expectedHeadcount, String requirementTag, String pairTag) {
+                             Integer expectedHeadcount, String requirementTag, String pairTag, int tickSeconds) {
         String taskId = "requirement-" + requirement.getId() + "-session-" + session
                 + "-class-" + safeId(schoolClass.getCode());
         List<PrecedenceRef> predecessors = ConstraintBuilder.consecutiveSessionPredecessors(
@@ -45,7 +45,8 @@ public final class TaskBuilder {
         attributes.put("classLabel", label(schoolClass.getName(), schoolClass.getCode()));
         attributes.put("classes", List.of(schoolClass.getCode()));
         attributes.put("expectedHeadcount", expectedHeadcount);
-        return new Task(taskId, "lesson", requirement.getName(), requirement.getSessionDurationMinutes(), null,
+        int durationTicks = Math.toIntExact(requirement.getSessionDurationMinutes() * 60L / tickSeconds);
+        return new Task(taskId, "lesson", requirement.getName(), durationTicks, null,
                 1, 0, true, null, taskRequirements, null, null, null,
                 eligibleSlots, null, predecessors, null, Set.of("school-lesson", requirementTag, pairTag),
                 List.of(), attributes);

@@ -163,19 +163,21 @@ public final class PlanRequestAssembler {
                 .toList();
 
         LocalDate weekStartDate = year.getStartDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
-        Horizon horizon = PlanHorizonBuilder.build(weekStartDate, zone);
+        Horizon horizon = PlanHorizonBuilder.build(weekStartDate, zone, configuration.getSlotDurationMinutes(),
+                year.getCode(), dayPlans, requirements, profilesByTeacher.values(), rooms);
         SchoolSlotBuilder.BuiltSlots builtSlots = SchoolSlotBuilder.build(
                 dayPlans, weekStartDate, zone, configuration.getSlotDurationMinutes());
         List<Slot> slots = builtSlots.all();
         SchoolResourceBuilder.BuiltResources builtResources = SchoolResourceBuilder.build(
-                classes, teachersByCode, profilesByTeacher, rooms, dayPlans, weekStartDate, zone, year,
+                classes, teachersByCode, profilesByTeacher, rooms, dayPlans, weekStartDate, zone,
+                horizon.tickSeconds(), year,
                 labels, simplified);
         List<Calendar> calendars = new ArrayList<>(builtResources.calendars());
         List<Resource> resources = new ArrayList<>(builtResources.resources());
         RequirementPlanBuilder.BuiltRequirements builtRequirements = RequirementPlanBuilder.build(
                 requirements, classes, teachersByCode, rooms, builtResources.teacherCalendarIds(),
                 builtResources.roomCalendarIds(), planningData.classSizes(), planningData.equipmentCodesByRoom(),
-                dayPlans, builtSlots.byDay(), configuration, year, weekStartDate, zone, planningData,
+                dayPlans, builtSlots.byDay(), configuration, horizon, year, weekStartDate, zone, planningData,
                 labels, simplified, levelProfile.strict());
         List<Constraint> constraints = new ArrayList<>(builtResources.constraints());
         constraints.addAll(builtRequirements.constraints());
