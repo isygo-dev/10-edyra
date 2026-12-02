@@ -334,6 +334,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         setInputTooltip(slotDurationField, "slotDuration");
         slotDurationField.setMin(1);
         slotDurationField.setMax(1440);
+        slotDurationField.setStep(1);
         slotDurationField.setStepButtonsVisible(true);
         slotDurationField.setRequiredIndicatorVisible(true);
         slotDurationField.addValueChangeListener(event -> onFormChanged());

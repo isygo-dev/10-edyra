@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.text.MessageFormat;
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
@@ -53,11 +54,26 @@ class TimetablePlanDiagnosisTest {
             Map.entry(P + "group.line", "{0} ({1}) give {2} sessions ({3} min), capacity {4} min, missing {5} min = {6} session(s)."),
             Map.entry(P + "group.resources.teacher", "Teachers concerned: {0}"),
             Map.entry(P + "group.resources.other", "Resources concerned: {0}"),
-            Map.entry(P + "group.subjects", "By subject: {0}"),
+            Map.entry(P + "group.subjects", "Hours to schedule: {0}"),
+            Map.entry(P + "group.subject.entry.one", "{0}: {1} session, {2}h {3}min/week to schedule"),
+            Map.entry(P + "group.subject.entry.many", "{0}: {1} sessions, {2}h {3}min/week to schedule"),
+            Map.entry(P + "group.session.count.one", "{0} session"),
+            Map.entry(P + "group.session.count.many", "{0} sessions"),
+            Map.entry(P + "group.resource.count.teacher.one", "{0} teacher"),
+            Map.entry(P + "group.resource.count.teacher.many", "{0} teachers"),
+            Map.entry(P + "group.resource.count.other.one", "{0} resource"),
+            Map.entry(P + "group.resource.count.other.many", "{0} resources"),
             Map.entry(P + "reason.GROUP_CAPACITY_EXCEEDED", "its resources are overloaded"),
             Map.entry(P + "fix.GROUP_CAPACITY_EXCEEDED", "Relieve the overloaded resources."),
-            Map.entry(P + "fix.group.teacher", "Add {1} teacher(s) or cut {0} session(s)."),
-            Map.entry(P + "fix.group.other", "Add {1} resource(s) or cut {0} session(s)."));
+            Map.entry(P + "fix.group.teacher", "Add {1} or cut {0}."),
+            Map.entry(P + "fix.group.other", "Add {1} or cut {0}."),
+            Map.entry(P + "facts.capacity.title", "Weekly capacity shortages"),
+            Map.entry(P + "capacity.class", "Class {0}: {1} min needed, {2} min available."),
+            Map.entry(P + "capacity.teachers", "Teachers: {0} min needed, {1} min available."),
+            Map.entry(P + "capacity.rooms", "Rooms: {0} min needed, {1} min available."),
+            Map.entry(P + "fix.capacity.class", "Free more class time."),
+            Map.entry(P + "fix.capacity.teachers", "Add teaching capacity."),
+            Map.entry(P + "fix.capacity.rooms", "Add classroom capacity."));
     private static final TimetablePlanDiagnosis.Messages MESSAGES = (key, args) -> {
         String text = BUNDLE.get(key);
         return text == null ? null : args == null || args.length == 0 ? text : MessageFormat.format(text, args);
@@ -212,11 +228,12 @@ class TimetablePlanDiagnosisTest {
         assertTrue(text.contains("# Shared resources\n"
                 + "- Teachers (3) give 5 sessions (400 min), capacity 300 min, missing 100 min = 2 session(s).\n"
                 + "- Teachers concerned: Ali (T1), Sara (T2), Omar (T3)\n"
-                + "- By subject: Maths (SUB1) × 3, English (SUB2) × 2\n"), text);
+                + "- Hours to schedule: Maths (SUB1): 3 sessions, 4h 0min/week to schedule, "
+                + "English (SUB2): 2 sessions, 2h 40min/week to schedule\n"), text);
         // the per-resource and per-lesson items of the group are replaced by that explanation
         assertFalse(text.contains("its resources are overloaded"), text);
         assertTrue(text.contains("- Lesson z: no availability left"), text);
-        assertTrue(text.contains("- Add 1 teacher(s) or cut 2 session(s).\n"), text);
+        assertTrue(text.contains("- Add 1 teacher or cut 2 sessions.\n"), text);
         assertFalse(text.contains("Relieve the overloaded resources."), text);
     }
 
@@ -235,8 +252,60 @@ class TimetablePlanDiagnosisTest {
         assertTrue(text.contains("- Resources (2) give 1 sessions (80 min), capacity 60 min, missing 20 min = 1 session(s)."),
                 text);
         assertTrue(text.contains("- Resources concerned: Ali (T1), Lab (R1)"), text);
-        assertTrue(text.contains("- By subject: Physics (SUB1) × 1"), text);
-        assertTrue(text.contains("- Add 1 resource(s) or cut 1 session(s)."), text);
+        assertTrue(text.contains("- Hours to schedule: Physics (SUB1): 1 session, 1h 20min/week to schedule"), text);
+        assertTrue(text.contains("- Add 1 resource or cut 1 session."), text);
+    }
+
+    @Test
+    void subjectHoursIncludeTheAffectedClassWhenItsLabelIsAvailable() {
+        Task lesson = new Task("a", "lesson", "Mathematics", 80, null, 1, 0, true, null, List.of(), null, null,
+                null, List.of(), null, List.of(), null, Set.of(), List.of(),
+                Map.of("subjectCode", "MATH", "subjectName", "Mathematics", "classLabel", "7A"));
+        Diagnostics diagnostics = new Diagnostics(null, List.of(),
+                new InfeasibilityCore(false, "PRESOLVE_ANALYSIS", List.of()), List.of(),
+                Map.of("groupCapacity", List.of(group(List.of("teacher:T1"), List.of("a"), 80, 60))));
+        PlanningRequest request = new PlanningRequest(null, null, null, List.of(), List.of(), List.of(),
+                List.of(resource("teacher:T1", "teacher", "Ali")), List.of(lesson), List.of(), List.of(), null, null);
+
+        String text = diagnosis.infeasible(PlanJobDto.builder().request(request).diagnostics(diagnostics).build(),
+                null, MESSAGES);
+
+        assertTrue(text.contains("- Hours to schedule: Mathematics (MATH) — 7A: "
+                + "1 session, 1h 20min/week to schedule"), text);
+    }
+
+    @Test
+    void weeklyCapacityMessagesConvertTaskAndTeacherLoadTicksToMinutes() {
+        Horizon horizon = new Horizon(Instant.parse("2026-09-07T00:00:00Z"),
+                Instant.parse("2026-09-14T00:00:00Z"), 30);
+        RecurringWindow monday = new RecurringWindow(Set.of(DayOfWeek.MONDAY),
+                LocalTime.of(8, 0), LocalTime.of(9, 0), null, null);
+        Calendar calendar = new Calendar("c", "c", "UTC", List.of(), List.of(monday), List.of(), List.of());
+        List<Resource> resources = List.of(
+                new Resource("class:7A", "class", "7A", null, Set.of(), Set.of(), "c",
+                        List.of(), null, null, null, null, Map.of()),
+                new Resource("teacher:T1", "teacher", "Ali", null, Set.of(), Set.of(), "c",
+                        List.of(), null, null, 100, null, Map.of()),
+                new Resource("room:R1", "room", "Room 1", null, Set.of(), Set.of(), "c",
+                        List.of(), null, null, null, null, Map.of()));
+        Task lesson = new Task("a", "lesson", "Mathematics", 160, null, 1, 0, true, null, List.of(), null, null,
+                null, List.of(), null, List.of(), null, Set.of(), List.of(),
+                Map.of("classes", List.of("7A")));
+        PlanningRequest request = new PlanningRequest(null, null, horizon, List.of(), List.of(calendar), List.of(),
+                resources, List.of(lesson), List.of(), List.of(), null, null);
+        Diagnostics diagnostics = new Diagnostics(null, List.of(),
+                new InfeasibilityCore(false, "PRESOLVE_ANALYSIS", List.of()), List.of(), Map.of());
+
+        String text = diagnosis.infeasible(PlanJobDto.builder().request(request).diagnostics(diagnostics).build(),
+                null, MESSAGES);
+
+        assertTrue(text.contains("- Class 7A: 80 min needed, 60 min available."), text);
+        assertTrue(text.contains("- Teachers: 80 min needed, 50 min available."), text);
+        assertTrue(text.contains("- Rooms: 80 min needed, 60 min available."), text);
+        assertTrue(text.contains("#> How to fix\n"
+                + "- Free more class time.\n"
+                + "- Add teaching capacity.\n"
+                + "- Add classroom capacity."), text);
     }
 
     @Test

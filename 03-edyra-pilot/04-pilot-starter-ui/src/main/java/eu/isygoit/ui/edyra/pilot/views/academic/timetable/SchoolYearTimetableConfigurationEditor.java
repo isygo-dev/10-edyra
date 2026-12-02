@@ -136,6 +136,7 @@ public final class SchoolYearTimetableConfigurationEditor extends VerticalLayout
         timeZone.setPlaceholder(I18n.t(KEY + "timeZone.placeholder"));
         slotDuration.setMin(1);
         slotDuration.setMax(1440);
+        slotDuration.setStep(1);
         slotDuration.setStepButtonsVisible(true);
         slotDuration.setRequiredIndicatorVisible(true);
         if (readOnly) {

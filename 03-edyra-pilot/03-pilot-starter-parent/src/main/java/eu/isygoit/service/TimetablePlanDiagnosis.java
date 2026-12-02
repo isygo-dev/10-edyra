@@ -94,19 +94,34 @@ public class TimetablePlanDiagnosis {
     }
 
     /**
-     * "Subject (CODE) × sessions" of the lessons of the group, the heaviest subjects first.
+     * Weekly lesson time in the affected resource group, grouped by subject and class.
      */
-    private static String subjects(Report report, List<String> taskIds) {
-        Map<String, Long> sessions = new LinkedHashMap<>();
+    private static String subjects(Report report, List<String> taskIds, long tickSeconds) {
+        Map<String, long[]> demandBySubject = new LinkedHashMap<>();
         for (String id : taskIds) {
-            sessions.merge(report.names.subject(id), 1L, Long::sum);
+            Task task = report.names.taskData(id);
+            String subject = report.names.subject(id);
+            if (task != null && task.attributes() != null
+                    && task.attributes().get("classLabel") instanceof String classLabel
+                    && StringUtils.hasText(classLabel)) {
+                subject += " — " + classLabel;
+            }
+            long[] demand = demandBySubject.computeIfAbsent(subject, ignored -> new long[2]);
+            demand[0]++;
+            long durationTicks = task == null || task.duration() == null ? 0 : task.duration();
+            demand[1] += durationTicks;
         }
         List<String> entries = new ArrayList<>();
-        sessions.entrySet().stream()
-                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+        demandBySubject.entrySet().stream()
+                .sorted((left, right) -> Long.compare(right.getValue()[1], left.getValue()[1]))
                 .limit(MAX_SUBJECTS)
-                .forEach(entry -> entries.add(entry.getKey() + " × " + entry.getValue()));
-        int hidden = sessions.size() - entries.size();
+                .forEach(entry -> {
+                    long durationMinutes = toMinutes(entry.getValue()[1], tickSeconds);
+                    entries.add(report.text("group.subject.entry."
+                                    + (entry.getValue()[0] == 1 ? "one" : "many"), entry.getKey(),
+                            entry.getValue()[0], durationMinutes / 60, durationMinutes % 60));
+                });
+        int hidden = demandBySubject.size() - entries.size();
         String joined = String.join(", ", entries);
         return hidden > 0 ? joined + " " + report.text("more", hidden) : joined;
     }
@@ -409,8 +424,12 @@ public class TimetablePlanDiagnosis {
             lines.add(report.text("group.line", report.text("group.type." + type), resourceCount, taskCount, demand,
                     supply, deficit, missingSessions));
             lines.add(report.text("group.resources." + type, listOf(report, resourceIds, resourceCount)));
-            lines.add(report.text("group.subjects", subjects(report, taskIds)));
-            report.addFix(fixes, "fix.group." + type, missingSessions, missingResources);
+            lines.add(report.text("group.subjects", subjects(report, taskIds, tickSeconds)));
+            String sessionCount = report.text("group.session.count."
+                    + (missingSessions == 1 ? "one" : "many"), missingSessions);
+            String resourceCountLabel = report.text("group.resource.count." + type + "."
+                    + (missingResources == 1 ? "one" : "many"), missingResources);
+            report.addFix(fixes, "fix.group." + type, sessionCount, resourceCountLabel);
         }
         report.facts("facts.groups", lines);
     }
@@ -421,29 +440,31 @@ public class TimetablePlanDiagnosis {
      */
     private void capacity(Report report, List<String> fixes) {
         PlanningRequest request = report.request;
-        if (request == null) {
+        if (request == null || request.horizon() == null) {
             return;
         }
+        int tickSeconds = request.horizon().tickSeconds();
         Map<String, Calendar> calendars = new LinkedHashMap<>();
         request.calendars().forEach(calendar -> calendars.put(calendar.id(), calendar));
-        Map<String, Integer> classDemand = new LinkedHashMap<>();
-        long total = 0;
+        Map<String, Long> classDemandTicks = new LinkedHashMap<>();
+        long totalTicks = 0;
         for (Task task : request.tasks()) {
-            int duration = task.duration() == null ? 0 : task.duration();
-            total += duration;
-            Object classes = task.attributes().get("classes");
+            long durationTicks = task.duration() == null ? 0 : task.duration();
+            totalTicks += durationTicks;
+            Object classes = task.attributes() == null ? null : task.attributes().get("classes");
             if (classes instanceof List<?> list) {
                 for (Object code : list) {
-                    classDemand.merge("class:" + code, duration, Integer::sum);
+                    classDemandTicks.merge("class:" + code, durationTicks, Long::sum);
                 }
             }
         }
+        long total = toMinutes(totalTicks, tickSeconds);
         List<String> lines = new ArrayList<>();
         for (Resource resource : request.resources()) {
             if (!"class".equals(resource.typeId())) {
                 continue;
             }
-            int demand = classDemand.getOrDefault(resource.id(), 0);
+            long demand = toMinutes(classDemandTicks.getOrDefault(resource.id(), 0L), tickSeconds);
             long supply = minutes(calendars.get(resource.calendarId()));
             if (demand > supply) {
                 lines.add(report.text("capacity.class", report.names.resource(resource.id()), demand, supply));
@@ -455,7 +476,9 @@ public class TimetablePlanDiagnosis {
         for (Resource resource : request.resources()) {
             long supply = minutes(calendars.get(resource.calendarId()));
             if ("teacher".equals(resource.typeId())) {
-                teacherSupply += resource.maxLoadTicks() == null ? supply : Math.min(supply, resource.maxLoadTicks());
+                long maxLoad = resource.maxLoadTicks() == null ? supply
+                        : toMinutes(resource.maxLoadTicks(), tickSeconds);
+                teacherSupply += Math.min(supply, maxLoad);
             } else if ("room".equals(resource.typeId())) {
                 roomSupply += supply;
             }
@@ -533,8 +556,9 @@ public class TimetablePlanDiagnosis {
             if (task == null) {
                 return id == null ? "-" : id;
             }
-            Object code = task.attributes().get("subjectCode");
-            Object name = task.attributes().get("subjectName");
+            Map<String, Object> attributes = task.attributes() == null ? Map.of() : task.attributes();
+            Object code = attributes.get("subjectCode");
+            Object name = attributes.get("subjectName");
             String label = name == null ? null : String.valueOf(name);
             if (label != null && label.contains(" — ")) {
                 label = label.substring(0, label.indexOf(" — "));
@@ -545,6 +569,10 @@ public class TimetablePlanDiagnosis {
             return code == null || label.contains(String.valueOf(code)) ? label : label + " (" + code + ")";
         }
 
+        Task taskData(String id) {
+            return tasks.get(id);
+        }
+
         /**
          * "Course (CODE) — Class (CODE)" of a task.
          */
@@ -553,8 +581,9 @@ public class TimetablePlanDiagnosis {
             if (task == null) {
                 return id == null ? "-" : id;
             }
-            Object requirement = task.attributes().get("requirementLabel");
-            Object schoolClass = task.attributes().get("classLabel");
+            Map<String, Object> attributes = task.attributes() == null ? Map.of() : task.attributes();
+            Object requirement = attributes.get("requirementLabel");
+            Object schoolClass = attributes.get("classLabel");
             if (requirement != null && schoolClass != null) {
                 return requirement + " — " + schoolClass;
             }
@@ -576,12 +605,14 @@ public class TimetablePlanDiagnosis {
                 String requirement = null;
                 Set<String> classLabels = new LinkedHashSet<>();
                 for (Task task : taskList) {
-                    if (task.tags().contains(value) && task.attributes().get("requirementLabel") != null) {
+                    Map<String, Object> attributes = task.attributes() == null ? Map.of() : task.attributes();
+                    if (task.tags() != null && task.tags().contains(value)
+                            && attributes.get("requirementLabel") != null) {
                         if (requirement == null) {
-                            requirement = String.valueOf(task.attributes().get("requirementLabel"));
+                            requirement = String.valueOf(attributes.get("requirementLabel"));
                         }
-                        if (task.attributes().get("classLabel") != null) {
-                            classLabels.add(String.valueOf(task.attributes().get("classLabel")));
+                        if (attributes.get("classLabel") != null) {
+                            classLabels.add(String.valueOf(attributes.get("classLabel")));
                         }
                     }
                 }
