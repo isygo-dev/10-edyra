@@ -212,20 +212,21 @@ public class TimetablePlanGenerationService {
 
     @Transactional(readOnly = true)
     public TimetablePlanPrecheckDto precheck(String tenant, TimeTablePlanGenerationRequestDto input) {
-        List<PlanIssue> issues;
+        PlanPrecheck.Result result;
         if (input == null) {
-            issues = planPrecheck.check(null, null);
+            result = planPrecheck.analyze(null, null);
         } else {
             try {
                 TimetablePlanRequestFactory.BuiltPlanningRequest builtRequest =
                         requestFactory.createWithProfile(tenant, input, PlanMode.FULL);
-                issues = planPrecheck.check(input.getSchoolYear(), builtRequest.request());
+                result = planPrecheck.analyze(input.getSchoolYear(), builtRequest.request());
             } catch (TimetablePlanException exception) {
-                issues = precheckIssues(input.getSchoolYear(), exception);
+                result = new PlanPrecheck.Result(precheckIssues(input.getSchoolYear(), exception), List.of(), null);
             }
         }
         return new TimetablePlanPrecheckDto(
-                issues.stream().noneMatch(issue -> "ERROR".equals(issue.severity())), true, issues);
+                result.issues().stream().noneMatch(issue -> "ERROR".equals(issue.severity())),
+                true, result.issues(), result.checks(), result.requestSummary());
     }
 
     private List<PlanIssue> precheckIssues(String schoolYear, TimetablePlanException exception) {
@@ -1068,9 +1069,13 @@ public class TimetablePlanGenerationService {
             return false;
         }
         try {
-            PlanningRequest request = validateRequest(requestFactory.create(tenant,
-                    new TimeTablePlanGenerationRequestDto(
-                            run.getSchoolYear(), null, retryClientRef(run, PlanMode.ESSENTIAL)), PlanMode.ESSENTIAL));
+            Integer primaryBudgetSeconds = job.getRequest() == null || job.getRequest().solverOptions() == null
+                    ? null : job.getRequest().solverOptions().maxTimeSeconds();
+            TimeTablePlanGenerationRequestDto retryInput = new TimeTablePlanGenerationRequestDto(
+                    run.getSchoolYear(), null, retryClientRef(run, PlanMode.ESSENTIAL));
+            retryInput.setMaxTimeSeconds(primaryBudgetSeconds);
+            PlanningRequest request = validateRequest(
+                    requestFactory.create(tenant, retryInput, PlanMode.ESSENTIAL));
             log.info("Submitting simplified timetable planning request to Plan tenant={} clientRef={} {}",
                     tenant, request.meta() == null ? null : request.meta().clientRef(), describe(request));
             ResponseEntity<PlanJobDto> response = run.getScenarioId() == null

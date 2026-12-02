@@ -2,6 +2,7 @@ package eu.isygoit.service.plan.request;
 
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
+import eu.isygoit.dto.request.SolverOptions;
 
 public final class PlanGenerationPolicy {
 
@@ -16,10 +17,14 @@ public final class PlanGenerationPolicy {
 
     public static Profile profile(int level) {
         return switch (level) {
-            case 1 -> new Profile(false, false, false, 300, 0.05);
-            case 3 -> new Profile(true, true, false, 1200, 0.0);
-            case 4 -> new Profile(true, true, true, 1800, 0.0);
-            default -> new Profile(true, true, false, DEFAULT_TIME_LIMIT_SECONDS, ESSENTIAL_GAP_TOLERANCE);
+            case 1 -> new Profile(false, false, false, 300, 0.05,
+                    SolverOptions.SolverProfile.FAST_FEASIBLE, SolverOptions.FeasibilityMode.FORCE_FEASIBLE);
+            case 3 -> new Profile(true, true, false, 1200, 0.0,
+                    SolverOptions.SolverProfile.OPTIMAL_QUALITY, SolverOptions.FeasibilityMode.FORCE_OPTIMIZE);
+            case 4 -> new Profile(true, true, true, 1800, 0.0,
+                    SolverOptions.SolverProfile.OPTIMAL_QUALITY, SolverOptions.FeasibilityMode.FORCE_OPTIMIZE);
+            default -> new Profile(true, true, false, DEFAULT_TIME_LIMIT_SECONDS, ESSENTIAL_GAP_TOLERANCE,
+                    SolverOptions.SolverProfile.BALANCED, SolverOptions.FeasibilityMode.FORCE_OPTIMIZE);
         };
     }
 
@@ -47,6 +52,8 @@ public final class PlanGenerationPolicy {
         };
     }
 
-    public record Profile(boolean comfort, boolean sameTeacher, boolean strict, int seconds, double gap) {
+    public record Profile(boolean comfort, boolean sameTeacher, boolean strict, int seconds, double gap,
+                          SolverOptions.SolverProfile solverProfile,
+                          SolverOptions.FeasibilityMode feasibilityMode) {
     }
 }

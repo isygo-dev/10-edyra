@@ -583,6 +583,10 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     public void startGeneration(Button generateButton) {
+        startGeneration(generateButton, null);
+    }
+
+    public void startGeneration(Button generateButton, Integer maxTimeSeconds) {
         if (!StringUtils.hasText(schoolYear)) {
             return;
         }
@@ -601,6 +605,7 @@ public class TeachingPlanningSection extends VerticalLayout {
         UI ui = UI.getCurrent();
         TimeTablePlanGenerationRequestDto request =
                 new TimeTablePlanGenerationRequestDto(schoolYear, site, generationClientRef);
+        request.setMaxTimeSeconds(maxTimeSeconds);
         ContextAwareAsync.supplyAsync(() -> timetableService.generatePlan(request))
                 .whenComplete((run, failure) -> ui.access(() -> {
                     if (failure != null) {

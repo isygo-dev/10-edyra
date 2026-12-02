@@ -314,6 +314,13 @@ public class TimetablePlanDiagnosis {
         Report report = new Report(m, job);
         Integer seconds = job.getRequest() == null ? null : job.getRequest().solverOptions().maxTimeSeconds();
         report.summary("failed.unknown.summary", seconds == null ? "-" : seconds);
+        String diagnostic = job.getDiagnostics() == null ? null : job.getDiagnostics().message();
+        if (!StringUtils.hasText(diagnostic)) {
+            diagnostic = job.getMessage();
+        }
+        if (StringUtils.hasText(diagnostic)) {
+            report.facts("facts.technical", List.of(report.text("technical.message", diagnostic.trim())));
+        }
         List<String> fixes = new ArrayList<>();
         capacity(report, fixes);
         warnings(report, job.getDiagnostics());

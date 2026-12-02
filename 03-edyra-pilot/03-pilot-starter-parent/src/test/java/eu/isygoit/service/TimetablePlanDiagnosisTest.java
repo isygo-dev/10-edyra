@@ -42,7 +42,9 @@ class TimetablePlanDiagnosisTest {
             Map.entry(P + "fix.infeasible", "Correct one cause at a time."),
             Map.entry(P + "fix.failed", "Run it again."),
             Map.entry(P + "technical.message", "Message: {0}"),
-            Map.entry(P + "failed.unknown.summary", "No timetable in time ({0})."),
+            Map.entry(P + "failed.unknown.summary",
+                    "No feasible timetable was found within {0} seconds; infeasibility was not proven."),
+            Map.entry(P + "fix.unknown", "Increase the time budget or choose a less strict level."),
             Map.entry(P + "retry.notice", "Simplified search started."),
             Map.entry(P + "relaxed.summary", "Rules were relaxed: {0}."),
             Map.entry(P + "facts.relaxed.title", "Relaxed rules"),
@@ -158,12 +160,19 @@ class TimetablePlanDiagnosisTest {
     }
 
     @Test
-    void aSolverUnknownFailureSaysThatNoTimetableWasFoundInTime() {
-        PlanJobDto job = PlanJobDto.builder().errorCode("SOLVER_UNKNOWN").message("UNKNOWN").build();
+    void aSolverUnknownFailureExplainsTheSearchResultAndPreservesTheDiagnostic() {
+        PlanJobDto job = PlanJobDto.builder().errorCode("SOLVER_UNKNOWN").message("UNKNOWN")
+                .diagnostics(new Diagnostics("No feasible timetable found before the deadline.",
+                        List.of(), null, List.of(), null))
+                .build();
 
         String text = diagnosis.failed(job, MESSAGES);
 
-        assertEquals("No timetable in time (-).", text);
+        assertTrue(text.startsWith("No feasible timetable was found within - seconds; infeasibility was not proven.\n"),
+                text);
+        assertTrue(text.contains("# Technical detail\n- Message: No feasible timetable found before the deadline."),
+                text);
+        assertTrue(text.contains("- Increase the time budget or choose a less strict level."), text);
         assertEquals("Simplified search started.", diagnosis.retried(MESSAGES));
     }
 

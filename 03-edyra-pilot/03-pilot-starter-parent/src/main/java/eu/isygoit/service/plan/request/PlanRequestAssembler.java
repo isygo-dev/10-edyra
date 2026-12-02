@@ -194,7 +194,8 @@ public final class PlanRequestAssembler {
                 ? PlanGenerationPolicy.ESSENTIAL_GAP_TOLERANCE : levelProfile.gap();
         boolean reproducible = Boolean.TRUE.equals(configuration.getGenerationReproducible());
         SolverOptions options = new SolverOptions(SolverOptions.ENGINE_CP_SAT, seconds, 8, 42L,
-                false, List.of(), reproducible, null, gap, null, null, null, null, false);
+                false, List.of(), reproducible, null, gap, null, null, null, null, false,
+                levelProfile.feasibilityMode(), 0, levelProfile.solverProfile());
         PlanningRequest request = new PlanningRequest(meta, null, horizon, slots, calendars, List.of(), resources,
                 builtRequirements.tasks(), constraints, objectives, options, null);
         return new AssembledRequest(request, PlanGenerationPolicy.profileName(generationLevel));

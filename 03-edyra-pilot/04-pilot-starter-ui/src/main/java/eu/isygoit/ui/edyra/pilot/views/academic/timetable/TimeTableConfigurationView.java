@@ -109,6 +109,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final Span generationLevelLabel = new Span(I18n.t("timetable.configuration.generation.level"));
     private final Span generationLevelName = new Span();
     private final Paragraph generationLevelHelp = new Paragraph();
+    private final IntegerField generationMaxTimeSeconds = new IntegerField();
+    private final Paragraph generationTimeBudgetHelp = new Paragraph();
     private final Checkbox generationReproducible =
             new Checkbox(I18n.t("timetable.configuration.generation.reproducible"));
     private TimetableAccordionSection scopeSection;
@@ -398,8 +400,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     }
 
     /**
-     * The demand level of the generation (slider from flexible to strict) and the reproducible search, in a card of
-     * their own at the end of the page.
+     * The demand level, per-run search budget override and reproducible search, in a card of their own at the end
+     * of the page.
      */
     private Component buildGeneration() {
         generationLevelSlider.setType("range");
@@ -417,10 +419,19 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         });
         generationLevelName.addClassName("timetable-section-title");
         generationLevelHelp.addClassName("timetable-defaults-notice");
+        generationMaxTimeSeconds.setLabel(I18n.t("timetable.configuration.generation.timeBudget"));
+        generationMaxTimeSeconds.setMin(10);
+        generationMaxTimeSeconds.setMax(3600);
+        generationMaxTimeSeconds.setStep(60);
+        generationMaxTimeSeconds.setStepButtonsVisible(true);
+        generationMaxTimeSeconds.setClearButtonVisible(true);
+        generationMaxTimeSeconds.setWidth("16em");
+        generationTimeBudgetHelp.setText(I18n.t("timetable.configuration.generation.timeBudget.help"));
+        generationTimeBudgetHelp.addClassName("timetable-defaults-notice");
         setInputTooltip(generationReproducible, "generation.reproducible");
         generationReproducible.addValueChangeListener(event -> onFormChanged());
         VerticalLayout content = new VerticalLayout(generationLevelLabel, generationLevelSlider, generationLevelName,
-                generationLevelHelp, generationReproducible);
+                generationLevelHelp, generationMaxTimeSeconds, generationTimeBudgetHelp, generationReproducible);
         content.setPadding(false);
         showGenerationLevel();
         return content;
@@ -804,8 +815,12 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             showValidationErrors();
             return;
         }
+        if (generationMaxTimeSeconds.isInvalid()) {
+            showError(I18n.t("timetable.configuration.generation.timeBudget.invalid"));
+            return;
+        }
         if (saveConfiguration()) {
-            teachingPlanningSection.startGeneration(simulateButton);
+            teachingPlanningSection.startGeneration(simulateButton, generationMaxTimeSeconds.getValue());
         }
     }
 

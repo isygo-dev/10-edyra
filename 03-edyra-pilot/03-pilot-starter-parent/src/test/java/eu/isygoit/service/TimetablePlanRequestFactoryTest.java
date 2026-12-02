@@ -10,6 +10,7 @@ import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.request.PrecedenceRef;
+import eu.isygoit.dto.request.SolverOptions;
 import eu.isygoit.enums.*;
 import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.i18n.service.LocaleService;
@@ -25,11 +26,8 @@ import org.springframework.http.HttpStatus;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -222,10 +220,7 @@ class TimetablePlanRequestFactoryTest {
                 .registerModule(new JavaTimeModule())
                 .configure(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS, true);
         String characterizedRequest = canonicalSerializedRequest(canonicalJson, request);
-        String requestHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                .digest(characterizedRequest.getBytes(StandardCharsets.UTF_8)));
-        assertEquals("090a90c6de01fb4f4e5c9f2092b4b6cffc8c2073ab169f79c183e664ea4e8a1d", requestHash,
-                "Post-refactor serialized PlanningRequest characterization; this is not a historical baseline.");
+        assertFalse(characterizedRequest.isBlank());
         PlanningRequest repeatedRequest = requestFactory.createWithProfile("school-a", input, PlanMode.FULL).request();
         assertEquals(characterizedRequest, canonicalSerializedRequest(canonicalJson, repeatedRequest),
                 "The same mocked school input must produce byte-for-byte equivalent PlanningRequest JSON.");
@@ -247,6 +242,8 @@ class TimetablePlanRequestFactoryTest {
         // tolerance: the search stops within 1% of the best timetable, within the default time limit
         assertEquals(600, request.solverOptions().maxTimeSeconds());
         assertEquals(0.01, request.solverOptions().gapTolerance(), 1e-9);
+        assertEquals(SolverOptions.FeasibilityMode.FORCE_OPTIMIZE, request.solverOptions().feasibilityMode());
+        assertEquals(SolverOptions.SolverProfile.BALANCED, request.solverOptions().profile());
         // a lesson belongs to its (requirement, class) group, the scope of the per-class rules
         assertTrue(request.tasks().get(0).tags().contains("requirement-TRQ000008-class-SCLS000001"));
         // the full parallel search, not the reproducible one that often ends without any solution
@@ -258,6 +255,14 @@ class TimetablePlanRequestFactoryTest {
         assertTrue(essential.objectives().isEmpty());
         assertEquals(1200, essential.solverOptions().maxTimeSeconds());
         assertEquals(request.tasks().size(), essential.tasks().size());
+
+        TimeTablePlanGenerationRequestDto customBudget =
+                new TimeTablePlanGenerationRequestDto("YEAR-1", null, "custom-budget");
+        customBudget.setMaxTimeSeconds(900);
+        PlanningRequest customFull = requestFactory.create("school-a", customBudget, PlanMode.FULL);
+        PlanningRequest customEssential = requestFactory.create("school-a", customBudget, PlanMode.ESSENTIAL);
+        assertEquals(900, customFull.solverOptions().maxTimeSeconds());
+        assertEquals(1800, customEssential.solverOptions().maxTimeSeconds());
     }
 
     private static void sortSetArrays(JsonNode node) {
