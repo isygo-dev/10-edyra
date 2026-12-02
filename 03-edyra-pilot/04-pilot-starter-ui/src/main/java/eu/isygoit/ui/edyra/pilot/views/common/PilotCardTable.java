@@ -33,10 +33,10 @@ public final class PilotCardTable<T> {
     private Function<T, Component> cardFactory;
     private Component emptyState;
     private int page;
-    private boolean supported;    private final PagerBar pager = new PagerBar(this::goToPage);
+    private boolean supported;
     private boolean tableMode;
     private Runnable onModeChange = () -> {
-    };
+    };    private final PagerBar pager = new PagerBar(this::goToPage);
     /**
      * @param cardsContainer the container the panel fills with cards
      * @param modeKey        unique key of the panel, to remember its mode

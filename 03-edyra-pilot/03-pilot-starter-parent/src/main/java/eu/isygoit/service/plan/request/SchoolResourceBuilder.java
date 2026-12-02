@@ -1,25 +1,14 @@
 package eu.isygoit.service.plan.request;
 
+import eu.isygoit.dto.request.*;
 import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.Constraint;
-import eu.isygoit.dto.request.ConstraintScope;
-import eu.isygoit.dto.request.RecurringWindow;
 import eu.isygoit.dto.request.Resource;
-import eu.isygoit.model.Room;
-import eu.isygoit.model.SchoolClass;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.Teacher;
-import eu.isygoit.model.TeacherPlanningProfile;
+import eu.isygoit.model.*;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public final class SchoolResourceBuilder {
 

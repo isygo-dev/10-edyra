@@ -5,20 +5,16 @@ import eu.isygoit.annotation.InjectCodeGenKms;
 import eu.isygoit.annotation.InjectRepository;
 import eu.isygoit.com.rest.service.tenancy.CodeAssignableTenantService;
 import eu.isygoit.constants.TenantConstants;
+import eu.isygoit.dto.data.TimetablePublicationDto;
 import eu.isygoit.enums.IEnumTimetableChangeType;
 import eu.isygoit.enums.IEnumTimetableStatus;
 import eu.isygoit.enums.TimetableSlotSource;
-import eu.isygoit.model.AppNextCode;
-import eu.isygoit.model.SchoolClass;
-import eu.isygoit.model.TimeTable;
-import eu.isygoit.model.TimeTableSlot;
-import eu.isygoit.model.TimetablePublicationRecord;
+import eu.isygoit.model.*;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
-import eu.isygoit.dto.data.TimetablePublicationDto;
 import eu.isygoit.remote.kms.KmsIncrementalKeyFeignService;
-import eu.isygoit.repository.TimetablePublicationRecordRepository;
 import eu.isygoit.repository.SchoolClassRepository;
 import eu.isygoit.repository.TimeTableRepository;
+import eu.isygoit.repository.TimetablePublicationRecordRepository;
 import eu.isygoit.service.ITimeTableService;
 import eu.isygoit.service.TimetablePlanningService;
 import lombok.extern.slf4j.Slf4j;
@@ -31,17 +27,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.TreeMap;
-import java.util.stream.Collectors;
 import java.time.Instant;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service

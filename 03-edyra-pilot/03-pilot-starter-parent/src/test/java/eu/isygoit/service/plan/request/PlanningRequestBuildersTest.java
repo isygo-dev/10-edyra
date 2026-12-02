@@ -2,25 +2,15 @@ package eu.isygoit.service.plan.request;
 
 import eu.isygoit.dto.request.Horizon;
 import eu.isygoit.dto.request.Objective;
-import eu.isygoit.model.Room;
-import eu.isygoit.model.RoomAvailabilityPeriod;
-import eu.isygoit.model.TeacherPlanningProfile;
-import eu.isygoit.model.TeacherWeeklyTimeRule;
-import eu.isygoit.model.TeachingRequirement;
+import eu.isygoit.model.*;
 import org.junit.jupiter.api.Test;
 
-import java.time.Duration;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
+import java.time.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class PlanningRequestBuildersTest {
 

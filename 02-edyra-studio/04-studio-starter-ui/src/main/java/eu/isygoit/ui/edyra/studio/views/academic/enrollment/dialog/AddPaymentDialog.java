@@ -15,9 +15,9 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.edyra.studio.views.academic.enrollment.EnrollmentView;
+import eu.isygoit.ui.edyra.studio.views.common.ServiceErrors;
 import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import eu.isygoit.ui.edyra.studio.views.common.StudioEnumTag;
-import eu.isygoit.ui.edyra.studio.views.common.ServiceErrors;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

@@ -61,6 +61,47 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
                 .build();
     }
 
+    private static String reasonKey(String reasonCode) {
+        String suffix = switch (Objects.toString(reasonCode, "")) {
+            case "NO_ELIGIBLE_RESOURCE" -> "noEligibleResource";
+            case "PREDECESSOR_NOT_SELECTED" -> "predecessorNotSelected";
+            case "OUTSIDE_WINDOW" -> "outsideWindow";
+            default -> "notSelected";
+        };
+        return "timetable.planning.generation.unplanned.reason." + suffix;
+    }
+
+    private static String reasonFixKey(String reasonCode) {
+        String suffix = switch (Objects.toString(reasonCode, "")) {
+            case "NO_ELIGIBLE_RESOURCE" -> "resources";
+            case "PREDECESSOR_NOT_SELECTED" -> "predecessor";
+            case "OUTSIDE_WINDOW" -> "availability";
+            default -> "capacity";
+        };
+        return "timetable.planning.generation.unplanned.fix." + suffix;
+    }
+
+    private static void addQualitySummary(VerticalLayout target, Map<String, Object> quality) {
+        if (quality == null || quality.isEmpty()) {
+            return;
+        }
+        target.add(new Paragraph(I18n.t("timetable.planning.generation.quality.summary",
+                number(quality.get("scheduledSlots")),
+                number(quality.get("totalGapMinutes")),
+                number(quality.get("dailyLoadImbalanceMinutes")),
+                percentage(quality.get("preferenceSatisfactionRate")),
+                number(quality.get("softViolationCount")))));
+    }
+
+    private static String number(Object value) {
+        return value instanceof Number number ? number.toString() : "0";
+    }
+
+    private static String percentage(Object value) {
+        return value instanceof Number number
+                ? String.format(Locale.ROOT, "%.0f%%", number.doubleValue() * 100) : "—";
+    }
+
     void setRetryHandler(Runnable retryHandler) {
         retryButton.addClickListener(event -> retryHandler.run());
     }
@@ -161,46 +202,5 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
             panel.setOpened(index++ == 0);
         }
         content.add(accordion);
-    }
-
-    private static String reasonKey(String reasonCode) {
-        String suffix = switch (Objects.toString(reasonCode, "")) {
-            case "NO_ELIGIBLE_RESOURCE" -> "noEligibleResource";
-            case "PREDECESSOR_NOT_SELECTED" -> "predecessorNotSelected";
-            case "OUTSIDE_WINDOW" -> "outsideWindow";
-            default -> "notSelected";
-        };
-        return "timetable.planning.generation.unplanned.reason." + suffix;
-    }
-
-    private static String reasonFixKey(String reasonCode) {
-        String suffix = switch (Objects.toString(reasonCode, "")) {
-            case "NO_ELIGIBLE_RESOURCE" -> "resources";
-            case "PREDECESSOR_NOT_SELECTED" -> "predecessor";
-            case "OUTSIDE_WINDOW" -> "availability";
-            default -> "capacity";
-        };
-        return "timetable.planning.generation.unplanned.fix." + suffix;
-    }
-
-    private static void addQualitySummary(VerticalLayout target, Map<String, Object> quality) {
-        if (quality == null || quality.isEmpty()) {
-            return;
-        }
-        target.add(new Paragraph(I18n.t("timetable.planning.generation.quality.summary",
-                number(quality.get("scheduledSlots")),
-                number(quality.get("totalGapMinutes")),
-                number(quality.get("dailyLoadImbalanceMinutes")),
-                percentage(quality.get("preferenceSatisfactionRate")),
-                number(quality.get("softViolationCount")))));
-    }
-
-    private static String number(Object value) {
-        return value instanceof Number number ? number.toString() : "0";
-    }
-
-    private static String percentage(Object value) {
-        return value instanceof Number number
-                ? String.format(Locale.ROOT, "%.0f%%", number.doubleValue() * 100) : "—";
     }
 }

@@ -26,8 +26,8 @@ import eu.isygoit.ui.common.component.PhoneField;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.validation.CommonValidators;
 import eu.isygoit.ui.edyra.studio.views.academic.enrollment.EnrollmentView;
-import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import eu.isygoit.ui.edyra.studio.views.common.StudentPicker;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

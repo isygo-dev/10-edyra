@@ -32,6 +32,15 @@ public class CanteenBillingDialog {
         this.loading = loading;
     }
 
+    private static CanteenBillingEntryDto newEntry() {
+        CanteenBillingEntryDto dto = new CanteenBillingEntryDto();
+        dto.setTransactionDate(LocalDate.now());
+        dto.setType(IEnumCanteenBillingEntryType.Types.CHARGE);
+        dto.setAmount(BigDecimal.ZERO);
+        dto.setCurrency(StudioMoney.currency().isoCode());
+        return dto;
+    }
+
     public void openForm(CanteenBillingEntryDto original) {
         new SchoolLifeRecordFormDialog<>("canteen.billing", "canteen.billing.dialog.section",
                 VaadinIcon.MONEY, CanteenBillingEntryDto.class, original, CanteenBillingDialog::newEntry,
@@ -84,14 +93,5 @@ public class CanteenBillingDialog {
                 I18n.t("canteen.billing.delete.success"),
                 detail -> I18n.t("canteen.billing.delete.error", detail)),
                 () -> service.delete(item.getId()), onChange, loading, null).open();
-    }
-
-    private static CanteenBillingEntryDto newEntry() {
-        CanteenBillingEntryDto dto = new CanteenBillingEntryDto();
-        dto.setTransactionDate(LocalDate.now());
-        dto.setType(IEnumCanteenBillingEntryType.Types.CHARGE);
-        dto.setAmount(BigDecimal.ZERO);
-        dto.setCurrency(StudioMoney.currency().isoCode());
-        return dto;
     }
 }

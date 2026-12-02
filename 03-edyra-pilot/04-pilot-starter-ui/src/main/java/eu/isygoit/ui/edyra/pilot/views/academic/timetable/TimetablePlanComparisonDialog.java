@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -9,7 +10,6 @@ import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.UI;
 import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.TimetablePlanComparisonDto;
@@ -51,6 +51,23 @@ final class TimetablePlanComparisonDialog extends Dialog {
         Button close = new Button(I18n.t("timetable.plan.compare.close"), event -> close());
         add(new VerticalLayout(rightRunId, status, result));
         getFooter().add(new HorizontalLayout(close, compareButton));
+    }
+
+    private static String taskLabel(Map<String, String> labels, String taskId) {
+        return labels.getOrDefault(taskId, Objects.toString(taskId, ""));
+    }
+
+    private static String assignmentLabel(Assignment assignment, Map<String, String> labels) {
+        if (assignment == null) {
+            return I18n.t("timetable.plan.compare.none");
+        }
+        String resources = assignment.resources().stream()
+                .map(ResourceAssignment::resourceId)
+                .map(id -> labels.getOrDefault(id, id))
+                .filter(StringUtils::hasText)
+                .reduce((left, right) -> left + ", " + right)
+                .orElse(I18n.t("timetable.plan.compare.noResources"));
+        return Objects.toString(assignment.start(), "—") + " · " + resources;
     }
 
     private void compare() {
@@ -127,23 +144,6 @@ final class TimetablePlanComparisonDialog extends Dialog {
         grid.setItems(rows);
         grid.setAllRowsVisible(true);
         result.add(grid);
-    }
-
-    private static String taskLabel(Map<String, String> labels, String taskId) {
-        return labels.getOrDefault(taskId, Objects.toString(taskId, ""));
-    }
-
-    private static String assignmentLabel(Assignment assignment, Map<String, String> labels) {
-        if (assignment == null) {
-            return I18n.t("timetable.plan.compare.none");
-        }
-        String resources = assignment.resources().stream()
-                .map(ResourceAssignment::resourceId)
-                .map(id -> labels.getOrDefault(id, id))
-                .filter(StringUtils::hasText)
-                .reduce((left, right) -> left + ", " + right)
-                .orElse(I18n.t("timetable.plan.compare.noResources"));
-        return Objects.toString(assignment.start(), "—") + " · " + resources;
     }
 
     private record ComparisonRow(String change, String task, String left, String right) {

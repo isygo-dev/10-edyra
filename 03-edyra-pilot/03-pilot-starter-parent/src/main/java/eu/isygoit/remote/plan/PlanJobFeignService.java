@@ -1,8 +1,8 @@
 package eu.isygoit.remote.plan;
 
 import eu.isygoit.api.PlanJobServiceApi;
-import eu.isygoit.dto.data.PlanJobDto;
 import eu.isygoit.config.FeignConfig;
+import eu.isygoit.dto.data.PlanJobDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -21,6 +21,7 @@ semantics. Every step is gated by the P0 baseline (`docs/optimization/benchmarks
 ## 2.2 Work packages (ordered by expected gain / risk)
 
 ### P2-1 Measure v2 model composition (analysis, 1–2 days)
+
 Using `Metrics`/`ModelStats` (P0) + a CP-SAT `model.getStats`-style dump (variables by type, constraints by proto case:
 `exactly_one`, `bool_or`, `linear`, `interval`, `no_overlap`, `cumulative`, `circuit`), write
 `docs/optimization/cpsat-analysis.md` with, per benchmark: candidates (task×requirement×resource), start-choice
@@ -28,8 +29,11 @@ literals, optional intervals, constraints by family, objective terms per tier, e
 the items below to do first.
 
 ### P2-2 Candidate reduction in `CandidateIndexBuilder` (before any variable exists)
+
 Drop a (task, requirement, resource) candidate when provably impossible. Each rule is a small pure function in a new
-`solver/index/CandidateFilters` (ordered list, each with a counter → `Metrics.stagesMillis` side map keys `removed_<rule>` or a new `Map<String,Long> counters` on `Metrics`):
+`solver/index/CandidateFilters` (ordered list, each with a counter → `Metrics.stagesMillis` side map keys
+`removed_<rule>` or a new `Map<String,Long> counters` on `Metrics`):
+
 1. selector mismatch (skills/type/attributes/exclude) — exists in `SelectorEvaluator`;
 2. calendar: no working window of the resource contains `[release, deadline - duration]` for the duration
    (use `CalendarExpander` windows, prefix-minimum "next window fitting duration" array → O(1) per candidate);
@@ -38,10 +42,11 @@ Drop a (task, requirement, resource) candidate when provably impossible. Each ru
 5. total-load bound: resource whose total available ticks < Σ mandatory fixed durations assigned to it only → remove
    only when that makes it provably impossible (never heuristic);
 6. dominated candidates only when interchangeable (`SymmetryDetector` classes: keep one per class + count).
-Rules 1–5 are exact (no solution lost). Rule 6 is gated by `app.plan.cpsat.dominance-pruning` (default off until
-benchmarked).
+   Rules 1–5 are exact (no solution lost). Rule 6 is gated by `app.plan.cpsat.dominance-pruning` (default off until
+   benchmarked).
 
 ### P2-3 Start-domain compression (`StartDomainCalculator`)
+
 - Intersect start domain with: release/deadline, predecessor earliest-start (CPM forward pass), successor latest-start
   (backward pass), union of resource windows, slot starts (`startSlots`). Result as a sorted `int[]` of allowed starts
   or a `Domain` of intervals; emit `Domain.fromValues` / `fromFlatIntervals`, never `[0,H]` plus linear forbidding.
@@ -51,6 +56,7 @@ benchmarked).
   candidate presence = AND of resource choice and not an independent literal).
 
 ### P2-4 Variable and interval structure (`CpModelBuilder`, `ResourceModelBuilder`)
+
 - One start/end/interval per **task** (not per candidate); one optional interval per (task, requirement,
   resource) candidate **only when the resource is unary or cumulative and more than one candidate exists**. When a
   requirement has exactly 1 candidate, reuse the task interval itself (no optional interval, no presence literal,
@@ -68,8 +74,10 @@ benchmarked).
   factory as `no_overlap` constraints) — make sure the Core does **not** also derive an overlapping equivalent.
 
 ### P2-5 Constraint families audit (`solver/cpsat/contrib/*`)
+
 For each contributor: necessity, redundancy, cost, alternative formulation; record in `cpsat-analysis.md`.
 Specific known candidates:
+
 - `MaxTasksPerPeriodFamily` / `MaxLoadPerPeriodFamily` / `MaxWorkedPeriodsFamily`: buckets (`BucketGrid`,
   `PeriodBuckets`) — emit one linear constraint per (resource, period) over **bucket indicator booleans** instead of
   per task×period reifications; compute `bucketOf(start)` through `StartDomainCalculator` so a start-domain that lies
@@ -85,6 +93,7 @@ Specific known candidates:
   benchmark outputs (independent re-check exists).
 
 ### P2-6 Objective (`TierObjectiveBuilder`, `objective/*`)
+
 - Collapse terms by variable: build a `Map<varIndex, long coeff>` per tier (accumulate duplicates, drop zeros) before
   creating the `LinearExpr`; sort by index for determinism.
 - Terms that depend only on a start choice are merged into that literal's coefficient (see P2-5).
@@ -95,19 +104,21 @@ Specific known candidates:
 - Normalise weights by GCD when all coefficients of a tier share one.
 
 ### P2-7 Hints / warm start (`HintApplier`)
+
 - `initialSolution` and the previous run's solution as hints (`model.addHint`) for re-optimisation; lock pinned
   assignments by domain fixing (`FixedAssignmentFamily`), not by hint.
 - Add a cheap constructive heuristic for first feasibility in `solver/cpsat/GreedyHint` (earliest-fit by priority and
   candidate count ascending — most constrained first) only if benchmarks show first-solution time dominates.
 
 ### P2-8 Solver parameters and profiles (`CpSatParameters`)
+
 Introduce `solverOptions.profile` with **three documented presets** (override-able by explicit options):
 
-| Profile | Intent | Parameters (starting values, to be tuned) |
-|---|---|---|
-| `FAST_FEASIBLE` | first valid timetable quickly | `num_workers=min(cap,8)`, `stop_after_first_solution=true`, `cp_model_probing_level=0..1`, `symmetry_level=1`, `linearization_level=0`, short `max_time` |
-| `BALANCED` (default) | compromise | `num_workers=8`, default probing, `relative_gap_limit=0.02`, `max_time` from options |
-| `OPTIMAL_QUALITY` | best objective in budget | `num_workers=8`, `linearization_level=2`, `use_lns_only=false`, `relative_gap_limit=0` |
+| Profile              | Intent                        | Parameters (starting values, to be tuned)                                                                                                                |
+|----------------------|-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `FAST_FEASIBLE`      | first valid timetable quickly | `num_workers=min(cap,8)`, `stop_after_first_solution=true`, `cp_model_probing_level=0..1`, `symmetry_level=1`, `linearization_level=0`, short `max_time` |
+| `BALANCED` (default) | compromise                    | `num_workers=8`, default probing, `relative_gap_limit=0.02`, `max_time` from options                                                                     |
+| `OPTIMAL_QUALITY`    | best objective in budget      | `num_workers=8`, `linearization_level=2`, `use_lns_only=false`, `relative_gap_limit=0`                                                                   |
 
 - Presolve cost levers to evaluate on the benchmark, one at a time: `cp_model_probing_level` (0/1/2),
   `presolve_probing_deterministic_time_limit`, `symmetry_level`, `cp_model_presolve` on/off (keep on unless
@@ -117,18 +128,21 @@ Introduce `solverOptions.profile` with **three documented presets** (override-ab
 - Workers: effective = `min(solverOptions.numWorkers, workerCap, limits.maxWorkers)`; `maxConcurrentSolves` default
   `cpus / workers` — validate on the target host (document in `operations/configuration.md`).
 - Time budget accounting: `solverOptions.maxTimeSeconds` is the **whole-request** budget (existing `SolveContext`
-  start). Presolve counts inside `max_time_in_seconds`; set `max_time_in_seconds = budget - elapsedBeforeSolve - reserve`
+  start). Presolve counts inside `max_time_in_seconds`; set
+  `max_time_in_seconds = budget - elapsedBeforeSolve - reserve`
   and make `PreSolveAnalyzer` bounded by `app.plan.limits.preanalysis-ms`.
 - Reject early (not at presolve) when `ModelCostEstimator` exceeds `PlanLimitsProperties` (vars/constraints/terms);
   the error must carry the numbers and the dominant family so the Pilot can tell the user which input is too large.
 
 ### P2-9 Memory and GC
+
 - Free the `CandidateIndex` and builders before `solver.solve` (`BuiltModel` keeps only the `CpModel`); run the
   solve on a dedicated thread with large-enough heap budget: `-Xmx` documented per profile, `-XX:+UseG1GC` or
   `-XX:+UseZGC`; record `usedHeapMb` in `Metrics`.
 - Avoid serialising the full result 3× (job row, log, response): see P3-3.3.5.
 
 ## 2.3 Files
+
 - Modified: `CandidateIndexBuilder`, `StartDomainCalculator`, `CpModelBuilder`, `ResourceModelBuilder`,
   `TierObjectiveBuilder`, `HintApplier`, `CpSatParameters`, `CpSatProperties`, `SolverOptions` (`profile`),
   `ModelCostEstimator`, selected `contrib/*Contributor`.
@@ -136,6 +150,7 @@ Introduce `solverOptions.profile` with **three documented presets** (override-ab
   performance-decisions}.md`, ADR per decision (probing level, start-choice sharing, tier mode).
 
 ## 2.4 Acceptance
+
 - Each WP reports before/after for every benchmark (total, build, presolve, search, memory, vars, constraints,
   objective terms, status, objective value).
 - Target (to be confirmed by baseline, not promised): presolve of the large case ≥ 5× faster; model build ≤ 10 % of

@@ -1,11 +1,11 @@
 package eu.isygoit.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.request.PlanningRequest;
@@ -26,26 +26,49 @@ import org.springframework.http.HttpStatus;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class TimetablePlanRequestFactoryTest {
 
     private Locale originalLocale;
+
+    private static TimeTablePlanGenerationRequestDto request(int seconds) {
+        return new TimeTablePlanGenerationRequestDto("Y", null, "r", seconds);
+    }
+
+    private static void sortSetArrays(JsonNode node) {
+        if (node instanceof ObjectNode objectNode) {
+            Iterator<Map.Entry<String, JsonNode>> fields = objectNode.fields();
+            while (fields.hasNext()) {
+                Map.Entry<String, JsonNode> field = fields.next();
+                if (Set.of("days", "skills", "tags").contains(field.getKey())
+                        && field.getValue() instanceof ArrayNode array) {
+                    List<JsonNode> values = new ArrayList<>();
+                    array.forEach(values::add);
+                    values.sort(Comparator.comparing(JsonNode::asText));
+                    array.removeAll();
+                    values.forEach(array::add);
+                } else {
+                    sortSetArrays(field.getValue());
+                }
+            }
+
+        } else if (node.isArray()) {
+            node.forEach(TimetablePlanRequestFactoryTest::sortSetArrays);
+        }
+    }
+
+    private static String canonicalSerializedRequest(ObjectMapper mapper, PlanningRequest request) throws Exception {
+        JsonNode requestTree = mapper.valueToTree(request);
+        // Canonicalize set-valued fields only; ordered IR lists such as slots and tasks retain their order.
+        sortSetArrays(requestTree);
+        return mapper.writeValueAsString(requestTree);
+    }
 
     @BeforeEach
     void useEnglishLocale() {
@@ -56,10 +79,6 @@ class TimetablePlanRequestFactoryTest {
     @AfterEach
     void restoreLocale() {
         LocaleContextHolder.setLocale(originalLocale);
-    }
-
-    private static TimeTablePlanGenerationRequestDto request(int seconds) {
-        return new TimeTablePlanGenerationRequestDto("Y", null, "r", seconds);
     }
 
     private TimetablePlanRequestFactory factory() {
@@ -263,35 +282,6 @@ class TimetablePlanRequestFactoryTest {
         PlanningRequest customEssential = requestFactory.create("school-a", customBudget, PlanMode.ESSENTIAL);
         assertEquals(900, customFull.solverOptions().maxTimeSeconds());
         assertEquals(1800, customEssential.solverOptions().maxTimeSeconds());
-    }
-
-    private static void sortSetArrays(JsonNode node) {
-        if (node instanceof ObjectNode objectNode) {
-            Iterator<Map.Entry<String, JsonNode>> fields = objectNode.fields();
-            while (fields.hasNext()) {
-                Map.Entry<String, JsonNode> field = fields.next();
-                if (Set.of("days", "skills", "tags").contains(field.getKey())
-                        && field.getValue() instanceof ArrayNode array) {
-                    List<JsonNode> values = new ArrayList<>();
-                    array.forEach(values::add);
-                    values.sort(Comparator.comparing(JsonNode::asText));
-                    array.removeAll();
-                    values.forEach(array::add);
-                } else {
-                    sortSetArrays(field.getValue());
-                }
-            }
-
-        } else if (node.isArray()) {
-            node.forEach(TimetablePlanRequestFactoryTest::sortSetArrays);
-        }
-    }
-
-    private static String canonicalSerializedRequest(ObjectMapper mapper, PlanningRequest request) throws Exception {
-        JsonNode requestTree = mapper.valueToTree(request);
-        // Canonicalize set-valued fields only; ordered IR lists such as slots and tasks retain their order.
-        sortSetArrays(requestTree);
-        return mapper.writeValueAsString(requestTree);
     }
 
     @Test

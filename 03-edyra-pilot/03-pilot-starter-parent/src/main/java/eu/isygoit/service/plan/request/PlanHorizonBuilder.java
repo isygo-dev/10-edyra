@@ -2,17 +2,10 @@ package eu.isygoit.service.plan.request;
 
 import eu.isygoit.dto.request.Horizon;
 import eu.isygoit.model.Room;
-import eu.isygoit.model.RoomAvailabilityPeriod;
 import eu.isygoit.model.TeacherPlanningProfile;
-import eu.isygoit.model.TeacherWeeklyTimeRule;
 import eu.isygoit.model.TeachingRequirement;
 
-import java.time.DayOfWeek;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
+import java.time.*;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;

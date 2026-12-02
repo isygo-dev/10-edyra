@@ -14,6 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class RoomNarrowingAndSymmetryTest {
 
+    private static final List<Room> ROOMS = List.of(
+            room("R1", IEnumRoomType.Types.CLASSROOM), room("R2", IEnumRoomType.Types.CLASSROOM),
+            room("LAB", IEnumRoomType.Types.LABORATORY), room("GYM", IEnumRoomType.Types.GYM));
+    private static final List<String> ALL = List.of("room:GYM", "room:LAB", "room:R1", "room:R2");
+
     private static Room room(String code, IEnumRoomType.Types type) {
         Room room = new Room();
         room.setCode(code);
@@ -27,11 +32,6 @@ class RoomNarrowingAndSymmetryTest {
         schoolClass.setHomeRoom(homeRoom);
         return schoolClass;
     }
-
-    private static final List<Room> ROOMS = List.of(
-            room("R1", IEnumRoomType.Types.CLASSROOM), room("R2", IEnumRoomType.Types.CLASSROOM),
-            room("LAB", IEnumRoomType.Types.LABORATORY), room("GYM", IEnumRoomType.Types.GYM));
-    private static final List<String> ALL = List.of("room:GYM", "room:LAB", "room:R1", "room:R2");
 
     @Test
     void uniqueHomeRoomWinsForAnOrdinaryLesson() {

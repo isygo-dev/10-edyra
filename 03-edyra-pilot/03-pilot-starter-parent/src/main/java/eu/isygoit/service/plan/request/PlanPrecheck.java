@@ -3,13 +3,8 @@ package eu.isygoit.service.plan.request;
 import eu.isygoit.dto.data.PlanIssue;
 import eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto;
 import eu.isygoit.dto.data.TimetablePlanRequestSummaryDto;
+import eu.isygoit.dto.request.*;
 import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.PlanningRequest;
-import eu.isygoit.dto.request.RecurringWindow;
-import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.ResourceRequirement;
-import eu.isygoit.dto.request.ResourceSelector;
-import eu.isygoit.dto.request.Task;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -17,121 +12,19 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @Component
 public final class PlanPrecheck {
 
     private static final long SECONDS_PER_WEEK = 7L * 24 * 60 * 60;
-    /** Candidate count from which the pre-check advises narrowing eligibility (engine default limit is 500,000). */
+    /**
+     * Candidate count from which the pre-check advises narrowing eligibility (engine default limit is 500,000).
+     */
     private static final long MODEL_SIZE_WARNING = 150_000L;
     private static final Set<DayOfWeek> DEFAULT_WORKING_DAYS = Set.of(
             DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
             DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
-
-    public List<PlanIssue> check(String schoolYear, PlanningRequest request) {
-        return analyze(schoolYear, request).issues();
-    }
-
-    public Result analyze(String schoolYear, PlanningRequest request) {
-        if (request == null) {
-            return new Result(List.of(issue("REQUEST_MISSING", "REQUEST", "",
-                    "Planning request was not created.", List.of(),
-                    "timetable.plan.precheck.fix.request", null, "")), List.of(), null);
-        }
-
-        Map<String, Resource> resourcesById = new HashMap<>();
-        request.resources().forEach(resource -> resourcesById.put(resource.id(), resource));
-        Map<String, Calendar> calendarsById = new HashMap<>();
-        request.calendars().forEach(calendar -> calendarsById.put(calendar.id(), calendar));
-
-        List<PlanIssue> issues = new ArrayList<>();
-        List<TimetablePlanPrecheckCheckDto> checks = new ArrayList<>();
-        Resolver resolver = new Resolver(resourcesById);
-        checkTaskEligibility(schoolYear, request, resolver, issues);
-
-        Map<String, Long> capacitiesByResource = new HashMap<>();
-        for (Resource resource : request.resources()) {
-            capacitiesByResource.put(resource.id(),
-                    weeklyCapacitySeconds(resource, calendarsById, request.horizon().tickSeconds()));
-        }
-
-        List<Resource> teachers = resourcesOfType(request.resources(), "teacher");
-        List<Resource> classes = resourcesOfType(request.resources(), "class");
-        List<Resource> rooms = resourcesOfType(request.resources(), "room");
-        long totalDemandSeconds = requiredTeachingSeconds(request);
-        Long teacherCapacity = totalCapacitySeconds(teachers, capacitiesByResource);
-        Long classCapacity = totalCapacitySeconds(classes, capacitiesByResource);
-        Long roomCapacity = totalCapacitySeconds(rooms, capacitiesByResource);
-
-        addCapacityCheck(schoolYear, checks, issues, "GLOBAL_TEACHER_CAPACITY",
-                "timetable.plan.precheck.check.globalTeacherCapacity",
-                "timetable.plan.precheck.scope.allLessons", "TEACHER", totalDemandSeconds, teacherCapacity,
-                "timetable.plan.precheck.fix.teacherCapacity");
-        addCapacityCheck(schoolYear, checks, issues, "GLOBAL_CLASS_CAPACITY",
-                "timetable.plan.precheck.check.globalClassCapacity",
-                "timetable.plan.precheck.scope.allLessons", "CLASS", totalDemandSeconds, classCapacity,
-                "timetable.plan.precheck.fix.classCapacity");
-        addCapacityCheck(schoolYear, checks, issues, "GLOBAL_ROOM_CAPACITY",
-                "timetable.plan.precheck.check.globalRoomCapacity",
-                "timetable.plan.precheck.scope.allLessons", "ROOM", totalDemandSeconds, roomCapacity,
-                "timetable.plan.precheck.fix.roomCapacity");
-
-        Map<String, Long> classDemand = new LinkedHashMap<>();
-        Map<String, String> classLabels = new LinkedHashMap<>();
-        Map<String, DemandGroup> subjectDemand = new LinkedHashMap<>();
-        Map<String, DemandGroup> subjectClassDemand = new LinkedHashMap<>();
-        collectGroupedDemand(request, resolver, classDemand, classLabels, subjectDemand,
-                subjectClassDemand);
-
-        classDemand.forEach((classCode, requiredSeconds) -> {
-            String resourceId = "class:" + classCode;
-            Long available = capacitiesByResource.get(resourceId);
-            addCapacityCheck(schoolYear, checks, issues, "CLASS_CAPACITY",
-                    "timetable.plan.precheck.check.classCapacity",
-                    classLabels.getOrDefault(classCode, classCode), "CLASS", requiredSeconds, available,
-                    "timetable.plan.precheck.fix.classCapacity");
-        });
-        subjectDemand.forEach((subject, demand) ->
-                addCapacityCheck(schoolYear, checks, issues, "SUBJECT_TEACHER_CAPACITY",
-                        "timetable.plan.precheck.check.subjectTeacherCapacity", demand.label,
-                        "TEACHER", demand.requiredSeconds,
-                        totalCapacitySeconds(demand.teacherIds, capacitiesByResource),
-                        "timetable.plan.precheck.fix.teacherCapacity"));
-        subjectClassDemand.forEach((group, demand) -> {
-            addCapacityCheck(schoolYear, checks, issues, "SUBJECT_CLASS_TEACHER_CAPACITY",
-                    "timetable.plan.precheck.check.subjectClassTeacherCapacity", demand.label,
-                    "TEACHER", demand.requiredSeconds,
-                    totalCapacitySeconds(demand.teacherIds, capacitiesByResource),
-                    "timetable.plan.precheck.fix.teacherCapacity");
-            addCapacityCheck(schoolYear, checks, issues, "SUBJECT_CLASS_ROOM_CAPACITY",
-                    "timetable.plan.precheck.check.subjectClassRoomCapacity", demand.label,
-                    "ROOM", demand.requiredSeconds,
-                    totalCapacitySeconds(demand.roomIds, capacitiesByResource),
-                    "timetable.plan.precheck.fix.roomCapacity");
-        });
-
-        addForcedLoadChecks(schoolYear, request, resolver, resourcesById, capacitiesByResource, checks, issues);
-        addSlotFitCheck(schoolYear, request, checks, issues);
-        addModelSizeCheck(request, resolver, checks);
-        // problems first (stable sort keeps the discovery order inside one severity)
-        List<TimetablePlanPrecheckCheckDto> ordered = new ArrayList<>(checks);
-        ordered.sort(Comparator.comparingInt(check -> severityRank(check.severity())));
-
-        TimetablePlanRequestSummaryDto summary = requestSummary(schoolYear, request, totalDemandSeconds,
-                teachers.size(), classes.size(), rooms.size(), teacherCapacity, classCapacity, roomCapacity);
-        return new Result(issues, ordered, summary);
-    }
 
     private static int severityRank(String severity) {
         return switch (String.valueOf(severity)) {
@@ -403,11 +296,11 @@ public final class PlanPrecheck {
     }
 
     private static TimetablePlanRequestSummaryDto requestSummary(String schoolYear, PlanningRequest request,
-                                                                  long requiredSeconds,
-                                                                  int teacherCount, int classCount, int roomCount,
-                                                                  Long teacherCapacitySeconds,
-                                                                  Long classCapacitySeconds,
-                                                                  Long roomCapacitySeconds) {
+                                                                 long requiredSeconds,
+                                                                 int teacherCount, int classCount, int roomCount,
+                                                                 Long teacherCapacitySeconds,
+                                                                 Long classCapacitySeconds,
+                                                                 Long roomCapacitySeconds) {
         var solver = request.solverOptions();
         return new TimetablePlanRequestSummaryDto(
                 schoolYear,
@@ -612,6 +505,118 @@ public final class PlanPrecheck {
         return seconds == null ? null : seconds / 60;
     }
 
+    private static String deepLink(String schoolYear) {
+        if (!StringUtils.hasText(schoolYear)) {
+            return null;
+        }
+        return "edyra-pilot/timetable-configuration?schoolYear="
+                + URLEncoder.encode(schoolYear, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    private static String text(Object value, String fallback) {
+        return value == null || !StringUtils.hasText(value.toString()) ? fallback : value.toString();
+    }
+
+    private static PlanIssue issue(String code, String kind, String entityCode, String message,
+                                   List<String> args, String hint, String deepLink, String path) {
+        return new PlanIssue(code, "ERROR", kind, entityCode, "timetable.plan.precheck." + code,
+                message, args, hint, deepLink, path);
+    }
+
+    public List<PlanIssue> check(String schoolYear, PlanningRequest request) {
+        return analyze(schoolYear, request).issues();
+    }
+
+    public Result analyze(String schoolYear, PlanningRequest request) {
+        if (request == null) {
+            return new Result(List.of(issue("REQUEST_MISSING", "REQUEST", "",
+                    "Planning request was not created.", List.of(),
+                    "timetable.plan.precheck.fix.request", null, "")), List.of(), null);
+        }
+
+        Map<String, Resource> resourcesById = new HashMap<>();
+        request.resources().forEach(resource -> resourcesById.put(resource.id(), resource));
+        Map<String, Calendar> calendarsById = new HashMap<>();
+        request.calendars().forEach(calendar -> calendarsById.put(calendar.id(), calendar));
+
+        List<PlanIssue> issues = new ArrayList<>();
+        List<TimetablePlanPrecheckCheckDto> checks = new ArrayList<>();
+        Resolver resolver = new Resolver(resourcesById);
+        checkTaskEligibility(schoolYear, request, resolver, issues);
+
+        Map<String, Long> capacitiesByResource = new HashMap<>();
+        for (Resource resource : request.resources()) {
+            capacitiesByResource.put(resource.id(),
+                    weeklyCapacitySeconds(resource, calendarsById, request.horizon().tickSeconds()));
+        }
+
+        List<Resource> teachers = resourcesOfType(request.resources(), "teacher");
+        List<Resource> classes = resourcesOfType(request.resources(), "class");
+        List<Resource> rooms = resourcesOfType(request.resources(), "room");
+        long totalDemandSeconds = requiredTeachingSeconds(request);
+        Long teacherCapacity = totalCapacitySeconds(teachers, capacitiesByResource);
+        Long classCapacity = totalCapacitySeconds(classes, capacitiesByResource);
+        Long roomCapacity = totalCapacitySeconds(rooms, capacitiesByResource);
+
+        addCapacityCheck(schoolYear, checks, issues, "GLOBAL_TEACHER_CAPACITY",
+                "timetable.plan.precheck.check.globalTeacherCapacity",
+                "timetable.plan.precheck.scope.allLessons", "TEACHER", totalDemandSeconds, teacherCapacity,
+                "timetable.plan.precheck.fix.teacherCapacity");
+        addCapacityCheck(schoolYear, checks, issues, "GLOBAL_CLASS_CAPACITY",
+                "timetable.plan.precheck.check.globalClassCapacity",
+                "timetable.plan.precheck.scope.allLessons", "CLASS", totalDemandSeconds, classCapacity,
+                "timetable.plan.precheck.fix.classCapacity");
+        addCapacityCheck(schoolYear, checks, issues, "GLOBAL_ROOM_CAPACITY",
+                "timetable.plan.precheck.check.globalRoomCapacity",
+                "timetable.plan.precheck.scope.allLessons", "ROOM", totalDemandSeconds, roomCapacity,
+                "timetable.plan.precheck.fix.roomCapacity");
+
+        Map<String, Long> classDemand = new LinkedHashMap<>();
+        Map<String, String> classLabels = new LinkedHashMap<>();
+        Map<String, DemandGroup> subjectDemand = new LinkedHashMap<>();
+        Map<String, DemandGroup> subjectClassDemand = new LinkedHashMap<>();
+        collectGroupedDemand(request, resolver, classDemand, classLabels, subjectDemand,
+                subjectClassDemand);
+
+        classDemand.forEach((classCode, requiredSeconds) -> {
+            String resourceId = "class:" + classCode;
+            Long available = capacitiesByResource.get(resourceId);
+            addCapacityCheck(schoolYear, checks, issues, "CLASS_CAPACITY",
+                    "timetable.plan.precheck.check.classCapacity",
+                    classLabels.getOrDefault(classCode, classCode), "CLASS", requiredSeconds, available,
+                    "timetable.plan.precheck.fix.classCapacity");
+        });
+        subjectDemand.forEach((subject, demand) ->
+                addCapacityCheck(schoolYear, checks, issues, "SUBJECT_TEACHER_CAPACITY",
+                        "timetable.plan.precheck.check.subjectTeacherCapacity", demand.label,
+                        "TEACHER", demand.requiredSeconds,
+                        totalCapacitySeconds(demand.teacherIds, capacitiesByResource),
+                        "timetable.plan.precheck.fix.teacherCapacity"));
+        subjectClassDemand.forEach((group, demand) -> {
+            addCapacityCheck(schoolYear, checks, issues, "SUBJECT_CLASS_TEACHER_CAPACITY",
+                    "timetable.plan.precheck.check.subjectClassTeacherCapacity", demand.label,
+                    "TEACHER", demand.requiredSeconds,
+                    totalCapacitySeconds(demand.teacherIds, capacitiesByResource),
+                    "timetable.plan.precheck.fix.teacherCapacity");
+            addCapacityCheck(schoolYear, checks, issues, "SUBJECT_CLASS_ROOM_CAPACITY",
+                    "timetable.plan.precheck.check.subjectClassRoomCapacity", demand.label,
+                    "ROOM", demand.requiredSeconds,
+                    totalCapacitySeconds(demand.roomIds, capacitiesByResource),
+                    "timetable.plan.precheck.fix.roomCapacity");
+        });
+
+        addForcedLoadChecks(schoolYear, request, resolver, resourcesById, capacitiesByResource, checks, issues);
+        addSlotFitCheck(schoolYear, request, checks, issues);
+        addModelSizeCheck(request, resolver, checks);
+        // problems first (stable sort keeps the discovery order inside one severity)
+        List<TimetablePlanPrecheckCheckDto> ordered = new ArrayList<>(checks);
+        ordered.sort(Comparator.comparingInt(check -> severityRank(check.severity())));
+
+        TimetablePlanRequestSummaryDto summary = requestSummary(schoolYear, request, totalDemandSeconds,
+                teachers.size(), classes.size(), rooms.size(), teacherCapacity, classCapacity, roomCapacity);
+        return new Result(issues, ordered, summary);
+    }
+
     /**
      * Resolves selectors once per distinct selector: the lesson tasks share a handful of selectors, so the former
      * per-task scan of every resource (done twice per task) is avoided.
@@ -648,29 +653,11 @@ public final class PlanPrecheck {
         }
     }
 
-    private static String deepLink(String schoolYear) {
-        if (!StringUtils.hasText(schoolYear)) {
-            return null;
-        }
-        return "edyra-pilot/timetable-configuration?schoolYear="
-                + URLEncoder.encode(schoolYear, StandardCharsets.UTF_8).replace("+", "%20");
-    }
-
-    private static String text(Object value, String fallback) {
-        return value == null || !StringUtils.hasText(value.toString()) ? fallback : value.toString();
-    }
-
-    private static PlanIssue issue(String code, String kind, String entityCode, String message,
-                                   List<String> args, String hint, String deepLink, String path) {
-        return new PlanIssue(code, "ERROR", kind, entityCode, "timetable.plan.precheck." + code,
-                message, args, hint, deepLink, path);
-    }
-
     private static final class DemandGroup {
         private final String label;
-        private long requiredSeconds;
         private final Set<String> teacherIds = new HashSet<>();
         private final Set<String> roomIds = new HashSet<>();
+        private long requiredSeconds;
 
         private DemandGroup(String label) {
             this.label = label;

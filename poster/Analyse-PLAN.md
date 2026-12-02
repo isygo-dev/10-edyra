@@ -1,29 +1,38 @@
 # ISYGO PLAN & EDYRA Pilot
+
 # Document directeur d'architecture, de transformation, d'optimisation et d'évolution
 
 **Version :** 2.0  
 **Date :** 30 novembre 2026  
 **Statut :** Document de référence pour l'implémentation avec Claude Code  
 **Périmètre :** ISYGO Plan Core, EDYRA et futures applications métier  
-**Rôle attendu de Claude Code :** Principal Software Architect, Senior Backend Engineer, Performance Engineer et Technical Lead
+**Rôle attendu de Claude Code :** Principal Software Architect, Senior Backend Engineer, Performance Engineer et
+Technical Lead
 
 ---
 
 # 1. Objet du document
 
-Ce document définit la vision technique et fonctionnelle, l'architecture cible, les principes de conception et le plan de travail nécessaires pour faire évoluer ISYGO Plan et EDYRA vers une plateforme de planification générique, performante, modulaire et réutilisable.
+Ce document définit la vision technique et fonctionnelle, l'architecture cible, les principes de conception et le plan
+de travail nécessaires pour faire évoluer ISYGO Plan et EDYRA vers une plateforme de planification générique,
+performante, modulaire et réutilisable.
 
-Il constitue le document directeur que Claude Code doit suivre pour analyser, concevoir, transformer, optimiser, développer et valider la solution.
+Il constitue le document directeur que Claude Code doit suivre pour analyser, concevoir, transformer, optimiser,
+développer et valider la solution.
 
 Il ne s'agit pas de créer une nouvelle plateforme à partir de zéro.
 
-ISYGO Plan et EDYRA sont déjà développés. Ils disposent d'un existant fonctionnel et technique qui doit être étudié et valorisé.
+ISYGO Plan et EDYRA sont déjà développés. Ils disposent d'un existant fonctionnel et technique qui doit être étudié et
+valorisé.
 
-Cependant, les deux produits ne sont pas encore en production. Il n'existe donc pas d'obligation de conserver artificiellement leur implémentation actuelle.
+Cependant, les deux produits ne sont pas encore en production. Il n'existe donc pas d'obligation de conserver
+artificiellement leur implémentation actuelle.
 
 **La priorité est la qualité finale du produit, pas la conservation du code historique.**
 
-Claude Code peut modifier profondément l'architecture, refactoriser, remplacer ou réécrire des composants, faire évoluer les modèles de données, revoir les APIs, changer les mécanismes internes ou réorganiser les modules lorsque ces changements apportent une amélioration réelle et justifiée.
+Claude Code peut modifier profondément l'architecture, refactoriser, remplacer ou réécrire des composants, faire évoluer
+les modèles de données, revoir les APIs, changer les mécanismes internes ou réorganiser les modules lorsque ces
+changements apportent une amélioration réelle et justifiée.
 
 ---
 
@@ -37,7 +46,8 @@ Claude Code peut modifier profondément l'architecture, refactoriser, remplacer 
 
 ISYGO Plan est un moteur générique de planification et d'optimisation.
 
-Il doit fournir un ensemble de capacités communes permettant de résoudre différents problèmes de planification sans réimplémenter les mécanismes fondamentaux dans chaque application.
+Il doit fournir un ensemble de capacités communes permettant de résoudre différents problèmes de planification sans
+réimplémenter les mécanismes fondamentaux dans chaque application.
 
 Les domaines fonctionnels envisagés comprennent notamment :
 
@@ -64,9 +74,11 @@ L'existant comprend notamment des travaux autour de :
 - Les mécanismes de cache.
 - La configuration et le monitoring.
 
-Cette liste est un point de départ. Claude Code doit vérifier précisément ce qui existe, ce qui fonctionne et ce qui est réellement utilisé.
+Cette liste est un point de départ. Claude Code doit vérifier précisément ce qui existe, ce qui fonctionne et ce qui est
+réellement utilisé.
 
 ## 2.2. EDYRA Pilot
+
 - D:\work\isygo\10-edyra\03-edyra-pilot
 - D:\work\isygo\10-edyra\10-starter-test\03-edyra-pilot
 - Front ui: D:\work\isygo\10-edyra\10-starter-test\03-edyra-pilot\02-pilot-ui
@@ -115,7 +127,8 @@ Construire une plateforme composée :
 
 Le Core doit fournir les capacités communes de planification.
 
-Les applications métier doivent porter leurs propres règles fonctionnelles, leurs données et leur expérience utilisateur.
+Les applications métier doivent porter leurs propres règles fonctionnelles, leurs données et leur expérience
+utilisateur.
 
 ## 3.2. Architecture logique cible
 
@@ -156,9 +169,11 @@ Les applications métier doivent porter leurs propres règles fonctionnelles, le
        +----------------------------------------------+
 ```
 
-Cette représentation est logique. Elle ne signifie pas que chaque bloc doit nécessairement devenir un microservice indépendant.
+Cette représentation est logique. Elle ne signifie pas que chaque bloc doit nécessairement devenir un microservice
+indépendant.
 
-Le choix entre modules internes et services distribués doit être déterminé par les besoins réels de déploiement, de performance, de résilience et de maintenance.
+Le choix entre modules internes et services distribués doit être déterminé par les besoins réels de déploiement, de
+performance, de résilience et de maintenance.
 
 ## 3.3. Responsabilités du Core
 
@@ -197,7 +212,8 @@ Chaque application doit rester responsable de :
 
 EDYRA, par exemple, doit traduire les données scolaires en problème de planification exploitable par ISYGO Plan.
 
-Le Core ne doit pas connaître les notions de classe scolaire, d'enseignant ou de matière comme des règles métier intrinsèques.
+Le Core ne doit pas connaître les notions de classe scolaire, d'enseignant ou de matière comme des règles métier
+intrinsèques.
 
 ---
 
@@ -366,7 +382,8 @@ Ne pas remplacer un composant uniquement pour utiliser une technologie plus réc
 
 ## 5.4. Stratégie de migration
 
-Comme le système n'est pas en production, une migration progressive destinée à préserver la compatibilité avec une production existante n'est pas systématiquement nécessaire.
+Comme le système n'est pas en production, une migration progressive destinée à préserver la compatibilité avec une
+production existante n'est pas systématiquement nécessaire.
 
 Cependant, Claude Code doit :
 
@@ -425,7 +442,8 @@ Il faut éviter que les applications métier dépendent directement des structur
 
 ### CP-SAT
 
-Conserver CP-SAT comme moteur de référence pour les problèmes de programmation par contraintes et d'optimisation combinatoire adaptés à ce moteur.
+Conserver CP-SAT comme moteur de référence pour les problèmes de programmation par contraintes et d'optimisation
+combinatoire adaptés à ce moteur.
 
 Étudier :
 
@@ -536,7 +554,8 @@ Vérifier :
 
 L'idempotence doit être garantie pour les opérations critiques.
 
-Un identifiant de job et un identifiant d'événement peuvent participer à la détection des doublons, selon les contrats retenus.
+Un identifiant de job et un identifiant d'événement peuvent participer à la détection des doublons, selon les contrats
+retenus.
 
 Étudier Inbox/Outbox si les mécanismes existants ne garantissent pas une publication fiable.
 
@@ -544,7 +563,8 @@ Ne pas introduire ces patterns sans besoin démontré.
 
 ## 6.6. Persistance
 
-PostgreSQL doit être évalué comme source de vérité pour les données métier, les jobs, les scénarios et les résultats persistants.
+PostgreSQL doit être évalué comme source de vérité pour les données métier, les jobs, les scénarios et les résultats
+persistants.
 
 Étudier :
 
@@ -625,7 +645,8 @@ Les phases P0 à P5 concernent principalement le Core et son intégration avec E
 
 Les phases P6 à P9 concernent l'extension de la plateforme à de nouveaux domaines.
 
-Les phases doivent être exécutées dans l'ordre logique, mais certaines tâches peuvent être parallélisées après identification des dépendances.
+Les phases doivent être exécutées dans l'ordre logique, mais certaines tâches peuvent être parallélisées après
+identification des dépendances.
 
 ---
 
@@ -713,7 +734,8 @@ Pour chaque composant, déterminer :
 - Dialogues.
 - APIs.
 - Intégration avec ISYGO Plan.
-- Les erreurs issues de la planification (le plus explicite possible pour aider l'utilisateur à comprendre les problèmes et les corriger).
+- Les erreurs issues de la planification (le plus explicite possible pour aider l'utilisateur à comprendre les problèmes
+  et les corriger).
 
 Identifier les fonctionnalités existantes, les fonctionnalités incomplètes et les besoins manquants.
 
@@ -781,7 +803,8 @@ P0 est terminé lorsque :
 - Une architecture cible est proposée.
 - Un plan de transformation détaillé est disponible.
 
-**P0 est une phase d'analyse. Aucune modification fonctionnelle ou structurelle du code ne doit être effectuée pendant cette phase.**
+**P0 est une phase d'analyse. Aucune modification fonctionnelle ou structurelle du code ne doit être effectuée pendant
+cette phase.**
 
 ---
 
@@ -791,7 +814,8 @@ P0 est terminé lorsque :
 
 ## 9.1. Scénario
 
-Une nouvelle application métier doit pouvoir utiliser ISYGO Plan sans implémenter ses propres mécanismes de gestion des jobs, d'exécution, de scénarios et de résolution.
+Une nouvelle application métier doit pouvoir utiliser ISYGO Plan sans implémenter ses propres mécanismes de gestion des
+jobs, d'exécution, de scénarios et de résolution.
 
 ## 9.2. Travaux à réaliser
 
@@ -846,7 +870,8 @@ plan-api
   validation
 ```
 
-Cette structure est indicative. Claude Code doit l'adapter à la structure existante et ne pas créer des modules artificiels.
+Cette structure est indicative. Claude Code doit l'adapter à la structure existante et ne pas créer des modules
+artificiels.
 
 ## 9.4. Critères d'acceptation
 
@@ -1390,7 +1415,8 @@ Représente le résultat produit par le moteur.
 
 Elle doit contenir les informations nécessaires à la validation métier.
 
-Ce modèle est conceptuel. Ne pas créer systématiquement une entité ou une table pour chaque concept si le modèle existant est plus adapté.
+Ce modèle est conceptuel. Ne pas créer systématiquement une entité ou une table pour chaque concept si le modèle
+existant est plus adapté.
 
 ---
 
@@ -1432,7 +1458,8 @@ GET /api/jobs/{jobId}
 GET /api/jobs/{jobId}/result
 ```
 
-Ces chemins ne sont pas des exigences de remplacement des APIs existantes. Claude Code doit d'abord examiner les contrats actuels et proposer une convention cohérente.
+Ces chemins ne sont pas des exigences de remplacement des APIs existantes. Claude Code doit d'abord examiner les
+contrats actuels et proposer une convention cohérente.
 
 ---
 
@@ -1514,7 +1541,8 @@ Vérifier :
 - La validation.
 - La publication.
 
-Un résultat techniquement valide pour le solveur n'est pas nécessairement un emploi du temps valide pour l'établissement.
+Un résultat techniquement valide pour le solveur n'est pas nécessairement un emploi du temps valide pour l'
+établissement.
 
 EDYRA doit conserver sa validation métier.
 
@@ -1547,7 +1575,8 @@ Les paramètres doivent être :
 
 Le déploiement doit rester reproductible.
 
-Les modifications de Docker Compose, Dockerfiles, réseaux et variables d'environnement doivent être accompagnées d'une documentation claire.
+Les modifications de Docker Compose, Dockerfiles, réseaux et variables d'environnement doivent être accompagnées d'une
+documentation claire.
 
 Ne pas introduire Kubernetes ou une architecture distribuée plus complexe sans justification.
 
@@ -1730,12 +1759,12 @@ Les règles suivantes doivent être appliquées :
 
 Les problèmes doivent être classés selon les catégories suivantes :
 
-| Priorité | Signification |
-|---|---|
-| P0 | Blocage, défaut critique, risque de sécurité ou impossibilité de poursuivre |
-| P1 | Problème majeur d'architecture, performance ou fiabilité |
-| P2 | Amélioration importante de maintenabilité ou réutilisabilité |
-| P3 | Amélioration fonctionnelle ou technique complémentaire |
+| Priorité | Signification                                                               |
+|----------|-----------------------------------------------------------------------------|
+| P0       | Blocage, défaut critique, risque de sécurité ou impossibilité de poursuivre |
+| P1       | Problème majeur d'architecture, performance ou fiabilité                    |
+| P2       | Amélioration importante de maintenabilité ou réutilisabilité                |
+| P3       | Amélioration fonctionnelle ou technique complémentaire                      |
 
 L'ordre des phases décrit la stratégie générale. La priorité réelle des tâches doit être déterminée par l'audit.
 
@@ -1765,20 +1794,21 @@ Une compilation réussie ne suffit pas à déclarer une phase terminée.
 
 # 28. Ordre d'exécution global
 
-| Phase | Intitulé | Résultat attendu |
-|---|---|---|
-| P0 | Audit complet | Connaissance exacte de l'existant |
-| P1 | Architecture et Core | Core générique et modulaire |
-| P2 | Optimisation CP-SAT | Performances améliorées et mesurées |
-| P3 | Exécution asynchrone | Jobs fiables et observables |
-| P4 | Intégration EDYRA | Application scolaire optimisée |
-| P5 | Moteurs | Stratégie multi-moteurs maîtrisée |
-| P6 | Workforce | Nouvelle application métier |
-| P7 | Dispatch / Field | Planification des interventions |
-| P8 | APS | Ordonnancement industriel |
-| P9 | Maintenance / Supply | Extensions futures |
+| Phase | Intitulé             | Résultat attendu                    |
+|-------|----------------------|-------------------------------------|
+| P0    | Audit complet        | Connaissance exacte de l'existant   |
+| P1    | Architecture et Core | Core générique et modulaire         |
+| P2    | Optimisation CP-SAT  | Performances améliorées et mesurées |
+| P3    | Exécution asynchrone | Jobs fiables et observables         |
+| P4    | Intégration EDYRA    | Application scolaire optimisée      |
+| P5    | Moteurs              | Stratégie multi-moteurs maîtrisée   |
+| P6    | Workforce            | Nouvelle application métier         |
+| P7    | Dispatch / Field     | Planification des interventions     |
+| P8    | APS                  | Ordonnancement industriel           |
+| P9    | Maintenance / Supply | Extensions futures                  |
 
-Cet ordre est une feuille de route. Les dépendances réelles et les résultats de l'audit peuvent justifier des ajustements.
+Cet ordre est une feuille de route. Les dépendances réelles et les résultats de l'audit peuvent justifier des
+ajustements.
 
 ---
 
@@ -1810,11 +1840,14 @@ Après validation de l'architecture et du plan de transformation, poursuivre les
 
 Les changements techniques ne doivent pas être limités par une volonté artificielle de conserver le code actuel.
 
-Si une refonte complète d'un composant est techniquement plus pertinente qu'une succession de corrections, elle doit être proposée et justifiée.
+Si une refonte complète d'un composant est techniquement plus pertinente qu'une succession de corrections, elle doit
+être proposée et justifiée.
 
-Les tâches locales et réversibles peuvent être exécutées dans le cadre du plan validé sans demander une approbation pour chaque fichier.
+Les tâches locales et réversibles peuvent être exécutées dans le cadre du plan validé sans demander une approbation pour
+chaque fichier.
 
-Les changements ayant un impact majeur sur les données, les contrats partagés ou le périmètre produit doivent être explicitement signalés avant leur application.
+Les changements ayant un impact majeur sur les données, les contrats partagés ou le périmètre produit doivent être
+explicitement signalés avant leur application.
 
 ---
 
@@ -1822,16 +1855,22 @@ Les changements ayant un impact majeur sur les données, les contrats partagés 
 
 ISYGO Plan doit devenir un moteur de planification générique, robuste, performant et réutilisable.
 
-EDYRA doit devenir une application scolaire complète, fiable et capable d'exploiter efficacement les capacités de ce moteur.
+EDYRA doit devenir une application scolaire complète, fiable et capable d'exploiter efficacement les capacités de ce
+moteur.
 
-Les futures applications doivent pouvoir utiliser les mêmes capacités communes sans dupliquer les mécanismes fondamentaux.
+Les futures applications doivent pouvoir utiliser les mêmes capacités communes sans dupliquer les mécanismes
+fondamentaux.
 
 Le projet ne doit pas être prisonnier de ses choix techniques initiaux.
 
-Le code existant représente un investissement et une source de connaissance, mais il ne doit jamais empêcher une amélioration architecturale ou technique pertinente.
+Le code existant représente un investissement et une source de connaissance, mais il ne doit jamais empêcher une
+amélioration architecturale ou technique pertinente.
 
 **La règle fondamentale du projet est la suivante :**
 
-> Préserver la valeur métier, améliorer l'architecture, optimiser les performances, maximiser la réutilisabilité et construire les meilleurs produits possibles. Tout changement technique pertinent est autorisé, y compris une refonte ou une réécriture ciblée ou complète, dès lors que son bénéfice est démontré et que sa validation est rigoureuse.
+> Préserver la valeur métier, améliorer l'architecture, optimiser les performances, maximiser la réutilisabilité et
+> construire les meilleurs produits possibles. Tout changement technique pertinent est autorisé, y compris une refonte ou
+> une réécriture ciblée ou complète, dès lors que son bénéfice est démontré et que sa validation est rigoureuse.
 
-**Claude Code doit agir comme le Principal Architect responsable de la qualité finale de la plateforme, et non comme un simple développeur chargé de préserver l'implémentation historique.**
+**Claude Code doit agir comme le Principal Architect responsable de la qualité finale de la plateforme, et non comme un
+simple développeur chargé de préserver l'implémentation historique.**

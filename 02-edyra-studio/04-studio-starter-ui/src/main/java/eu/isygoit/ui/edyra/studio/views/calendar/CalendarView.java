@@ -83,8 +83,8 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     // ── Views ────────────────────────────────────────────────────────────
     private final Tabs viewTabs;
     private final Div viewContainer = new Div();
-    private MonthlyView monthlyView;    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
-    private WeeklyView weeklyView;
+    private MonthlyView monthlyView;
+    private WeeklyView weeklyView;    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
     private DailyView dailyView;
     private LocalDate currentDate;
     private CalendarViewMode currentMode = CalendarViewMode.MONTH;
@@ -319,16 +319,12 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         });
     }
 
-    /* ================================================================== */
-    /*  Header card                                                       */
-    /* ================================================================== */
-
     public void refreshCurrentView() {
         loadView();
     }
 
     /* ================================================================== */
-    /*  Navigation bar                                                    */
+    /*  Header card                                                       */
     /* ================================================================== */
 
     public void showLoading(boolean show) {
@@ -339,7 +335,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     }
 
     /* ================================================================== */
-    /*  Views + loading                                                   */
+    /*  Navigation bar                                                    */
     /* ================================================================== */
 
     public void onDayClick(LocalDate date) {
@@ -349,6 +345,10 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         currentMode = CalendarViewMode.DAY;
         loadView();
     }
+
+    /* ================================================================== */
+    /*  Views + loading                                                   */
+    /* ================================================================== */
 
     public void openCreateEventDialog(LocalDate date) {
         new CreateEventDialog(calendarService,
@@ -395,13 +395,13 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         }
     }
 
-    /* ================================================================== */
-    /*  Actions                                                           */
-    /* ================================================================== */
-
     public enum CalendarViewMode {
         MONTH, WEEK, DAY
     }
+
+    /* ================================================================== */
+    /*  Actions                                                           */
+    /* ================================================================== */
 
 
 

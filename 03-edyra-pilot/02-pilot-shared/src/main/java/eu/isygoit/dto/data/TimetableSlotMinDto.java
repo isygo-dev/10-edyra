@@ -9,8 +9,8 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
 import java.time.DayOfWeek;
-import java.time.LocalTime;
 import java.time.Instant;
+import java.time.LocalTime;
 
 @Data
 @SuperBuilder

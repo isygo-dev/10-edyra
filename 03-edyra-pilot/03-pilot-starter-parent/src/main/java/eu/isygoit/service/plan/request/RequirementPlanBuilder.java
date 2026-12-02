@@ -7,11 +7,7 @@ import eu.isygoit.dto.request.Slot;
 import eu.isygoit.dto.request.Task;
 import eu.isygoit.enums.IEnumEnforcement;
 import eu.isygoit.exception.TimetablePlanException;
-import eu.isygoit.model.Room;
-import eu.isygoit.model.SchoolClass;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.Teacher;
-import eu.isygoit.model.TeachingRequirement;
+import eu.isygoit.model.*;
 import eu.isygoit.service.TimetableCapacityDiagnostics;
 import org.springframework.http.HttpStatus;
 
@@ -19,13 +15,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public final class RequirementPlanBuilder {
 

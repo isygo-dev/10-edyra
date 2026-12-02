@@ -6,12 +6,7 @@ import eu.isygoit.model.Teacher;
 import eu.isygoit.model.TeachingRequirement;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public final class RequestDiagnostics {
@@ -20,10 +15,10 @@ public final class RequestDiagnostics {
     }
 
     public static Object[] teacherEligibilityArgs(SchoolPlanningData.Snapshot planningData,
-                                                   TeachingRequirement requirement, SchoolClass schoolClass,
-                                                   Map<String, Teacher> teachersByCode,
-                                                   Map<String, String> teacherCalendarIds,
-                                                   LabelCatalog labels) {
+                                                  TeachingRequirement requirement, SchoolClass schoolClass,
+                                                  Map<String, Teacher> teachersByCode,
+                                                  Map<String, String> teacherCalendarIds,
+                                                  LabelCatalog labels) {
         List<Teacher> teachers = new ArrayList<>(teachersByCode.values());
         List<Teacher> active = teachers.stream()
                 .filter(EligibilityBuilder::teacherEligibleForPlanning).toList();
@@ -54,11 +49,11 @@ public final class RequestDiagnostics {
     }
 
     public static Object[] roomEligibilityArgs(SchoolPlanningData.Snapshot planningData,
-                                                TeachingRequirement requirement, SchoolClass schoolClass,
-                                                Integer headcount, List<Room> rooms,
-                                                Map<String, String> roomCalendarIds,
-                                                Map<Long, Set<String>> equipmentCodesByRoom,
-                                                LabelCatalog labels) {
+                                               TeachingRequirement requirement, SchoolClass schoolClass,
+                                               Integer headcount, List<Room> rooms,
+                                               Map<String, String> roomCalendarIds,
+                                               Map<Long, Set<String>> equipmentCodesByRoom,
+                                               LabelCatalog labels) {
         List<Room> scheduled = rooms.stream()
                 .filter(room -> roomCalendarIds.containsKey(normalize(room.getCode()))).toList();
         List<Room> capacityMatched = scheduled.stream()

@@ -1,22 +1,10 @@
 package eu.isygoit.service.plan.request;
 
-import eu.isygoit.dto.request.InitialAssignment;
-import eu.isygoit.dto.request.InitialSolution;
-import eu.isygoit.dto.request.PrecedenceRef;
-import eu.isygoit.dto.request.ResourceRequirement;
-import eu.isygoit.dto.request.Slot;
-import eu.isygoit.dto.request.Task;
+import eu.isygoit.dto.request.*;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Fast constructive heuristic that proposes a (probably almost feasible) timetable as an UNLOCKED initial solution.
@@ -73,6 +61,31 @@ public final class GreedyHintBuilder {
             slots.forEach(slot -> slotsById.put(slot.id(), slot));
         }
 
+        private static List<String> candidates(ResourceRequirement requirement) {
+            if (requirement.selector() == null) {
+                return List.of();
+            }
+            List<String> ids = requirement.selector().resourceIds();
+            return ids == null || ids.contains("ALL") ? List.of() : ids;
+        }
+
+        private static String pairOf(Task task) {
+            if (task.tags() == null) {
+                return null;
+            }
+            return task.tags().stream().filter(tag -> tag.contains("-class-")).sorted().findFirst().orElse(null);
+        }
+
+        private static String classResourceOf(Task task) {
+            for (ResourceRequirement requirement : task.effectiveRequirements()) {
+                if (requirement.role() != null && requirement.role().startsWith(CLASS_PREFIX)) {
+                    List<String> ids = candidates(requirement);
+                    return ids.isEmpty() ? null : ids.get(0);
+                }
+            }
+            return null;
+        }
+
         private List<InitialAssignment> run() {
             List<Task> order = new ArrayList<>(tasksById.values());
             order.sort(Comparator.comparingLong(this::options).thenComparing(Task::id));
@@ -88,14 +101,6 @@ public final class GreedyHintBuilder {
                 product = Math.min(Long.MAX_VALUE / 4, product * Math.max(1, candidates(requirement).size()));
             }
             return product;
-        }
-
-        private static List<String> candidates(ResourceRequirement requirement) {
-            if (requirement.selector() == null) {
-                return List.of();
-            }
-            List<String> ids = requirement.selector().resourceIds();
-            return ids == null || ids.contains("ALL") ? List.of() : ids;
         }
 
         private void place(Task task) {
@@ -217,23 +222,6 @@ public final class GreedyHintBuilder {
             placedInterval.put(task.id(), new long[]{candidate.start, candidate.end});
             placed.put(task.id(), new InitialAssignment(task.id(), Instant.ofEpochSecond(candidate.start),
                     new ArrayList<>(candidate.chosen.values()), false));
-        }
-
-        private static String pairOf(Task task) {
-            if (task.tags() == null) {
-                return null;
-            }
-            return task.tags().stream().filter(tag -> tag.contains("-class-")).sorted().findFirst().orElse(null);
-        }
-
-        private static String classResourceOf(Task task) {
-            for (ResourceRequirement requirement : task.effectiveRequirements()) {
-                if (requirement.role() != null && requirement.role().startsWith(CLASS_PREFIX)) {
-                    List<String> ids = candidates(requirement);
-                    return ids.isEmpty() ? null : ids.get(0);
-                }
-            }
-            return null;
         }
 
         private record Candidate(Slot slot, long start, long end, long dayLoad, Map<String, String> chosen) {

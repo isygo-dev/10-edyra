@@ -14,8 +14,8 @@ import eu.isygoit.enums.IEnumGender;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.MaskedDatePicker;
-import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import eu.isygoit.ui.edyra.studio.views.common.ServiceErrors;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 
 import java.time.LocalDate;
 import java.util.function.Consumer;

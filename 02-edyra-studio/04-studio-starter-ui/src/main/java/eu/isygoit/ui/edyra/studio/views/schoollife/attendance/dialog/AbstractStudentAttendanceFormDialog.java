@@ -16,8 +16,8 @@ import eu.isygoit.dto.data.StudentMinDto;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
-import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import eu.isygoit.ui.edyra.studio.views.common.StudentPicker;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import eu.isygoit.ui.edyra.studio.views.schoollife.attendance.AttendanceView;
 import lombok.extern.slf4j.Slf4j;
 

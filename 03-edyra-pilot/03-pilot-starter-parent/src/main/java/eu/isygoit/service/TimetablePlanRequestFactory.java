@@ -4,21 +4,9 @@ import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.request.PrecedenceRef;
 import eu.isygoit.i18n.service.LocaleService;
-import eu.isygoit.service.plan.request.ConstraintBuilder;
-import eu.isygoit.service.plan.request.ObjectiveBuilder;
-import eu.isygoit.service.plan.request.PlanGenerationPolicy;
-import eu.isygoit.service.plan.request.PlanRequestAssembler;
-import eu.isygoit.service.plan.request.PlanMode;
-import eu.isygoit.service.plan.request.SchoolPlanningData;
 import eu.isygoit.model.TeachingRequirement;
-import eu.isygoit.repository.RoomRepository;
-import eu.isygoit.repository.SchoolClassRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.TeacherPlanningProfileRepository;
-import eu.isygoit.repository.TeacherRepository;
-import eu.isygoit.repository.TeachingRequirementRepository;
-import eu.isygoit.repository.ResourceRepository;
-import eu.isygoit.repository.StudentRepository;
+import eu.isygoit.repository.*;
+import eu.isygoit.service.plan.request.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -104,6 +92,10 @@ public class TimetablePlanRequestFactory {
         return PlanGenerationPolicy.timeLimitSeconds(input, levelDefault);
     }
 
+    static String profileName(int generationLevel) {
+        return PlanGenerationPolicy.profileName(generationLevel);
+    }
+
     public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input) {
         return create(tenant, input, PlanMode.FULL);
     }
@@ -119,10 +111,6 @@ public class TimetablePlanRequestFactory {
             String tenant, TimeTablePlanGenerationRequestDto input, PlanMode mode) {
         PlanRequestAssembler.AssembledRequest assembled = assembler.create(tenant, input, mode);
         return new BuiltPlanningRequest(assembled.request(), assembled.profile(), assembled.notes());
-    }
-
-    static String profileName(int generationLevel) {
-        return PlanGenerationPolicy.profileName(generationLevel);
     }
 
     List<PrecedenceRef> consecutiveSessionPredecessors(TeachingRequirement requirement, int session,

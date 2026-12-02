@@ -133,8 +133,7 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
         Throwable cause = failure instanceof CompletionException && failure.getCause() != null
                 ? failure.getCause() : failure;
         showError(cause);
-    }    private final FloatingRefreshButton refreshFab =
-            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
+    }
 
     private void showError(Throwable failure) {
         log.error("Failed to load student location map", failure);
@@ -142,7 +141,8 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
         Notification.show(I18n.t("common.stats.load.error"), 3000,
                         Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_ERROR);
-    }
+    }    private final FloatingRefreshButton refreshFab =
+            new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
 
 
 

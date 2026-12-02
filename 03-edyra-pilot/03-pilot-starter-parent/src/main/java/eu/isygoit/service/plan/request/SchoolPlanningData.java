@@ -1,25 +1,20 @@
 package eu.isygoit.service.plan.request;
 
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumResourceCategory;
 import eu.isygoit.enums.IEnumResourceStatus;
-import eu.isygoit.enums.IEnumEnabledBinaryStatus;
 import eu.isygoit.enums.IEnumSubjectStatus;
 import eu.isygoit.model.SchoolClass;
 import eu.isygoit.model.TeachingRequirement;
-import eu.isygoit.repository.SchoolLevelRepository;
 import eu.isygoit.repository.ResourceRepository;
-import eu.isygoit.repository.SubjectRepository;
+import eu.isygoit.repository.SchoolLevelRepository;
 import eu.isygoit.repository.StudentRepository;
+import eu.isygoit.repository.SubjectRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Component
@@ -44,6 +39,18 @@ public final class SchoolPlanningData {
     public SchoolPlanningData(StudentRepository studentRepository, ResourceRepository resourceRepository) {
         this.studentRepository = studentRepository;
         this.resourceRepository = resourceRepository;
+    }
+
+    private static String normalize(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String label(String name, String code) {
+        if (!StringUtils.hasText(name)) {
+            return java.util.Objects.toString(code, "—");
+        }
+        return StringUtils.hasText(code) && !name.trim().equalsIgnoreCase(code.trim())
+                ? name.trim() + " (" + code.trim() + ")" : name.trim();
     }
 
     public Snapshot load(String tenant, List<SchoolClass> classes) {
@@ -126,18 +133,6 @@ public final class SchoolPlanningData {
                         .add(normalize(resource.getCode())));
         return new Snapshot(classSizes, equipmentByRoom, subjectActiveByCode, levelEnabledByCode,
                 subjectLabels, levelLabels, equipmentLabels);
-    }
-
-    private static String normalize(String value) {
-        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private static String label(String name, String code) {
-        if (!StringUtils.hasText(name)) {
-            return java.util.Objects.toString(code, "—");
-        }
-        return StringUtils.hasText(code) && !name.trim().equalsIgnoreCase(code.trim())
-                ? name.trim() + " (" + code.trim() + ")" : name.trim();
     }
 
     public record Snapshot(Map<String, Integer> classSizes,

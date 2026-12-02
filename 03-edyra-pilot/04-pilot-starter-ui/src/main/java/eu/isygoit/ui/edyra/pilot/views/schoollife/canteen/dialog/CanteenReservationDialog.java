@@ -49,6 +49,16 @@ public class CanteenReservationDialog {
 
     // ---------------------------------------------------------------- openForm
 
+    private static CanteenReservationDto newReservation() {
+        CanteenReservationDto dto = new CanteenReservationDto();
+        dto.setMealDate(LocalDate.now());
+        dto.setQuantity(1);
+        dto.setStatus(IEnumCanteenReservationStatus.Types.RESERVED);
+        return dto;
+    }
+
+    // ---------------------------------------------------------------- details
+
     public void openForm(CanteenReservationDto original) {
         new SchoolLifeRecordFormDialog<>("canteen.reservation", "canteen.reservation.dialog.section",
                 VaadinIcon.CALENDAR_CLOCK, CanteenReservationDto.class, original,
@@ -148,7 +158,7 @@ public class CanteenReservationDialog {
         }).open();
     }
 
-    // ---------------------------------------------------------------- details
+    // ----------------------------------------------------------------- delete
 
     public void openDetails(CanteenReservationDto dto) {
         new SchoolLifeRecordDetailsDialog(
@@ -171,7 +181,7 @@ public class CanteenReservationDialog {
                 .open();
     }
 
-    // ----------------------------------------------------------------- delete
+    // ============================================================== helpers
 
     public void openDelete(CanteenReservationMinDto item) {
         new DeleteActionDialog(new DeleteActionDialog.Texts(
@@ -183,8 +193,6 @@ public class CanteenReservationDialog {
                 detail -> I18n.t("canteen.reservation.delete.error", detail)),
                 () -> service.delete(item.getId()), onChange, loading, null).open();
     }
-
-    // ============================================================== helpers
 
     /**
      * Loads the ISO week containing {@code selectedDate} in a single API call,
@@ -269,13 +277,5 @@ public class CanteenReservationDialog {
             return "";
         }
         return menu.getMealDate() + " · " + menu.getCode();
-    }
-
-    private static CanteenReservationDto newReservation() {
-        CanteenReservationDto dto = new CanteenReservationDto();
-        dto.setMealDate(LocalDate.now());
-        dto.setQuantity(1);
-        dto.setStatus(IEnumCanteenReservationStatus.Types.RESERVED);
-        return dto;
     }
 }

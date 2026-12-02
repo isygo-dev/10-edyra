@@ -1,6 +1,5 @@
 package eu.isygoit.ui;
 
-import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.router.Route;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.landing.BaseLandingView;

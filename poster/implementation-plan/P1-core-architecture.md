@@ -5,12 +5,12 @@ EDYRA semantics. Mostly moves, boundary enforcement and contract cleanup — not
 
 ## 1.1 Current structure (verified) and gaps
 
-| Module | Content | Gap |
-|---|---|---|
-| `01-plan-jpa` | `PlanJob`, `PlanLog` (Cassandra), `AppNextCode`, `ApiPermission`, repositories | payload columns in `PlanJob` (see P3) |
-| `02-plan-shared` | `PlanJobServiceApi`, `dto.{request,response,data}`, enums, `ImmutableJsonMap` | IR records good; `SolveResult` has no `metrics`/`schemaVersion` |
-| `03-plan-starter-parent` | controller, services, mappers, `solver/**`, Kafka/Camel, config | one module holds API + domain + engines + infra |
-| `04-plan-starter-ui` | Vaadin management UI | — |
+| Module                   | Content                                                                        | Gap                                                             |
+|--------------------------|--------------------------------------------------------------------------------|-----------------------------------------------------------------|
+| `01-plan-jpa`            | `PlanJob`, `PlanLog` (Cassandra), `AppNextCode`, `ApiPermission`, repositories | payload columns in `PlanJob` (see P3)                           |
+| `02-plan-shared`         | `PlanJobServiceApi`, `dto.{request,response,data}`, enums, `ImmutableJsonMap`  | IR records good; `SolveResult` has no `metrics`/`schemaVersion` |
+| `03-plan-starter-parent` | controller, services, mappers, `solver/**`, Kafka/Camel, config                | one module holds API + domain + engines + infra                 |
+| `04-plan-starter-ui`     | Vaadin management UI                                                           | —                                                               |
 
 Packages in `03-plan-starter-parent`: `solver/{spi,family,index,check,diag,cpsat,timefold,registry}`,
 `service/impl/planning`, `service/impl/*` (job lifecycle), `async/{kafka,camel}`, `config`, `remote/{ims,kms,mms}`.
@@ -19,6 +19,7 @@ The target structure of Analyse-PLAN §9.3 maps onto this; **do not create new M
 rule below cannot be enforced otherwise**.
 
 ## 1.2 Target logical layout (packages inside `03-plan-starter-parent`, enforced by ArchUnit-style rules written as
+
 a Maven Enforcer/`jdeps` check or a simple import-lint script — not unit tests)
 
 ```
@@ -33,19 +34,23 @@ eu.isygoit.messaging       Kafka producers, Camel processors, DLQ
 eu.isygoit.tenancy         TenantScope, tenant context propagation
 eu.isygoit.observability   metrics, StageTimer, health indicators
 ```
+
 Dependency rules (checked in build):
-1. `planning`, `job`, controllers must not import `com.google.ortools.*` or `ai.timefold.*` (only `engine.cpsat`/`engine.timefold`).
+
+1. `planning`, `job`, controllers must not import `com.google.ortools.*` or `ai.timefold.*` (only `engine.cpsat`/
+   `engine.timefold`).
 2. `engine.model` and `engine.api` depend on `02-plan-shared` only.
 3. `engine.cpsat` and `engine.timefold` never import each other.
 4. No class in Core mentions school terms (`grep -riE "teacher|school|lesson|classroom"` on `src/main` returns only
    Javadoc examples today — keep it at zero outside `docs/` and `examples/`).
-Moving packages is IDE-assisted rename; update Spring `@ComponentScan`/Camel XML bean refs
-(`plan-job-camel-routes.xml`) accordingly.
+   Moving packages is IDE-assisted rename; update Spring `@ComponentScan`/Camel XML bean refs
+   (`plan-job-camel-routes.xml`) accordingly.
 
 ## 1.3 Contract work (module `02-plan-shared`)
 
 1. **Versioned IR**: `PlanningMeta.version = "2.0"` stays the single accepted schema; add
-   `SolveResult.schemaVersion` (`SolveResult` today = `status, solution, relaxations, diagnostics, metrics`; `metrics` is
+   `SolveResult.schemaVersion` (`SolveResult` today = `status, solution, relaxations, diagnostics, metrics`; `metrics`
+   is
    already there, extended in P0). Document breaking policy in
    `docs/architecture/overview.md`.
 2. **Generic names**: keep `Task`, `Resource`, `Constraint`, `Objective`, `Calendar`, `Slot`, `Horizon`. Map the
@@ -63,7 +68,8 @@ Moving packages is IDE-assisted rename; update Spring `@ComponentScan`/Camel XML
    one to fill `messageKey/args/hintKey/related`. `CoreItem(kind, id, reasonCode, message)` gets `List<String> args`.
    `UnassignedTask(taskId, reasonCode, reason, suggestion, forgonePrize)` is already the unplanned-task reason carrier
    (fill `related` there too via an added `List<EntityRef> related`). Used by validation reports, `InfeasibleException`
-   diagnostics (`CoreItems`, `GroupCapacity`), and job `errorCode/message`. Codes are an enum-like registry (`ErrorCodes`), documented in `docs/operations/troubleshooting.md`.
+   diagnostics (`CoreItems`, `GroupCapacity`), and job `errorCode/message`. Codes are an enum-like registry (
+   `ErrorCodes`), documented in `docs/operations/troubleshooting.md`.
    Messages are produced as **key + args** in Core (so the Pilot can render them in the user's language and name
    the entities by their business codes) with an English fallback string. Existing i18n mechanism (`LocaleService`,
    bundles) is reused.
@@ -77,6 +83,7 @@ Moving packages is IDE-assisted rename; update Spring `@ComponentScan`/Camel XML
 
 Keep existing endpoints (submit, `{id}`, `/request`, `/result`, `/result/export`, `/logs`, `/stop`, `/cancel`,
 `/validate`, `/capabilities`, `/dashboard`). Changes:
+
 - Add `GET /{id}/status` (lightweight: status, progress, timings, error code/message, `resultAvailable`, `objective`)
   — see P3-3.3.5 and P4-1.
 - Add `GET /{id}/summary` (result without per-assignment list: counts, unplanned tasks with reasons, tier values,
@@ -99,7 +106,9 @@ Keep existing endpoints (submit, `{id}`, `/request`, `/result`, `/result/export`
 - Endpoint: `GET /compare?left={jobId}&right={jobId}`.
 
 ## 1.6 Cross-cutting cleanups
-- Remove dead code after package move (old handler SPI `ConstraintHandler/ObjectiveHandler/…` per D-15 — verify none left),
+
+- Remove dead code after package move (old handler SPI `ConstraintHandler/ObjectiveHandler/…` per D-15 — verify none
+  left),
   `remote/{ims,kms,mms}` clients unused by Plan (verify usage; keep only what Plan really calls: IMS for auth/tenant,
   KMS/MMS only if mail/key features are used).
 - Caching: `CacheConfig` + `@Cacheable` in `MaxConsecutiveContributor`/`CpModelContext` — verify these are
@@ -112,13 +121,16 @@ Keep existing endpoints (submit, `{id}`, `/request`, `/result`, `/result/export`
   generate the table from `spring-boot-configuration-processor` metadata).
 
 ## 1.7 Files
+
 - Package moves per 1.2 are **optional and last** (decision D-PK-1: no performance value); the import-lint rules are
-  applied first and are mandatory. Modified: controller, DTOs (`DiagnosticIssue`, `CoreItem`, `UnassignedTask`), exception handlers.
+  applied first and are mandatory. Modified: controller, DTOs (`DiagnosticIssue`, `CoreItem`, `UnassignedTask`),
+  exception handlers.
 - New: `EntityRef`, `ErrorCodes`, `PlanScenario` (+repo/service/controller), `ScenarioComparison`,
   `docs/architecture/{overview,core-architecture,engine-architecture,data-model,multi-tenancy}.md`,
   `docs/decisions/ADR-001-package-layout.md`, `ADR-002-error-model.md`.
 
 ## 1.8 Acceptance
+
 - Import-rule checks pass (no solver imports outside engine packages; no school terms in Core).
 - One error model on all failure paths; every issue has code, JSON-pointer path, message key and hint.
 - Compare and status endpoints documented in OpenAPI; Pilot can consume them (P4).

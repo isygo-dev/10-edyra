@@ -4,7 +4,6 @@ import eu.isygoit.annotation.InjectMapperAndService;
 import eu.isygoit.api.StaffServiceApi;
 import eu.isygoit.com.rest.controller.constants.CtrlConstants;
 import eu.isygoit.com.rest.controller.impl.tenancy.MappedCrudTenantController;
-import eu.isygoit.dto.data.AnnexDto;
 import eu.isygoit.dto.data.StaffDto;
 import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.exception.handler.PilotExceptionHandler;

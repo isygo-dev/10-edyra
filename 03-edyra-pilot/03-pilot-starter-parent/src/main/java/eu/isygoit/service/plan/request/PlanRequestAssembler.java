@@ -1,32 +1,16 @@
 package eu.isygoit.service.plan.request;
 
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
+import eu.isygoit.dto.request.*;
 import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.Constraint;
-import eu.isygoit.dto.request.Horizon;
-import eu.isygoit.dto.request.Objective;
-import eu.isygoit.dto.request.PlanningMeta;
-import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.Slot;
-import eu.isygoit.dto.request.SolverOptions;
 import eu.isygoit.enums.IEnumClassStatus;
 import eu.isygoit.enums.IEnumRoomStatus;
 import eu.isygoit.exception.ObjectNotFoundException;
 import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.i18n.service.LocaleService;
-import eu.isygoit.model.Room;
-import eu.isygoit.model.SchoolClass;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.Teacher;
-import eu.isygoit.model.TeacherPlanningProfile;
-import eu.isygoit.model.TeachingRequirement;
-import eu.isygoit.repository.RoomRepository;
-import eu.isygoit.repository.SchoolClassRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.TeacherPlanningProfileRepository;
-import eu.isygoit.repository.TeacherRepository;
-import eu.isygoit.repository.TeachingRequirementRepository;
+import eu.isygoit.model.*;
+import eu.isygoit.repository.*;
 import eu.isygoit.service.ITimeTableConfigurationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.StringUtils;
@@ -36,13 +20,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.Function;
 
 public final class PlanRequestAssembler {
@@ -75,6 +53,63 @@ public final class PlanRequestAssembler {
         this.roomRepository = roomRepository;
         this.labels = new LabelCatalog(localeService);
         this.schoolPlanningData = schoolPlanningData;
+    }
+
+    /**
+     * What the weekly-template request leaves out, so the pre-check can say so instead of the user discovering it when
+     * the post-hoc validation rejects the plan: teachers and rooms with no usable weekly availability are not offered to
+     * the solver at all, and dated unavailability (specific dates) cannot be expressed in a one-week horizon.
+     */
+    private static List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> availabilityNotes(
+            Map<String, Teacher> teachersByCode, Map<String, TeacherPlanningProfile> profilesByTeacher,
+            List<Room> rooms, SchoolResourceBuilder.BuiltResources built, LabelCatalog labels) {
+        List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> notes = new ArrayList<>();
+        List<String> droppedTeachers = teachersByCode.values().stream()
+                .filter(EligibilityBuilder::teacherEligibleForPlanning)
+                .filter(teacher -> !built.teacherCalendarIds().containsKey(normalize(teacher.getCode())))
+                .map(labels::teacherLabel).sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        addNote(notes, "TEACHER_NO_AVAILABILITY", "timetable.plan.precheck.check.teacherNoAvailability",
+                droppedTeachers, "timetable.plan.precheck.note.dropped", "timetable.plan.precheck.fix.availability");
+        List<String> droppedRooms = rooms.stream()
+                .filter(room -> !built.roomCalendarIds().containsKey(normalize(room.getCode())))
+                .map(room -> labels.label(room.getName(), room.getCode()))
+                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        addNote(notes, "ROOM_NO_AVAILABILITY", "timetable.plan.precheck.check.roomNoAvailability",
+                droppedRooms, "timetable.plan.precheck.note.dropped", "timetable.plan.precheck.fix.availability");
+        List<String> dated = profilesByTeacher.values().stream()
+                .filter(profile -> profile.getDatedUnavailabilities() != null
+                        && !profile.getDatedUnavailabilities().isEmpty())
+                .map(TeacherPlanningProfile::getTeacher).filter(Objects::nonNull)
+                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        addNote(notes, "DATED_UNAVAILABILITY_NOT_APPLIED", "timetable.plan.precheck.check.datedUnavailability",
+                dated, "timetable.plan.precheck.note.weeklyTemplate", "timetable.plan.precheck.fix.validate");
+        return notes;
+    }
+
+    private static void addNote(List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> notes, String code,
+                                String labelKey, List<String> names, String detailKey, String fixKey) {
+        if (names.isEmpty()) {
+            return;
+        }
+        String scope = names.size() <= 5 ? String.join(", ", names)
+                : String.join(", ", names.subList(0, 5)) + " … (+" + (names.size() - 5) + ")";
+        notes.add(new eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto(code, "WARNING", labelKey, scope,
+                (long) names.size(), null, detailKey, fixKey,
+                eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto.UNIT_COUNT));
+    }
+
+    private static <T> Map<String, T> indexByCode(List<T> values, Function<T, String> code) {
+        Map<String, T> result = new LinkedHashMap<>();
+        values.forEach(value -> result.put(normalize(code.apply(value)), value));
+        return result;
+    }
+
+    private static TimetablePlanException badRequest(String code, String message) {
+        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message);
+    }
+
+    private static String normalize(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
     public AssembledRequest create(
@@ -206,63 +241,6 @@ public final class PlanRequestAssembler {
                 GreedyHintBuilder.build(builtRequirements.tasks(), slots, horizon.tickSeconds()));
         return new AssembledRequest(request, PlanGenerationPolicy.profileName(generationLevel),
                 availabilityNotes(teachersByCode, profilesByTeacher, rooms, builtResources, labels));
-    }
-
-    /**
-     * What the weekly-template request leaves out, so the pre-check can say so instead of the user discovering it when
-     * the post-hoc validation rejects the plan: teachers and rooms with no usable weekly availability are not offered to
-     * the solver at all, and dated unavailability (specific dates) cannot be expressed in a one-week horizon.
-     */
-    private static List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> availabilityNotes(
-            Map<String, Teacher> teachersByCode, Map<String, TeacherPlanningProfile> profilesByTeacher,
-            List<Room> rooms, SchoolResourceBuilder.BuiltResources built, LabelCatalog labels) {
-        List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> notes = new ArrayList<>();
-        List<String> droppedTeachers = teachersByCode.values().stream()
-                .filter(EligibilityBuilder::teacherEligibleForPlanning)
-                .filter(teacher -> !built.teacherCalendarIds().containsKey(normalize(teacher.getCode())))
-                .map(labels::teacherLabel).sorted(String.CASE_INSENSITIVE_ORDER).toList();
-        addNote(notes, "TEACHER_NO_AVAILABILITY", "timetable.plan.precheck.check.teacherNoAvailability",
-                droppedTeachers, "timetable.plan.precheck.note.dropped", "timetable.plan.precheck.fix.availability");
-        List<String> droppedRooms = rooms.stream()
-                .filter(room -> !built.roomCalendarIds().containsKey(normalize(room.getCode())))
-                .map(room -> labels.label(room.getName(), room.getCode()))
-                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
-        addNote(notes, "ROOM_NO_AVAILABILITY", "timetable.plan.precheck.check.roomNoAvailability",
-                droppedRooms, "timetable.plan.precheck.note.dropped", "timetable.plan.precheck.fix.availability");
-        List<String> dated = profilesByTeacher.values().stream()
-                .filter(profile -> profile.getDatedUnavailabilities() != null
-                        && !profile.getDatedUnavailabilities().isEmpty())
-                .map(TeacherPlanningProfile::getTeacher).filter(Objects::nonNull)
-                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
-        addNote(notes, "DATED_UNAVAILABILITY_NOT_APPLIED", "timetable.plan.precheck.check.datedUnavailability",
-                dated, "timetable.plan.precheck.note.weeklyTemplate", "timetable.plan.precheck.fix.validate");
-        return notes;
-    }
-
-    private static void addNote(List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> notes, String code,
-                                String labelKey, List<String> names, String detailKey, String fixKey) {
-        if (names.isEmpty()) {
-            return;
-        }
-        String scope = names.size() <= 5 ? String.join(", ", names)
-                : String.join(", ", names.subList(0, 5)) + " … (+" + (names.size() - 5) + ")";
-        notes.add(new eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto(code, "WARNING", labelKey, scope,
-                (long) names.size(), null, detailKey, fixKey,
-                eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto.UNIT_COUNT));
-    }
-
-    private static <T> Map<String, T> indexByCode(List<T> values, Function<T, String> code) {
-        Map<String, T> result = new LinkedHashMap<>();
-        values.forEach(value -> result.put(normalize(code.apply(value)), value));
-        return result;
-    }
-
-    private static TimetablePlanException badRequest(String code, String message) {
-        return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message);
-    }
-
-    private static String normalize(String value) {
-        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
     public record AssembledRequest(PlanningRequest request, String profile,

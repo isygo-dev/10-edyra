@@ -3,18 +3,8 @@ package eu.isygoit.service.plan.request;
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.dto.request.Slot;
 
-import java.time.DayOfWeek;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
+import java.time.*;
+import java.util.*;
 import java.util.function.BiFunction;
 
 public final class SchoolSlotBuilder {

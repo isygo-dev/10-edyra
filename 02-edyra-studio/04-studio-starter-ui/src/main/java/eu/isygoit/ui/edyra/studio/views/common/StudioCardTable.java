@@ -33,8 +33,8 @@ public final class StudioCardTable<T> {
     private Function<T, Component> cardFactory;
     private Component emptyState;
     private int page;
-    private boolean supported;    private final PagerBar pager = new PagerBar(this::goToPage);
-    private boolean tableMode;
+    private boolean supported;
+    private boolean tableMode;    private final PagerBar pager = new PagerBar(this::goToPage);
     private Runnable onModeChange = () -> {
     };
     /**

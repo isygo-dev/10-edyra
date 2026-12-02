@@ -1,15 +1,7 @@
 package eu.isygoit.service.plan.request;
 
 import eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto;
-import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.Horizon;
-import eu.isygoit.dto.request.PlanningRequest;
-import eu.isygoit.dto.request.RecurringWindow;
-import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.ResourceRequirement;
-import eu.isygoit.dto.request.ResourceSelector;
-import eu.isygoit.dto.request.SolverOptions;
-import eu.isygoit.dto.request.Task;
+import eu.isygoit.dto.request.*;
 import org.junit.jupiter.api.Test;
 
 import java.time.DayOfWeek;
@@ -19,14 +11,45 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class PlanPrecheckTest {
 
     private final PlanPrecheck precheck = new PlanPrecheck();
+
+    private static TimetablePlanPrecheckCheckDto check(PlanPrecheck.Result result, String code) {
+        return result.checks().stream().filter(row -> code.equals(row.code())).findFirst().orElseThrow();
+    }
+
+    private static PlanningRequest request(int durationMinutes, List<Calendar> calendars, Integer teacherMaxTicks) {
+        List<Resource> resources = List.of(
+                resource("teacher:one", "teacher", "teacher-calendar", teacherMaxTicks),
+                resource("class:7A", "class", "class-calendar", null),
+                resource("room:one", "room", null, null));
+        Task task = new Task("lesson-1", "lesson", "Mathematics", durationMinutes, null,
+                1, 0, true, null,
+                List.of(
+                        requirement("teacher", "teacher:one"),
+                        requirement("room", "room:one"),
+                        requirement("class-7A", "class:7A")),
+                null, null, null, List.of(), null, List.of(), null, Set.of("school-lesson"), List.of(),
+                Map.of("subjectCode", "MATH", "subjectName", "Mathematics",
+                        "classLabel", "Class 7A", "classes", List.of("7A")));
+        Horizon horizon = new Horizon(Instant.parse("2026-09-07T00:00:00Z"),
+                Instant.parse("2026-09-14T00:00:00Z"), 60);
+        return new PlanningRequest(null, null, horizon, List.of(), calendars, List.of(), resources,
+                List.of(task), List.of(), List.of(), SolverOptions.defaults(), null);
+    }
+
+    private static ResourceRequirement requirement(String role, String resourceId) {
+        return new ResourceRequirement(role,
+                new ResourceSelector(List.of(resourceId), null, null, null, null, null), 1, null);
+    }
+
+    private static Resource resource(String id, String type, String calendarId, Integer maxLoadTicks) {
+        return new Resource(id, type, id, 1, Set.of(), Set.of(), calendarId, List.of(),
+                0.0, 0.0, maxLoadTicks, null, Map.of());
+    }
 
     @Test
     void missingTeacherAndClassAvailabilityUsesWeekdayEightToSeventeenDefault() {
@@ -108,39 +131,5 @@ class PlanPrecheckTest {
         assertEquals(TimetablePlanPrecheckCheckDto.UNIT_COUNT, size.unit());
         assertEquals("PASS", size.severity());
         assertEquals(3L, size.requiredMinutes().longValue()); // teacher + room + class candidates of one lesson
-    }
-
-    private static TimetablePlanPrecheckCheckDto check(PlanPrecheck.Result result, String code) {
-        return result.checks().stream().filter(row -> code.equals(row.code())).findFirst().orElseThrow();
-    }
-
-    private static PlanningRequest request(int durationMinutes, List<Calendar> calendars, Integer teacherMaxTicks) {
-        List<Resource> resources = List.of(
-                resource("teacher:one", "teacher", "teacher-calendar", teacherMaxTicks),
-                resource("class:7A", "class", "class-calendar", null),
-                resource("room:one", "room", null, null));
-        Task task = new Task("lesson-1", "lesson", "Mathematics", durationMinutes, null,
-                1, 0, true, null,
-                List.of(
-                        requirement("teacher", "teacher:one"),
-                        requirement("room", "room:one"),
-                        requirement("class-7A", "class:7A")),
-                null, null, null, List.of(), null, List.of(), null, Set.of("school-lesson"), List.of(),
-                Map.of("subjectCode", "MATH", "subjectName", "Mathematics",
-                        "classLabel", "Class 7A", "classes", List.of("7A")));
-        Horizon horizon = new Horizon(Instant.parse("2026-09-07T00:00:00Z"),
-                Instant.parse("2026-09-14T00:00:00Z"), 60);
-        return new PlanningRequest(null, null, horizon, List.of(), calendars, List.of(), resources,
-                List.of(task), List.of(), List.of(), SolverOptions.defaults(), null);
-    }
-
-    private static ResourceRequirement requirement(String role, String resourceId) {
-        return new ResourceRequirement(role,
-                new ResourceSelector(List.of(resourceId), null, null, null, null, null), 1, null);
-    }
-
-    private static Resource resource(String id, String type, String calendarId, Integer maxLoadTicks) {
-        return new Resource(id, type, id, 1, Set.of(), Set.of(), calendarId, List.of(),
-                0.0, 0.0, maxLoadTicks, null, Map.of());
     }
 }

@@ -1,36 +1,15 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.response.SolveResult;
-import eu.isygoit.dto.request.PlanningRequest;
-import eu.isygoit.dto.request.Preference;
-import eu.isygoit.dto.request.RecurringWindow;
-import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.Task;
-import eu.isygoit.dto.request.TimeWindow;
+import eu.isygoit.dto.request.*;
+import eu.isygoit.dto.request.Calendar;
 import eu.isygoit.dto.response.Assignment;
 import eu.isygoit.dto.response.ResourceAssignment;
-import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.model.TimeTableSlot;
+import eu.isygoit.dto.response.SolveResult;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
+import eu.isygoit.model.TimeTableSlot;
 
-import java.time.Duration;
-import java.time.DayOfWeek;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.TreeSet;
+import java.time.*;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -169,7 +148,9 @@ public final class TimetableQualityService {
         };
     }
 
-    /** Break windows of the class calendar (lunch, recess), empty when the request or the calendar is unknown. */
+    /**
+     * Break windows of the class calendar (lunch, recess), empty when the request or the calendar is unknown.
+     */
     private static List<RecurringWindow> classBreaks(PlanningRequest request, String schoolClass) {
         if (request == null || schoolClass == null || request.resources() == null || request.calendars() == null) {
             return List.of();
@@ -364,11 +345,8 @@ public final class TimetableQualityService {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
-    private record TimeRange(Instant start, Instant end) {
-    }
-
     private static Map<String, Object> preferenceQuality(SolveResult result, PlanningRequest request,
-                                                          String schoolClass) {
+                                                         String schoolClass) {
         if (result == null || result.solution() == null || request == null
                 || request.tasks() == null || request.tasks().isEmpty()) {
             Map<String, Object> unavailable = new LinkedHashMap<>();
@@ -468,5 +446,8 @@ public final class TimetableQualityService {
             value.put("status", tier.status());
             return Collections.unmodifiableMap(value);
         }).collect(Collectors.toUnmodifiableList());
+    }
+
+    private record TimeRange(Instant start, Instant end) {
     }
 }

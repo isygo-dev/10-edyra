@@ -17,8 +17,8 @@ import eu.isygoit.enums.IEnumHealthEventCategory;
 import eu.isygoit.enums.IEnumHealthEventStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
-import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import eu.isygoit.ui.edyra.studio.views.common.StudentPicker;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import eu.isygoit.ui.edyra.studio.views.schoollife.health.HealthView;
 import lombok.extern.slf4j.Slf4j;
 

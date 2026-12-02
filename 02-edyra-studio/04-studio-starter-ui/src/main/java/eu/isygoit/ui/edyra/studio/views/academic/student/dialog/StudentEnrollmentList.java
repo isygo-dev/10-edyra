@@ -19,8 +19,8 @@ import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.studio.views.academic.enrollment.dialog.PaymentList;
-import eu.isygoit.ui.edyra.studio.views.common.StudioEnumTag;
 import eu.isygoit.ui.edyra.studio.views.common.ServiceErrors;
+import eu.isygoit.ui.edyra.studio.views.common.StudioEnumTag;
 
 import java.util.Comparator;
 import java.util.List;

@@ -1,25 +1,14 @@
 package eu.isygoit.service.plan.request;
 
-import eu.isygoit.dto.data.TimeTableConfigurationDto;
 import eu.isygoit.dto.request.Calendar;
 import eu.isygoit.dto.request.RecurringWindow;
 import eu.isygoit.dto.request.params.PreferredWindowsParams;
-import eu.isygoit.model.Room;
-import eu.isygoit.model.RoomAvailabilityPeriod;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.TeacherPlanningProfile;
-import eu.isygoit.model.TeacherWeeklyTimeRule;
-import eu.isygoit.model.TeacherWorkingDay;
+import eu.isygoit.model.*;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public final class CalendarBuilder {
 
@@ -27,7 +16,7 @@ public final class CalendarBuilder {
     }
 
     public static List<RecurringWindow> schoolWindows(Map<DayOfWeek, DayPlan> dayPlans,
-                                                       Set<DayOfWeek> onlyDays) {
+                                                      Set<DayOfWeek> onlyDays) {
         List<RecurringWindow> result = new ArrayList<>();
         dayPlans.forEach((day, plan) -> {
             if (!onlyDays.isEmpty() && !onlyDays.contains(day)) {
@@ -39,7 +28,7 @@ public final class CalendarBuilder {
     }
 
     public static List<RecurringWindow> teacherWindows(TeacherPlanningProfile profile,
-                                                        Map<DayOfWeek, DayPlan> dayPlans) {
+                                                       Map<DayOfWeek, DayPlan> dayPlans) {
         List<RecurringWindow> result = new ArrayList<>();
         for (Map.Entry<DayOfWeek, DayPlan> entry : dayPlans.entrySet()) {
             DayOfWeek day = entry.getKey();
@@ -64,7 +53,7 @@ public final class CalendarBuilder {
     }
 
     public static List<RecurringWindow> roomWindows(Room room, Map<DayOfWeek, DayPlan> dayPlans,
-                                                     SchoolYear year) {
+                                                    SchoolYear year) {
         List<RoomAvailabilityPeriod> periods = room.getAvailabilityPeriods() == null ? List.of()
                 : room.getAvailabilityPeriods().stream()
                 .filter(period -> period != null && period.getDayOfWeek() != null

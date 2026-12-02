@@ -1,16 +1,19 @@
 # P4 — EDYRA Pilot integration and evolution  (priority P1 for 4-1/4-2/4-3, P2 for the rest — executed 5th)
 
 Goal: Pilot exploits the Core properly (light job calls, clear explanations, scenarios, re-optimisation) while all
-school rules stay in the Pilot. Depends on P3 (status/payload split, status event) and P1 (extended `DiagnosticIssue`, `summary`, `compare`).
+school rules stay in the Pilot. Depends on P3 (status/payload split, status event) and P1 (extended `DiagnosticIssue`,
+`summary`, `compare`).
 
 ## 4.1 Current state (verified)
 
 Pilot `03-pilot-starter-parent` `eu.isygoit.service`:
+
 - `TimetablePlanGenerationService` (629 l): `generate(tenant, dto)` (idempotent by `clientRef`, unique per tenant),
   `refresh(tenant, runId)` (polls Plan, applies result → drafts), `retryEssential` (re-submits a reduced "-essential"
   request on FAILED), `applyResult`, `findTimetablesForRun`.
 - `TimetablePlanRequestFactory` (148 l): public compatibility facade over `PlanRequestAssembler` (218 l); generation
-  policy, school-week validation, school resources, requirement tasks, and request diagnostics are separate collaborators.
+  policy, school-week validation, school resources, requirement tasks, and request diagnostics are separate
+  collaborators.
   The request builders remain below 250 lines (`RequirementPlanBuilder`: 207, `SchoolResourceBuilder`: 158,
   `RequestDiagnostics`: 118, `SchoolWeekBuilder`: 97; `TimetableCapacityDiagnostics`: 89).
   `SchoolPlanningData` now bulk-loads class sizes, active subject/level state and labels, room equipment, and equipment
@@ -22,7 +25,8 @@ Pilot `03-pilot-starter-parent` `eu.isygoit.service`:
   `090a90c6de01fb4f4e5c9f2092b4b6cffc8c2073ab169f79c183e664ea4e8a1d`; it characterizes post-refactor output,
   not a pre-refactor baseline. The horizon tick now uses the GCD of schedule boundaries, slot/session durations,
   and teacher load limits. The remaining P4-2 gap is the absent historical/benchmark-corpus serialized comparison.
-- `TimetablePlanDiagnosis` (730 l): i18n explanation of INFEASIBLE/FAILED/no-result (uses `Diagnostics`, group capacity).
+- `TimetablePlanDiagnosis` (730 l): i18n explanation of INFEASIBLE/FAILED/no-result (uses `Diagnostics`, group
+  capacity).
 - `TimetableGroupCapacity` (392 l) — weekly capacity pre-check; `TimetablePlanningService` (1 140 l): validation of a
   timetable, replacement requests/approval, change history, lifecycle.
 - Entities: `TimeTable`, `TimeTableSlot`, `TimeTableConfiguration` (+`DaySchedule`, `Break`), `TimeTablePlanRun`
@@ -35,6 +39,7 @@ Pilot `03-pilot-starter-parent` `eu.isygoit.service`:
 ## 4.2 Work packages
 
 ### P4-1 Cheap, event-light job following (P1)
+
 - Replace the polling `findById` (full payload) with `GET /{id}/status` (P3/P1-1.4). Fields needed by `refresh`:
   `status, resultStatus, errorCode, message, objective, metrics, resultAvailable`.
 - Fetch the result **once**, when `status` becomes terminal and `appliedAt == null`: `GET /{id}/result` (gzip),
@@ -44,10 +49,12 @@ Pilot `03-pilot-starter-parent` `eu.isygoit.service`:
   throttled PROGRESS logs; surface the last one in `/status`).
 - **Event-driven (decision D-P4-1).** Plan side (P3 add-on): after the terminal DB commit in `JobProcessor`
   (`completeSolving`, `markFailedIfSolving`, `markInfeasibleIfSolving`, `completeStopped*`) publish
-  `PlanJobEvent{jobId, tenant, code, clientRef, status, resultStatus, resultAvailable, errorCode, objective}` (JSON, key = job id)
+  `PlanJobEvent{jobId, tenant, code, clientRef, status, resultStatus, resultAvailable, errorCode, objective}` (JSON,
+  key = job id)
   to topic `isygo.plan.jobs.events` (new property `spring.kafka.topics.plan-jobs-events`, producer =
   new `PlanJobEventProducer` reusing `PlanKafkaSender`, fire-and-forget, failures logged only; no outbox). Pilot side:
-  `PlanJobEventConsumer` (Camel route or `@KafkaListener` as the Pilot already does for other topics — copy its pattern),
+  `PlanJobEventConsumer` (Camel route or `@KafkaListener` as the Pilot already does for other topics — copy its
+  pattern),
   group `edyra-pilot-plan-events`; on event: find `TimeTablePlanRun` by `(tenant, planJobId)` (index it), call
   `refresh(tenant, runId)` (status → `GET /{id}/status`, result fetched once only if `SUCCEEDED/…` usable) and
   `applyResult` in one transaction. Idempotent: `appliedAt != null` ⇒ ignore.
@@ -59,8 +66,10 @@ Pilot `03-pilot-starter-parent` `eu.isygoit.service`:
   `clientRef` idempotency.
 
 ### P4-2 Request factory decomposition (P1 maintainability, no behaviour change)
+
 Split `TimetablePlanRequestFactory` into small single-purpose collaborators in package
 `eu.isygoit.service.plan.request` (each pure, input DTO/entities → IR fragment):
+
 ```
 PlanHorizonBuilder          Horizon, tickSeconds (gcd of slot/break/duration minutes), timezone, meta
 SchoolSlotBuilder           createSchoolSlots / splitAroundBreaks (day plans -> Slot list)
@@ -73,6 +82,7 @@ ObjectiveBuilder            tiers: coverage > teacher preferences > compactness 
 LabelCatalog                labels/language for names in diagnostics (subjectLabel, levelLabel, translated(...))
 PlanRequestAssembler        orchestrates the above; the only public entry (`create(tenant, input, mode)`)
 ```
+
 - Data access: **one** read-model loader `SchoolPlanningData` (a single method per aggregate with `IN (...)` queries,
   fetch joins) instead of repository calls from inside the builders (today: `subjectLabel`, `levelLabel`,
   `studentCount`, `roomEquipmentCodesByRoom` hit repositories in loops). Cache per request in a plain object, no
@@ -81,21 +91,25 @@ PlanRequestAssembler        orchestrates the above; the only public entry (`crea
   hack; the mode is a parameter of `ConstraintBuilder`/`ObjectiveBuilder` (which families are hard/soft/omitted).
 
 ### P4-3 Pre-submit validation and user-readable errors (P1)
+
 - Pilot-side `PlanPrecheck` runs **before** calling Plan (cheap, deterministic): weekly capacity per class/teacher/room
   (`TimetableGroupCapacity`), requirements without any eligible teacher/room, teacher availability < required hours,
   room too small, subject/level inactive, duplicated codes. Output = list of `PlanIssue(code, severity, entityKind,
   entityCode, messageKey, args, fixHint, deepLink)`; blocks submission only on ERROR.
-- Then call Plan `POST /validate` (structural report) and merge its `DiagnosticIssue`s (P1-1.3.4), mapping `path`/`related`
+- Then call Plan `POST /validate` (structural report) and merge its `DiagnosticIssue`s (P1-1.3.4), mapping `path`/
+  `related`
   back to business entities through an index built by the factory (`taskId → (requirementId, class, subject)`,
   `resourceId → (teacher|room)`). Keep ids in the IR stable and reversible: `task = "{requirementId}:{classId}:{n}"`,
   `resource = "T{teacherId}" | "R{roomId}" | "C{classId}"`.
-- `TimetablePlanDiagnosis` (730 l) refactor: input = `DiagnosticIssue`/`CoreItem`/`UnassignedTask` + the reverse index; output = the
+- `TimetablePlanDiagnosis` (730 l) refactor: input = `DiagnosticIssue`/`CoreItem`/`UnassignedTask` + the reverse index;
+  output = the
   existing structured text (`first line / # facts / #> corrections`) **and** a JSON form (`PlanIssue[]`) so the UI
   renders links ("open teacher X availability") instead of parsing text. Message bundles stay
   `timetable.plan.diagnosis.*` (en/fr/ar).
 - UI: `PlanErrorMessages` consumes the JSON form; keep text fallback.
 
 ### P4-4 Result application and scenarios (P1)
+
 - `applyResult` creates one draft `TimeTable` per class (existing). Add `TimeTable.scenarioId`,
   `TimeTable.planRunId`, `TimeTable.qualityJson` (tier values, unplanned count, soft-violation counts).
 - Scenario = `TimeTablePlanRun` lineage: `PlanScenarioFeignService` (Core `PlanScenario`, P1-1.5). A "variant"
@@ -108,6 +122,7 @@ PlanRequestAssembler        orchestrates the above; the only public entry (`crea
   (who/when/scenario/run/diff vs previous published) → history of publications and before/after comparison.
 
 ### P4-5 Locked lessons, preserved assignments, local re-optimisation (P2)
+
 - Entity flag `TimeTableSlot.locked` (+`lockedBy`, `lockedAt`) and `TimeTableSlot.source {SOLVER, MANUAL}`.
 - Factory mode `REOPTIMIZE(runId)`: locked/published slots become `Task.pin {start, resourceIds}`
   (Core `FixedAssignmentFamily`); other slots of the selected scope (class set / teacher / day range) are free;
@@ -118,17 +133,20 @@ PlanRequestAssembler        orchestrates the above; the only public entry (`crea
 - Needs Core `POST /{id}/solve-again` (P1-1.4).
 
 ### P4-6 Unplanned lessons explanation and conflict visualisation (P2)
+
 - Core `SolveResult.unplanned[] {taskId, reasons[]}` (`UnselectedReasoner` in `solver/check`) → Pilot maps to
   "lesson X of class Y could not be placed because: no teacher available / room capacity / teacher max load".
 - Store as `TimeTablePlanRun.unplannedJson`; UI list with a "fix" deep link (opens teacher profile / room availability /
   requirement). Conflict view = `TimetableConflictDto` already exists; fill from solver check + school validation.
 
 ### P4-7 Quality analysis (P3)
+
 - `TimetableQualityService`: gaps per class/teacher, daily load balance, subject spread over the week, room utilisation
   (`RoomUtilizationService` exists), preference satisfaction rate; computed on the persisted slots (pure SQL/Java),
   exposed in `TimeTableDto.quality` and the KPI catalog (`DashboardKpiCatalog`).
 
 ### P4-8 Network and load-time reductions (P2)
+
 - One Feign call to submit (`submit`), one to `/status`, one to `/result`. Enable Feign response compression
   (`feign.compression.response.enabled=true`) and request compression for the large submit
   (`feign.compression.request.enabled`, `min-request-size=2048`).
@@ -140,11 +158,13 @@ PlanRequestAssembler        orchestrates the above; the only public entry (`crea
 - UI: `TimetablePlanResultsPanel` reads the run summary only; timetable grids are lazy by class.
 
 ## 4.3 Boundaries to keep
+
 - Core never learns "class/teacher/subject": they are `typeId`/`role` strings chosen by the Pilot factory.
 - School rules (levels, equipment, teaching hours rules, replacement workflow, publication) stay in Pilot.
 - The Pilot never imports `eu.isygoit.solver.*`; it uses only `02-plan-shared` DTOs and `PlanJobServiceApi`.
 
 ## 4.4 Files
+
 - New (Pilot): `service/plan/request/*` (above), `SchoolPlanningData`, `PlanPrecheck`, `PlanIssue`,
   `TimetableQualityService`, `PublicationRecord` entity/repo/service, `PlanScenarioFeignService`, plan-event consumer.
 - Modified: `TimetablePlanGenerationService` (status/result split, scenarios, modes), `TimetablePlanDiagnosis`,
@@ -153,6 +173,7 @@ PlanRequestAssembler        orchestrates the above; the only public entry (`crea
 - Docs: `docs/applications/edyra/{integration,request-mapping,diagnosis,publication}.md`.
 
 ## 4.5 Acceptance
+
 - Poll cost: no call returns more than a few KB while the job runs; result fetched once.
 - `TimetablePlanRequestFactory` no longer exists as a god class; each builder < ~250 lines, same IR output for the
   same input (diff of serialized IR on the benchmark inputs is empty in FULL mode).

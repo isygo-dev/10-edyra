@@ -12,16 +12,8 @@ import eu.isygoit.model.TeacherPlanningProfile;
 import eu.isygoit.model.TeacherWeeklyTimeRule;
 import eu.isygoit.model.TeachingRequirement;
 
-import java.time.Duration;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.time.*;
+import java.util.*;
 
 public final class ConstraintBuilder {
 
@@ -31,7 +23,7 @@ public final class ConstraintBuilder {
     }
 
     public static void addPairConstraints(TeachingRequirement requirement, SchoolClass schoolClass, String pairTag,
-                                         List<Constraint> constraints, boolean simplified, boolean strict) {
+                                          List<Constraint> constraints, boolean simplified, boolean strict) {
         String suffix = safeId(requirement.getCode()) + "-" + safeId(schoolClass.getCode());
         if (requirement.getMaxSessionsPerDay() != null) {
             constraints.add(new Constraint(

@@ -1,12 +1,7 @@
 package eu.isygoit.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import eu.isygoit.dto.data.PlanJobStatusDto;
-import eu.isygoit.dto.data.PlanJobDto;
-import eu.isygoit.dto.data.PlanScenarioCreateRequest;
-import eu.isygoit.dto.data.PlanScenarioDto;
-import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
-import eu.isygoit.dto.data.TimeTablePlanRunDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.dto.request.PlanningMeta;
 import eu.isygoit.dto.request.PlanningRequest;
 import eu.isygoit.dto.response.ValidationReportDto;
@@ -51,14 +46,12 @@ class TimetablePlanGenerationServiceTest {
             String key = invocation.getArgument(0);
             Locale locale = invocation.getArgument(1);
             return switch (key) {
-                case "timetable.plan.generation.validation.summary" ->
-                        "localized-summary-" + locale.getLanguage();
+                case "timetable.plan.generation.validation.summary" -> "localized-summary-" + locale.getLanguage();
                 case "timetable.plan.generation.validation.errorPrefix" ->
                         "localized-error-{0}-" + locale.getLanguage();
                 case "timetable.plan.generation.validation.issue.unknownReference" ->
                         "localized-unknown-reference-" + locale.getLanguage();
-                case "timetable.plan.generation.validation.howToFix" ->
-                        "localized-how-to-fix-" + locale.getLanguage();
+                case "timetable.plan.generation.validation.howToFix" -> "localized-how-to-fix-" + locale.getLanguage();
                 default -> key;
             };
         });

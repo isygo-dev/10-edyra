@@ -31,10 +31,10 @@ public class EdyraStudioMainView extends ManagementVerticalView implements HasDy
 
     @Autowired
     public EdyraStudioMainView(DashboardStatsServiceApi dashboardStatsService,
-                              StudentFacadeServiceApi studentService,
-                              DailyBriefServiceApi dailyBriefService,
-                              StaffFacadeServiceApi staffService,
-                              RecipientGroupServiceApi recipientGroupService) {
+                               StudentFacadeServiceApi studentService,
+                               DailyBriefServiceApi dailyBriefService,
+                               StaffFacadeServiceApi staffService,
+                               RecipientGroupServiceApi recipientGroupService) {
         this.ui = UI.getCurrent();
 
         ui.getPushConfiguration().setPushMode(com.vaadin.flow.shared.communication.PushMode.AUTOMATIC);

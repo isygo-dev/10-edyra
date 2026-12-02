@@ -4,32 +4,24 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
-import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
-import eu.isygoit.dto.data.PlanIssue;
-import eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto;
-import eu.isygoit.dto.data.TimetablePlanRequestSummaryDto;
-import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
-import eu.isygoit.dto.data.TimetablePlanPrecheckDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.i18n.I18n;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.util.StringUtils;
 
 import java.text.NumberFormat;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 
 @Slf4j
 final class TimetablePlanPrecheckDialog extends Dialog {
@@ -39,13 +31,13 @@ final class TimetablePlanPrecheckDialog extends Dialog {
     private final Paragraph status = new Paragraph();
     private final Paragraph counts = new Paragraph();
     private final Checkbox problemsOnly = new Checkbox(I18n.t("timetable.plan.precheck.problemsOnly"));
-    private List<TimetablePlanPrecheckCheckDto> allChecks = List.of();
     private final VerticalLayout issues = new VerticalLayout();
     private final Grid<TimetablePlanPrecheckCheckDto> checks = new Grid<TimetablePlanPrecheckCheckDto>();
     private final Grid<SummaryRow> requestSummary = new Grid<SummaryRow>();
     private final H4 checksTitle = new H4(I18n.t("timetable.plan.precheck.checks.title"));
     private final H4 requestSummaryTitle = new H4(I18n.t("timetable.plan.precheck.summary.title"));
     private final Button checkButton = new Button(I18n.t("timetable.plan.precheck.action"));
+    private List<TimetablePlanPrecheckCheckDto> allChecks = List.of();
 
     TimetablePlanPrecheckDialog(TimeTableServiceApi timetableService, String schoolYear) {
         this.timetableService = timetableService;
@@ -98,6 +90,116 @@ final class TimetablePlanPrecheckDialog extends Dialog {
                 new Paragraph(I18n.t("timetable.plan.precheck.capacity.disclaimer")),
                 issues));
         getFooter().add(new HorizontalLayout(close, checkButton));
+    }
+
+    private static List<SummaryRow> summaryRows(TimetablePlanRequestSummaryDto summary) {
+        List<SummaryRow> rows = new ArrayList<>();
+        rows.add(row("schoolYear", Objects.toString(summary.schoolYear(), "—")));
+        rows.add(row("timezone", Objects.toString(summary.timezone(), "—")));
+        rows.add(row("horizon", summary.horizonStart() + " → " + summary.horizonEnd()));
+        rows.add(row("tickSeconds", I18n.t("timetable.plan.precheck.summary.seconds", summary.tickSeconds())));
+        rows.add(row("classes", String.valueOf(summary.classCount())));
+        rows.add(row("teachers", String.valueOf(summary.teacherCount())));
+        rows.add(row("rooms", String.valueOf(summary.roomCount())));
+        rows.add(row("resources", String.valueOf(summary.resourceCount())));
+        rows.add(row("tasks", String.valueOf(summary.taskCount())));
+        rows.add(row("slots", String.valueOf(summary.slotCount())));
+        rows.add(row("constraints", String.valueOf(summary.constraintCount())));
+        rows.add(row("objectives", String.valueOf(summary.objectiveCount())));
+        rows.add(row("teachingDemand", formatMinutes(summary.requiredTeachingMinutes())));
+        rows.add(row("teacherCapacity", formatMinutes(summary.teacherWeeklyCapacityMinutes())));
+        rows.add(row("classCapacity", formatMinutes(summary.classWeeklyCapacityMinutes())));
+        rows.add(row("roomCapacity", formatMinutes(summary.roomWeeklyCapacityMinutes())));
+        rows.add(row("solverEngine", translateEnum("engine", summary.solverEngine())));
+        rows.add(row("solverProfile", translateEnum("profile", summary.solverProfile())));
+        rows.add(row("feasibilityMode", translateEnum("feasibility", summary.feasibilityMode())));
+        rows.add(row("maxTime", I18n.t("timetable.plan.precheck.summary.seconds", summary.maxTimeSeconds())));
+        rows.add(row("workers", String.valueOf(summary.workerCount())));
+        rows.add(row("gapTolerance", percent(summary.gapTolerance())));
+        rows.add(row("deterministic", I18n.t(Boolean.TRUE.equals(summary.deterministic())
+                ? "timetable.plan.precheck.summary.yes" : "timetable.plan.precheck.summary.no")));
+        return rows;
+    }
+
+    private static SummaryRow row(String key, String value) {
+        return new SummaryRow("timetable.plan.precheck.summary." + key, value);
+    }
+
+    private static String formatMinutes(Long minutes) {
+        if (minutes == null) {
+            return I18n.t("timetable.plan.precheck.summary.notCalculated");
+        }
+        return I18n.t("timetable.plan.precheck.summary.duration", minutes / 60, minutes % 60);
+    }
+
+    private static int severityRank(String severity) {
+        return switch (Objects.toString(severity, "")) {
+            case "ERROR" -> 0;
+            case "WARNING" -> 1;
+            default -> 2;
+        };
+    }
+
+    private static Span statusBadge(String severity) {
+        String value = Objects.toString(severity, "WARNING").toUpperCase(Locale.ROOT);
+        Span badge = new Span(I18n.t("timetable.plan.precheck.status." + value.toLowerCase(Locale.ROOT)));
+        badge.getElement().getThemeList().add("badge " + switch (value) {
+            case "ERROR" -> "error";
+            case "PASS" -> "success";
+            default -> "contrast";
+        });
+        return badge;
+    }
+
+    private static boolean countUnit(TimetablePlanPrecheckCheckDto row) {
+        return TimetablePlanPrecheckCheckDto.UNIT_COUNT.equals(row.unit());
+    }
+
+    private static String formatValue(TimetablePlanPrecheckCheckDto row, Long value) {
+        if (!countUnit(row)) {
+            return formatMinutes(value);
+        }
+        if (value == null) {
+            return "—";
+        }
+        return NumberFormat.getIntegerInstance(LocaleContextHolder.getLocale()).format(value);
+    }
+
+    private static String formatGap(TimetablePlanPrecheckCheckDto row) {
+        Long required = row.requiredMinutes();
+        Long available = row.availableMinutes();
+        if ("PASS".equals(row.severity()) || countUnit(row) && "WARNING".equals(row.severity())) {
+            return "—"; // nothing is short: a dash instead of a misleading "0 h 0 min"
+        }
+        if (required == null || available == null) {
+            return countUnit(row) ? "—" : I18n.t("timetable.plan.precheck.summary.notCalculated");
+        }
+        return formatValue(row, Math.max(0, required - available));
+    }
+
+    private static String percent(Double value) {
+        if (value == null) {
+            return I18n.t("timetable.plan.precheck.summary.notCalculated");
+        }
+        NumberFormat format = NumberFormat.getPercentInstance(LocaleContextHolder.getLocale());
+        format.setMaximumFractionDigits(2);
+        return format.format(value);
+    }
+
+    private static String translateEnum(String group, String value) {
+        String enumValue = Objects.toString(value, "");
+        String key = "timetable.plan.precheck.summary." + group + "."
+                + enumValue.toLowerCase(Locale.ROOT);
+        String translated = I18n.t(key);
+        return translated.equals(key) ? enumValue : translated;
+    }
+
+    private static String translate(String keyOrText) {
+        if (!StringUtils.hasText(keyOrText)) {
+            return "";
+        }
+        String translated = I18n.t(keyOrText);
+        return translated.equals(keyOrText) ? keyOrText : translated;
     }
 
     private void check() {
@@ -194,121 +296,11 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         }
     }
 
-    private static List<SummaryRow> summaryRows(TimetablePlanRequestSummaryDto summary) {
-        List<SummaryRow> rows = new ArrayList<>();
-        rows.add(row("schoolYear", Objects.toString(summary.schoolYear(), "—")));
-        rows.add(row("timezone", Objects.toString(summary.timezone(), "—")));
-        rows.add(row("horizon", summary.horizonStart() + " → " + summary.horizonEnd()));
-        rows.add(row("tickSeconds", I18n.t("timetable.plan.precheck.summary.seconds", summary.tickSeconds())));
-        rows.add(row("classes", String.valueOf(summary.classCount())));
-        rows.add(row("teachers", String.valueOf(summary.teacherCount())));
-        rows.add(row("rooms", String.valueOf(summary.roomCount())));
-        rows.add(row("resources", String.valueOf(summary.resourceCount())));
-        rows.add(row("tasks", String.valueOf(summary.taskCount())));
-        rows.add(row("slots", String.valueOf(summary.slotCount())));
-        rows.add(row("constraints", String.valueOf(summary.constraintCount())));
-        rows.add(row("objectives", String.valueOf(summary.objectiveCount())));
-        rows.add(row("teachingDemand", formatMinutes(summary.requiredTeachingMinutes())));
-        rows.add(row("teacherCapacity", formatMinutes(summary.teacherWeeklyCapacityMinutes())));
-        rows.add(row("classCapacity", formatMinutes(summary.classWeeklyCapacityMinutes())));
-        rows.add(row("roomCapacity", formatMinutes(summary.roomWeeklyCapacityMinutes())));
-        rows.add(row("solverEngine", translateEnum("engine", summary.solverEngine())));
-        rows.add(row("solverProfile", translateEnum("profile", summary.solverProfile())));
-        rows.add(row("feasibilityMode", translateEnum("feasibility", summary.feasibilityMode())));
-        rows.add(row("maxTime", I18n.t("timetable.plan.precheck.summary.seconds", summary.maxTimeSeconds())));
-        rows.add(row("workers", String.valueOf(summary.workerCount())));
-        rows.add(row("gapTolerance", percent(summary.gapTolerance())));
-        rows.add(row("deterministic", I18n.t(Boolean.TRUE.equals(summary.deterministic())
-                ? "timetable.plan.precheck.summary.yes" : "timetable.plan.precheck.summary.no")));
-        return rows;
-    }
-
-    private static SummaryRow row(String key, String value) {
-        return new SummaryRow("timetable.plan.precheck.summary." + key, value);
-    }
-
-    private static String formatMinutes(Long minutes) {
-        if (minutes == null) {
-            return I18n.t("timetable.plan.precheck.summary.notCalculated");
-        }
-        return I18n.t("timetable.plan.precheck.summary.duration", minutes / 60, minutes % 60);
-    }
-
     private void applyCheckFilter() {
         boolean onlyProblems = problemsOnly.isVisible() && Boolean.TRUE.equals(problemsOnly.getValue());
         checks.setItems(onlyProblems
                 ? allChecks.stream().filter(row -> !"PASS".equals(row.severity())).toList()
                 : allChecks);
-    }
-
-    private static int severityRank(String severity) {
-        return switch (Objects.toString(severity, "")) {
-            case "ERROR" -> 0;
-            case "WARNING" -> 1;
-            default -> 2;
-        };
-    }
-
-    private static Span statusBadge(String severity) {
-        String value = Objects.toString(severity, "WARNING").toUpperCase(Locale.ROOT);
-        Span badge = new Span(I18n.t("timetable.plan.precheck.status." + value.toLowerCase(Locale.ROOT)));
-        badge.getElement().getThemeList().add("badge " + switch (value) {
-            case "ERROR" -> "error";
-            case "PASS" -> "success";
-            default -> "contrast";
-        });
-        return badge;
-    }
-
-    private static boolean countUnit(TimetablePlanPrecheckCheckDto row) {
-        return TimetablePlanPrecheckCheckDto.UNIT_COUNT.equals(row.unit());
-    }
-
-    private static String formatValue(TimetablePlanPrecheckCheckDto row, Long value) {
-        if (!countUnit(row)) {
-            return formatMinutes(value);
-        }
-        if (value == null) {
-            return "—";
-        }
-        return NumberFormat.getIntegerInstance(LocaleContextHolder.getLocale()).format(value);
-    }
-
-    private static String formatGap(TimetablePlanPrecheckCheckDto row) {
-        Long required = row.requiredMinutes();
-        Long available = row.availableMinutes();
-        if ("PASS".equals(row.severity()) || countUnit(row) && "WARNING".equals(row.severity())) {
-            return "—"; // nothing is short: a dash instead of a misleading "0 h 0 min"
-        }
-        if (required == null || available == null) {
-            return countUnit(row) ? "—" : I18n.t("timetable.plan.precheck.summary.notCalculated");
-        }
-        return formatValue(row, Math.max(0, required - available));
-    }
-
-    private static String percent(Double value) {
-        if (value == null) {
-            return I18n.t("timetable.plan.precheck.summary.notCalculated");
-        }
-        NumberFormat format = NumberFormat.getPercentInstance(LocaleContextHolder.getLocale());
-        format.setMaximumFractionDigits(2);
-        return format.format(value);
-    }
-
-    private static String translateEnum(String group, String value) {
-        String enumValue = Objects.toString(value, "");
-        String key = "timetable.plan.precheck.summary." + group + "."
-                + enumValue.toLowerCase(Locale.ROOT);
-        String translated = I18n.t(key);
-        return translated.equals(key) ? enumValue : translated;
-    }
-
-    private static String translate(String keyOrText) {
-        if (!StringUtils.hasText(keyOrText)) {
-            return "";
-        }
-        String translated = I18n.t(keyOrText);
-        return translated.equals(keyOrText) ? keyOrText : translated;
     }
 
     private record SummaryRow(String labelKey, String value) {

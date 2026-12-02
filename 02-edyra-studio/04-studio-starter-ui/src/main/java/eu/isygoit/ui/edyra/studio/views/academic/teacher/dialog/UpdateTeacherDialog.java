@@ -4,14 +4,11 @@ import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.dto.data.StaffDto;
-import eu.isygoit.dto.data.StaffMinDto;
 import eu.isygoit.dto.data.TeacherDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.studio.views.academic.teacher.TeacherView;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
-
-import java.util.List;
 
 /**
  * Edits the linked staff record and teacher record in one dialog.

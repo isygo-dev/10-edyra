@@ -1,11 +1,7 @@
 package eu.isygoit.service;
 
+import eu.isygoit.dto.request.*;
 import eu.isygoit.dto.request.Calendar;
-import eu.isygoit.dto.request.Constraint;
-import eu.isygoit.dto.request.Horizon;
-import eu.isygoit.dto.request.Resource;
-import eu.isygoit.dto.request.Slot;
-import eu.isygoit.dto.request.Task;
 import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.service.plan.request.LabelCatalog;
 import eu.isygoit.service.plan.request.RequestDiagnostics;
@@ -13,12 +9,7 @@ import eu.isygoit.service.plan.request.SchoolPlanningData;
 import org.springframework.http.HttpStatus;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.TreeMap;
+import java.util.*;
 
 public final class TimetableCapacityDiagnostics {
 
@@ -29,10 +20,10 @@ public final class TimetableCapacityDiagnostics {
     }
 
     public static List<TimetablePlanException> capacityProblems(SchoolPlanningData.Snapshot planningData,
-                                                                  Horizon horizon, List<Slot> slots,
-                                                                  List<Calendar> calendars, List<Resource> resources,
-                                                                  List<Task> tasks, List<Constraint> constraints,
-                                                                  LabelCatalog labels) {
+                                                                Horizon horizon, List<Slot> slots,
+                                                                List<Calendar> calendars, List<Resource> resources,
+                                                                List<Task> tasks, List<Constraint> constraints,
+                                                                LabelCatalog labels) {
         List<TimetableGroupCapacity.Shortage> shortages = TimetableGroupCapacity.find(
                 horizon, slots, calendars, resources, tasks, constraints);
         if (shortages.isEmpty()) {

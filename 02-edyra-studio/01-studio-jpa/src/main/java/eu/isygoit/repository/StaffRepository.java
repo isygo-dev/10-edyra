@@ -1,6 +1,5 @@
 package eu.isygoit.repository;
 
-import eu.isygoit.enums.IEnumStaffRole;
 import eu.isygoit.model.Staff;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;

@@ -1,7 +1,6 @@
 package eu.isygoit.ui.edyra.studio.views.schoollife.canteen;
 
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
@@ -16,7 +15,6 @@ import eu.isygoit.dto.data.CanteenMenuMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
-import eu.isygoit.ui.edyra.studio.views.schoollife.SchoolLifeRecordCard;
 import eu.isygoit.ui.edyra.studio.views.schoollife.SchoolLifeViewSupport;
 import eu.isygoit.ui.edyra.studio.views.schoollife.canteen.card.CanteenMenuCard;
 import eu.isygoit.ui.edyra.studio.views.schoollife.canteen.dialog.CanteenMenuDialog;
@@ -25,7 +23,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 
 @Slf4j

@@ -1,12 +1,6 @@
 package eu.isygoit.service.plan.request;
 
-import eu.isygoit.dto.request.InitialAssignment;
-import eu.isygoit.dto.request.InitialSolution;
-import eu.isygoit.dto.request.PrecedenceRef;
-import eu.isygoit.dto.request.ResourceRequirement;
-import eu.isygoit.dto.request.ResourceSelector;
-import eu.isygoit.dto.request.Slot;
-import eu.isygoit.dto.request.Task;
+import eu.isygoit.dto.request.*;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -14,15 +8,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class GreedyHintBuilderTest {
 
     private static final Instant BASE = Instant.parse("2026-09-07T08:00:00Z");
+    private final List<Slot> slots = List.of(slot("s0", 0), slot("s1", 1), slot("s2", 2));
 
     private static Slot slot(String id, int hourOffset) {
         Instant start = BASE.plusSeconds(hourOffset * 3600L);
@@ -41,8 +32,6 @@ class GreedyHintBuilderTest {
                 null, null, null, List.of("s0", "s1", "s2"), null, predecessors, null,
                 Set.of("school-lesson", "pair-class-7A"), List.of(), Map.of());
     }
-
-    private final List<Slot> slots = List.of(slot("s0", 0), slot("s1", 1), slot("s2", 2));
 
     @Test
     void sameClassLessonsGetDifferentSlotsAndResourcesAreNamed() {

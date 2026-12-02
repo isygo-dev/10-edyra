@@ -2,32 +2,12 @@ package eu.isygoit.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import eu.isygoit.dto.data.PlanJobDto;
-import eu.isygoit.dto.data.PlanJobStatusDto;
-import eu.isygoit.dto.data.PlanIssue;
-import eu.isygoit.dto.data.PlanRunUnplannedTaskDto;
-import eu.isygoit.dto.data.PlanScenarioCreateRequest;
-import eu.isygoit.dto.data.PlanScenarioDto;
-import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
-import eu.isygoit.dto.data.TimeTablePlanRunDto;
-import eu.isygoit.dto.data.TimetablePlanComparisonDto;
-import eu.isygoit.dto.data.TimetablePlanPrecheckDto;
-import eu.isygoit.dto.data.TimetableReoptimizationRequestDto;
-import eu.isygoit.dto.request.InitialAssignment;
-import eu.isygoit.dto.request.PlanningRequest;
-import eu.isygoit.dto.request.SolveAgainRequest;
-import eu.isygoit.dto.request.Task;
+import eu.isygoit.dto.data.*;
+import eu.isygoit.dto.request.*;
 import eu.isygoit.dto.request.Resource;
+import eu.isygoit.dto.response.*;
 import eu.isygoit.dto.response.Assignment;
-import eu.isygoit.dto.response.ResourceAssignment;
-import eu.isygoit.dto.response.ScenarioComparison;
-import eu.isygoit.dto.response.SolveResult;
-import eu.isygoit.dto.response.ValidationReportDto;
-import eu.isygoit.enums.IEnumJobStatusCode;
-import eu.isygoit.enums.IEnumSolverStatus;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
-import eu.isygoit.enums.IEnumTimetableStatus;
-import eu.isygoit.enums.TimetableSlotSource;
+import eu.isygoit.enums.*;
 import eu.isygoit.exception.TimetablePlanException;
 import eu.isygoit.i18n.service.LocaleService;
 import eu.isygoit.model.*;
@@ -37,8 +17,8 @@ import eu.isygoit.service.impl.TimeTableService;
 import eu.isygoit.service.plan.request.PlanMode;
 import eu.isygoit.service.plan.request.PlanPrecheck;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -47,8 +27,8 @@ import org.springframework.util.StringUtils;
 
 import java.text.MessageFormat;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -65,6 +45,8 @@ public class TimetablePlanGenerationService {
     private static final String ROOM_ROLE = "room";
     private static final int LOG_MESSAGE_LENGTH = 300;
     private static final long UI_STATUS_REFRESH_INTERVAL_NANOS = TimeUnit.SECONDS.toNanos(2);
+    private static final int MAX_APPLY_ATTEMPTS = 3;
+    private static final long ACTIVE_RUN_WINDOW_HOURS = 2;
     private final TimeTablePlanRunRepository runRepository;
     private final SchoolYearRepository schoolYearRepository;
     private final SchoolClassRepository schoolClassRepository;
@@ -79,12 +61,14 @@ public class TimetablePlanGenerationService {
     private final LocaleService localeService;
     private final PlanPrecheck planPrecheck;
     private final Map<RunKey, Long> lastUiStatusFetch = new ConcurrentHashMap<>();
-    /** Short transaction around the apply step of {@link #refresh}; null (tests) runs it without one. */
-    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
-    /** Consecutive failed attempts to apply a Plan result, per run (bounds the refresh retry loop). */
+    /**
+     * Consecutive failed attempts to apply a Plan result, per run (bounds the refresh retry loop).
+     */
     private final Map<RunKey, Integer> applyFailures = new ConcurrentHashMap<>();
-    private static final int MAX_APPLY_ATTEMPTS = 3;
-    private static final long ACTIVE_RUN_WINDOW_HOURS = 2;
+    /**
+     * Short transaction around the apply step of {@link #refresh}; null (tests) runs it without one.
+     */
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
 
     @Autowired
     public TimetablePlanGenerationService(TimeTablePlanRunRepository runRepository,
@@ -132,49 +116,6 @@ public class TimetablePlanGenerationService {
                 objectMapper, localeService, new PlanPrecheck());
     }
 
-    @Autowired(required = false)
-    void setTransactionManager(org.springframework.transaction.PlatformTransactionManager transactionManager) {
-        this.transactionTemplate = transactionManager == null
-                ? null : new org.springframework.transaction.support.TransactionTemplate(transactionManager);
-    }
-
-    private List<Map<String, Object>> toJsonList(List<?> values) {
-        if (values == null || values.isEmpty()) {
-            return List.of();
-        }
-        try {
-            return objectMapper.convertValue(values, new TypeReference<>() {
-            });
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalStateException("Could not convert unplanned task data to JSON", exception);
-        }
-    }
-
-    private List<PlanRunUnplannedTaskDto> unplannedTasks(TimeTablePlanRun run) {
-        if (run.getUnplannedJson() == null) {
-            return List.of();
-        }
-        return run.getUnplannedJson().stream().map(item -> {
-            Object related = item.get("related");
-            List<String> relatedRefs = related instanceof List<?> refs
-                    ? refs.stream().map(ref -> {
-                        if (ref instanceof Map<?, ?> entityRef) {
-                            return Objects.toString(entityRef.get("kind"), "entity") + ":"
-                                    + Objects.toString(entityRef.get("id"), "");
-                        }
-                        return Objects.toString(ref, "");
-                    }).filter(StringUtils::hasText).toList()
-                    : List.of();
-            return new PlanRunUnplannedTaskDto(
-                    Objects.toString(item.get("taskId"), null),
-                    Objects.toString(item.get("reasonCode"), null),
-                    Objects.toString(item.get("reason"), null),
-                    Objects.toString(item.get("suggestion"), null),
-                    item.get("forgonePrize") instanceof Number number ? number.longValue() : 0L,
-                    relatedRefs);
-        }).toList();
-    }
-
     /**
      * One line for the logs: what identifies the job and where it stands, never its request or result.
      */
@@ -220,6 +161,49 @@ public class TimetablePlanGenerationService {
 
     private static int size(List<?> list) {
         return list == null ? 0 : list.size();
+    }
+
+    @Autowired(required = false)
+    void setTransactionManager(org.springframework.transaction.PlatformTransactionManager transactionManager) {
+        this.transactionTemplate = transactionManager == null
+                ? null : new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+    }
+
+    private List<Map<String, Object>> toJsonList(List<?> values) {
+        if (values == null || values.isEmpty()) {
+            return List.of();
+        }
+        try {
+            return objectMapper.convertValue(values, new TypeReference<>() {
+            });
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException("Could not convert unplanned task data to JSON", exception);
+        }
+    }
+
+    private List<PlanRunUnplannedTaskDto> unplannedTasks(TimeTablePlanRun run) {
+        if (run.getUnplannedJson() == null) {
+            return List.of();
+        }
+        return run.getUnplannedJson().stream().map(item -> {
+            Object related = item.get("related");
+            List<String> relatedRefs = related instanceof List<?> refs
+                    ? refs.stream().map(ref -> {
+                if (ref instanceof Map<?, ?> entityRef) {
+                    return Objects.toString(entityRef.get("kind"), "entity") + ":"
+                            + Objects.toString(entityRef.get("id"), "");
+                }
+                return Objects.toString(ref, "");
+            }).filter(StringUtils::hasText).toList()
+                    : List.of();
+            return new PlanRunUnplannedTaskDto(
+                    Objects.toString(item.get("taskId"), null),
+                    Objects.toString(item.get("reasonCode"), null),
+                    Objects.toString(item.get("reason"), null),
+                    Objects.toString(item.get("suggestion"), null),
+                    item.get("forgonePrize") instanceof Number number ? number.longValue() : 0L,
+                    relatedRefs);
+        }).toList();
     }
 
     @Transactional(readOnly = true)
@@ -509,10 +493,6 @@ public class TimetablePlanGenerationService {
         return new Prefetched(jobId, response, result, request);
     }
 
-    private record Prefetched(Long planJobId, ResponseEntity<PlanJobStatusDto> status, SolveResult result,
-                              PlanningRequest request) {
-    }
-
     private TimeTablePlanRunDto refreshLocked(String tenant, Long runId, Prefetched prefetched) {
         TimeTablePlanRun run = runRepository.lockByTenantAndId(tenant, runId)
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
@@ -728,9 +708,6 @@ public class TimetablePlanGenerationService {
         } catch (IllegalArgumentException exception) {
             throw new IllegalStateException("Could not deserialize timetable plan progress", exception);
         }
-    }
-
-    private record RunKey(String tenant, Long runId) {
     }
 
     @Transactional(readOnly = true)
@@ -1165,9 +1142,9 @@ public class TimetablePlanGenerationService {
         run.setAppliedAt(Instant.now());
         run.setMessage(simplifiedRetry(run)
                 ? explain(() -> diagnosis.simplifiedDone(),
-                        message("timetable.plan.diagnosis.simplified.done"))
+                message("timetable.plan.diagnosis.simplified.done"))
                 : explain(() -> diagnosis.relaxed(job, result),
-                        message("timetable.plan.generation.applied")));
+                message("timetable.plan.generation.applied")));
     }
 
     private String resourceCode(Assignment assignment, String role, String prefix) {
@@ -1314,5 +1291,12 @@ public class TimetablePlanGenerationService {
                 .parentRunId(run.getParentRunId())
                 .unplannedTasks(unplannedTasks(run))
                 .build();
+    }
+
+    private record Prefetched(Long planJobId, ResponseEntity<PlanJobStatusDto> status, SolveResult result,
+                              PlanningRequest request) {
+    }
+
+    private record RunKey(String tenant, Long runId) {
     }
 }

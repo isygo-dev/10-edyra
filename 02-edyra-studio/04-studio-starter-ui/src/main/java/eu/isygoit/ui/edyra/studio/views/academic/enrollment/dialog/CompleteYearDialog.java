@@ -8,8 +8,8 @@ import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 import eu.isygoit.ui.common.notification.AppNotifications;
-import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import eu.isygoit.ui.edyra.studio.views.common.ServiceErrors;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 
 import java.util.Collections;
 import java.util.List;

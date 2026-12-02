@@ -19,7 +19,6 @@ import com.vaadin.flow.component.tabs.TabSheet;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.provider.DataProvider;
-import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.api.*;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumEventCategory;

@@ -34,7 +34,7 @@ public class StaffService
 
     @Override
     public List<Staff> findAllTeacherList(String tenant, boolean notLinked) {
-        if(notLinked) {
+        if (notLinked) {
             return repository().findAllTeacherNoltLinked(tenant);
         }
         return repository().findAllTeacher(tenant);

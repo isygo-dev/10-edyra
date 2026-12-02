@@ -63,6 +63,66 @@ public class CanteenMenuDialog {
 
     // ------------------------------------------------------------------ entry
 
+    private static void updateDayHighlight(Map<DayOfWeek, Button> dayButtons, LocalDate selectedDate) {
+        DayOfWeek selected = selectedDate == null ? null : selectedDate.getDayOfWeek();
+        dayButtons.forEach((day, button) -> {
+            if (day == selected) {
+                button.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            } else {
+                button.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            }
+        });
+    }
+
+    // ------------------------------------------------------------- edit form
+
+    private static LocalDate resolveInitialDate(CanteenMenuDto original) {
+        if (original != null && original.getMealDate() != null) {
+            return original.getMealDate();
+        }
+        return LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
+    // ----------------------------------------------------------- create form
+
+    private static LocalDate mondayOf(LocalDate date) {
+        return date == null ? null : date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+    }
+
+    // --------------------------------------------------------------- details
+
+    private static String formatWeekTitle(LocalDate date) {
+        if (date == null) return "";
+        int week = date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
+        int year = date.get(IsoFields.WEEK_BASED_YEAR);
+        return String.format("WEEK%02d-%d", week, year);
+    }
+
+    // ---------------------------------------------------------------- delete
+
+    private static String formatMealDate(LocalDate date) {
+        if (date == null) return null;
+        String dayName = I18n.t("canteen.menu.day." + date.getDayOfWeek().name().toLowerCase());
+        return dayName + " · " + date;
+    }
+
+    // ============================================================= helpers
+
+    private static CanteenMenuDto newMenu() {
+        return newMenuForDate(LocalDate.now()
+                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)));
+    }
+
+    private static CanteenMenuDto newMenuForDate(LocalDate date) {
+        CanteenMenuDto dto = new CanteenMenuDto();
+        dto.setMealDate(date);
+        dto.setTitle(formatWeekTitle(date));
+        dto.setPrice(BigDecimal.ZERO);
+        dto.setCurrency(StudioMoney.currency().isoCode());
+        dto.setPublished(false);
+        return dto;
+    }
+
     public void openForm(CanteenMenuDto original) {
         if (original != null && original.getId() != null) {
             openEditForm(original);
@@ -70,8 +130,6 @@ public class CanteenMenuDialog {
             openCreateForm();
         }
     }
-
-    // ------------------------------------------------------------- edit form
 
     private void openEditForm(CanteenMenuDto original) {
         new SchoolLifeRecordFormDialog<>("canteen.menu", "canteen.menu.dialog.section",
@@ -118,8 +176,6 @@ public class CanteenMenuDialog {
                     published.getElement().getThemeList().add("switch");
                 }).open();
     }
-
-    // ----------------------------------------------------------- create form
 
     private void openCreateForm() {
         final List<DaySection> extraSections = new ArrayList<>();
@@ -200,8 +256,6 @@ public class CanteenMenuDialog {
                 }).open();
     }
 
-    // --------------------------------------------------------------- details
-
     public void openDetails(CanteenMenuDto dto) {
         new SchoolLifeRecordDetailsDialog(
                 "canteen.menu.dialog.details.title", dto.getTitle(),
@@ -220,8 +274,6 @@ public class CanteenMenuDialog {
                                 "canteen.menu.field.published", dto.isPublished()))).open();
     }
 
-    // ---------------------------------------------------------------- delete
-
     public void openDelete(CanteenMenuMinDto item) {
         new DeleteActionDialog(new DeleteActionDialog.Texts(
                 I18n.t("canteen.menu.delete.title"),
@@ -232,8 +284,6 @@ public class CanteenMenuDialog {
                 detail -> I18n.t("canteen.menu.delete.error", detail)),
                 () -> service.delete(item.getId()), onChange, loading, null).open();
     }
-
-    // ============================================================= helpers
 
     /**
      * Horizontal row of seven day pills. Clicking a pill sets the week picker
@@ -259,56 +309,6 @@ public class CanteenMenuDialog {
             row.add(pill);
         }
         return row;
-    }
-
-    private static void updateDayHighlight(Map<DayOfWeek, Button> dayButtons, LocalDate selectedDate) {
-        DayOfWeek selected = selectedDate == null ? null : selectedDate.getDayOfWeek();
-        dayButtons.forEach((day, button) -> {
-            if (day == selected) {
-                button.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            } else {
-                button.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            }
-        });
-    }
-
-    private static LocalDate resolveInitialDate(CanteenMenuDto original) {
-        if (original != null && original.getMealDate() != null) {
-            return original.getMealDate();
-        }
-        return LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-    }
-
-    private static LocalDate mondayOf(LocalDate date) {
-        return date == null ? null : date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-    }
-
-    private static String formatWeekTitle(LocalDate date) {
-        if (date == null) return "";
-        int week = date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
-        int year = date.get(IsoFields.WEEK_BASED_YEAR);
-        return String.format("WEEK%02d-%d", week, year);
-    }
-
-    private static String formatMealDate(LocalDate date) {
-        if (date == null) return null;
-        String dayName = I18n.t("canteen.menu.day." + date.getDayOfWeek().name().toLowerCase());
-        return dayName + " · " + date;
-    }
-
-    private static CanteenMenuDto newMenu() {
-        return newMenuForDate(LocalDate.now()
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)));
-    }
-
-    private static CanteenMenuDto newMenuForDate(LocalDate date) {
-        CanteenMenuDto dto = new CanteenMenuDto();
-        dto.setMealDate(date);
-        dto.setTitle(formatWeekTitle(date));
-        dto.setPrice(BigDecimal.ZERO);
-        dto.setCurrency(StudioMoney.currency().isoCode());
-        dto.setPublished(false);
-        return dto;
     }
 
     // --------------------------------------------------------- DaySection
@@ -403,13 +403,6 @@ public class CanteenMenuDialog {
             card.add(header, description, allergens, priceRow, published);
         }
 
-        private void highlight(DayOfWeek day) {
-            pillButtons.forEach((d, b) -> {
-                if (d == day) b.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-                else b.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            });
-        }
-
         private static DayOfWeek firstUnusedDay(List<DaySection> siblings, DayOfWeek excluded) {
             for (DayOfWeek d : DayOfWeek.values()) {
                 if (d == excluded) continue;
@@ -419,11 +412,20 @@ public class CanteenMenuDialog {
             return DayOfWeek.MONDAY;
         }
 
+        private void highlight(DayOfWeek day) {
+            pillButtons.forEach((d, b) -> {
+                if (d == day) b.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                else b.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            });
+        }
+
         Component getCard() {
             return card;
         }
 
-        /** A section is saved only when the user actually typed a description. */
+        /**
+         * A section is saved only when the user actually typed a description.
+         */
         boolean shouldSave() {
             String v = description.getValue();
             return v != null && !v.isBlank();
