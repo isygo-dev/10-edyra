@@ -4,12 +4,14 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.isygoit.dto.data.PlanJobDto;
 import eu.isygoit.dto.data.PlanJobStatusDto;
+import eu.isygoit.dto.data.PlanIssue;
 import eu.isygoit.dto.data.PlanRunUnplannedTaskDto;
 import eu.isygoit.dto.data.PlanScenarioCreateRequest;
 import eu.isygoit.dto.data.PlanScenarioDto;
 import eu.isygoit.dto.data.TimeTablePlanGenerationRequestDto;
 import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.dto.data.TimetablePlanComparisonDto;
+import eu.isygoit.dto.data.TimetablePlanPrecheckDto;
 import eu.isygoit.dto.data.TimetableReoptimizationRequestDto;
 import eu.isygoit.dto.request.InitialAssignment;
 import eu.isygoit.dto.request.PlanningRequest;
@@ -33,8 +35,10 @@ import eu.isygoit.remote.plan.PlanJobFeignService;
 import eu.isygoit.repository.*;
 import eu.isygoit.service.impl.TimeTableService;
 import eu.isygoit.service.plan.request.PlanMode;
+import eu.isygoit.service.plan.request.PlanPrecheck;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -73,7 +77,37 @@ public class TimetablePlanGenerationService {
     private final TimetablePlanDiagnosis diagnosis;
     private final ObjectMapper objectMapper;
     private final LocaleService localeService;
+    private final PlanPrecheck planPrecheck;
     private final Map<RunKey, Long> lastUiStatusFetch = new ConcurrentHashMap<>();
+
+    @Autowired
+    public TimetablePlanGenerationService(TimeTablePlanRunRepository runRepository,
+                                          SchoolYearRepository schoolYearRepository,
+                                          SchoolClassRepository schoolClassRepository,
+                                          RoomRepository roomRepository,
+                                          TeacherRepository teacherRepository,
+                                          TimeTableRepository timeTableRepository,
+                                          PlanJobFeignService planJobClientFeignService,
+                                          TimeTableService timeTableService,
+                                          TimetablePlanRequestFactory requestFactory,
+                                          TimetablePlanDiagnosis diagnosis,
+                                          ObjectMapper objectMapper,
+                                          LocaleService localeService,
+                                          PlanPrecheck planPrecheck) {
+        this.runRepository = runRepository;
+        this.schoolYearRepository = schoolYearRepository;
+        this.schoolClassRepository = schoolClassRepository;
+        this.roomRepository = roomRepository;
+        this.teacherRepository = teacherRepository;
+        this.timeTableRepository = timeTableRepository;
+        this.planJobClientFeignService = planJobClientFeignService;
+        this.timeTableService = timeTableService;
+        this.requestFactory = requestFactory;
+        this.diagnosis = diagnosis;
+        this.objectMapper = objectMapper;
+        this.localeService = localeService;
+        this.planPrecheck = planPrecheck;
+    }
 
     public TimetablePlanGenerationService(TimeTablePlanRunRepository runRepository,
                                           SchoolYearRepository schoolYearRepository,
@@ -87,18 +121,9 @@ public class TimetablePlanGenerationService {
                                           TimetablePlanDiagnosis diagnosis,
                                           ObjectMapper objectMapper,
                                           LocaleService localeService) {
-        this.runRepository = runRepository;
-        this.schoolYearRepository = schoolYearRepository;
-        this.schoolClassRepository = schoolClassRepository;
-        this.roomRepository = roomRepository;
-        this.teacherRepository = teacherRepository;
-        this.timeTableRepository = timeTableRepository;
-        this.planJobClientFeignService = planJobClientFeignService;
-        this.timeTableService = timeTableService;
-        this.requestFactory = requestFactory;
-        this.diagnosis = diagnosis;
-        this.objectMapper = objectMapper;
-        this.localeService = localeService;
+        this(runRepository, schoolYearRepository, schoolClassRepository, roomRepository, teacherRepository,
+                timeTableRepository, planJobClientFeignService, timeTableService, requestFactory, diagnosis,
+                objectMapper, localeService, new PlanPrecheck());
     }
 
     private List<Map<String, Object>> toJsonList(List<?> values) {
@@ -185,6 +210,47 @@ public class TimetablePlanGenerationService {
         return list == null ? 0 : list.size();
     }
 
+    @Transactional(readOnly = true)
+    public TimetablePlanPrecheckDto precheck(String tenant, TimeTablePlanGenerationRequestDto input) {
+        List<PlanIssue> issues;
+        if (input == null) {
+            issues = planPrecheck.check(null, null);
+        } else {
+            try {
+                TimetablePlanRequestFactory.BuiltPlanningRequest builtRequest =
+                        requestFactory.createWithProfile(tenant, input, PlanMode.FULL);
+                issues = planPrecheck.check(input.getSchoolYear(), builtRequest.request());
+            } catch (TimetablePlanException exception) {
+                issues = precheckIssues(input.getSchoolYear(), exception);
+            }
+        }
+        return new TimetablePlanPrecheckDto(
+                issues.stream().noneMatch(issue -> "ERROR".equals(issue.severity())), true, issues);
+    }
+
+    private List<PlanIssue> precheckIssues(String schoolYear, TimetablePlanException exception) {
+        List<TimetablePlanException> errors = exception.getCauses().isEmpty()
+                ? List.of(exception) : exception.getCauses().stream()
+                .filter(TimetablePlanException.class::isInstance)
+                .map(TimetablePlanException.class::cast)
+                .toList();
+        return errors.stream().map(error -> new PlanIssue(
+                error.getCode(),
+                "ERROR",
+                "REQUEST",
+                schoolYear,
+                error.getMsgLocale(),
+                message(error.getMsgLocale(), error.getArgs().toArray()),
+                error.getArgs(),
+                "timetable.plan.precheck.fix.review",
+                StringUtils.hasText(schoolYear)
+                        ? "edyra-pilot/timetable-configuration?schoolYear="
+                        + java.net.URLEncoder.encode(schoolYear, java.nio.charset.StandardCharsets.UTF_8)
+                        .replace("+", "%20")
+                        : null,
+                "")).toList();
+    }
+
     @Transactional
     public TimeTablePlanRunDto generate(String tenant, TimeTablePlanGenerationRequestDto request) {
         if (request == null || !StringUtils.hasText(request.getSchoolYear())
@@ -192,6 +258,7 @@ public class TimetablePlanGenerationService {
             throw new TimetablePlanException(HttpStatus.BAD_REQUEST, "request.invalid",
                     "A schoolYear and idempotency clientRef are required.");
         }
+
         String clientRef = request.getClientRef().trim();
         TimeTablePlanRun existing = runRepository.findByTenantAndClientRef(tenant, clientRef).orElse(null);
         if (existing != null) {
@@ -227,7 +294,7 @@ public class TimetablePlanGenerationService {
         }
 
         ResponseEntity<PlanJobDto> sourceResponse =
-                planJobClientFeignService.getWithIncludes(sourceRun.getPlanJobId(), "result");
+                planJobClientFeignService.getWithIncludes(sourceRun.getPlanJobId(), "request,result");
         PlanJobDto sourceJob = sourceResponse == null ? null : sourceResponse.getBody();
         if (sourceResponse == null || !sourceResponse.getStatusCode().is2xxSuccessful()
                 || sourceJob == null || sourceJob.getRequest() == null || sourceJob.getResult() == null
@@ -630,6 +697,15 @@ public class TimetablePlanGenerationService {
     private TimeTablePlanRunDto submit(String tenant, TimeTablePlanGenerationRequestDto input, String clientRef) {
         TimetablePlanRequestFactory.BuiltPlanningRequest builtRequest =
                 requestFactory.createWithProfile(tenant, input, PlanMode.FULL);
+        List<PlanIssue> precheckIssues = planPrecheck.check(input.getSchoolYear(), builtRequest.request());
+        if (precheckIssues.stream().anyMatch(issue -> "ERROR".equals(issue.severity()))) {
+            String details = precheckIssues.stream()
+                    .map(issue -> issue.message() + " [" + issue.entityCode() + "]")
+                    .reduce((first, second) -> first + "\n- " + second)
+                    .orElse("The timetable request did not pass the local precheck.");
+            throw new TimetablePlanException(HttpStatus.BAD_REQUEST, "precheck.failed",
+                    details, details);
+        }
         PlanningRequest request = validateRequest(builtRequest.request());
         ResponseEntity<PlanScenarioDto> scenarioResponse = planJobClientFeignService.createScenario(
                 new PlanScenarioCreateRequest(clientRef, null, request));
@@ -719,6 +795,12 @@ public class TimetablePlanGenerationService {
                 details.append(issue.getPath()).append(": ");
             }
             details.append(localizedIssueMessage(request, issue));
+            List<String> related = relatedLabels(request, issue.getRelated());
+            if (!related.isEmpty()) {
+                details.append("\n#> ").append(message(
+                                request, "timetable.plan.generation.validation.related"))
+                        .append("\n- ").append(String.join(", ", related));
+            }
             if (StringUtils.hasText(issue.getRemediation())) {
                 details.append("\n#> ").append(message(
                                 request, "timetable.plan.generation.validation.howToFix"))
@@ -731,6 +813,26 @@ public class TimetablePlanGenerationService {
             }
         }
         return details.toString();
+    }
+
+    private List<String> relatedLabels(PlanningRequest request, List<eu.isygoit.dto.response.EntityRef> related) {
+        if (request == null || related == null || related.isEmpty()) {
+            return List.of();
+        }
+        Map<String, String> labels = new HashMap<>();
+        request.tasks().forEach(task -> labels.put("TASK:" + task.id(),
+                Objects.toString(task.name(), task.id()) + " (" + task.id() + ")"));
+        request.resources().forEach(resource -> labels.put("RESOURCE:" + resource.id(),
+                StringUtils.hasText(resource.name()) ? resource.name() + " (" + resource.id() + ")"
+                        : resource.id()));
+        request.constraints().forEach(constraint -> labels.put("CONSTRAINT:" + constraint.id(), constraint.id()));
+        return related.stream().filter(Objects::nonNull)
+                .map(reference -> labels.getOrDefault(
+                        Objects.toString(reference.kind(), "").toUpperCase(Locale.ROOT) + ":"
+                                + Objects.toString(reference.id(), ""),
+                        Objects.toString(reference.kind(), "ENTITY") + ":"
+                                + Objects.toString(reference.id(), "")))
+                .distinct().toList();
     }
 
     private String localizedIssueMessage(PlanningRequest request, ValidationReportDto.Issue issue) {
@@ -929,7 +1031,8 @@ public class TimetablePlanGenerationService {
             timetable.setEndDate(year.getEndDate());
             timetable.setStatus(IEnumTimetableStatus.Types.DRAFT);
             timetable.setSlots(classSlots);
-            timetable.setQualityJson(TimetableQualityService.analyze(classSlots, result));
+            timetable.setQualityJson(TimetableQualityService.analyze(
+                    classSlots, result, job.getRequest(), schoolClass.getCode()));
             timeTableService.create(tenant, timetable);
         }
         run.setGeneratedTimetableCount(classesByCode.size());

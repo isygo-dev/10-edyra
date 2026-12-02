@@ -1,6 +1,11 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.response.SolveResult;
+import eu.isygoit.dto.request.PlanningRequest;
+import eu.isygoit.dto.request.Preference;
+import eu.isygoit.dto.request.Task;
+import eu.isygoit.dto.response.Assignment;
+import eu.isygoit.dto.response.ResourceAssignment;
 import eu.isygoit.model.TimeTableSlot;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
 
@@ -28,6 +33,11 @@ public final class TimetableQualityService {
     }
 
     public static Map<String, Object> analyze(List<TimeTableSlot> slots, SolveResult result) {
+        return analyze(slots, result, null, null);
+    }
+
+    public static Map<String, Object> analyze(List<TimeTableSlot> slots, SolveResult result,
+                                              PlanningRequest request, String schoolClass) {
         List<TimeTableSlot> scheduled = slots == null ? List.of() : slots.stream()
                 .filter(slot -> slot != null && slot.getStatus() == IEnumTimeSlotStatus.Types.SCHEDULED)
                 .filter(slot -> slot.getDayOfWeek() != null
@@ -84,10 +94,85 @@ public final class TimetableQualityService {
         quality.put("averageSubjectDaysPerWeek", averageSubjectDays);
         quality.put("distinctTeachers", teachers.size());
         quality.put("distinctRooms", rooms.size());
+        Set<String> classTaskIds = taskIdsForClass(request, schoolClass);
         quality.put("unplannedTasks", result == null || result.solution() == null
-                ? 0 : result.solution().unassignedTasks().size());
+                ? 0 : result.solution().unassignedTasks().stream()
+                .filter(task -> schoolClass == null || classTaskIds.contains(task.taskId()))
+                .count());
+        quality.put("softViolationCount", result == null || result.solution() == null
+                ? 0 : result.solution().softViolations().stream()
+                .filter(violation -> schoolClass == null || classTaskIds.contains(violation.taskId()))
+                .count());
+        Map<String, Object> preferenceQuality = preferenceQuality(result, request, schoolClass);
+        quality.put("preferenceSatisfactionRate", preferenceQuality.get("rate"));
+        quality.put("preferenceEvaluatedCount", preferenceQuality.get("evaluated"));
         quality.put("objectiveTiers", objectiveTiers(result));
         return quality;
+    }
+
+    private static Map<String, Object> preferenceQuality(SolveResult result, PlanningRequest request,
+                                                          String schoolClass) {
+        if (result == null || result.solution() == null || request == null
+                || request.tasks() == null || request.tasks().isEmpty()) {
+            Map<String, Object> unavailable = new LinkedHashMap<>();
+            unavailable.put("rate", null);
+            unavailable.put("evaluated", 0);
+            return Collections.unmodifiableMap(unavailable);
+        }
+        Map<String, Assignment> assignments = new HashMap<>();
+        result.solution().assignments().forEach(assignment -> assignments.put(assignment.taskId(), assignment));
+        int evaluated = 0;
+        int satisfied = 0;
+        for (Task task : request.tasks()) {
+            if (!belongsToClass(task, schoolClass)) {
+                continue;
+            }
+            Assignment assignment = assignments.get(task.id());
+            if (assignment == null) {
+                continue;
+            }
+            for (Preference preference : task.preferences()) {
+                evaluated++;
+                if (preferenceSatisfied(preference, assignment)) {
+                    satisfied++;
+                }
+            }
+        }
+        Map<String, Object> quality = new LinkedHashMap<>();
+        quality.put("rate", evaluated == 0 ? null : (double) satisfied / evaluated);
+        quality.put("evaluated", evaluated);
+        return Collections.unmodifiableMap(quality);
+    }
+
+    private static boolean belongsToClass(Task task, String schoolClass) {
+        if (schoolClass == null) {
+            return true;
+        }
+        Object classes = task.attributes().get("classes");
+        return classes instanceof List<?> values
+                && values.stream().anyMatch(value -> schoolClass.equalsIgnoreCase(String.valueOf(value)));
+    }
+
+    private static Set<String> taskIdsForClass(PlanningRequest request, String schoolClass) {
+        if (request == null || request.tasks() == null) {
+            return Set.of();
+        }
+        return request.tasks().stream()
+                .filter(task -> belongsToClass(task, schoolClass))
+                .map(Task::id)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private static boolean preferenceSatisfied(Preference preference, Assignment assignment) {
+        if (preference == null || preference.kind() == null) {
+            return false;
+        }
+        return switch (preference.kind()) {
+            case RESOURCE -> preference.resourceId() != null && assignment.resources().stream()
+                    .map(ResourceAssignment::resourceId)
+                    .anyMatch(preference.resourceId()::equals);
+            case START -> preference.start() != null && preference.start().equals(assignment.start());
+        };
     }
 
     private static List<Map<String, Object>> objectiveTiers(SolveResult result) {

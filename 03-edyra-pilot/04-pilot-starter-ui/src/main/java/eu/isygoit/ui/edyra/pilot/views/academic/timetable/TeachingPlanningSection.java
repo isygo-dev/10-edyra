@@ -59,9 +59,13 @@ public class TeachingPlanningSection extends VerticalLayout {
     private final TimeTableServiceApi timetableService;
     private final Button refreshPlanButton =
             new Button(I18n.t("timetable.planning.generation.refresh"), VaadinIcon.REFRESH.create());
+    private final Button precheckPlanButton =
+            new Button(I18n.t("timetable.planning.generation.precheck"), VaadinIcon.CHECK.create());
     // opens the full explanation (what is in conflict and how to fix it) of a failed generation
     private final Button planDetailButton =
             new Button(I18n.t("timetable.planning.generation.detail"), VaadinIcon.SEARCH.create());
+    private final Button comparePlanButton =
+            new Button(I18n.t("timetable.planning.generation.compare"), VaadinIcon.EXCHANGE.create());
     private final Paragraph planStatus = new Paragraph(I18n.t("timetable.planning.generation.idle"));
     private final TimetablePlanResultsPanel planResults = new TimetablePlanResultsPanel();
     private final Div generationOptions = new Div();
@@ -186,6 +190,17 @@ public class TeachingPlanningSection extends VerticalLayout {
         planDetailButton.addClickListener(event -> {
             if (currentPlanRun != null) {
                 showPlanError(currentPlanRun.getMessage());
+            }
+        });
+        comparePlanButton.setVisible(false);
+        comparePlanButton.addClickListener(event -> {
+            if (planRunId != null) {
+                new TimetablePlanComparisonDialog(timetableService, planRunId).open();
+            }
+        });
+        precheckPlanButton.addClickListener(event -> {
+            if (StringUtils.hasText(schoolYear)) {
+                new TimetablePlanPrecheckDialog(timetableService, schoolYear).open();
             }
         });
         planResults.setRetryHandler(() -> loadPlanResults(planRunId));
@@ -473,10 +488,13 @@ public class TeachingPlanningSection extends VerticalLayout {
         planStatus.addClassName("timetable-plan-status");
         planStatus.removeClassNames("is-error", "is-success", "is-pending");
         planDetailButton.setVisible(false);
+        comparePlanButton.setVisible(false);
+        precheckPlanButton.setVisible(false);
         refreshPlanButton.setEnabled(false);
         if (!StringUtils.hasText(schoolYear)) {
             return;
         }
+        precheckPlanButton.setVisible(true);
         if (scopeChanged) {
             loadData();
         }
@@ -540,7 +558,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         VerticalLayout panel = new VerticalLayout();
         panel.setPadding(false);
         panel.setSpacing(true);
-        HorizontalLayout actions = new HorizontalLayout(refreshPlanButton, planDetailButton);
+        HorizontalLayout actions = new HorizontalLayout(
+                precheckPlanButton, refreshPlanButton, planDetailButton, comparePlanButton);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
         panel.add(new Paragraph(I18n.t("timetable.planning.generation.description")),
                 generationOptions, generationProgress, actions, planStatus, planResults);
@@ -671,12 +690,14 @@ public class TeachingPlanningSection extends VerticalLayout {
         }
         planDetailButton.setVisible(failed && message != null);
         boolean terminal = isPlanTerminal(run);
+        comparePlanButton.setVisible(terminal && run.getId() != null);
         setCalculationInProgress(!terminal);
         if (terminal && activeGenerationButton != null) {
             activeGenerationButton.setEnabled(true);
             activeGenerationButton = null;
         }
         refreshPlanButton.setEnabled(!terminal);
+        comparePlanButton.setEnabled(terminal);
         if (terminal) {
             stopPlanPolling();
         } else {

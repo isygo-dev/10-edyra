@@ -50,6 +50,11 @@ public class TimeTableController
     }
 
     @Override
+    public TimetablePlanPrecheckDto precheckPlan(@Valid @RequestBody TimeTablePlanGenerationRequestDto request) {
+        return planGenerationService.precheck(tenant(), request);
+    }
+
+    @Override
     public TimeTablePlanRunDto reoptimizePlan(@PathVariable("id") Long id,
                                               @Valid @RequestBody TimetableReoptimizationRequestDto request) {
         return planGenerationService.reoptimize(tenant(), id, request);

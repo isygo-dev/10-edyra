@@ -108,6 +108,7 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
                 String reason = reasonKey(task.reasonCode());
                 content.add(new Paragraph(I18n.t("timetable.planning.generation.unplanned.task",
                         Objects.toString(task.taskId(), ""), I18n.t(reason))));
+                content.add(new Paragraph(I18n.t(reasonFixKey(task.reasonCode()))));
             }
         }
         if (presentTimetables.isEmpty()) {
@@ -172,6 +173,16 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
         return "timetable.planning.generation.unplanned.reason." + suffix;
     }
 
+    private static String reasonFixKey(String reasonCode) {
+        String suffix = switch (Objects.toString(reasonCode, "")) {
+            case "NO_ELIGIBLE_RESOURCE" -> "resources";
+            case "PREDECESSOR_NOT_SELECTED" -> "predecessor";
+            case "OUTSIDE_WINDOW" -> "availability";
+            default -> "capacity";
+        };
+        return "timetable.planning.generation.unplanned.fix." + suffix;
+    }
+
     private static void addQualitySummary(VerticalLayout target, Map<String, Object> quality) {
         if (quality == null || quality.isEmpty()) {
             return;
@@ -179,10 +190,17 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
         target.add(new Paragraph(I18n.t("timetable.planning.generation.quality.summary",
                 number(quality.get("scheduledSlots")),
                 number(quality.get("totalGapMinutes")),
-                number(quality.get("dailyLoadImbalanceMinutes")))));
+                number(quality.get("dailyLoadImbalanceMinutes")),
+                percentage(quality.get("preferenceSatisfactionRate")),
+                number(quality.get("softViolationCount")))));
     }
 
     private static String number(Object value) {
         return value instanceof Number number ? number.toString() : "0";
+    }
+
+    private static String percentage(Object value) {
+        return value instanceof Number number
+                ? String.format(Locale.ROOT, "%.0f%%", number.doubleValue() * 100) : "—";
     }
 }
