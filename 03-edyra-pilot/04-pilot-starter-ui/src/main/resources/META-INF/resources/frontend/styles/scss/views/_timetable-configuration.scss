@@ -994,7 +994,7 @@
 
 .timetable-precheck__summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: var(--lumo-space-xs);
   width: 100%;
   min-width: 0;
@@ -1004,14 +1004,14 @@
   box-sizing: border-box;
   width: 100%;
   padding: var(--lumo-space-m);
-  border: 1px solid var(--lumo-primary-color-30pct, var(--lumo-contrast-20pct));
+  border: 1px solid var(--lumo-contrast-10pct);
   border-top: 3px solid var(--lumo-primary-color);
   border-radius: var(--lumo-border-radius-l);
-  background: var(--lumo-primary-color-5pct, var(--lumo-contrast-5pct));
+  background: var(--lumo-base-color);
 }
 
 .timetable-precheck__summary-title {
-  margin: 0 0 var(--lumo-space-m);
+  margin: 0 0 var(--lumo-space-s);
   color: var(--lumo-header-text-color);
   font-size: var(--lumo-font-size-l);
 }
@@ -1047,16 +1047,36 @@
 }
 
 .timetable-precheck__summary-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   align-items: baseline;
-  justify-content: space-between;
+  gap: var(--lumo-space-s);
+  flex: none;
   box-sizing: border-box;
-  min-height: 2.75rem;
-  border-inline-start: 2px solid var(--lumo-primary-color);
-  background: var(--lumo-primary-color-10pct);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--lumo-space-xs) 0;
+  border: 0;
+  border-bottom: 1px solid var(--lumo-contrast-10pct);
+  border-radius: 0;
+  background: transparent;
 }
 
 .timetable-precheck__summary-item .timetable-precheck__field-label {
   white-space: normal;
+}
+
+.timetable-precheck__summary-item .timetable-precheck__field-value {
+  text-align: end;
+}
+
+.timetable-precheck__summary-item .timetable-precheck__field-label,
+.timetable-precheck__summary-item .timetable-precheck__field-value {
+  font-size: var(--lumo-font-size-xs);
+}
+
+.timetable-precheck__summary-item:last-child {
+  border-bottom: 0;
 }
 
 .timetable-precheck__field--scope {
@@ -1088,10 +1108,6 @@
   .timetable-precheck__check {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--lumo-space-s);
-  }
-
-  .timetable-precheck__summary {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   }
 
   .timetable-precheck__check {
