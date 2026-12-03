@@ -13,6 +13,7 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.*;
@@ -32,6 +33,7 @@ final class TimetablePlanPrecheckDialog extends Dialog {
     private final Integer maxTimeSeconds;
     private final boolean unlimitedTime;
     private final Paragraph status = new Paragraph();
+    private final ProgressBar progressBar = new ProgressBar();
     private final Paragraph counts = new Paragraph();
     private final Checkbox problemsOnly = new Checkbox(I18n.t("timetable.plan.precheck.problemsOnly"));
     private final VerticalLayout issues = new VerticalLayout();
@@ -58,6 +60,12 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         this.schoolYear = schoolYear;
         setHeaderTitle(I18n.t("timetable.plan.precheck.title"));
         setWidth("min(1100px, 96vw)");
+        status.addClassName("timetable-precheck__status");
+        progressBar.setIndeterminate(true);
+        progressBar.setWidthFull();
+        progressBar.setVisible(false);
+        progressBar.addClassName("timetable-precheck__progress");
+        progressBar.getElement().setAttribute("aria-label", I18n.t("timetable.plan.precheck.loading"));
         checks.setPadding(false);
         checks.setSpacing(true);
         checks.setWidthFull();
@@ -76,6 +84,7 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         add(new VerticalLayout(
                 new Paragraph(I18n.t("timetable.plan.precheck.description")),
                 status,
+                progressBar,
                 counts,
                 checksTitle,
                 problemsOnly,
@@ -201,6 +210,7 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         }
         checkButton.setEnabled(false);
         status.setText(I18n.t("timetable.plan.precheck.loading"));
+        progressBar.setVisible(true);
         issues.removeAll();
         allChecks = List.of();
         checks.removeAll();
@@ -218,6 +228,7 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         ContextAwareAsync.supplyAsync(() -> timetableService.precheckPlan(request))
                 .whenComplete((report, failure) -> ui.access(() -> {
                     checkButton.setEnabled(true);
+                    progressBar.setVisible(false);
                     if (!isAttached()) {
                         return;
                     }

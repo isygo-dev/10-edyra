@@ -918,6 +918,16 @@
   overscroll-behavior: contain;
 }
 
+.timetable-precheck__status {
+  margin: 0;
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+}
+
+.timetable-precheck__progress {
+  min-height: 0.4rem;
+}
+
 .timetable-precheck__check {
   display: grid;
   grid-template-columns: minmax(10rem, 0.75fr) minmax(0, 2.25fr);
