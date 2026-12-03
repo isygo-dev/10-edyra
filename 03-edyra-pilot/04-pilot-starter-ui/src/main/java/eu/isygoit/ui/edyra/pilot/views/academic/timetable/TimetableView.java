@@ -45,7 +45,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.util.UriUtils;
 
+import com.vaadin.flow.component.contextmenu.ContextMenu;
+
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -141,6 +146,21 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
     private final Span headingChip = new Span(I18n.t("timetable.view.grid.chip"));
     private final Div sidePanel = new Div();
     private final Div summaryCard = new Div();
+    private final Span headerStatusBadge = new Span();
+    private final Span publishedAtLabel = new Span();
+    private final Span pendingBadge = new Span();
+    private final Button refreshButton = new Button(
+            I18n.t("timetable.view.refresh"), new Icon(VaadinIcon.REFRESH));
+    private final Button printButton = new Button(
+            I18n.t("timetable.view.print"), new Icon(VaadinIcon.PRINT));
+    private final Button downloadButton = new Button(
+            I18n.t("timetable.view.download"), new Icon(VaadinIcon.DOWNLOAD));
+    private final Button newVersionButton = new Button(
+            I18n.t("timetable.view.new.version"), new Icon(VaadinIcon.PLUS));
+    private int pendingReplacements;
+    private Instant lastPublishedAt;
+    private static final DateTimeFormatter PUBLISHED_FORMAT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.systemDefault());
     private final Button previousVersionButton = new Button(new Icon(VaadinIcon.ANGLE_LEFT));
     private final Button nextVersionButton = new Button(new Icon(VaadinIcon.ANGLE_RIGHT));
     private final HorizontalLayout primaryActionsBar = new HorizontalLayout();
@@ -168,6 +188,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         // ─── Header — identique à ResourcesView ─────────────────────
         PageHeader headerBlock = new PageHeader("timetable.view.title", "timetable.view.subtitle");
+        headerStatusBadge.addClassName("timetable-header-status");
+        headerStatusBadge.setVisible(false);
+        headerBlock.add(headerStatusBadge);
         add(headerBlock);
 
         // ─── 1. Context card: year / class / version + secondary actions
@@ -194,7 +217,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         Icon headingIcon = VaadinIcon.CALENDAR.create();
         headingIcon.addClassName("timetable-schedule-card__icon");
         gridHeading.addClassName("timetable-schedule-card__title");
-        Div headingGroup = new Div(headingIcon, gridHeading, headingChip);
+        publishedAtLabel.addClassName("timetable-schedule-card__published");
+        publishedAtLabel.setVisible(false);
+        Div headingGroup = new Div(headingIcon, gridHeading, headingChip, publishedAtLabel);
         headingGroup.addClassName("timetable-schedule-card__heading");
         headingChip.addClassName("timetable-schedule-card__chip");
         Div gridHeader = new Div(headingGroup, primaryActionsBar);
@@ -462,8 +487,13 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         previousVersionButton.addClickListener(e -> shiftVersion(-1));
         nextVersionButton.addClickListener(e -> shiftVersion(1));
 
+        refreshButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        refreshButton.addClassName("timetable-toolbar__refresh-btn");
+        refreshButton.addClickListener(e -> reloadFromFilters());
+
         HorizontalLayout selectors = new HorizontalLayout(
-                schoolYearCombo, classCombo, versionCombo, previousVersionButton, nextVersionButton);
+                schoolYearCombo, classCombo, versionCombo, previousVersionButton, refreshButton,
+                nextVersionButton);
         selectors.setSpacing(true);
         selectors.setPadding(false);
         selectors.setAlignItems(FlexComponent.Alignment.END);
@@ -527,7 +557,24 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         // they act on); the context card only keeps filters + secondary actions.
         primaryActionsBar.setSpacing(false);
         primaryActionsBar.setPadding(false);
-        primaryActionsBar.add(createSlotButton, publishButton, closeVersionButton);
+        printButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        printButton.addClickListener(e -> openPrintPreview());
+        downloadButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        downloadButton.setVisible(false);
+        downloadButton.setSuffixComponent(VaadinIcon.ANGLE_DOWN.create());
+        ContextMenu downloadMenu = new ContextMenu(downloadButton);
+        downloadMenu.setOpenOnClick(true);
+        downloadMenu.addItem(I18n.t("timetable.view.download.pdf"), e -> downloadAs(true));
+        downloadMenu.addItem(I18n.t("timetable.view.download.csv"), e -> downloadAs(false));
+
+        newVersionButton.addClickListener(e -> confirmCreateVersion());
+
+        pendingBadge.addClassName("timetable-toolbar__badge");
+        pendingBadge.setVisible(false);
+        reviewReplacementsButton.setSuffixComponent(pendingBadge);
+
+        primaryActionsBar.add(createSlotButton, publishButton, closeVersionButton,
+                printButton, downloadButton);
         primaryActionsBar.addClassName("timetable-toolbar__primary-actions");
 
         HorizontalLayout secondaryActions = new HorizontalLayout(
@@ -790,8 +837,26 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             summaryCard.setVisible(false);
             sidePanel.setVisible(false);
             gridHeading.setText(I18n.t("timetable.view.grid.heading"));
+            headerStatusBadge.setVisible(false);
+            publishedAtLabel.setVisible(false);
+            pendingBadge.setVisible(false);
+            downloadButton.setVisible(false);
             return;
         }
+        loadExtras(tt);
+
+        // Header badge + published date + pending replacements badge.
+        if (tt.getStatus() != null) {
+            String key = isExpired(tt) ? "EXPIRED" : tt.getStatus().name();
+            headerStatusBadge.setText(I18n.t("timetable.version.status." + key));
+            headerStatusBadge.setClassName("timetable-header-status--" + key.toLowerCase(Locale.ROOT), true);
+            headerStatusBadge.setVisible(true);
+        }
+        publishedAtLabel.setText(lastPublishedAt == null ? ""
+                : I18n.t("timetable.view.published.at", PUBLISHED_FORMAT.format(lastPublishedAt)));
+        publishedAtLabel.setVisible(lastPublishedAt != null);
+        pendingBadge.setText(Integer.toString(pendingReplacements));
+        pendingBadge.setVisible(pendingReplacements > 0);
 
         SchoolClassMinDto cls = classCombo.getValue();
         SchoolYearMinDto year = schoolYearCombo.getValue();
@@ -837,7 +902,16 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         infoCard.add(sideRow(VaadinIcon.CODE,
                 I18n.t("timetable.view.filter.version") + " : " + start));
 
-        sidePanel.add(statusCard, infoCard);
+        if (lastPublishedAt != null) {
+            statusCard.add(sideRow(VaadinIcon.CLOCK, PUBLISHED_FORMAT.format(lastPublishedAt)));
+        }
+
+        Div quickCard = sideCard(VaadinIcon.FLASH, I18n.t("timetable.view.side.quick"));
+        newVersionButton.addClassName("timetable-side-card__action");
+        newVersionButton.setWidthFull();
+        quickCard.add(newVersionButton);
+
+        sidePanel.add(statusCard, infoCard, quickCard);
         sidePanel.setVisible(true);
 
         // ── Workload tiles, derived from the slots ──────────────────
@@ -855,13 +929,190 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         long rooms = slots.stream().map(TimetableSlotDto::getLocation)
                 .filter(l -> l != null && !l.isBlank()).distinct().count();
 
+        int conflicts = countConflicts(slots);
+        Div conflictTile = kpiTile(conflicts == 0 ? VaadinIcon.CHECK_CIRCLE : VaadinIcon.WARNING,
+                I18n.t("timetable.view.kpi.conflicts"), Integer.toString(conflicts));
+        conflictTile.addClassName(conflicts == 0 ? "timetable-kpi--ok" : "timetable-kpi--warn");
+        Div pendingTile = kpiTile(VaadinIcon.EXCHANGE,
+                I18n.t("timetable.view.kpi.pending"), Integer.toString(pendingReplacements));
+        if (pendingReplacements > 0) pendingTile.addClassName("timetable-kpi--warn");
+
         summaryBar.add(
                 kpiTile(VaadinIcon.TIME_FORWARD, I18n.t("timetable.view.kpi.sessions"),
                         Integer.toString(slots.size())),
                 kpiTile(VaadinIcon.CLOCK, I18n.t("timetable.view.kpi.hours"), hours + " h"),
                 kpiTile(VaadinIcon.USER, I18n.t("timetable.view.kpi.teachers"), Long.toString(teachers)),
-                kpiTile(VaadinIcon.BUILDING, I18n.t("timetable.view.kpi.rooms"), Long.toString(rooms)));
+                kpiTile(VaadinIcon.BUILDING, I18n.t("timetable.view.kpi.rooms"), Long.toString(rooms)),
+                conflictTile, pendingTile);
+
+        downloadButton.setVisible(true);
         summaryCard.setVisible(true);
+    }
+
+    private String currentTitle() {
+        SchoolClassMinDto cls = classCombo.getValue();
+        String className = cls != null && cls.getName() != null ? cls.getName() : "";
+        return className.isBlank()
+                ? I18n.t("timetable.view.grid.heading")
+                : I18n.t("timetable.view.grid.heading.class", className);
+    }
+
+    private byte[] buildPdfBytes(TimetableDto tt) throws Exception {
+        SchoolYearMinDto year = schoolYearCombo.getValue();
+        String start = tt.getStartDate() != null ? LocaleAwareDateFormat.format(tt.getStartDate()) : "-";
+        String end = tt.getEndDate() != null ? LocaleAwareDateFormat.format(tt.getEndDate())
+                : I18n.t("timetable.version.period.ongoing");
+        String subtitle = (year != null ? (year.getName() != null ? year.getName() : year.getCode()) + "  |  " : "")
+                + start + " → " + end;
+        return TimetablePdf.build(currentTitle(), subtitle,
+                tt.getSlots() != null ? tt.getSlots() : List.of());
+    }
+
+    /** Builds the timetable PDF and shows it in a viewer dialog with a print button. */
+    private void openPrintPreview() {
+        TimetableDto tt = currentTimetable;
+        if (tt == null) return;
+        try {
+            new TimetablePdfDialog(currentTitle(), buildPdfBytes(tt)).open();
+        } catch (Exception ex) {
+            log.error("Erreur lors de la génération du PDF de l'emploi du temps", ex);
+            AppNotifications.error(I18n.t("timetable.pdf.error", ex.getMessage()));
+        }
+    }
+
+    /** Downloads the current timetable as PDF or CSV (client-side blob download). */
+    private void downloadAs(boolean pdf) {
+        TimetableDto tt = currentTimetable;
+        if (tt == null) return;
+        try {
+            byte[] bytes;
+            String mime;
+            if (pdf) {
+                bytes = buildPdfBytes(tt);
+                mime = "application/pdf";
+            } else {
+                StringBuilder csv = new StringBuilder("﻿day;start;end;title;owner;location\n");
+                List<TimetableSlotDto> slots = tt.getSlots() != null ? tt.getSlots() : List.of();
+                for (TimetableSlotDto s : slots) {
+                    csv.append(csvCell(s.getDayOfWeek())).append(';')
+                            .append(csvCell(s.getStartTime())).append(';')
+                            .append(csvCell(s.getEndTime())).append(';')
+                            .append(csvCell(s.getTitle())).append(';')
+                            .append(csvCell(s.getOwner())).append(';')
+                            .append(csvCell(s.getLocation())).append('\n');
+                }
+                bytes = csv.toString().getBytes(StandardCharsets.UTF_8);
+                mime = "text/csv;charset=utf-8";
+            }
+            SchoolClassMinDto cls = classCombo.getValue();
+            String name = "timetable-" + (cls != null && cls.getName() != null ? cls.getName() : "export")
+                    .replaceAll("[^\\p{L}\\p{N}_-]", "_") + (pdf ? ".pdf" : ".csv");
+            UI.getCurrent().getPage().executeJs(
+                    "const b = Uint8Array.from(atob($0), c => c.charCodeAt(0));"
+                            + "const a = document.createElement('a');"
+                            + "a.href = URL.createObjectURL(new Blob([b], {type: $1}));"
+                            + "a.download = $2; document.body.appendChild(a); a.click(); a.remove();",
+                    Base64.getEncoder().encodeToString(bytes), mime, name);
+        } catch (Exception ex) {
+            log.error("Erreur lors de l'export de l'emploi du temps", ex);
+            AppNotifications.error(I18n.t("timetable.pdf.error", ex.getMessage()));
+        }
+    }
+
+    private static String csvCell(Object value) {
+        if (value == null) return "";
+        return "\"" + value.toString().replace("\"", "\"\"") + "\"";
+    }
+
+    /** Pairs of slots on the same day that overlap and share a teacher or a room. */
+    private static int countConflicts(List<TimetableSlotDto> slots) {
+        int count = 0;
+        for (int i = 0; i < slots.size(); i++) {
+            TimetableSlotDto a = slots.get(i);
+            if (a.getDayOfWeek() == null || a.getStartTime() == null || a.getEndTime() == null) continue;
+            for (int j = i + 1; j < slots.size(); j++) {
+                TimetableSlotDto b = slots.get(j);
+                if (a.getDayOfWeek() != b.getDayOfWeek()
+                        || b.getStartTime() == null || b.getEndTime() == null) continue;
+                boolean overlap = a.getStartTime().isBefore(b.getEndTime())
+                        && b.getStartTime().isBefore(a.getEndTime());
+                boolean sameOwner = a.getOwner() != null && !a.getOwner().isBlank()
+                        && a.getOwner().equals(b.getOwner());
+                boolean sameRoom = a.getLocation() != null && !a.getLocation().isBlank()
+                        && a.getLocation().equals(b.getLocation());
+                if (overlap && (sameOwner || sameRoom)) count++;
+            }
+        }
+        return count;
+    }
+
+    /** Pending replacement requests + latest publication date (best effort). */
+    private void loadExtras(TimetableDto tt) {
+        pendingReplacements = 0;
+        lastPublishedAt = null;
+        if (tt.getId() == null) return;
+        try {
+            List<TimetableReplacementRequestDto> requests = timetableService.replacementRequests(tt.getId());
+            if (requests != null) {
+                pendingReplacements = (int) requests.stream()
+                        .filter(r -> r.getStatus() == eu.isygoit.enums.IEnumTimetableReplacementStatus.Types.PENDING_APPROVAL)
+                        .count();
+            }
+        } catch (Exception e) {
+            log.warn("Could not load replacement requests for timetable {}", tt.getId(), e);
+        }
+        try {
+            List<TimetablePublicationDto> pubs = timetableService.publicationHistory(tt.getId());
+            if (pubs != null) {
+                lastPublishedAt = pubs.stream().map(TimetablePublicationDto::publishedAt)
+                        .filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(null);
+            }
+        } catch (Exception e) {
+            log.warn("Could not load publication history for timetable {}", tt.getId(), e);
+        }
+    }
+
+    private void confirmCreateVersion() {
+        SchoolClassMinDto cls = classCombo.getValue();
+        if (cls == null) return;
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle(I18n.t("timetable.view.new.version"));
+        dialog.add(new Span(I18n.t("timetable.view.new.version.confirm", cls.getName())));
+        Button cancel = new Button(I18n.t("common.cancel"), e -> dialog.close());
+        Button ok = new Button(I18n.t("timetable.view.new.version"), e -> {
+            dialog.close();
+            createDraftVersion(cls);
+        });
+        ok.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        dialog.getFooter().add(cancel, ok);
+        dialog.open();
+    }
+
+    private void createDraftVersion(SchoolClassMinDto cls) {
+        try {
+            TimetableDto draft = TimetableDto.builder()
+                    .schoolClass(cls.getCode())
+                    .schoolClassName(cls.getName())
+                    .startDate(LocalDate.now())
+                    .status(IEnumTimetableStatus.Types.DRAFT)
+                    .name(I18n.t("timetable.default.name", cls.getName()))
+                    .slots(new ArrayList<>())
+                    .build();
+            var response = timetableService.create(draft);
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                AppNotifications.error(I18n.t("timetable.view.create.error",
+                        "HTTP " + response.getStatusCode().value()));
+                return;
+            }
+            Long newId = response.getBody().getId();
+            loadVersionsForClass(cls);
+            versionCombo.getListDataView().getItems()
+                    .filter(v -> Objects.equals(v.getId(), newId))
+                    .findFirst().ifPresent(versionCombo::setValue);
+        } catch (Exception e) {
+            log.error("Erreur lors de la création de la version", e);
+            AppNotifications.error(I18n.t("timetable.view.create.error", e.getMessage()));
+        }
     }
 
     private static Div sideCard(VaadinIcon icon, String title) {
@@ -936,6 +1187,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         schoolYearCombo.setEnabled(!show);
         classCombo.setEnabled(!show);
         versionCombo.setEnabled(!show);
+        previousVersionButton.setEnabled(!show);
+        nextVersionButton.setEnabled(!show);
     }
 
     private void openPublicationHistoryDialog() {
