@@ -86,6 +86,27 @@ public final class PlanRequestAssembler {
         return notes;
     }
 
+    /**
+     * Weekly capacity in minutes of every teacher resource (calendar windows minus breaks, capped by the weekly load
+     * limit); a teacher whose capacity cannot be computed (dated windows) is left out, i.e. unlimited.
+     */
+    private static Map<String, Long> teacherCapacityMinutes(List<Resource> resources, List<Calendar> calendars,
+                                                            int tickSeconds) {
+        Map<String, Calendar> calendarsById = new LinkedHashMap<>();
+        calendars.forEach(calendar -> calendarsById.putIfAbsent(calendar.id(), calendar));
+        Map<String, Long> result = new LinkedHashMap<>();
+        for (Resource resource : resources) {
+            if (!"teacher".equalsIgnoreCase(resource.typeId())) {
+                continue;
+            }
+            Long seconds = PlanPrecheck.weeklyCapacitySeconds(resource, calendarsById, tickSeconds);
+            if (seconds != null) {
+                result.put(resource.id(), seconds / 60);
+            }
+        }
+        return result;
+    }
+
     private static void addNote(List<eu.isygoit.dto.data.TimetablePlanPrecheckCheckDto> notes, String code,
                                 String labelKey, List<String> names, String detailKey, String fixKey) {
         if (names.isEmpty()) {
@@ -215,9 +236,13 @@ public final class PlanRequestAssembler {
                 builtResources.roomCalendarIds(), planningData.classSizes(), planningData.equipmentCodesByRoom(),
                 dayPlans, builtSlots.byDay(), configuration, horizon, year, weekStartDate, zone, planningData,
                 labels, simplified, levelProfile.strict(),
-                // fast/balanced levels trade room freedom for a much smaller model; demanding/strict keep every room
-                levelProfile.solverProfile() != eu.isygoit.dto.request.SolverOptions.SolverProfile.OPTIMAL_QUALITY,
-                true);
+                // the simplified retry (ESSENTIAL) is the escape hatch: it restores the full room / teacher freedom
+                mode != PlanMode.ESSENTIAL,
+                true,
+                // one teacher per (requirement, class) chosen up front: fast and balanced levels only
+                mode != PlanMode.ESSENTIAL
+                        && levelProfile.solverProfile() != eu.isygoit.dto.request.SolverOptions.SolverProfile.OPTIMAL_QUALITY,
+                teacherCapacityMinutes(resources, calendars, horizon.tickSeconds()));
         List<Constraint> constraints = new ArrayList<>(builtResources.constraints());
         constraints.addAll(builtRequirements.constraints());
         RequirementPlanBuilder.throwIfInvalid(builtRequirements, planningData, horizon, slots,

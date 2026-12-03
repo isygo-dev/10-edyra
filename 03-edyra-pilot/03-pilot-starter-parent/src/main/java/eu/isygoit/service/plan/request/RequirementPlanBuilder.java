@@ -41,7 +41,10 @@ public final class RequirementPlanBuilder {
                                           boolean simplified,
                                           boolean strict,
                                           boolean narrowRooms,
-                                          boolean symmetryBreaking) {
+                                          boolean symmetryBreaking,
+                                          boolean assignTeachers,
+                                          Map<String, Long> teacherCapacityMinutes) {
+        Map<String, Long> teacherMinutes = new java.util.HashMap<>();
         Map<String, Integer> homeRoomUse = new java.util.HashMap<>();
         for (SchoolClass schoolClass : classes) {
             if (schoolClass.getHomeRoom() != null && !schoolClass.getHomeRoom().isBlank()) {
@@ -109,6 +112,29 @@ public final class RequirementPlanBuilder {
                             "No available qualified teacher matches teaching requirement "
                                     + requirement.getCode() + " for class " + targetClass.getCode() + "."));
                     continue;
+                }
+                if (assignTeachers && teacherIds.size() > 1
+                        && (requirement.getCandidateTeacherCodes() == null
+                        || requirement.getCandidateTeacherCodes().isEmpty())) {
+                    // One teacher per (requirement, class) chosen up front, instead of an interchangeable pool per
+                    // lesson. A teacher may teach MANY classes, as long as the weekly availability allows it: only
+                    // qualified teachers whose remaining weekly capacity (90 % of it, to leave room for the grid)
+                    // covers this requirement are candidates, and the one with the lowest utilisation wins. When no
+                    // teacher has the capacity left the full pool is kept and the solver decides. Fast / balanced
+                    // levels only, never in the simplified retry.
+                    long weekly = (long) requirement.getSessionsPerWeek() * requirement.getSessionDurationMinutes();
+                    List<String> withCapacity = teacherIds.stream()
+                            .filter(id -> hasCapacity(id, weekly, teacherMinutes, teacherCapacityMinutes))
+                            .toList();
+                    if (!withCapacity.isEmpty()) {
+                        String chosenTeacher = withCapacity.stream()
+                                .min(java.util.Comparator.<String>comparingDouble(
+                                                id -> utilisation(id, teacherMinutes, teacherCapacityMinutes))
+                                        .thenComparing(String.CASE_INSENSITIVE_ORDER))
+                                .orElse(withCapacity.get(0));
+                        teacherMinutes.merge(chosenTeacher, weekly, Long::sum);
+                        teacherIds = List.of(chosenTeacher);
+                    }
                 }
                 List<String> roomIds = EligibilityBuilder.eligibleRooms(
                         requirement, expectedHeadcount, rooms, roomCalendarIds, equipmentCodesByRoom);
@@ -182,6 +208,25 @@ public final class RequirementPlanBuilder {
 
     private static TimetablePlanException badRequest(String code, Object[] args, String message) {
         return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message, args);
+    }
+
+    /** Share of the weekly capacity that pre-assignment may fill (the rest is slack for the time grid). */
+    private static final double CAPACITY_HEADROOM = 0.9d;
+
+    /** A teacher with an unknown capacity (dated or period-limited calendar) is treated as having room. */
+    private static boolean hasCapacity(String teacherId, long weeklyMinutes, Map<String, Long> assigned,
+                                       Map<String, Long> capacityMinutes) {
+        Long capacity = capacityMinutes == null ? null : capacityMinutes.get(teacherId);
+        if (capacity == null) {
+            return true;
+        }
+        return assigned.getOrDefault(teacherId, 0L) + weeklyMinutes <= capacity * CAPACITY_HEADROOM;
+    }
+
+    private static double utilisation(String teacherId, Map<String, Long> assigned, Map<String, Long> capacityMinutes) {
+        long used = assigned.getOrDefault(teacherId, 0L);
+        Long capacity = capacityMinutes == null ? null : capacityMinutes.get(teacherId);
+        return capacity == null || capacity <= 0 ? used : (double) used / capacity;
     }
 
     private static boolean same(String first, String second) {

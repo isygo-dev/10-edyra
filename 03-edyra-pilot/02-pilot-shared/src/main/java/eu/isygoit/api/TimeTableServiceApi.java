@@ -55,6 +55,10 @@ public interface TimeTableServiceApi extends IMappedCrudApi<Long, TimetableMinDt
     @PostMapping("/plan/{runId}/cancel")
     TimeTablePlanRunDto cancelPlan(@PathVariable("runId") Long runId);
 
+    @GetMapping("/plan/history")
+    List<TimeTablePlanRunDto> planHistory(@RequestParam("schoolYear") String schoolYear,
+                                          @RequestParam(value = "limit", defaultValue = "30") int limit);
+
     @GetMapping("/plan/{runId}")
     TimeTablePlanRunDto getPlanRun(@PathVariable("runId") Long runId);
 

@@ -440,7 +440,8 @@ public class TimetablePlanGenerationService {
         run.setSchoolYear(sourceRun.getSchoolYear());
         run.setClientRef(clientRef);
         run.setPlanJobId(job.getId());
-        run.setStatus(job.getStatus() == null ? "QUEUED" : job.getStatus().name());
+        run.setStatus(job.getStatus() == null
+                ? IEnumJobStatusCode.Types.CREATED.name() : job.getStatus().name());
         run.setMessage(job.getMessage());
         run.setProfile(solveAgain.profile());
         run.setMode(PlanMode.REOPTIMIZE.name());
@@ -1118,6 +1119,15 @@ public class TimetablePlanGenerationService {
             return;
         }
 
+        // a new run replaces the drafts of earlier runs for the same classes: archive them (A8)
+        List<TimeTable> superseded = timeTableRepository.findSupersedableDrafts(tenant, run.getId(),
+                classesByCode.values().stream().map(SchoolClass::getCode).toList());
+        if (superseded != null && !superseded.isEmpty()) {
+            superseded.forEach(old -> old.setStatus(IEnumTimetableStatus.Types.ARCHIVED));
+            timeTableRepository.saveAll(superseded);
+            log.info("Archived {} superseded draft timetable(s) tenant={} runId={}", superseded.size(), tenant,
+                    run.getId());
+        }
         List<TimeTableSlot> runSlots = slotsByClass.values().stream().flatMap(List::stream).toList();
         for (SchoolClass schoolClass : classesByCode.values()) {
             List<TimeTableSlot> classSlots = slotsByClass.get(normalize(schoolClass.getCode()));
@@ -1257,11 +1267,17 @@ public class TimetablePlanGenerationService {
     }
 
     private boolean isTerminal(String status) {
-        return IEnumJobStatusCode.Types.SUCCEEDED.name().equals(status)
-                || IEnumJobStatusCode.Types.INFEASIBLE.name().equals(status)
-                || IEnumJobStatusCode.Types.FAILED.name().equals(status)
-                || IEnumJobStatusCode.Types.CANCELLED.name().equals(status)
-                || "APPLY_FAILED".equals(status);
+        return eu.isygoit.enums.PlanRunStatus.isTerminal(status);
+    }
+
+    /**
+     * The most recent runs of a school year, newest first (light read of the stored rows, no call to Plan).
+     */
+    @Transactional(readOnly = true)
+    public List<TimeTablePlanRunDto> history(String tenant, String schoolYear, int limit) {
+        int size = Math.max(1, Math.min(limit, 100));
+        return runRepository.findHistory(tenant, schoolYear, org.springframework.data.domain.PageRequest.of(0, size))
+                .stream().map(this::toDto).toList();
     }
 
     private String normalize(String value) {
@@ -1269,7 +1285,7 @@ public class TimetablePlanGenerationService {
     }
 
     private TimeTablePlanRunDto toDto(TimeTablePlanRun run) {
-        return TimeTablePlanRunDto.builder()
+        TimeTablePlanRunDto dto = TimeTablePlanRunDto.builder()
                 .id(run.getId())
                 .schoolYear(run.getSchoolYear())
                 .clientRef(run.getClientRef())
@@ -1291,6 +1307,9 @@ public class TimetablePlanGenerationService {
                 .parentRunId(run.getParentRunId())
                 .unplannedTasks(unplannedTasks(run))
                 .build();
+        dto.setCreateDate(run.getCreateDate());
+        dto.setUpdateDate(run.getUpdateDate());
+        return dto;
     }
 
     private record Prefetched(Long planJobId, ResponseEntity<PlanJobStatusDto> status, SolveResult result,

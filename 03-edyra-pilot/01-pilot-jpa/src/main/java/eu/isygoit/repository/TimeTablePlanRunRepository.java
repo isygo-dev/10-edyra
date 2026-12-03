@@ -44,6 +44,12 @@ public interface TimeTablePlanRunRepository extends JpaRepository<TimeTablePlanR
                                                   @Param("schoolYear") String schoolYear,
                                                   @Param("since") LocalDateTime since);
 
+    @Query("select r from TimeTablePlanRun r where lower(r.tenant) = lower(coalesce(:tenant, '')) "
+            + "and lower(r.schoolYear) = lower(coalesce(:schoolYear, '')) order by r.id desc")
+    List<TimeTablePlanRun> findHistory(@Param("tenant") String tenant,
+                                       @Param("schoolYear") String schoolYear,
+                                       Pageable pageable);
+
     @Query("select r from TimeTablePlanRun r "
             + "where r.status not in ('SUCCEEDED', 'INFEASIBLE', 'FAILED', 'CANCELLED', 'APPLY_FAILED') "
             + "and r.updateDate <= :staleBefore order by r.updateDate asc")

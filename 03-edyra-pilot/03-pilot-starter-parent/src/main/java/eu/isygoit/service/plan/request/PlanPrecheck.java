@@ -365,7 +365,7 @@ public final class PlanPrecheck {
                 .sum();
     }
 
-    private static Long weeklyCapacitySeconds(Resource resource, Map<String, Calendar> calendarsById,
+    static Long weeklyCapacitySeconds(Resource resource, Map<String, Calendar> calendarsById,
                                               int tickSeconds) {
         Calendar calendar = StringUtils.hasText(resource.calendarId())
                 ? calendarsById.get(resource.calendarId()) : null;

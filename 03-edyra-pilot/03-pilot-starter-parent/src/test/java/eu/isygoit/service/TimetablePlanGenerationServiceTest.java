@@ -250,7 +250,7 @@ class TimetablePlanGenerationServiceTest {
         run.setSchoolYear(schoolYear);
         run.setClientRef("request-1");
         run.setPlanJobId(42L);
-        run.setStatus("QUEUED");
+        run.setStatus("CREATED");
         return run;
     }
 }

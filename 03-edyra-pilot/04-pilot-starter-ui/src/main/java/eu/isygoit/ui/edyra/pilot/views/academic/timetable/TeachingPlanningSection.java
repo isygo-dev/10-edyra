@@ -67,6 +67,9 @@ public class TeachingPlanningSection extends VerticalLayout {
     // opens the full explanation (what is in conflict and how to fix it) of a failed generation
     private final Button planDetailButton =
             new Button(I18n.t("timetable.planning.generation.detail"), VaadinIcon.SEARCH.create());
+    // lists the calculations of the school year; a running one can be resumed (its status is fetched again)
+    private final Button historyPlanButton =
+            new Button(I18n.t("timetable.planning.generation.history"), VaadinIcon.TIME_BACKWARD.create());
     private final Button comparePlanButton =
             new Button(I18n.t("timetable.planning.generation.compare"), VaadinIcon.EXCHANGE.create());
     private final Paragraph planStatus = new Paragraph(I18n.t("timetable.planning.generation.idle"));
@@ -204,6 +207,12 @@ public class TeachingPlanningSection extends VerticalLayout {
                 new TimetablePlanComparisonDialog(timetableService, planRunId).open();
             }
         });
+        historyPlanButton.setVisible(false);
+        historyPlanButton.addClickListener(event -> {
+            if (StringUtils.hasText(schoolYear)) {
+                new TimetablePlanHistoryDialog(timetableService, schoolYear, planRunId, this::resumePlanRun).open();
+            }
+        });
         precheckPlanButton.addClickListener(event -> {
             if (StringUtils.hasText(schoolYear)) {
                 new TimetablePlanPrecheckDialog(timetableService, schoolYear).open();
@@ -254,15 +263,17 @@ public class TeachingPlanningSection extends VerticalLayout {
                     ? "timetable.planning.generation.state.noDrafts"
                     : "timetable.planning.generation.state.completed";
         }
-        return switch (status) {
-            case "QUEUED", "SUBMITTED", "PENDING" -> "timetable.planning.generation.state.queued";
-            case "RUNNING", "IN_PROGRESS" -> "timetable.planning.generation.state.running";
-            case "INFEASIBLE" -> "timetable.planning.generation.state.infeasible";
-            case "FAILED" -> "timetable.planning.generation.state.failed";
-            case "CANCELLED" -> "timetable.planning.generation.state.cancelled";
-            case "APPLY_FAILED" -> "timetable.planning.generation.state.applyFailed";
-            default -> "timetable.planning.generation.state.unknown";
-        };
+        PlanRunStatus parsed = PlanRunStatus.parse(status);
+        return parsed == null
+                ? "timetable.planning.generation.state.unknown"
+                : "timetable.planning.generation.state." + parsed.stateKey();
+    }
+
+    /**
+     * Label of a run status for lists (same keys as the status line, resolved from the run).
+     */
+    static String statusLabel(TimeTablePlanRunDto run) {
+        return I18n.t(generationStateKey(run));
     }
 
     private static void setInputTooltip(Component component, String descriptionKey) {
@@ -456,9 +467,26 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (run == null) {
             return false;
         }
-        return run.getAppliedAt() != null || Set.of(
-                        "SUCCEEDED", "INFEASIBLE", "FAILED", "CANCELLED", "APPLY_FAILED")
-                .contains(Objects.toString(run.getStatus(), "").toUpperCase(Locale.ROOT));
+        return run.getAppliedAt() != null || PlanRunStatus.isTerminal(run.getStatus());
+    }
+
+    /**
+     * Picks a run of the history back up: its status is fetched from Plan again (and polled while it is running).
+     */
+    void resumePlanRun(Long runId) {
+        if (runId == null || !StringUtils.hasText(schoolYear)) {
+            return;
+        }
+        stopPlanPolling();
+        planRunId = runId;
+        currentPlanRun = null;
+        resultsRunId = null;
+        planResultsLoading = false;
+        planRefreshInFlight = false;
+        planResults.setVisible(false);
+        rememberPlanRunInUrl(runId);
+        setCalculationInProgress(true);
+        refreshPlan(false);
     }
 
     public void setSchoolYear(String schoolYear) {
@@ -497,11 +525,13 @@ public class TeachingPlanningSection extends VerticalLayout {
         comparePlanButton.setVisible(false);
         cancelPlanButton.setVisible(false);
         precheckPlanButton.setVisible(false);
+        historyPlanButton.setVisible(false);
         refreshPlanButton.setEnabled(false);
         if (!StringUtils.hasText(schoolYear)) {
             return;
         }
         precheckPlanButton.setVisible(true);
+        historyPlanButton.setVisible(true);
         if (scopeChanged) {
             loadData();
         }
@@ -566,7 +596,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         panel.setPadding(false);
         panel.setSpacing(true);
         HorizontalLayout actions = new HorizontalLayout(
-                precheckPlanButton, refreshPlanButton, cancelPlanButton, planDetailButton, comparePlanButton);
+                precheckPlanButton, historyPlanButton, refreshPlanButton, cancelPlanButton, planDetailButton,
+                comparePlanButton);
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
         panel.add(new Paragraph(I18n.t("timetable.planning.generation.description")),
                 generationOptions, generationProgress, actions, planStatus, planResults);
