@@ -48,20 +48,6 @@
     min-width: min(100%, 11rem);
   }
 
-  .timetable-toolbar__actions {
-    display: flex;
-    flex: 1 1 24rem;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: flex-end;
-    min-width: 0;
-    gap: 0.5rem;
-  }
-
-  .timetable-toolbar__actions > * {
-    max-width: 100%;
-  }
-
   .toolbar-icon-btn {
     color: var(--lumo-body-text-color);
     border-radius: 0.375rem;
@@ -76,7 +62,7 @@
   }
 }
 
-// Secondary actions (context card) and primary actions (schedule card header).
+// Actions remain horizontal and wrap when the available width is limited.
 .timetable-toolbar__secondary-actions,
 .timetable-toolbar__primary-actions {
   display: flex;
@@ -84,6 +70,19 @@
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
+}
+
+.timetable-toolbar__secondary-actions {
+  justify-content: center;
+}
+
+// Full-width secondary actions card, separated from the filters.
+.timetable-toolbar__action-card {
+  box-sizing: border-box;
+  width: 100%;
+  align-self: stretch;
+  flex: 0 0 100%;
+  padding: 0.875rem 1rem;
 }
 
 // Context card: filters only, slightly tinted so it reads as "controls".
@@ -135,69 +134,7 @@
   font-weight: 600;
 }
 
-// Schedule body: grid + version side panel.
-.timetable-schedule-card__body {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  width: 100%;
-  min-width: 0;
 
-  .timetable-grid-container {
-    flex: 1 1 auto;
-    min-width: 0;
-    width: auto;
-  }
-}
-
-.timetable-side-panel {
-  display: flex;
-  flex: 0 0 15rem;
-  flex-direction: column;
-  gap: 0.75rem;
-  box-sizing: border-box;
-  padding: 1rem 1rem 1rem 0;
-}
-
-.timetable-side-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem;
-  background: var(--lumo-contrast-5pct);
-  border: 1px solid var(--wams-surface-line);
-  border-radius: var(--wams-radius-card);
-}
-
-.timetable-side-card__head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--lumo-header-text-color);
-  font-weight: 650;
-}
-
-.timetable-side-card__icon {
-  width: 1.125rem;
-  height: 1.125rem;
-  color: var(--lumo-primary-text-color);
-}
-
-.timetable-side-card__row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  color: var(--lumo-secondary-text-color);
-  font-size: var(--lumo-font-size-s);
-
-  vaadin-icon {
-    flex: none;
-    width: 1rem;
-    height: 1rem;
-  }
-}
 
 // Header status badge (top-right of the page header).
 .timetable-view .administration-header {
@@ -232,6 +169,9 @@
 }
 
 .timetable-toolbar__badge {
+  position: absolute;
+  top: -0.375rem;
+  inset-inline-end: -0.375rem;
   min-width: 1.25rem;
   padding: 0 0.375rem;
   color: var(--lumo-error-contrast-color);
@@ -264,6 +204,79 @@
   font-weight: 650;
 }
 
+// Icon-labelled filter fields.
+.timetable-toolbar__field {
+  flex: 1 1 11rem;
+  min-width: min(100%, 10rem);
+
+  &:has(> vaadin-combo-box[hidden]) {
+    display: none;
+  }
+}
+
+.timetable-toolbar__field-label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.25rem;
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-s);
+  font-weight: 500;
+
+  vaadin-icon {
+    width: 1rem;
+    height: 1rem;
+    color: var(--lumo-primary-text-color);
+  }
+}
+
+.timetable-toolbar__refresh-btn {
+  align-self: flex-end;
+  padding-inline: 1rem;
+  border-radius: var(--lumo-border-radius-m);
+  font-weight: 600;
+}
+
+// Tile buttons: tinted background + coloured icon per action; badge on the corner.
+.timetable-toolbar__secondary-btn {
+  position: relative;
+  overflow: visible;
+}
+
+.timetable-toolbar__secondary-btn[theme~="tertiary"] {
+  color: var(--lumo-header-text-color);
+  font-weight: 600;
+}
+
+.timetable-tile--replace {
+  background: var(--lumo-primary-color-10pct) !important;
+
+  vaadin-icon, [slot="prefix"] { color: var(--lumo-primary-text-color) !important; }
+}
+
+.timetable-tile--validate {
+  background: var(--lumo-success-color-10pct) !important;
+
+  vaadin-icon, [slot="prefix"] { color: var(--lumo-success-color) !important; }
+}
+
+.timetable-tile--history {
+  background: var(--lumo-contrast-5pct) !important;
+
+  vaadin-icon, [slot="prefix"] { color: #7c3aed !important; }
+}
+
+.timetable-tile--config {
+  background: var(--lumo-contrast-5pct) !important;
+
+  vaadin-icon, [slot="prefix"] { color: var(--lumo-contrast-70pct) !important; }
+}
+
+.timetable-toolbar__secondary-btn:disabled,
+.timetable-toolbar__secondary-btn[disabled] {
+  opacity: 0.55;
+}
+
 // Toolbar: version navigation + action tiles (icon above label).
 .timetable-toolbar__nav-btn {
   align-self: flex-end;
@@ -289,24 +302,6 @@
       width: 1.5rem;
       height: 1.5rem;
       color: var(--lumo-primary-text-color);
-    }
-  }
-}
-
-@media (max-width: 1100px) {
-  .timetable-schedule-card__body {
-    flex-direction: column;
-  }
-
-  .timetable-side-panel {
-    flex: none;
-    flex-direction: row;
-    flex-wrap: wrap;
-    width: 100%;
-    padding: 0 1rem 1rem;
-
-    .timetable-side-card {
-      flex: 1 1 14rem;
     }
   }
 }
@@ -568,8 +563,7 @@
 @media (max-width: 900px) {
   .timetable-toolbar {
     .toolbar-select-group,
-    .timetable-toolbar__filters,
-    .timetable-toolbar__actions {
+    .timetable-toolbar__filters {
       flex-basis: 100%;
     }
   }
@@ -598,21 +592,12 @@
       min-width: 0;
     }
 
-    .timetable-toolbar__actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      align-items: stretch;
-      gap: 0.5rem;
-    }
-
-    .timetable-toolbar__actions > * {
-      flex: 1 1 100%;
-      min-width: 0;
+    .timetable-toolbar__action-card {
+      padding: 0.75rem;
     }
 
     .timetable-toolbar__secondary-actions {
-      justify-content: space-between;
+      justify-content: center;
     }
   }
 

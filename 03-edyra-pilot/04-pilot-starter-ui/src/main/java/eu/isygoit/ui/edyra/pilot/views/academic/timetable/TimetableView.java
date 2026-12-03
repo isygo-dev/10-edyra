@@ -137,6 +137,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             I18n.t("timetable.replacement.review.button"), new Icon(VaadinIcon.CLIPBOARD_CHECK));
     private final Button publicationHistoryButton = new Button(
             I18n.t("timetable.view.publication.history"), new Icon(VaadinIcon.CLOCK));
+    private final Button validationButton = new Button(
+            I18n.t("timetable.view.publish"), new Icon(VaadinIcon.CHECK_CIRCLE));
     private final Button reoptimizeButton = new Button(
             I18n.t("timetable.view.reoptimize"), new Icon(VaadinIcon.REFRESH));
     private final Button configureTimeTableButton = new Button(
@@ -144,8 +146,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
     private final Div summaryBar = new Div();
     private final Span gridHeading = new Span(I18n.t("timetable.view.grid.heading"));
     private final Span headingChip = new Span(I18n.t("timetable.view.grid.chip"));
-    private final Div sidePanel = new Div();
     private final Div summaryCard = new Div();
+    private final HorizontalLayout secondaryActionsBar = new HorizontalLayout();
     private final Span headerStatusBadge = new Span();
     private final Span publishedAtLabel = new Span();
     private final Span pendingBadge = new Span();
@@ -193,7 +195,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         headerBlock.add(headerStatusBadge);
         add(headerBlock);
 
-        // ─── 1. Context card: year / class / version + secondary actions
+        // Filters card: year / class / version
         VerticalLayout filtersCard = new VerticalLayout();
         filtersCard.setPadding(false);
         filtersCard.setSpacing(false);
@@ -201,13 +203,13 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         filtersCard.addClassNames("timetable-panel", "timetable-filters-card");
         filtersCard.add(buildToolbar());
 
-        // ─── 2. KPI tiles (status/period, sessions, hours, teachers, rooms)
+        // KPI tiles: status/period, sessions, hours, teachers, rooms
         summaryBar.addClassName("timetable-summary");
         summaryBar.getElement().setAttribute("role", "status");
         summaryBar.getElement().setAttribute("aria-live", "polite");
         summaryBar.setVisible(false);
 
-        // ─── 3. Schedule card: heading + primary actions + grid ─────
+        // Schedule card: heading + primary actions + grid
         VerticalLayout panel = new VerticalLayout();
         panel.setPadding(false);
         panel.setSpacing(false);
@@ -249,14 +251,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 this::openCreateSlotForDay);
         gridContainer.add(timetableGrid, agendaView);
 
-        // Body: grid on the start side, version info side panel on the end side.
-        sidePanel.addClassName("timetable-side-panel");
-        sidePanel.setVisible(false);
-        Div body = new Div(gridContainer, sidePanel);
-        body.addClassName("timetable-schedule-card__body");
-        panel.add(body);
+        panel.add(gridContainer);
 
-        // ─── 4. Summary strip (below the schedule) ──────────────────
+        // Summary strip, rendered directly below the page header.
         Span summaryTitle = new Span(I18n.t("timetable.view.summary.title"));
         summaryTitle.addClassName("timetable-summary-card__title");
         summaryCard.add(summaryTitle, summaryBar);
@@ -264,7 +261,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         summaryCard.setVisible(false);
         summaryBar.setVisible(true);
 
-        add(filtersCard, panel, summaryCard, refreshFab);
+        secondaryActionsBar.addClassNames("timetable-panel", "timetable-toolbar__action-card");
+
+        add(summaryCard, filtersCard, secondaryActionsBar, panel, refreshFab);
 
     }
 
@@ -309,10 +308,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         if (status == null) return range;
 
         String suffix = switch (status) {
-            case ACTIVE -> "  ✅ " + I18n.t("timetable.version.status.ACTIVE");
-            case DRAFT -> "  ✎ " + I18n.t("timetable.version.status.DRAFT");
-            case CLOSED -> "  🔒 " + I18n.t("timetable.version.status.CLOSED");
-            case ARCHIVED -> "  📦 " + I18n.t("timetable.version.status.ARCHIVED");
+            case ACTIVE -> " (" + I18n.t("timetable.version.status.ACTIVE") + ")";
+            case DRAFT -> " (" + I18n.t("timetable.version.status.DRAFT") + ")";
+            case CLOSED -> " (" + I18n.t("timetable.version.status.CLOSED") + ")";
+            case ARCHIVED -> " (" + I18n.t("timetable.version.status.ARCHIVED") + ")";
         };
 
         // ACTIVE / DRAFT whose window has elapsed → flag it visually.
@@ -320,7 +319,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 || status == IEnumTimetableStatus.Types.DRAFT)
                 && tt.getEndDate() != null
                 && tt.getEndDate().isBefore(LocalDate.now())) {
-            suffix = "  ⚠ " + I18n.t("timetable.version.status.EXPIRED");
+            suffix = " (" + I18n.t("timetable.version.status.EXPIRED") + ")";
         }
 
         return range + suffix;
@@ -437,7 +436,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
     private Component buildToolbar() {
         // ─── School year selector ───────────────────────────────────
-        schoolYearCombo.setLabel(I18n.t("timetable.view.filter.schoolYear"));
+        schoolYearCombo.getElement().setAttribute("aria-label", I18n.t("timetable.view.filter.schoolYear"));
         schoolYearCombo.setItemLabelGenerator(sy -> {
             String label = sy.getName() != null ? sy.getName() : sy.getCode();
             if (sy.getStatus() == IEnumSchoolYearStatus.Type.OPEN) label += "  ✅";
@@ -453,7 +452,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         });
 
         // ─── Class selector — filtered by school year ───────────────
-        classCombo.setLabel(I18n.t("timetable.view.filter.class"));
+        classCombo.getElement().setAttribute("aria-label", I18n.t("timetable.view.filter.class"));
         classCombo.setItemLabelGenerator(SchoolClassMinDto::getName);
         classCombo.addClassName("toolbar-select");
         classCombo.addClassName("timetable-toolbar__filter");
@@ -465,7 +464,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         });
 
         // ─── Version selector — filtered by class ───────────────────
-        versionCombo.setLabel(I18n.t("timetable.view.filter.version"));
+        versionCombo.getElement().setAttribute("aria-label", I18n.t("timetable.view.filter.version"));
         versionCombo.setItemLabelGenerator(TimetableView::versionLabel);
         versionCombo.addClassName("toolbar-select");
         versionCombo.addClassName("timetable-toolbar__filter");
@@ -492,8 +491,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         refreshButton.addClickListener(e -> reloadFromFilters());
 
         HorizontalLayout selectors = new HorizontalLayout(
-                schoolYearCombo, classCombo, versionCombo, previousVersionButton, refreshButton,
-                nextVersionButton);
+                labelled(VaadinIcon.CALENDAR, "timetable.view.filter.schoolYear", schoolYearCombo),
+                labelled(VaadinIcon.ACADEMY_CAP, "timetable.view.filter.class", classCombo),
+                labelled(VaadinIcon.CONNECT, "timetable.view.filter.version", versionCombo),
+                previousVersionButton, refreshButton, nextVersionButton);
         selectors.setSpacing(true);
         selectors.setPadding(false);
         selectors.setAlignItems(FlexComponent.Alignment.END);
@@ -521,7 +522,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         requestReplacementButton.addClickListener(e -> openReplacementRequestDialog());
 
         reviewReplacementsButton.setVisible(false);
-        reviewReplacementsButton.addClickListener(e -> openReplacementReviewDialog());
 
         publicationHistoryButton.setVisible(false);
         publicationHistoryButton.addClickListener(event -> openPublicationHistoryDialog());
@@ -543,18 +543,35 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         // Secondary actions: quieter styling, text collapses to icon-only on
         // narrow screens (see SCSS) — tooltip + aria-label keep them accessible.
-        for (Button secondary : List.of(requestReplacementButton, reviewReplacementsButton,
+        // Short tile labels (design). "Replacements" groups request + review in a menu.
+        reviewReplacementsButton.setText(I18n.t("timetable.view.action.replacements"));
+        validationButton.setText(I18n.t("timetable.view.action.validation"));
+        publicationHistoryButton.setText(I18n.t("timetable.view.action.history"));
+        configureTimeTableButton.setText(I18n.t("timetable.view.action.configuration"));
+        reviewReplacementsButton.addClassName("timetable-tile--replace");
+        validationButton.addClassName("timetable-tile--validate");
+        publicationHistoryButton.addClassName("timetable-tile--history");
+        configureTimeTableButton.addClassName("timetable-tile--config");
+        validationButton.setVisible(false);
+        validationButton.addClickListener(e -> publishCurrentVersion());
+
+        for (Button secondary : List.of(newVersionButton, reviewReplacementsButton, validationButton,
                 publicationHistoryButton, reoptimizeButton, configureTimeTableButton)) {
             secondary.addClassName("timetable-toolbar__secondary-btn");
-            if (secondary != reoptimizeButton && secondary != configureTimeTableButton) {
-                secondary.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-            }
+            secondary.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
             secondary.setTooltipText(secondary.getText());
             secondary.getElement().setAttribute("aria-label", secondary.getText());
         }
 
-        // Primary actions live in the schedule card header (next to the grid
-        // they act on); the context card only keeps filters + secondary actions.
+        ContextMenu replacementsMenu = new ContextMenu(reviewReplacementsButton);
+        replacementsMenu.setOpenOnClick(true);
+        replacementsMenu.addItem(I18n.t("timetable.replacement.request.button"),
+                e -> openReplacementRequestDialog());
+        replacementsMenu.addItem(I18n.t("timetable.replacement.review.button"),
+                e -> openReplacementReviewDialog());
+
+        // Primary actions live in the schedule card header; secondary actions
+        // have their own full-width card below the filters.
         primaryActionsBar.setSpacing(false);
         primaryActionsBar.setPadding(false);
         printButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
@@ -567,31 +584,26 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         downloadMenu.addItem(I18n.t("timetable.view.download.pdf"), e -> downloadAs(true));
         downloadMenu.addItem(I18n.t("timetable.view.download.csv"), e -> downloadAs(false));
 
+        newVersionButton.setVisible(false);
         newVersionButton.addClickListener(e -> confirmCreateVersion());
 
         pendingBadge.addClassName("timetable-toolbar__badge");
         pendingBadge.setVisible(false);
         reviewReplacementsButton.setSuffixComponent(pendingBadge);
 
-        primaryActionsBar.add(createSlotButton, publishButton, closeVersionButton,
+        primaryActionsBar.add(createSlotButton, closeVersionButton,
                 printButton, downloadButton);
         primaryActionsBar.addClassName("timetable-toolbar__primary-actions");
 
-        HorizontalLayout secondaryActions = new HorizontalLayout(
-                requestReplacementButton, reviewReplacementsButton, publicationHistoryButton,
-                reoptimizeButton, configureTimeTableButton);
-        secondaryActions.setSpacing(false);
-        secondaryActions.setPadding(false);
-        secondaryActions.addClassName("timetable-toolbar__secondary-actions");
+        secondaryActionsBar.add(newVersionButton, reviewReplacementsButton, validationButton,
+                publicationHistoryButton, reoptimizeButton, configureTimeTableButton);
+        secondaryActionsBar.setWidthFull();
+        secondaryActionsBar.setSpacing(false);
+        secondaryActionsBar.setPadding(false);
+        secondaryActionsBar.addClassName("timetable-toolbar__secondary-actions");
 
-        HorizontalLayout actions = new HorizontalLayout(secondaryActions);
-        actions.setSpacing(false);
-        actions.setPadding(false);
-        actions.setAlignItems(FlexComponent.Alignment.END);
-        actions.addClassName("timetable-toolbar__actions");
-
-        // ─── Single toolbar row ─────────────────────────────────────
-        HorizontalLayout toolbar = new HorizontalLayout(selectors, actions);
+        // Filters toolbar row.
+        HorizontalLayout toolbar = new HorizontalLayout(selectors);
         toolbar.setWidthFull();
         toolbar.setSpacing(true);
         toolbar.setPadding(false);
@@ -825,25 +837,28 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         }
     }
 
-    /**
-     * Rebuilds the at-a-glance summary strip (status, period, slot count,
-     * read-only flag) shown between the toolbar and the grid.
-     */
+    /** Rebuilds the workload summary strip shown below the page header. */
     private void updateSummary() {
         summaryBar.removeAll();
-        sidePanel.removeAll();
         TimetableDto tt = currentTimetable;
         if (tt == null) {
             summaryCard.setVisible(false);
-            sidePanel.setVisible(false);
             gridHeading.setText(I18n.t("timetable.view.grid.heading"));
             headerStatusBadge.setVisible(false);
             publishedAtLabel.setVisible(false);
             pendingBadge.setVisible(false);
             downloadButton.setVisible(false);
+            newVersionButton.setVisible(false);
+            validationButton.setVisible(false);
             return;
         }
         loadExtras(tt);
+        newVersionButton.setVisible(true);
+        validationButton.setVisible(true);
+        validationButton.setEnabled(isCurrentPublishable());
+        validationButton.setTooltipText(isCurrentPublishable()
+                ? I18n.t("timetable.view.publish")
+                : I18n.t("timetable.view.action.validation.done"));
 
         // Header badge + published date + pending replacements badge.
         if (tt.getStatus() != null) {
@@ -859,60 +874,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         pendingBadge.setVisible(pendingReplacements > 0);
 
         SchoolClassMinDto cls = classCombo.getValue();
-        SchoolYearMinDto year = schoolYearCombo.getValue();
         String className = cls != null && cls.getName() != null ? cls.getName() : "";
         gridHeading.setText(className.isBlank()
                 ? I18n.t("timetable.view.grid.heading")
                 : I18n.t("timetable.view.grid.heading.class", className));
-
-        // ── Side panel: version status card + information card ─────
-        String start = tt.getStartDate() != null
-                ? BidiLtr.wrap(LocaleAwareDateFormat.format(tt.getStartDate())) : "-";
-        String end = tt.getEndDate() != null
-                ? BidiLtr.wrap(LocaleAwareDateFormat.format(tt.getEndDate()))
-                : I18n.t("timetable.version.period.ongoing");
-
-        Div statusCard = sideCard(VaadinIcon.CHECK_CIRCLE, I18n.t("timetable.view.side.status"));
-        if (tt.getStatus() != null) {
-            String statusKey = isExpired(tt) ? "EXPIRED" : tt.getStatus().name();
-            Span status = new Span(I18n.t("timetable.version.status." + statusKey));
-            status.getElement().getThemeList().add("badge");
-            status.addClassNames("timetable-summary__status",
-                    "timetable-summary__status--" + statusKey.toLowerCase(Locale.ROOT));
-            statusCard.add(status);
-        }
-        statusCard.add(sideRow(VaadinIcon.CALENDAR, start + " → " + end));
-        if (!isEditable(tt)) {
-            Span readOnly = new Span(new Icon(VaadinIcon.LOCK),
-                    new Span(I18n.t("timetable.view.summary.readonly")));
-            readOnly.addClassNames("timetable-summary__item", "timetable-summary__item--readonly");
-            statusCard.add(readOnly);
-        }
-
-        Div infoCard = sideCard(VaadinIcon.INFO_CIRCLE, I18n.t("timetable.view.side.info"));
-        if (!className.isBlank()) {
-            infoCard.add(sideRow(VaadinIcon.ACADEMY_CAP,
-                    I18n.t("timetable.view.filter.class") + " : " + className));
-        }
-        if (year != null) {
-            infoCard.add(sideRow(VaadinIcon.CALENDAR_O,
-                    I18n.t("timetable.view.filter.schoolYear") + " : "
-                            + (year.getName() != null ? year.getName() : year.getCode())));
-        }
-        infoCard.add(sideRow(VaadinIcon.CODE,
-                I18n.t("timetable.view.filter.version") + " : " + start));
-
-        if (lastPublishedAt != null) {
-            statusCard.add(sideRow(VaadinIcon.CLOCK, PUBLISHED_FORMAT.format(lastPublishedAt)));
-        }
-
-        Div quickCard = sideCard(VaadinIcon.FLASH, I18n.t("timetable.view.side.quick"));
-        newVersionButton.addClassName("timetable-side-card__action");
-        newVersionButton.setWidthFull();
-        quickCard.add(newVersionButton);
-
-        sidePanel.add(statusCard, infoCard, quickCard);
-        sidePanel.setVisible(true);
 
         // ── Workload tiles, derived from the slots ──────────────────
         List<TimetableSlotDto> slots = tt.getSlots() != null ? tt.getSlots() : List.of();
@@ -1115,24 +1080,16 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         }
     }
 
-    private static Div sideCard(VaadinIcon icon, String title) {
+    /** Field with an icon + text label above the combo (design: icon-labelled filters). */
+    private static Div labelled(VaadinIcon icon, String labelKey, ComboBox<?> combo) {
         Icon i = icon.create();
-        i.addClassName("timetable-side-card__icon");
-        Span t = new Span(title);
-        t.addClassName("timetable-side-card__title");
-        Div head = new Div(i, t);
-        head.addClassName("timetable-side-card__head");
-        Div card = new Div(head);
-        card.addClassName("timetable-side-card");
-        return card;
-    }
-
-    private static Div sideRow(VaadinIcon icon, String text) {
-        Icon i = icon.create();
-        Span s = new Span(text);
-        Div row = new Div(i, s);
-        row.addClassName("timetable-side-card__row");
-        return row;
+        Span text = new Span(I18n.t(labelKey));
+        Div label = new Div(i, text);
+        label.addClassName("timetable-toolbar__field-label");
+        combo.setWidthFull();
+        Div field = new Div(label, combo);
+        field.addClassName("timetable-toolbar__field");
+        return field;
     }
 
     private static Div kpiTile(VaadinIcon icon, String label, String value) {
