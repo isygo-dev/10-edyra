@@ -9,6 +9,8 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H4;
+import eu.isygoit.enums.PlanGenerationLevel;
 import com.vaadin.flow.component.html.Input;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
@@ -109,10 +111,16 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final Span generationLevelLabel = new Span(I18n.t("timetable.configuration.generation.level"));
     private final Span generationLevelName = new Span();
     private final Paragraph generationLevelHelp = new Paragraph();
-    private final IntegerField generationMaxTimeSeconds = new IntegerField();
+    private final IntegerField generationMaxTimeMinutes = new IntegerField();
     private final Paragraph generationTimeBudgetHelp = new Paragraph();
     private final Checkbox generationReproducible =
             new Checkbox(I18n.t("timetable.configuration.generation.reproducible"));
+    private final Checkbox generationUnlimited =
+            new Checkbox(I18n.t("timetable.configuration.generation.unlimited"));
+    // "what will be sent": the same description is repeated on the run once it is submitted
+    private final Div generationSummary = new Div();
+    private TimeTableServiceApi planLimitsService;
+    private Integer planMaxSeconds;
     private TimetableAccordionSection scopeSection;
     private TimetableAccordionSection weeklySection;
     private TimetableAccordionSection exceptionSection;
@@ -149,6 +157,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         this.schoolYearService = schoolYearService;
         this.schoolSiteService = schoolSiteService;
         this.institutionProfileService = institutionProfileService;
+        this.planLimitsService = timeTableService;
         this.teachingPlanningSection = new TeachingPlanningSection(
                 teachingGroupService, teachingRequirementService, schoolClassService, schoolLevelService, subjectService,
                 teacherService, teacherPlanningProfileService, roomService, timeTableService, studentService);
@@ -419,22 +428,70 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         });
         generationLevelName.addClassName("timetable-section-title");
         generationLevelHelp.addClassName("timetable-defaults-notice");
-        generationMaxTimeSeconds.setLabel(I18n.t("timetable.configuration.generation.timeBudget"));
-        generationMaxTimeSeconds.setMin(10);
-        generationMaxTimeSeconds.setMax(3600);
-        generationMaxTimeSeconds.setStep(60);
-        generationMaxTimeSeconds.setStepButtonsVisible(true);
-        generationMaxTimeSeconds.setClearButtonVisible(true);
-        generationMaxTimeSeconds.setWidth("16em");
+        // the search time is typed in minutes (the level's own time is the placeholder); 1 to 60 min
+        generationMaxTimeMinutes.setLabel(I18n.t("timetable.configuration.generation.timeBudget"));
+        generationMaxTimeMinutes.setMin(1);
+        generationMaxTimeMinutes.setMax(60);
+        generationMaxTimeMinutes.setStep(5);
+        generationMaxTimeMinutes.setStepButtonsVisible(true);
+        generationMaxTimeMinutes.setClearButtonVisible(true);
+        generationMaxTimeMinutes.setWidth("16em");
+        generationMaxTimeMinutes.setSuffixComponent(new Span(I18n.t("timetable.generation.unit.minutes")));
+        generationMaxTimeMinutes.addValueChangeListener(event -> refreshGenerationSummary());
         generationTimeBudgetHelp.setText(I18n.t("timetable.configuration.generation.timeBudget.help"));
         generationTimeBudgetHelp.addClassName("timetable-defaults-notice");
-        setInputTooltip(generationReproducible, "generation.reproducible");
-        generationReproducible.addValueChangeListener(event -> onFormChanged());
-        VerticalLayout content = new VerticalLayout(generationLevelLabel, generationLevelSlider, generationLevelName,
-                generationLevelHelp, generationMaxTimeSeconds, generationTimeBudgetHelp, generationReproducible);
+        generationUnlimited.addValueChangeListener(event -> {
+            generationMaxTimeMinutes.setEnabled(!event.getValue());
+            refreshGenerationSummary();
+        });
+        generationReproducible.addValueChangeListener(event -> {
+            refreshGenerationSummary();
+            onFormChanged();
+        });
+        generationSummary.addClassName("timetable-generation-summary");
+        generationSummary.getElement().setAttribute("role", "status");
+        generationSummary.getElement().setAttribute("aria-live", "polite");
+        loadPlanMaxSeconds();
+        VerticalLayout content = new VerticalLayout(
+                GenerationHelp.labelWithHelp(generationLevelLabel, "timetable.generation.help.level"),
+                generationLevelSlider, generationLevelName, generationLevelHelp,
+                GenerationHelp.labelWithHelp(generationUnlimited, "timetable.generation.help.unlimited"),
+                GenerationHelp.labelWithHelp(generationMaxTimeMinutes, "timetable.generation.help.time"),
+                generationTimeBudgetHelp,
+                GenerationHelp.labelWithHelp(generationReproducible, "timetable.generation.help.reproducible"),
+                new H4(I18n.t("timetable.generation.summary.title")), generationSummary);
         content.setPadding(false);
         showGenerationLevel();
         return content;
+    }
+
+    /**
+     * Longest search Plan accepts, shown in the "unlimited time" lines; unknown (null) when Plan does not answer.
+     */
+    private void loadPlanMaxSeconds() {
+        try {
+            planMaxSeconds = planLimitsService == null ? null : planLimitsService.planMaxTimeSeconds();
+        } catch (RuntimeException failure) {
+            log.warn("The maximum search time of Plan could not be read: {}", failure.getMessage());
+            planMaxSeconds = null;
+        }
+    }
+
+    /**
+     * Description of what the next generation will send; the run repeats it once submitted.
+     */
+    private void refreshGenerationSummary() {
+        generationSummary.removeAll();
+        Integer minutes = generationMaxTimeMinutes.getValue();
+        teachingPlanningSection.setGenerationParameters(minutes == null ? null : minutes * 60,
+                generationUnlimited.getValue());
+        com.vaadin.flow.component.html.UnorderedList list = new com.vaadin.flow.component.html.UnorderedList();
+        for (String line : PlanGenerationSummary.lines(PlanGenerationLevel.of(generationLevel()),
+                minutes == null ? null : minutes * 60, generationUnlimited.getValue(), planMaxSeconds,
+                generationReproducible.getValue())) {
+            list.add(new com.vaadin.flow.component.html.ListItem(line));
+        }
+        generationSummary.add(list);
     }
 
     /**
@@ -453,6 +510,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         int level = generationLevel();
         generationLevelName.setText(I18n.t("timetable.configuration.generation.level." + level));
         generationLevelHelp.setText(I18n.t("timetable.configuration.generation.level." + level + ".help"));
+        PlanGenerationLevel described = PlanGenerationLevel.of(level);
+        generationMaxTimeMinutes.setPlaceholder(PlanGenerationSummary.duration(described.defaultSeconds()));
+        refreshGenerationSummary();
     }
 
     private void loadReferenceData() {
@@ -815,12 +875,15 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             showValidationErrors();
             return;
         }
-        if (generationMaxTimeSeconds.isInvalid()) {
+        if (generationMaxTimeMinutes.isInvalid()) {
             showError(I18n.t("timetable.configuration.generation.timeBudget.invalid"));
             return;
         }
         if (saveConfiguration()) {
-            teachingPlanningSection.startGeneration(simulateButton, generationMaxTimeSeconds.getValue());
+            Integer minutes = generationMaxTimeMinutes.getValue();
+            teachingPlanningSection.startGeneration(simulateButton,
+                    generationUnlimited.getValue() || minutes == null ? null : minutes * 60,
+                    generationUnlimited.getValue());
         }
     }
 

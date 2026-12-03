@@ -14,6 +14,7 @@ import eu.isygoit.model.*;
 import eu.isygoit.remote.plan.PlanJobFeignService;
 import eu.isygoit.repository.*;
 import eu.isygoit.service.impl.TimeTableService;
+import eu.isygoit.service.plan.request.PlanGenerationPolicy;
 import eu.isygoit.service.plan.request.PlanMode;
 import eu.isygoit.service.plan.request.PlanPrecheck;
 import lombok.extern.slf4j.Slf4j;
@@ -60,6 +61,8 @@ public class TimetablePlanGenerationService {
     private final ObjectMapper objectMapper;
     private final LocaleService localeService;
     private final PlanPrecheck planPrecheck;
+    private volatile long planMaxCheckedAt;
+    private volatile int planMaxSeconds = PlanGenerationPolicy.MAX_TIME_LIMIT_SECONDS;
     private final Map<RunKey, Long> lastUiStatusFetch = new ConcurrentHashMap<>();
     /**
      * Consecutive failed attempts to apply a Plan result, per run (bounds the refresh retry loop).
@@ -206,8 +209,57 @@ public class TimetablePlanGenerationService {
         }).toList();
     }
 
+    /**
+     * The longest search the Plan service accepts (its {@code limits.max-time-seconds}, read from its capabilities and
+     * kept five minutes); the usual 3600 s when Plan does not answer. "Unlimited time" means up to this value.
+     */
+    public int planMaxTimeSeconds() {
+        long now = System.nanoTime();
+        if (planMaxCheckedAt != 0 && now - planMaxCheckedAt < TimeUnit.MINUTES.toNanos(5)) {
+            return planMaxSeconds;
+        }
+        int seconds = PlanGenerationPolicy.MAX_TIME_LIMIT_SECONDS;
+        try {
+            ResponseEntity<eu.isygoit.dto.response.CapabilitiesDto> response =
+                    planJobClientFeignService.getCapabilities();
+            var limits = response == null || response.getBody() == null ? null : response.getBody().getLimits();
+            if (limits != null && limits.getMaxTimeSeconds() > 0) {
+                seconds = limits.getMaxTimeSeconds();
+            }
+        } catch (RuntimeException failure) {
+            log.warn("Plan capabilities unavailable, unlimited time falls back to {} s: {}", seconds,
+                    failure.getMessage());
+        }
+        planMaxSeconds = seconds;
+        planMaxCheckedAt = now;
+        return seconds;
+    }
+
+    /**
+     * Keeps on the run what was really submitted (the values of the Plan request, not the ones typed), so the
+     * messages shown afterwards repeat the announced parameters.
+     */
+    private static void recordParameters(TimeTablePlanRun run, PlanningRequest request, String profile,
+                                         boolean unlimited) {
+        var options = request == null ? null : request.solverOptions();
+        run.setMaxTimeSeconds(options == null ? null : options.maxTimeSeconds());
+        run.setReproducible(options == null ? null : options.deterministic());
+        run.setUnlimitedTime(unlimited);
+        run.setGenerationLevel(eu.isygoit.enums.PlanGenerationLevel.ofProfileName(profile).level());
+    }
+
+    /**
+     * "Unlimited time": the search time becomes the maximum of the Plan service.
+     */
+    private void applyUnlimitedTime(TimeTablePlanGenerationRequestDto input) {
+        if (input != null && input.isUnlimited()) {
+            input.setMaxTimeSeconds(Math.max(PlanGenerationPolicy.MIN_TIME_LIMIT_SECONDS, planMaxTimeSeconds()));
+        }
+    }
+
     @Transactional(readOnly = true)
     public TimetablePlanPrecheckDto precheck(String tenant, TimeTablePlanGenerationRequestDto input) {
+        applyUnlimitedTime(input);
         PlanPrecheck.Result result;
         if (input == null) {
             result = planPrecheck.analyze(null, null);
@@ -275,6 +327,7 @@ public class TimetablePlanGenerationService {
             }
             return toDto(existing);
         }
+        applyUnlimitedTime(request);
         // one computation per school year at a time: a second run doubles the CPU load on the solver and the two
         // results would overwrite each other's drafts. A stuck run can be released with cancel(), and stops
         // counting after ACTIVE_RUN_WINDOW_HOURS without any update.
@@ -294,18 +347,46 @@ public class TimetablePlanGenerationService {
      */
     @Transactional
     public TimeTablePlanRunDto cancel(String tenant, Long runId) {
+        return cancel(tenant, runId, false);
+    }
+
+    /**
+     * Plan only cancels a job that has not started. A job that is already being solved can only be stopped, and the
+     * run is then closed: this is a forced cancellation, refused (409 {@code run.cancel.forceRequired}) unless
+     * {@code force} is set, so the screen asks the user for an explicit confirmation first. The solution found so far
+     * is dropped: a cancelled run never applies a result.
+     */
+    @Transactional
+    public TimeTablePlanRunDto cancel(String tenant, Long runId, boolean force) {
         TimeTablePlanRun run = runRepository.lockByTenantAndId(tenant, runId)
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
         if (run.getAppliedAt() != null || isTerminal(run.getStatus())) {
             return toDto(run);
         }
+        boolean running = eu.isygoit.enums.PlanRunStatus.isRunning(run.getStatus());
+        if (running && !force) {
+            throw forceRequired(runId);
+        }
         if (run.getPlanJobId() != null) {
             try {
-                planJobClientFeignService.cancel(run.getPlanJobId());
+                if (running) {
+                    stopRunningJob(run);
+                } else {
+                    planJobClientFeignService.cancel(run.getPlanJobId());
+                }
+            } catch (TimetablePlanException failure) {
+                throw failure;
             } catch (RuntimeException failure) {
-                log.warn("Plan job cancel failed tenant={} runId={} planJobId={}: {}", tenant, runId,
-                        run.getPlanJobId(), failure.toString());
+                if (!force && isConflict(failure)) {
+                    // Plan started the job since the last status read: it can only be stopped, with a confirmation
+                    throw forceRequired(runId);
+                }
+                log.warn("Plan job cancel failed tenant={} runId={} planJobId={} force={}: {}", tenant, runId,
+                        run.getPlanJobId(), force, failure.toString());
+                if (force && !running) {
+                    stopQuietly(run);
+                }
             }
         }
         run.setStatus(IEnumJobStatusCode.Types.CANCELLED.name());
@@ -314,6 +395,36 @@ public class TimetablePlanGenerationService {
         lastUiStatusFetch.remove(key);
         applyFailures.remove(key);
         return toDto(runRepository.save(run));
+    }
+
+    private static TimetablePlanException forceRequired(Long runId) {
+        return new TimetablePlanException(HttpStatus.CONFLICT, "run.cancel.forceRequired",
+                "Plan is already computing run " + runId + ": it can only be stopped with a forced cancellation.");
+    }
+
+    private static boolean isConflict(RuntimeException failure) {
+        return failure instanceof feign.FeignException feign && feign.status() == 409;
+    }
+
+    /**
+     * Asks Plan to stop a running job; a job that finished in the meantime (409) is not an error.
+     */
+    private void stopRunningJob(TimeTablePlanRun run) {
+        try {
+            planJobClientFeignService.stop(run.getPlanJobId());
+        } catch (RuntimeException failure) {
+            if (!isConflict(failure)) {
+                throw failure;
+            }
+        }
+    }
+
+    private void stopQuietly(TimeTablePlanRun run) {
+        try {
+            stopRunningJob(run);
+        } catch (RuntimeException failure) {
+            log.warn("Plan job stop failed planJobId={}: {}", run.getPlanJobId(), failure.toString());
+        }
     }
 
     @Transactional
@@ -842,6 +953,7 @@ public class TimetablePlanGenerationService {
         run.setMessage(job.getMessage());
         run.setMode(PlanMode.FULL.name());
         run.setProfile(builtRequest.profile());
+        recordParameters(run, request, builtRequest.profile(), input.isUnlimited());
         run.setGeneratedTimetableCount(0);
         return toDto(runRepository.save(run));
     }
@@ -1186,6 +1298,9 @@ public class TimetablePlanGenerationService {
             TimeTablePlanGenerationRequestDto retryInput = new TimeTablePlanGenerationRequestDto(
                     run.getSchoolYear(), null, retryClientRef(run, PlanMode.ESSENTIAL));
             retryInput.setMaxTimeSeconds(primaryBudgetSeconds);
+            // a primary search longer than the usual cap was an "unlimited" one: keep its budget for the retry
+            retryInput.setUnlimitedTime(primaryBudgetSeconds != null
+                    && primaryBudgetSeconds > PlanGenerationPolicy.MAX_TIME_LIMIT_SECONDS);
             PlanningRequest request = validateRequest(
                     requestFactory.create(tenant, retryInput, PlanMode.ESSENTIAL));
             log.info("Submitting simplified timetable planning request to Plan tenant={} clientRef={} {}",
@@ -1204,6 +1319,7 @@ public class TimetablePlanGenerationService {
             run.setPlanJobId(retry.getId());
             run.setStatus(retry.getStatus().name());
             run.setMode(PlanMode.ESSENTIAL.name());
+            recordParameters(run, request, run.getProfile(), retryInput.isUnlimited());
             run.setResultStatus(null);
             run.setStartedAt(null);
             run.setFinishedAt(null);
@@ -1305,6 +1421,10 @@ public class TimetablePlanGenerationService {
                 .mode(run.getMode())
                 .scenarioId(run.getScenarioId())
                 .parentRunId(run.getParentRunId())
+                .maxTimeSeconds(run.getMaxTimeSeconds())
+                .generationLevel(run.getGenerationLevel())
+                .unlimitedTime(run.getUnlimitedTime())
+                .reproducible(run.getReproducible())
                 .unplannedTasks(unplannedTasks(run))
                 .build();
         dto.setCreateDate(run.getCreateDate());

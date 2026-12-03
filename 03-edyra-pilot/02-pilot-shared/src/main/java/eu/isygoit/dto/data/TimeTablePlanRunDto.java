@@ -37,6 +37,13 @@ public class TimeTablePlanRunDto extends AuditableDto {
     private String mode;
     private String scenarioId;
     private Long parentRunId;
+    /**
+     * Parameters submitted with the run (null for old runs): search time, level, unlimited time, reproducible.
+     */
+    private Integer maxTimeSeconds;
+    private Integer generationLevel;
+    private Boolean unlimitedTime;
+    private Boolean reproducible;
     private List<PlanRunUnplannedTaskDto> unplannedTasks;
 
     public record Progress(

@@ -55,3 +55,63 @@
   justify-content: flex-end;
   gap: var(--lumo-space-xs);
 }
+
+// ── Collapsible form card (add / edit a group or a teacher profile) ──────────────────────────────────────
+.timetable-form-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1px dashed var(--lumo-contrast-30pct);
+  border-radius: var(--lumo-border-radius-l);
+  background: var(--lumo-base-color);
+  overflow: hidden;
+
+  &:has(vaadin-details[opened]) {
+    border-style: solid;
+    border-color: var(--lumo-primary-color-50pct);
+  }
+}
+
+.timetable-form-card__details {
+  &::part(summary) {
+    min-height: 3rem;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+  }
+
+  &::part(content) {
+    padding: var(--lumo-space-m);
+    border-top: 1px solid var(--lumo-contrast-10pct);
+  }
+}
+
+.timetable-form-card__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lumo-space-s);
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+
+.timetable-form-card__icon {
+  flex: none;
+  width: var(--lumo-icon-size-s);
+  height: var(--lumo-icon-size-s);
+  color: var(--lumo-primary-text-color);
+}
+
+.timetable-form-card__title {
+  color: var(--lumo-header-text-color);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.timetable-form-card__state {
+  padding: var(--lumo-space-xs) var(--lumo-space-s);
+  border-radius: var(--lumo-border-radius-pill);
+  color: var(--lumo-primary-text-color);
+  background: var(--lumo-primary-color-10pct);
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

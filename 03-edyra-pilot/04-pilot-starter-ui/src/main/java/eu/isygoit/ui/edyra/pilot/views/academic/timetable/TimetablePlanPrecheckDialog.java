@@ -28,6 +28,8 @@ final class TimetablePlanPrecheckDialog extends Dialog {
 
     private final TimeTableServiceApi timetableService;
     private final String schoolYear;
+    private final Integer maxTimeSeconds;
+    private final boolean unlimitedTime;
     private final Paragraph status = new Paragraph();
     private final Paragraph counts = new Paragraph();
     private final Checkbox problemsOnly = new Checkbox(I18n.t("timetable.plan.precheck.problemsOnly"));
@@ -40,6 +42,17 @@ final class TimetablePlanPrecheckDialog extends Dialog {
     private List<TimetablePlanPrecheckCheckDto> allChecks = List.of();
 
     TimetablePlanPrecheckDialog(TimeTableServiceApi timetableService, String schoolYear) {
+        this(timetableService, schoolYear, null, false);
+    }
+
+    /**
+     * @param maxTimeSeconds search time typed by the school (null: the level default)
+     * @param unlimitedTime  no time limit chosen: the checked request carries the maximum of Plan
+     */
+    TimetablePlanPrecheckDialog(TimeTableServiceApi timetableService, String schoolYear, Integer maxTimeSeconds,
+                                boolean unlimitedTime) {
+        this.maxTimeSeconds = maxTimeSeconds;
+        this.unlimitedTime = unlimitedTime;
         this.timetableService = timetableService;
         this.schoolYear = schoolYear;
         setHeaderTitle(I18n.t("timetable.plan.precheck.title"));
@@ -113,7 +126,8 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         rows.add(row("solverEngine", translateEnum("engine", summary.solverEngine())));
         rows.add(row("solverProfile", translateEnum("profile", summary.solverProfile())));
         rows.add(row("feasibilityMode", translateEnum("feasibility", summary.feasibilityMode())));
-        rows.add(row("maxTime", I18n.t("timetable.plan.precheck.summary.seconds", summary.maxTimeSeconds())));
+        rows.add(row("maxTime", summary.maxTimeSeconds() == null ? "—"
+                : PlanGenerationSummary.duration(summary.maxTimeSeconds())));
         rows.add(row("workers", String.valueOf(summary.workerCount())));
         rows.add(row("gapTolerance", percent(summary.gapTolerance())));
         rows.add(row("deterministic", I18n.t(Boolean.TRUE.equals(summary.deterministic())
@@ -221,6 +235,8 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         requestSummaryTitle.setVisible(false);
         TimeTablePlanGenerationRequestDto request =
                 new TimeTablePlanGenerationRequestDto(schoolYear, null, UUID.randomUUID().toString());
+        request.setMaxTimeSeconds(unlimitedTime ? null : maxTimeSeconds);
+        request.setUnlimitedTime(unlimitedTime);
         ContextAwareAsync.supplyAsync(() -> timetableService.precheckPlan(request))
                 .whenComplete((report, failure) -> ui.access(() -> {
                     checkButton.setEnabled(true);

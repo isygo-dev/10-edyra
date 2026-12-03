@@ -7,19 +7,39 @@
   --timetable-break: var(--lumo-contrast-30pct);
   --timetable-lunch: var(--lumo-warning-color);
   --timetable-recess: var(--lumo-success-color);
+  // spacing steps that shrink on small screens (see the breakpoints at the end of the block)
+  --timetable-pad-x: var(--lumo-space-l);
+  --timetable-pad-y: var(--lumo-space-m);
+  --timetable-gap: var(--lumo-space-m);
+
+  // ── Page frame ──────────────────────────────────────────────────────────
+  // A readable column on wide screens, the full width on small ones. The view is a full-height flex column: its
+  // children must never be squeezed (vaadin-details clips its content, so a squeezed section would overlap the next).
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  min-width: 0;
+  overflow-x: clip;
+
+  > * {
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
 
   // ── Summary strip ───────────────────────────────────────────────────────
   .timetable-summary {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-    gap: var(--lumo-space-m);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--timetable-gap);
     align-items: stretch;
     width: 100%;
   }
 
   .timetable-defaults-notice {
     margin: 0;
-    padding: var(--lumo-space-m) var(--lumo-space-l);
+    padding: var(--timetable-pad-y) var(--timetable-pad-x);
     border-inline-start: 4px solid var(--lumo-primary-color);
     border-radius: var(--lumo-border-radius-m);
     background: var(--lumo-primary-color-10pct);
@@ -52,7 +72,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--lumo-space-xs);
-    padding: var(--lumo-space-m) var(--lumo-space-l);
+    padding: var(--timetable-pad-y) var(--timetable-pad-x);
     border: 1px solid var(--lumo-contrast-10pct);
     border-radius: var(--lumo-border-radius-l);
     background: var(--lumo-base-color);
@@ -61,7 +81,7 @@
 
   .timetable-stat__value {
     color: var(--lumo-header-text-color);
-    font-size: var(--lumo-font-size-xxl);
+    font-size: clamp(var(--lumo-font-size-xl), 4.5vw, var(--lumo-font-size-xxl));
     font-weight: 700;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
@@ -74,6 +94,8 @@
 
   .timetable-status {
     align-self: center;
+    justify-self: start;
+    text-align: center;
     padding: var(--lumo-space-xs) var(--lumo-space-m);
     border-radius: var(--lumo-border-radius-pill);
     font-size: var(--lumo-font-size-s);
@@ -103,7 +125,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--lumo-space-xs);
-    padding: var(--lumo-space-m) var(--lumo-space-l);
+    padding: var(--timetable-pad-y) var(--timetable-pad-x);
     border: 1px solid var(--lumo-contrast-10pct);
     border-inline-start-width: 4px;
     border-radius: var(--lumo-border-radius-l);
@@ -163,7 +185,7 @@
 
     &::part(summary) {
       min-height: 3.25rem;
-      padding: var(--lumo-space-m) var(--lumo-space-l);
+      padding: var(--timetable-pad-y) var(--timetable-pad-x);
       color: var(--lumo-header-text-color);
       background: var(--lumo-base-color);
       font-size: var(--lumo-font-size-l);
@@ -179,7 +201,7 @@
     }
 
     &::part(content) {
-      padding: var(--lumo-space-m) var(--lumo-space-l);
+      padding: var(--timetable-pad-y) var(--timetable-pad-x);
     }
   }
 
@@ -218,8 +240,8 @@
   // ── Scope fields ────────────────────────────────────────────────────────
   .timetable-field-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: var(--lumo-space-m);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--timetable-gap);
     width: 100%;
   }
 
@@ -257,7 +279,7 @@
   .timetable-input-row > vaadin-time-picker,
   .timetable-input-row > vaadin-date-picker,
   .timetable-input-row > vaadin-multi-select-combo-box {
-    flex: 1 1 14rem;
+    flex: 1 1 min(100%, 14rem);
     min-width: 0;
   }
 
@@ -351,7 +373,7 @@
 
   .timetable-day__head {
     display: grid;
-    grid-template-columns: 9rem auto minmax(8rem, 1fr) 11rem;
+    grid-template-columns: minmax(7rem, 9rem) auto minmax(6rem, 1fr) minmax(7rem, 11rem);
     gap: var(--lumo-space-m);
     align-items: center;
   }
@@ -366,7 +388,10 @@
     align-items: flex-end;
 
     vaadin-time-picker {
-      width: 10rem;
+      width: auto;
+      flex: 1 1 7rem;
+      min-width: 0;
+      max-width: 10rem;
     }
   }
 
@@ -392,7 +417,10 @@
     margin-bottom: var(--lumo-space-xs);
 
     vaadin-time-picker {
-      width: 10rem;
+      width: auto;
+      flex: 1 1 8rem;
+      min-width: 0;
+      max-width: 12rem;
     }
   }
 
@@ -536,26 +564,177 @@
     flex: 1 1 auto;
   }
 
+  // ── Generation options (level slider, search time, "what will be sent") ─────────────────────────────
+  input[type="range"] {
+    width: 100%;
+    min-height: 2rem;
+    accent-color: var(--lumo-primary-color);
+    cursor: pointer;
+  }
+
+  .timetable-generation-summary {
+    padding: var(--timetable-pad-y) var(--timetable-pad-x);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-inline-start: 4px solid var(--lumo-primary-color);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-contrast-5pct);
+    font-size: var(--lumo-font-size-s);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    ul {
+      display: flex;
+      flex-direction: column;
+      gap: var(--lumo-space-xs);
+      margin: 0;
+      padding-inline-start: var(--lumo-space-l);
+    }
+  }
+
+  // Buttons of the planning panels wrap instead of overflowing (precheck, history, refresh, cancel, compare...)
+  vaadin-horizontal-layout:not(.timetable-section-row):not(.timetable-action-bar) {
+    flex-wrap: wrap;
+  }
+
+  // ── Action bar: wraps instead of overflowing, and respects the notch / home indicator ───────────────────
+  .timetable-action-bar {
+    flex-wrap: wrap;
+    padding-bottom: max(var(--lumo-space-s), env(safe-area-inset-bottom));
+  }
+
+  // ── Breakpoints ─────────────────────────────────────────────────────────────────────────────────────
+  // Tablet and below: day cards on two rows (name + hours, then the timeline and the total)
+  @media (max-width: 1100px) {
+    .timetable-day__head {
+      grid-template-columns: minmax(6rem, 9rem) minmax(0, 1fr);
+    }
+
+    .timetable-day__timeline {
+      grid-column: 1 / -1;
+      order: 3;
+    }
+
+    .timetable-day__summary {
+      order: 4;
+      grid-column: 1 / -1;
+      text-align: start;
+    }
+
+    .timetable-day__body {
+      padding-inline-start: 0;
+    }
+  }
+
   @media (max-width: 900px) {
+    --timetable-pad-x: var(--lumo-space-m);
+    --timetable-gap: var(--lumo-space-s);
+
+    vaadin-details.timetable-section-accordion::part(summary) {
+      font-size: var(--lumo-font-size-m);
+    }
+
+    // the help button leaves the side of the card and floats over its top corner
+    .timetable-section-row {
+      position: relative;
+      margin-bottom: var(--lumo-space-s);
+    }
+
+    vaadin-button.timetable-section-help {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      z-index: 1;
+      width: 2.25rem;
+      height: 2.25rem;
+      margin: var(--lumo-space-xs);
+    }
+
+    vaadin-details.timetable-section-accordion::part(summary) {
+      padding-inline-end: 3rem;
+    }
+  }
+
+  // Phone
+  @media (max-width: 600px) {
+    --timetable-pad-x: var(--lumo-space-s);
+    --timetable-pad-y: var(--lumo-space-s);
+
     .timetable-summary {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .timetable-status {
       grid-column: 1 / -1;
-      justify-self: start;
+      justify-self: stretch;
     }
 
     .timetable-day__head {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .timetable-day__summary {
-      text-align: start;
+    .timetable-day__hours {
+      width: 100%;
     }
 
-    .timetable-day__body {
-      padding-inline-start: 0;
+    .timetable-section-status {
+      display: none;
+    }
+
+    .timetable-break-row,
+    .timetable-exception-form,
+    .timetable-exception-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .timetable-break-row vaadin-time-picker,
+    .timetable-exception-form > *,
+    .timetable-exception-row > * {
+      // in a column the flex basis would become a height
+      flex: 0 0 auto;
+      max-width: none;
+      width: 100%;
+    }
+
+    .timetable-week-toolbar,
+    .timetable-presets {
+      align-items: stretch;
+    }
+
+    // Action bar: one compact row (Back, Save, Generate)
+    .timetable-action-bar {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--lumo-space-xs);
+    }
+
+    .timetable-action-bar__spacer {
+      display: none;
+    }
+
+    .timetable-action-bar > vaadin-button {
+      min-height: 2.75rem;
+    }
+
+    .timetable-planning-card__actions {
+      justify-content: flex-start;
+    }
+
+    .timetable-error-footer {
+      inset-block-end: 4.5rem;
+    }
+  }
+
+  // Very narrow phones: single column summary
+  @media (max-width: 320px) {
+    .timetable-summary {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .timetable-day {
+      transition: none;
     }
   }
 }

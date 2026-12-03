@@ -6,7 +6,7 @@
   width: 100%;
   min-width: 0;
   gap: 1rem;
-  padding: 1.25rem;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
   background: var(--lumo-contrast-5pct);
 }
 
@@ -27,20 +27,39 @@
   padding: 0.875rem 1rem;
   gap: 0.75rem;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: stretch;
   background: var(--lumo-base-color);
   border-bottom: 1px solid var(--wams-surface-line);
 
-  .toolbar-select-group {
+  .toolbar-select-group,
+  .timetable-toolbar__filters {
+    flex: 1 1 34rem;
+    width: auto;
     gap: 0.625rem;
     flex-wrap: wrap;
     align-items: flex-end;
     min-width: 0;
   }
 
-  .toolbar-select {
+  .timetable-toolbar__filter {
     --lumo-text-field-size: 2.5rem;
-    min-width: 11rem;
+    flex: 1 1 11rem;
+    width: auto;
+    min-width: min(100%, 11rem);
+  }
+
+  .timetable-toolbar__actions {
+    display: flex;
+    flex: 1 1 24rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: flex-end;
+    min-width: 0;
+    gap: 0.5rem;
+  }
+
+  .timetable-toolbar__actions > * {
+    max-width: 100%;
   }
 
   .toolbar-icon-btn {
@@ -54,6 +73,137 @@
     --lumo-primary-color-10pct: var(--lumo-primary-color-10pct);
     border-radius: 0.375rem;
     box-shadow: none;
+  }
+}
+
+// Secondary actions (context card) and primary actions (schedule card header).
+.timetable-toolbar__secondary-actions,
+.timetable-toolbar__primary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+// Context card: filters only, slightly tinted so it reads as "controls".
+.timetable-filters-card {
+  background: var(--lumo-base-color);
+
+  .timetable-toolbar {
+    border-bottom: 0;
+  }
+}
+
+// Schedule card header: title on the start side, primary actions on the end side.
+.timetable-schedule-card__header {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--wams-surface-line);
+}
+
+.timetable-schedule-card__title {
+  color: var(--lumo-header-text-color);
+  font-size: var(--lumo-font-size-l);
+  font-weight: 650;
+}
+
+// KPI tiles: version/period, sessions, weekly hours, teachers, rooms.
+.timetable-summary {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(16rem, 2fr) repeat(4, minmax(8rem, 1fr));
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+
+  .timetable-kpi {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+    padding: 0.75rem 1rem;
+    background: var(--lumo-base-color);
+    border: 1px solid var(--wams-surface-line);
+    border-radius: var(--wams-radius-card);
+    box-shadow: var(--wams-shadow-card);
+  }
+
+  .timetable-kpi__icon {
+    flex: none;
+    box-sizing: content-box;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0.5rem;
+    color: var(--lumo-primary-text-color);
+    background: var(--lumo-primary-color-10pct);
+    border-radius: var(--lumo-border-radius-m);
+  }
+
+  .timetable-kpi__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .timetable-kpi__label {
+    font-size: var(--lumo-font-size-xs);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .timetable-kpi__value {
+    color: var(--lumo-header-text-color);
+    font-size: var(--lumo-font-size-xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .timetable-kpi--wide .timetable-kpi__value {
+    font-size: var(--lumo-font-size-m);
+  }
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+
+    vaadin-icon {
+      width: 1rem;
+      height: 1rem;
+      flex: none;
+    }
+
+    &--readonly {
+      color: var(--lumo-warning-text-color);
+      font-weight: 500;
+    }
+  }
+
+  &__status--active[theme~="badge"] {
+    color: var(--lumo-success-text-color);
+    background: var(--lumo-success-color-10pct);
+  }
+
+  &__status--draft[theme~="badge"] {
+    color: var(--lumo-primary-text-color);
+    background: var(--lumo-primary-color-10pct);
+  }
+
+  &__status--expired[theme~="badge"] {
+    color: var(--lumo-error-text-color);
+    background: var(--lumo-error-color-10pct);
   }
 }
 
@@ -76,6 +226,9 @@
   min-width: 0;
   padding: 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -83,9 +236,14 @@
 }
 
 .timetable-view .timetable-grid {
-  min-width: 60rem;
+  min-width: clamp(38rem, 88vw, 60rem);
   margin: 0;
   color: var(--lumo-body-text-color);
+}
+
+.timetable-view .timetable-grid-wrapper:focus-visible {
+  outline: 2px solid var(--lumo-primary-color);
+  outline-offset: 2px;
 }
 
 .timetable-view .timetable-grid-header {
@@ -157,18 +315,65 @@
   font-size: 0.625rem;
 }
 
+.timetable-plan-results,
+.timetable-plan-results__content,
+.timetable-plan-results__grid {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.timetable-plan-results .timetable-grid-wrapper {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.timetable-plan-results .timetable-grid {
+  min-width: clamp(38rem, 88vw, 60rem);
+}
+
+// KPI tiles reflow: 4 columns on tablet, 2 on phones (version tile always full width).
+@media (max-width: 1100px) {
+  .timetable-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .timetable-kpi--wide {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1100px) {
+  .timetable-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+// Secondary buttons collapse to icon-only below tablet width.
+@media (max-width: 1100px) {
+  .timetable-toolbar__secondary-btn {
+    font-size: 0;
+    min-width: var(--lumo-size-m);
+    padding-inline: var(--lumo-space-s);
+
+    vaadin-icon,
+    [slot="prefix"] {
+      margin: 0;
+      font-size: var(--lumo-icon-size-m);
+    }
+  }
+}
+
 @media (max-width: 900px) {
   .timetable-toolbar {
-    align-items: stretch;
-
     .toolbar-select-group,
-    > * {
-      width: 100%;
-    }
-
-    .toolbar-select {
-      flex: 1 1 12rem;
-      min-width: min(100%, 12rem);
+    .timetable-toolbar__filters,
+    .timetable-toolbar__actions {
+      flex-basis: 100%;
     }
   }
 }
@@ -181,6 +386,239 @@
 
   .timetable-grid-container {
     padding: 0.5rem;
+  }
+
+  .timetable-toolbar {
+    padding: 0.75rem;
+
+    .toolbar-select-group,
+    .timetable-toolbar__filters {
+      align-items: stretch;
+    }
+
+    .timetable-toolbar__filter {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    .timetable-toolbar__actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      align-items: stretch;
+      gap: 0.5rem;
+    }
+
+    .timetable-toolbar__actions > * {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    .timetable-toolbar__secondary-actions {
+      justify-content: space-between;
+    }
+  }
+
+  .timetable-schedule-card__header {
+    padding: 0.75rem;
+  }
+
+  .timetable-toolbar__primary-actions {
+    width: 100%;
+
+    > * {
+      flex: 1 1 calc(50% - 0.25rem);
+      min-height: 2.75rem;
+      white-space: normal;
+    }
+  }
+
+  .timetable-summary {
+    gap: 0.5rem;
+
+    .timetable-kpi {
+      padding: 0.625rem 0.75rem;
+    }
+  }
+
+}
+
+@media (hover: none) {
+  .timetable-view .timetable-slot-actions {
+    opacity: 1;
+  }
+}
+
+// ── Mobile agenda ─────────────────────────────────────────────
+// Single-day card list. Hidden on desktop; on phones it replaces the weekly grid.
+.timetable-agenda {
+  display: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+
+  &__days {
+    display: flex;
+    gap: 0.375rem;
+    padding: 0 0 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  &__day {
+    position: relative;
+    flex: 1 0 auto;
+    min-width: 3.5rem;
+    min-height: 2.75rem;
+    margin: 0;
+    color: var(--lumo-body-text-color);
+    font-weight: 600;
+    background: var(--lumo-contrast-5pct);
+    border-radius: var(--lumo-border-radius-m);
+    scroll-snap-align: center;
+
+    &.is-today {
+      color: var(--lumo-primary-text-color);
+      box-shadow: inset 0 -2px 0 var(--lumo-primary-color);
+    }
+
+    &.is-selected {
+      color: var(--lumo-primary-contrast-color);
+      background: var(--lumo-primary-color);
+      box-shadow: none;
+    }
+  }
+
+  &__day-count {
+    margin-inline-start: 0.375rem;
+    padding: 0 0.375rem;
+    font-size: 0.6875rem;
+    line-height: 1.25rem;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: 999px;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  &__heading {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  &__card {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: var(--slot-bg, var(--lumo-contrast-5pct));
+    border-inline-start: 4px solid var(--slot-accent, var(--lumo-primary-color));
+    border-radius: var(--lumo-border-radius-m);
+
+    &.is-clickable {
+      cursor: pointer;
+
+      &:active { filter: brightness(0.97); }
+      &:focus-visible {
+        outline: 2px solid var(--lumo-primary-color);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__time {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 3rem;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+
+    > :first-child {
+      color: var(--lumo-body-text-color);
+      font-weight: 700;
+    }
+  }
+
+  &__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  &__title {
+    font-size: var(--lumo-font-size-m);
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  &__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+
+    vaadin-icon {
+      width: 0.875rem;
+      height: 0.875rem;
+      flex: none;
+    }
+  }
+
+  &__delete {
+    flex: none;
+    align-self: flex-start;
+    margin: 0;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 2rem 1rem;
+    color: var(--lumo-secondary-text-color);
+    text-align: center;
+    border: 1px dashed var(--lumo-contrast-20pct);
+    border-radius: var(--lumo-border-radius-m);
+
+    vaadin-icon {
+      width: 2rem;
+      height: 2rem;
+      opacity: 0.6;
+    }
+  }
+
+  &__add {
+    min-height: 2.75rem;
+    margin-top: 0.25rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .timetable-grid-container {
+    .timetable-grid-wrapper {
+      display: none;
+    }
+
+    .timetable-agenda {
+      display: block;
+    }
   }
 }
 

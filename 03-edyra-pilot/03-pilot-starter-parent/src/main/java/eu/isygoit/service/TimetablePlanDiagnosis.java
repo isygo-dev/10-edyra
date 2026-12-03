@@ -310,10 +310,24 @@ public class TimetablePlanDiagnosis {
     /**
      * The solver stopped (time limit) without any timetable and without proof that none exists.
      */
+    /**
+     * Same format as the generation screen ("45 s", "10 min", "1 h 30 min"), so the message repeats the announced time.
+     */
+    static String duration(int seconds) {
+        if (seconds < 60) {
+            return seconds + " s";
+        }
+        int minutes = Math.round(seconds / 60f);
+        if (minutes < 60) {
+            return minutes + " min";
+        }
+        return minutes % 60 == 0 ? minutes / 60 + " h" : minutes / 60 + " h " + minutes % 60 + " min";
+    }
+
     private String noSolutionInTime(PlanJobDto job, Messages m) {
         Report report = new Report(m, job);
         Integer seconds = job.getRequest() == null ? null : job.getRequest().solverOptions().maxTimeSeconds();
-        report.summary("failed.unknown.summary", seconds == null ? "-" : seconds);
+        report.summary("failed.unknown.summary", seconds == null ? "-" : duration(seconds));
         String diagnostic = job.getDiagnostics() == null ? null : job.getDiagnostics().message();
         if (!StringUtils.hasText(diagnostic)) {
             diagnostic = job.getMessage();

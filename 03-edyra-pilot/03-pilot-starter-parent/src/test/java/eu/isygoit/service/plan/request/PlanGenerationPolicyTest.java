@@ -48,4 +48,29 @@ class PlanGenerationPolicyTest {
         assertEquals(PlanGenerationPolicy.MAX_TIME_LIMIT_SECONDS,
                 PlanGenerationPolicy.timeLimitSeconds(input, 600));
     }
+
+    @Test
+    void unlimitedTimeKeepsTheLimitOfPlanInsteadOfTheUsualCap() {
+        TimeTablePlanGenerationRequestDto input =
+                new TimeTablePlanGenerationRequestDto("year", null, "client-ref");
+        input.setUnlimitedTime(true);
+        input.setMaxTimeSeconds(86_400);
+
+        assertEquals(86_400, PlanGenerationPolicy.timeLimitSeconds(input, 600));
+        assertEquals(86_400, PlanGenerationPolicy.retrySeconds(86_400));
+        assertEquals(3600, PlanGenerationPolicy.retrySeconds(1800));
+        assertEquals(1200, PlanGenerationPolicy.retrySeconds(600));
+    }
+
+    @Test
+    void policyFollowsTheLevelDescriptionShownToTheSchool() {
+        for (eu.isygoit.enums.PlanGenerationLevel level : eu.isygoit.enums.PlanGenerationLevel.values()) {
+            PlanGenerationPolicy.Profile profile = PlanGenerationPolicy.profile(level.level());
+            assertEquals(level.defaultSeconds(), profile.seconds());
+            assertEquals(level.gapTolerance(), profile.gap());
+            assertEquals(level.comfort(), profile.comfort());
+            assertEquals(level.teacherStability()
+                    == eu.isygoit.enums.PlanGenerationLevel.TeacherStability.MANDATORY, profile.strict());
+        }
+    }
 }

@@ -52,8 +52,19 @@ public interface TimeTableServiceApi extends IMappedCrudApi<Long, TimetableMinDt
     @PostMapping("/plan/{runId}/refresh")
     TimeTablePlanRunDto refreshPlan(@PathVariable("runId") Long runId);
 
+    /**
+     * Cancels a run. A job that Plan is already solving is only stopped with {@code force=true} (the caller asks the
+     * user for a confirmation first): without it the answer is a 409 {@code run.cancel.forceRequired}.
+     */
     @PostMapping("/plan/{runId}/cancel")
-    TimeTablePlanRunDto cancelPlan(@PathVariable("runId") Long runId);
+    TimeTablePlanRunDto cancelPlan(@PathVariable("runId") Long runId,
+                                   @RequestParam(value = "force", defaultValue = "false") boolean force);
+
+    /**
+     * Longest search time, in seconds, the Plan service accepts (what "unlimited time" means).
+     */
+    @GetMapping("/plan/limits")
+    Integer planMaxTimeSeconds();
 
     @GetMapping("/plan/history")
     List<TimeTablePlanRunDto> planHistory(@RequestParam("schoolYear") String schoolYear,

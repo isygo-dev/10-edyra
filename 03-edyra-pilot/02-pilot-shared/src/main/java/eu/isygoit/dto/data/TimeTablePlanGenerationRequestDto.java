@@ -18,12 +18,26 @@ public class TimeTablePlanGenerationRequestDto {
     @NotBlank
     private String clientRef = UUID.randomUUID().toString();
     /**
-     * Optional search time limit in seconds (default 600, kept between 10 and 3600): a longer search can give a
-     * better timetable on a large school.
+     * Optional search time limit in seconds (default depends on the level, kept between 10 and 3600): a longer
+     * search can give a better timetable on a large school.
      */
     private Integer maxTimeSeconds;
+    /**
+     * No time limit chosen by the school: the search may run up to the maximum the Plan service allows (the server
+     * then replaces {@link #maxTimeSeconds} with that maximum). The calculation can still be cancelled at any time.
+     */
+    private Boolean unlimitedTime;
 
     public TimeTablePlanGenerationRequestDto(String schoolYear, String site, String clientRef) {
-        this(schoolYear, site, clientRef, null);
+        this(schoolYear, site, clientRef, null, null);
+    }
+
+    public TimeTablePlanGenerationRequestDto(String schoolYear, String site, String clientRef,
+                                             Integer maxTimeSeconds) {
+        this(schoolYear, site, clientRef, maxTimeSeconds, null);
+    }
+
+    public boolean isUnlimited() {
+        return Boolean.TRUE.equals(unlimitedTime);
     }
 }

@@ -124,4 +124,20 @@ public class TimeTablePlanRun extends AuditableEntity<Long> implements ITenantAs
 
     @Column(name = SchemaColumnConstantName.C_PLAN_PARENT_RUN_ID)
     private Long parentRunId;
+
+    /**
+     * Parameters the school chose for this run, kept so the screen and the messages sent after the calculation can
+     * repeat exactly what was submitted (null on runs created before they were recorded).
+     */
+    @Column(name = SchemaColumnConstantName.C_PLAN_MAX_TIME_SECONDS)
+    private Integer maxTimeSeconds;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_GENERATION_LEVEL)
+    private Integer generationLevel;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_UNLIMITED_TIME)
+    private Boolean unlimitedTime;
+
+    @Column(name = SchemaColumnConstantName.C_PLAN_REPRODUCIBLE)
+    private Boolean reproducible;
 }

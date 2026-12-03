@@ -60,6 +60,15 @@ public enum PlanRunStatus {
     }
 
     /**
+     * True while Plan is working on the job (validating, normalizing, solving or stopping): it can no longer simply be
+     * cancelled, only stopped.
+     */
+    public static boolean isRunning(String value) {
+        PlanRunStatus status = parse(value);
+        return status == VALIDATING || status == NORMALIZING || status == SOLVING || status == STOPPING;
+    }
+
+    /**
      * Key suffix of the i18n label of the status ({@code timetable.planning.generation.state.<suffix>}).
      */
     public String stateKey() {

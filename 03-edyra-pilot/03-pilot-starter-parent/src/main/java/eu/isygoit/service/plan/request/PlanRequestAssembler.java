@@ -252,8 +252,7 @@ public final class PlanRequestAssembler {
                 labels.localeTag(), configuration.getTimeZone());
         List<Objective> objectives = ObjectiveBuilder.build(simplified, levelProfile.strict());
         int levelSeconds = PlanGenerationPolicy.timeLimitSeconds(input, levelProfile.seconds());
-        int seconds = mode == PlanMode.ESSENTIAL
-                ? Math.min(PlanGenerationPolicy.MAX_TIME_LIMIT_SECONDS, 2 * levelSeconds) : levelSeconds;
+        int seconds = mode == PlanMode.ESSENTIAL ? PlanGenerationPolicy.retrySeconds(levelSeconds) : levelSeconds;
         double gap = mode == PlanMode.ESSENTIAL
                 ? PlanGenerationPolicy.ESSENTIAL_GAP_TOLERANCE : levelProfile.gap();
         boolean reproducible = Boolean.TRUE.equals(configuration.getGenerationReproducible());

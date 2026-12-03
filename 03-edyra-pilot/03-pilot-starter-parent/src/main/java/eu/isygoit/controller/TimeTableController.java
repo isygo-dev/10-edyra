@@ -63,8 +63,14 @@ public class TimeTableController
     }
 
     @Override
-    public TimeTablePlanRunDto cancelPlan(@PathVariable("runId") Long runId) {
-        return planGenerationService.cancel(tenant(), runId);
+    public TimeTablePlanRunDto cancelPlan(@PathVariable("runId") Long runId,
+                                          @RequestParam(value = "force", defaultValue = "false") boolean force) {
+        return planGenerationService.cancel(tenant(), runId, force);
+    }
+
+    @Override
+    public Integer planMaxTimeSeconds() {
+        return planGenerationService.planMaxTimeSeconds();
     }
 
     @Override

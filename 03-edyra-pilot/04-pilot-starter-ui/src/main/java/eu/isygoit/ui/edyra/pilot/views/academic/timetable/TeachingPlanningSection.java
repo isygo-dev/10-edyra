@@ -28,6 +28,7 @@ import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.*;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.PinConfirmActionDialog;
 import eu.isygoit.ui.common.notification.AppNotifications;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
 import eu.isygoit.ui.edyra.pilot.views.academic.room.dialog.UpdateRoomDialog;
@@ -145,6 +146,8 @@ public class TeachingPlanningSection extends VerticalLayout {
     private List<TeacherPlanningProfileDto> profiles = new ArrayList<>();
     private List<TeacherPlanningProfileDto.WeeklyRule> weeklyRules = new ArrayList<>();
     private List<TeacherPlanningProfileDto.DatedUnavailability> datedUnavailabilities = new ArrayList<>();
+    private CollapsibleFormCard groupFormCard;
+    private CollapsibleFormCard profileFormCard;
     private TeachingGroupDto editingGroup;
     private TeacherPlanningProfileDto editingProfile;
     private String schoolYear;
@@ -156,6 +159,9 @@ public class TeachingPlanningSection extends VerticalLayout {
     private int proposalSessionDuration = 55;
     private String site;
     private String generationClientRef;
+    // search time / unlimited choice of the options panel, so the precheck verifies the request that will be sent
+    private Integer plannedMaxTimeSeconds;
+    private boolean plannedUnlimitedTime;
     private Long planRunId;
     private TimeTablePlanRunDto currentPlanRun;
     private Long resultsRunId;
@@ -215,7 +221,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         });
         precheckPlanButton.addClickListener(event -> {
             if (StringUtils.hasText(schoolYear)) {
-                new TimetablePlanPrecheckDialog(timetableService, schoolYear).open();
+                new TimetablePlanPrecheckDialog(timetableService, schoolYear, plannedMaxTimeSeconds,
+                        plannedUnlimitedTime).open();
             }
         });
         planResults.setRetryHandler(() -> loadPlanResults(planRunId));
@@ -604,6 +611,14 @@ public class TeachingPlanningSection extends VerticalLayout {
         return panel;
     }
 
+    /**
+     * The search time choice of the options panel, kept so the precheck verifies the request that will be sent.
+     */
+    void setGenerationParameters(Integer maxTimeSeconds, boolean unlimitedTime) {
+        this.plannedMaxTimeSeconds = maxTimeSeconds;
+        this.plannedUnlimitedTime = unlimitedTime;
+    }
+
     public void setGenerationOptions(Component options) {
         generationOptions.removeAll();
         generationOptions.add(Objects.requireNonNull(options));
@@ -625,6 +640,13 @@ public class TeachingPlanningSection extends VerticalLayout {
     }
 
     public void startGeneration(Button generateButton, Integer maxTimeSeconds) {
+        startGeneration(generateButton, maxTimeSeconds, false);
+    }
+
+    /**
+     * @param unlimitedTime no time limit chosen: the search may run up to the maximum the Plan service accepts
+     */
+    public void startGeneration(Button generateButton, Integer maxTimeSeconds, boolean unlimitedTime) {
         if (!StringUtils.hasText(schoolYear)) {
             return;
         }
@@ -643,7 +665,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         UI ui = UI.getCurrent();
         TimeTablePlanGenerationRequestDto request =
                 new TimeTablePlanGenerationRequestDto(schoolYear, site, generationClientRef);
-        request.setMaxTimeSeconds(maxTimeSeconds);
+        request.setMaxTimeSeconds(unlimitedTime ? null : maxTimeSeconds);
+        request.setUnlimitedTime(unlimitedTime);
         ContextAwareAsync.supplyAsync(() -> timetableService.generatePlan(request))
                 .whenComplete((run, failure) -> ui.access(() -> {
                     if (failure != null) {
@@ -668,6 +691,11 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (runId == null || currentPlanRun == null || isPlanTerminal(currentPlanRun)) {
             return;
         }
+        if (PlanRunStatus.isRunning(currentPlanRun.getStatus())) {
+            // Plan is already computing: the job can only be stopped, which needs an explicit confirmation
+            confirmForcedCancel(runId);
+            return;
+        }
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle(I18n.t("timetable.planning.generation.cancel.title"));
         dialog.add(new Paragraph(I18n.t("timetable.planning.generation.cancel.confirm")));
@@ -682,10 +710,15 @@ public class TeachingPlanningSection extends VerticalLayout {
                 dialog.close();
                 return;
             }
-            ContextAwareAsync.supplyAsync(() -> timetableService.cancelPlan(runId))
+            ContextAwareAsync.supplyAsync(() -> timetableService.cancelPlan(runId, false))
                     .whenComplete((run, failure) -> ui.access(() -> {
                         dialog.close();
                         if (!isAttached() || !Objects.equals(planRunId, runId)) {
+                            return;
+                        }
+                        if (failure != null && isForceRequired(failure)) {
+                            // the job started since the last status read
+                            confirmForcedCancel(runId);
                             return;
                         }
                         if (failure != null) {
@@ -698,6 +731,48 @@ public class TeachingPlanningSection extends VerticalLayout {
         });
         dialog.getFooter().add(keep, stop);
         dialog.open();
+    }
+
+    /**
+     * Cancellation of a calculation Plan is already running: only a stop can end it, so the user must type the
+     * 9-digit confirmation code (the common PIN confirmation dialog) before the forced cancellation is sent.
+     */
+    private void confirmForcedCancel(Long runId) {
+        if (runId == null) {
+            return;
+        }
+        TimeTablePlanRunDto[] cancelled = new TimeTablePlanRunDto[1];
+        PinConfirmActionDialog dialog = new PinConfirmActionDialog(
+                new PinConfirmActionDialog.Texts(
+                        I18n.t("timetable.planning.generation.cancel.force.title"),
+                        I18n.t("timetable.planning.generation.cancel.force.message"),
+                        I18n.t("timetable.planning.generation.cancel.force.button"),
+                        I18n.t("timetable.planning.generation.cancel.force.invalid"),
+                        I18n.t("timetable.planning.generation.cancel.force.success"),
+                        detail -> I18n.t("timetable.planning.generation.cancel.force.error", detail)),
+                () -> {
+                    cancelled[0] = timetableService.cancelPlan(runId, true);
+                    return cancelled[0];
+                },
+                () -> {
+                    if (isAttached() && Objects.equals(planRunId, runId)) {
+                        updatePlanRun(cancelled[0]);
+                    }
+                },
+                null,
+                "timetable-dialog",
+                true,
+                com.vaadin.flow.component.button.ButtonVariant.LUMO_ERROR);
+        dialog.open();
+    }
+
+    private static boolean isForceRequired(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof feign.FeignException feign && feign.status() == 409) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void refreshPlan() {
@@ -758,8 +833,12 @@ public class TeachingPlanningSection extends VerticalLayout {
         boolean failed = isGenerationFailure(run);
         String message = StringUtils.hasText(run.getMessage()) ? run.getMessage().trim() : null;
         String details = (message != null && !failed ? " — " + message : "") + progressDetails(run.getProgress());
+        // same wording as the "what will be sent" summary shown before the request was submitted
+        String parameters = PlanGenerationSummary.runLine(run);
         planStatus.setText(I18n.t("timetable.planning.generation.status")
-                + ": " + I18n.t(generationStateKey(run)) + details);
+                + ": " + I18n.t(generationStateKey(run)) + details
+                + (parameters.isEmpty() ? "" : "\n" + parameters));
+        planStatus.getStyle().set("white-space", "pre-line");
         planStatus.removeClassNames("is-error", "is-success", "is-pending");
         if (failed) {
             planStatus.addClassName("is-error");
@@ -998,8 +1077,11 @@ public class TeachingPlanningSection extends VerticalLayout {
         formRow.setFlexGrow(1, groupName);
         formRow.setFlexGrow(1, groupClasses);
 
-        VerticalLayout panel = new VerticalLayout(
-                formRow, studentsRow, new HorizontalLayout(save, clear), groupsCards);
+        VerticalLayout form = new VerticalLayout(formRow, studentsRow, new HorizontalLayout(save, clear));
+        form.setPadding(false);
+        form.setSpacing(true);
+        groupFormCard = new CollapsibleFormCard(I18n.t("timetable.planning.group.form.title"), form);
+        VerticalLayout panel = new VerticalLayout(groupFormCard, groupsCards);
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;
@@ -1090,14 +1172,18 @@ public class TeachingPlanningSection extends VerticalLayout {
         datedInput.setWidthFull();
         datedInput.setAlignItems(FlexComponent.Alignment.END);
 
-        VerticalLayout panel = new VerticalLayout(
+        VerticalLayout form = new VerticalLayout(
                 profileTeacher, limits, dayPattern,
                 new com.vaadin.flow.component.html.H3(I18n.t("timetable.planning.profile.rules.title")),
                 ruleInput, new Paragraph(I18n.t("timetable.planning.profile.preferences.hint")),
                 weeklyRuleCards,
                 new com.vaadin.flow.component.html.H3(
                         I18n.t("timetable.planning.profile.unavailability.title")),
-                datedInput, datedUnavailabilityCards, new HorizontalLayout(save, clear), profilesCards);
+                datedInput, datedUnavailabilityCards, new HorizontalLayout(save, clear));
+        form.setPadding(false);
+        form.setSpacing(true);
+        profileFormCard = new CollapsibleFormCard(I18n.t("timetable.planning.profile.form.title"), form);
+        VerticalLayout panel = new VerticalLayout(profileFormCard, profilesCards);
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;
@@ -1606,6 +1692,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                 requireBody(groupService.update(request.getId(), request), "update teaching group");
             }
             clearGroupForm();
+            groupFormCard.close();
             loadData();
             showSuccess(I18n.t("timetable.planning.save.success"));
         } catch (Exception exception) {
@@ -1616,6 +1703,7 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private void editGroup(TeachingGroupDto group) {
         editingGroup = group;
+        groupFormCard.open(I18n.t("timetable.planning.form.editing", groupLabel(group)));
         groupName.setValue(group.getName() == null ? "" : group.getName());
         groupType.setValue(group.getType());
         Set<String> selectedCodes = group.getSchoolClasses() == null
@@ -1709,6 +1797,7 @@ public class TeachingPlanningSection extends VerticalLayout {
                         "update teacher planning profile");
             }
             clearProfileForm();
+            profileFormCard.close();
             loadData();
             showSuccess(I18n.t("timetable.planning.save.success"));
         } catch (Exception exception) {
@@ -1719,6 +1808,7 @@ public class TeachingPlanningSection extends VerticalLayout {
 
     private void editProfile(TeacherPlanningProfileDto profile) {
         editingProfile = profile;
+        profileFormCard.open(I18n.t("timetable.planning.form.editing", teacherLabel(findTeacher(profile.getTeacher()))));
         profileTeacher.setValue(findTeacher(profile.getTeacher()));
         maxWeeklyHours.setValue(TeachingTimeLimitUnits.toHours(profile.getMaxWeeklyMinutes()));
         maxDailyHours.setValue(TeachingTimeLimitUnits.toHours(profile.getMaxDailyMinutes()));

@@ -2,9 +2,12 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable;
 
 import com.vaadin.flow.component.accordion.Accordion;
 import com.vaadin.flow.component.accordion.AccordionPanel;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.HasComponents;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.PlanRunUnplannedTaskDto;
 import eu.isygoit.dto.data.TimetableDto;
@@ -28,9 +31,11 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
         setPadding(false);
         setSpacing(true);
         setWidthFull();
+        addClassName("timetable-plan-results");
         content.setPadding(false);
         content.setSpacing(true);
         content.setWidthFull();
+        content.addClassName("timetable-plan-results__content");
         retryButton.setVisible(false);
         add(status, retryButton, content);
     }
@@ -58,7 +63,31 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
                 .withStepMinutes(5)
                 .withPalette(PilotUiPalette.calendarEventPalette())
                 .withShowNowIndicator(true)
+                // the grid draws nothing inside a card on its own (only the tooltip): fill it like the timetable view
+                .withSlotContentPopulator(TimetablePlanResultsPanel::populateSlot)
                 .build();
+    }
+
+    private static void populateSlot(Component content, TimetableSlotDto slot) {
+        HasComponents host = (HasComponents) content;
+        String title = StringUtils.hasText(slot.getTitle()) ? slot.getTitle()
+                : Objects.toString(slot.getSubject(), "");
+        Span subject = new Span(title);
+        subject.addClassName("timetable-slot-title");
+        host.add(subject);
+
+        String meta = (Objects.toString(slot.getLocation(), "") + " · "
+                + Objects.toString(slot.getOwner(), "")).replaceAll("^\\s*·\\s*|\\s*·\\s*$", "").trim();
+        if (!meta.isEmpty()) {
+            Span metaSpan = new Span(meta);
+            metaSpan.addClassName("timetable-slot-meta");
+            host.add(metaSpan);
+        }
+        if (slot.getStartTime() != null && slot.getEndTime() != null) {
+            Span range = new Span(slot.getStartTime() + " – " + slot.getEndTime());
+            range.addClassName("timetable-slot-time-range");
+            host.add(range);
+        }
     }
 
     private static String reasonKey(String reasonCode) {
@@ -195,6 +224,7 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
                 addQualitySummary(classContent, timetable.getQualityJson());
                 WeeklyTableGrid<TimetableSlotDto> grid = new WeeklyTableGrid<>(readOnlyGridConfig());
                 grid.setItems(timetable.getSlots(), false);
+                grid.addClassName("timetable-plan-results__grid");
                 classContent.add(grid);
             }
 
