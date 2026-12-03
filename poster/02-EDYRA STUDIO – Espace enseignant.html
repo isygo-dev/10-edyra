@@ -354,7 +354,8 @@
             <div class="edition"><span class="edition-dot"></span>Édition 2026</div>
         </header>
         <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont
-            une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations,
+            une cible de conception, pas une confirmation de disponibilité. Les droits d’accès relèvent de KM et
+            STUDIO s’y conforme ; les règles métier, intégrations,
             contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR
             appuient la décision et nécessitent une validation humaine.
         </aside>
@@ -441,25 +442,26 @@
                 <div class="card">
                     <h3>📝 Carnet de notes</h3>
                     <ul>
-                        <li>Saisie des notes par matière, par compétence ou par évaluation</li>
-                        <li>Calcul automatique des moyennes et des statistiques</li>
-                        <li>Personnalisation des barèmes et des pondérations</li>
-                        <li>Export des relevés vers le bulletin</li>
-                        <li>Visualisation de la courbe de répartition des notes de la classe</li>
-                        <li>Saisie rapide au clavier avec raccourcis dédiés pour les gros effectifs</li>
-                        <li>Détection des écarts suspects entre les copies avant validation</li>
+                        <li>Consulter les notes par élève, classe, matière, période et évaluation</li>
+                        <li>Calculer les moyennes selon les barèmes, coefficients et règles approuvés par l’établissement</li>
+                        <li>Distinguer une note non saisie, une copie absente, une dispense et une note numérique égale à zéro</li>
+                        <li>Corriger une note avec historique, motif et contrôle des droits</li>
+                        <li>Prévisualiser puis publier ou verrouiller les résultats selon le calendrier et les droits définis</li>
+                        <li>Préparer les relevés et bulletins à partir des données de référence</li>
+                        <li>Analyser les distributions sans remplacer la validation pédagogique par une alerte automatique</li>
+                        <li>Saisir rapidement une classe entière au clavier, avec contrôle des bornes du barème</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>📚 Cahier de texte</h3>
                     <ul>
-                        <li>Planification des séances et des contenus</li>
-                        <li>Partage des ressources (fichiers, liens, vidéos)</li>
-                        <li>Consultation par les élèves et les parents</li>
-                        <li>Historique des séances passées</li>
-                        <li>Brouillons enregistrés hors connexion et synchronisés au retour du réseau</li>
-                        <li>Duplication d’une séance vers une autre classe du même niveau</li>
-                        <li>Rattachement direct des devoirs à donner et de leur date de rendu</li>
+                        <li>Séparer la préparation réutilisable de la séance réellement dispensée</li>
+                        <li>Consulter le cours prévu, les objectifs, le déroulé et les supports nécessaires</li>
+                        <li>Après le cours, consigner le contenu traité, les adaptations et les ressources partagées</li>
+                        <li>Relier la séance à l’emploi du temps et à la classe faisant autorité</li>
+                        <li>Publier, corriger ou retirer une entrée avec un historique compréhensible</li>
+                        <li>Partager les informations publiées avec les élèves et familles autorisés</li>
+                        <li>Relier devoirs, échéances et évaluations sans créer des événements calendaires en double</li>
                     </ul>
                 </div>
                 <div class="card">
@@ -477,40 +479,137 @@
                 <div class="card">
                     <h3>📬 Messagerie et communication</h3>
                     <ul>
-                        <li>Envoi de messages individuels ou groupés (classe, groupe)</li>
-                        <li>Partage de documents et de consignes</li>
-                        <li>Accusés de réception et suivi des lectures</li>
-                        <li>Intégration avec l’agenda des familles</li>
-                        <li>Modèles de messages types (convocation, rappel de devoir, félicitations)</li>
-                        <li>Notifications push et par e-mail selon les préférences des familles</li>
-                        <li>Traduction assistée pour les familles non francophones</li>
+                        <li>Envoyer des messages individuels ou collectifs aux destinataires autorisés</li>
+                        <li>Partager consignes, documents, convocations et informations de classe</li>
+                        <li>Consulter les statuts d’envoi et de lecture lorsqu’ils sont fournis par le service de messagerie</li>
+                        <li>Préparer un entretien, consigner les décisions utiles et suivre les actions convenues</li>
+                        <li>Utiliser des modèles validés pour les rappels, félicitations et convocations</li>
+                        <li>Respecter les préférences, horaires, canaux et règles de conservation de l’établissement</li>
+                        <li>La traduction assistée et les notifications restent soumises aux règles de confidentialité et de validation</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>📋 Gestion des absences et retards</h3>
                     <ul>
-                        <li>Saisie rapide des absences et des retards</li>
-                        <li>Consultation de l’historique de l’élève</li>
-                        <li>Justification en ligne par les familles</li>
-                        <li>Alertes en cas d’absence répétée</li>
-                        <li>Appel de classe en un clic depuis une liste préremplie</li>
-                        <li>Motifs d’absence normalisés pour les statistiques d’établissement</li>
-                        <li>Transmission automatique à la vie scolaire pour suivi centralisé</li>
+                        <li>Faire l’appel à chaque séance depuis la liste de classe autorisée et repérer les élèves non renseignés</li>
+                        <li>Enregistrer les états présents, absents, en retard ou excusés selon les statuts Pilot disponibles</li>
+                        <li>Associer l’heure d’arrivée à un retard et corriger une saisie avec traçabilité</li>
+                        <li>Distinguer le constat de l’enseignant, la justification familiale et la décision de la vie scolaire</li>
+                        <li>Consulter l’historique utile et transmettre les situations répétées au service habilité</li>
+                        <li>Ne pas assimiler absence non justifiée, absence excusée et retard à une note ou sanction</li>
+                        <li>Les départs anticipés, absences partielles et motifs détaillés nécessitent des règles et champs validés</li>
                     </ul>
                 </div>
                 <div class="card">
                     <h3>📱 Suivi individualisé</h3>
                     <ul>
-                        <li>Fiches élèves avec historique complet</li>
-                        <li>Notes personnelles de l’enseignant</li>
-                        <li>Objectifs et plans de progrès</li>
-                        <li>Partage avec l’équipe éducative (si autorisé)</li>
-                        <li>Repérage de tendances nécessitant un examen par un professionnel</li>
-                        <li>Comparatif de la progression de l’élève par rapport à la classe</li>
-                        <li>Journal de bord des entretiens et actions d’accompagnement menées</li>
+                        <li>Consulter une synthèse pédagogique à partir des données auxquelles l’enseignant est autorisé</li>
+                        <li>Préparer des objectifs de progrès, activités de remédiation et adaptations à examiner</li>
+                        <li>Tracer les entretiens et actions de suivi selon le processus et la durée de conservation définis</li>
+                        <li>Partager les éléments strictement nécessaires avec les professionnels habilités</li>
+                        <li>Signaler une situation nécessitant une revue humaine, sans diagnostic ni décision automatique</li>
+                        <li>Afficher les évolutions dans le temps en indiquant période, source et données manquantes</li>
+                        <li>Ne pas créer de dossier parallèle pour les informations déjà détenues par Pilot</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>🧪 Examens, contrôles et copies</h3>
+                    <ul>
+                        <li>Créer un contrôle, examen, oral, pratique, projet ou évaluation formative</li>
+                        <li>Planifier la date, durée, consignes, barème, matériel et ressources</li>
+                        <li>Vérifier les chevauchements et préparer des aménagements autorisés</li>
+                        <li>Le jour de l’épreuve, relever la présence et les incidents selon les procédures de l’établissement</li>
+                        <li>Corriger les copies, saisir les résultats par lot, ajouter un retour et demander une seconde vérification si nécessaire</li>
+                        <li>Gérer les absences, dispenses, copies en attente et rattrapages sans les convertir en zéro</li>
+                        <li>Publier les résultats uniquement après contrôle et selon les droits applicables</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>📨 Devoirs, projets et remises</h3>
+                    <ul>
+                        <li>Publier une consigne, une échéance, des critères de réussite et des ressources</li>
+                        <li>Suivre les remises attendues, reçues, tardives ou encore à corriger</li>
+                        <li>Autoriser ou refuser les nouvelles versions selon la règle retenue</li>
+                        <li>Annoter un travail, donner un retour et le restituer aux destinataires autorisés</li>
+                        <li>Relier un devoir à la séance ou à l’évaluation correspondante</li>
+                        <li>Définir les règles de pièces jointes, conservation, notifications et suppression avant mise en service</li>
+                        <li>Ne pas réutiliser l’« Assignment » Pilot, qui décrit l’affectation d’un élève à une classe</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>🗓️ Journée, calendrier et classe</h3>
+                    <ul>
+                        <li>Consulter l’emploi du temps, les salles, les réunions, conseils, sorties et échéances</li>
+                        <li>Préparer une journée ou une semaine et repérer les conflits de calendrier</li>
+                        <li>Organiser les groupes et travaux collaboratifs sans recopier les classes ou inscriptions Pilot</li>
+                        <li>Préparer une séance de remplacement à partir des informations accessibles à l’enseignant concerné</li>
+                        <li>Suivre les ressources partagées, consignes d’équipe et tâches pédagogiques</li>
+                        <li>Conserver le calendrier et les événements dans leur service propriétaire</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>🤝 Équipe éducative et conseils</h3>
+                    <ul>
+                        <li>Co-construire des progressions, séquences, grilles et supports communs</li>
+                        <li>Préparer les bilans de période et les conseils de classe à partir de données référentes</li>
+                        <li>Partager des observations et décisions avec les seuls participants autorisés</li>
+                        <li>Consigner des actions, responsables et échéances après une réunion</li>
+                        <li>Harmoniser les évaluations sans fusionner les dossiers individuels ni les notes sans règle validée</li>
+                        <li>Gérer les réunions et convocations via le calendrier ou la messagerie propriétaire</li>
+                    </ul>
+                </div>
+                <div class="card">
+                    <h3>📑 Bilans, bulletins et amélioration des cours</h3>
+                    <ul>
+                        <li>Préparer les bulletins, relevés, bilans de compétences et synthèses de classe</li>
+                        <li>Vérifier la période, la fraîcheur, la source et les données manquantes avant diffusion</li>
+                        <li>Exporter ou partager uniquement selon les droits et règles de l’établissement</li>
+                        <li>Analyser les résultats et adapter la progression ou les activités de remédiation</li>
+                        <li>Garder les statistiques comme aide à la décision, jamais comme verdict automatique sur un élève</li>
                     </ul>
                 </div>
             </div>
+        </section>
+
+        <section class="section">
+            <h2>Parcours d’activité enseignant <span class="line"></span></h2>
+            <div class="grid-3">
+                <div class="card">
+                    <h3>1. Avant le cours</h3>
+                    <p>Consulter l’emploi du temps et la classe assignée, préparer les objectifs, le déroulé, les supports,
+                        les groupes et les adaptations autorisées. Vérifier les échéances et évaluations de la période.</p>
+                </div>
+                <div class="card">
+                    <h3>2. Au début et pendant le cours</h3>
+                    <p>Faire l’appel, saisir les présences et absences, enregistrer l’heure d’arrivée en cas de retard,
+                        corriger les erreurs et consigner les événements pédagogiques utiles. Les statuts non saisis
+                        restent distincts des absences.</p>
+                </div>
+                <div class="card">
+                    <h3>3. Après le cours</h3>
+                    <p>Renseigner le cahier de texte sur ce qui a été réellement traité, publier les supports autorisés,
+                        donner le travail à faire et fixer son échéance dans le service propriétaire.</p>
+                </div>
+                <div class="card">
+                    <h3>4. Évaluer et corriger</h3>
+                    <p>Préparer une épreuve ou un devoir, relever présence et incidents, corriger les copies, saisir ou
+                        corriger les notes, documenter les absences/dispenses et contrôler les résultats avant publication.</p>
+                </div>
+                <div class="card">
+                    <h3>5. Accompagner et communiquer</h3>
+                    <p>Examiner les progrès, choisir une remédiation, préparer un entretien, communiquer avec l’élève ou
+                        la famille autorisée et transmettre les situations nécessitant un suivi humain.</p>
+                </div>
+                <div class="card">
+                    <h3>6. Coordonner et clôturer la période</h3>
+                    <p>Collaborer avec l’équipe, préparer le conseil de classe, vérifier les bilans, traiter les actions
+                        convenues et clôturer les résultats selon les règles de l’établissement.</p>
+                </div>
+            </div>
+            <p class="note">Les activités proposées ne signifient pas que chaque écran ou règle existe déjà. Les droits
+                d’accès sont gérés par KM ; STUDIO consomme le contexte fourni et ne définit pas de politique parallèle.
+                Toute donnée déjà maîtrisée par EDYRA PILOT reste dans Pilot ; STUDIO ne persiste que les activités
+                enseignantes réellement nouvelles.</p>
         </section>
 
         <section class="section">
@@ -518,22 +617,36 @@
             <div class="grid-2">
                 <div class="card">
                     <h3>📌 Un professeur de mathématiques</h3>
-                    <p>Il crée son cahier de texte pour l’année, dépose les cours et les exercices dès la rentrée, avec
-                        un modèle de séance réutilisable chaque semaine. À chaque évaluation, il saisit les notes et les
-                        compétences en salle des professeurs depuis sa tablette, en quelques minutes grâce à la saisie
-                        rapide. Après publication et synchronisation des données, les élèves et les familles autorisés
-                        peuvent consulter les résultats. Les rappels et notifications sont à définir selon les règles
-                        de communication de l’établissement.</p>
+                    <p>Il consulte ses classes et son emploi du temps, prépare une séquence réutilisable, fait l’appel
+                        en début de cours et marque un élève absent ainsi qu’un autre en retard avec son heure d’arrivée.
+                        Après la séance, il renseigne le contenu réellement traité et publie les exercices et l’échéance.
+                        Pour un contrôle, il planifie l’épreuve, saisit les résultats par lot, distingue une copie
+                        absente ou dispensée d’une note zéro, corrige une erreur avec historique puis publie les notes
+                        après validation. Les données consultables par les familles dépendent des droits et règles de
+                        l’établissement.</p>
                 </div>
                 <div class="card">
                     <h3>📌 Une équipe de français</h3>
-                    <p>Les professeurs collaborent sur des grilles d’évaluation communes, harmonisées dès le début
-                        d’année pour favoriser une notation cohérente entre les classes parallèles. Ils mutualisent
-                        leurs
-                        ressources dans une bibliothèque partagée et suivent les progrès des élèves sur l’ensemble du
-                        cycle, en identifiant collectivement les compétences les moins acquises. Les échanges avec les
-                        parents se font via la plateforme, avec accusés de lecture et modèles de messages, ce qui réduit
-                        les réunions inutiles et fluidifie la préparation des conseils de classe.</p>
+                    <p>Les professeurs préparent des grilles et ressources communes, harmonisent les critères sans
+                        fusionner les carnets de notes, puis examinent les résultats et preuves de compétences par
+                        période. Ils préparent le conseil de classe, consignent les actions convenues, organisent les
+                        entretiens nécessaires et communiquent avec les familles autorisées. Les informations sensibles
+                        sont limitées aux participants habilités et toute orientation reste soumise à une décision
+                        humaine.</p>
+                </div>
+                <div class="card">
+                    <h3>📌 Une enseignante principale</h3>
+                    <p>Elle prépare un bilan à partir des résultats, retards, absences et éléments de suivi disponibles
+                        dans Pilot. Elle distingue les absences excusées des non justifiées, consulte les seuils de
+                        suivi approuvés, puis transmet une situation répétée à la vie scolaire pour examen. Elle ne
+                        transforme pas une alerte statistique en sanction ni en diagnostic.</p>
+                </div>
+                <div class="card">
+                    <h3>📌 Un enseignant en fin de période</h3>
+                    <p>Il vérifie les notes encore en attente, les copies absentes ou dispensées, les corrections et
+                        les règles de moyenne avant de clôturer sa saisie. Il prépare le bulletin ou le relevé depuis
+                        les données officielles, repère les informations manquantes et partage le document uniquement
+                        avec les destinataires autorisés.</p>
                 </div>
             </div>
         </section>

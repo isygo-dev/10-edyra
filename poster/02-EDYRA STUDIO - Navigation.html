@@ -399,7 +399,8 @@
             <div class="edition"><span class="edition-dot"></span> Édition 2026</div>
         </header>
         <aside class="edyra-scope-note" role="note"><strong>Document de cadrage.</strong> Les fonctions décrites sont
-            une cible de conception, pas une confirmation de disponibilité. Les droits, règles métier, intégrations,
+            une cible de conception, pas une confirmation de disponibilité. Les droits d’accès relèvent de KM et
+            STUDIO s’y conforme ; les règles métier, intégrations,
             contraintes hors connexion et niveaux de service sont à valider avant déploiement. Les analyses RADAR
             appuient la décision et nécessitent une validation humaine.
         </aside>
@@ -510,28 +511,48 @@
                     <span class="name">Devoirs</span></div>
                 <div class="route">/edyra-studio/assignments</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Créer, diffuser et suivre les travaux à rendre : devoirs maison, projets, exercices en
-                    ligne. Le suivi des remises et la fréquence de mise à jour sont à préciser pour chaque parcours.
+                <div class="desc">Créer, diffuser et suivre devoirs, projets et exercices : consignes, critères,
+                    ressources, destinataires et échéance. Distinguer travail attendu, remise reçue, remise tardive,
+                    copie à corriger et travail restitué.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Publication des devoirs, suivi des remises, correction et
-                    retour aux élèves. Les rappels, s’ils sont retenus, devront être configurés selon les échéances et
-                    les préférences de communication.
+                <div class="usage"><strong>Usage :</strong> Publier ou clôturer un devoir, suivre les remises,
+                    autoriser éventuellement une nouvelle version, annoter le travail et retourner un commentaire.
+                    Les règles de retard, fichiers, conservation et notifications doivent être décidées avant
+                    implémentation. Ne pas confondre avec l’Assignment Pilot qui représente une affectation
+                    d’inscription/classe.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge gold">Pédagogique</span>
+                <div class="head">
+                    <div class="icon">📖</div>
+                    <span class="name">Cahier de texte / séances réalisées</span></div>
+                <div class="route">/edyra-studio/lesson-diary <span>(route à confirmer)</span></div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Distinguer la préparation de cours de la séance réellement dispensée : classe,
+                    matière, date, contenu traité, supports partagés et devoirs associés. La séance reste liée à
+                    l’emploi du temps Pilot faisant autorité.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Après le cours, consigner le contenu réalisé, publier
+                    l’information aux élèves/familles autorisés et consulter l’historique. Une correction publiée doit
+                    rester traçable et ne pas modifier silencieusement les anciennes séances.
                 </div>
             </div>
             <div class="menu-card">
                 <span class="section-badge gold">Pédagogique</span>
                 <div class="head">
                     <div class="icon">🎓</div>
-                    <span class="name">Évaluations</span></div>
+                    <span class="name">Examens et évaluations</span></div>
                 <div class="route">/edyra-studio/exams</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Planifier les épreuves (DS, contrôles, QCM), gérer les modalités et les résultats.
-                    Chaque épreuve peut être associée à un barème détaillé, une durée et des consignes spécifiques, avec
-                    possibilité de générer plusieurs versions d’un même sujet.
+                <div class="desc">Préparer et planifier contrôles, examens, oraux, travaux pratiques et évaluations
+                    formatives : date, durée, consignes, barème, matériel, aménagements autorisés et éventuelles
+                    versions du sujet. Le jour de l’épreuve, relever la présence et les incidents selon les procédures
+                    de l’établissement.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Organisation des évaluations, saisie des notes, analyse
-                    statistique des résultats. Les enseignants s’en servent pour planifier leur calendrier de contrôles
-                    sur le trimestre et éviter les surcharges d’évaluations pour les élèves.
+                <div class="usage"><strong>Usage :</strong> Éviter les chevauchements, corriger les copies, saisir les
+                    résultats et traiter les absences, dispenses ou rattrapages sans les convertir en zéro. La
+                    publication et les corrections suivent les règles d’approbation et d’audit de Pilot.
                 </div>
             </div>
             <div class="menu-card">
@@ -541,13 +562,14 @@
                     <span class="name">Carnet de notes</span></div>
                 <div class="route">/edyra-studio/gradebook</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Saisie et consultation des notes avec les règles de calcul définies par
-                    l’établissement. Les formules, coefficients, période de mise à jour et vues disponibles sont à
-                    valider avant utilisation.
+                <div class="desc">Consulter et saisir les notes par élève, évaluation, matière et période selon les
+                    barèmes et règles approuvés. Distinguer note non saisie, copie absente, dispense et zéro numérique ;
+                    conserver l’historique de correction et les états de publication.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Saisie rapide des notes, consultation des tendances, export
-                    vers les bulletins. Les raccourcis clavier permettent de saisir les notes d’une classe entière en
-                    quelques minutes après une évaluation.
+                <div class="usage"><strong>Usage :</strong> Saisie rapide par classe, calcul des moyennes selon les
+                    règles définies dans Pilot, contrôle avant publication, consultation des tendances et préparation
+                    des relevés. Les règles de coefficient, pondération, arrondi, verrouillage et visibilité sont à
+                    valider avant mise en œuvre.
                 </div>
             </div>
             <div class="menu-card">
@@ -557,13 +579,14 @@
                     <span class="name">Compétences</span></div>
                 <div class="route">/edyra-studio/competencies</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Évaluer et suivre l’acquisition des compétences disciplinaires et transversales.
-                    Chaque compétence est positionnée sur une échelle de maîtrise (Non acquis, En cours, Réussite,
-                    Expert) et son évolution est visible sur toute l’année.
+                <div class="desc">Évaluer et suivre des compétences disciplinaires et transversales avec une grille,
+                    une échelle et une version clairement identifiées. Une donnée absente n’est pas assimilée à une
+                    compétence non acquise ; les critères et libellés doivent être ceux approuvés par l’établissement.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Grilles d’évaluation par compétence, suivi des progrès,
                     remédiation ciblée. Cette vue est particulièrement utile lors des conseils de classe pour objectiver
-                    le niveau réel d’un élève au-delà de la seule moyenne chiffrée.
+                    les observations disponibles au-delà de la seule moyenne chiffrée. Les recommandations de
+                    remédiation restent des aides à l’enseignant, jamais des décisions automatiques.
                 </div>
             </div>
         </div>
@@ -580,12 +603,13 @@
                 <div class="route">/edyra-studio/students</div>
                 <div class="objective">🎯 Objectif</div>
                 <div class="desc">Accéder aux profils complets : coordonnées, parcours, résultats, absences et
-                    historique. La fiche élève centralise également les notes personnelles de l’enseignant et les
-                    échanges passés avec la famille.
+                    historique disponibles dans les services de référence. Afficher les notes de suivi de l’enseignant
+                    uniquement si leur nature, leur visibilité et leur conservation sont définies et autorisées.
                 </div>
                 <div class="usage"><strong>Usage :</strong> Recherche d’un élève, consultation du dossier, suivi
                     individualisé. Précieux avant un entretien avec les parents ou une réunion d’équipe éducative pour
-                    disposer de tout le contexte en un seul écran.
+                    consulter le contexte strictement nécessaire, préparer des objectifs de progrès et tracer les
+                    actions convenues. Les données sensibles ne sont visibles qu’aux professionnels habilités.
                 </div>
             </div>
             <div class="menu-card">
@@ -595,13 +619,14 @@
                     <span class="name">Absences / Présences</span></div>
                 <div class="route">/edyra-studio/attendance</div>
                 <div class="objective">🎯 Objectif</div>
-                <div class="desc">Saisir et suivre les présences, les retards et les absences avec justification.
-                    L’appel peut se faire en quelques secondes depuis une liste préremplie, avec des motifs standardisés
-                    pour faciliter les statistiques d’établissement.
+                <div class="desc">Faire l’appel par classe et séance et distinguer les états Pilot présents, absents,
+                    en retard et excusés. Associer l’heure d’arrivée au retard, identifier les lignes non renseignées
+                    et corriger une saisie avec traçabilité.
                 </div>
-                <div class="usage"><strong>Usage :</strong> Appel rapide, consultation de l’historique, notification des
-                    absences injustifiées. Les alertes automatiques signalent les absences répétées à la vie scolaire
-                    pour un traitement rapide.
+                <div class="usage"><strong>Usage :</strong> Appel rapide, consultation de l’historique et transmission
+                    au service habilité. Le constat de l’enseignant, la justification familiale et la décision de la vie
+                    scolaire sont des étapes distinctes. Les départs anticipés et absences partielles demandent des
+                    champs/règles Pilot validés ; une alerte répétée reste un signal à examiner par un humain.
                 </div>
             </div>
             <div class="menu-card">
@@ -656,6 +681,22 @@
                 <div class="usage"><strong>Usage :</strong> Pilotage pédagogique, identification des points
                     d’amélioration. Sert d’appui aux enseignants pour ajuster leur progression et cibler les révisions
                     avant les examens.
+                </div>
+            </div>
+            <div class="menu-card">
+                <span class="section-badge green">Rapports</span>
+                <div class="head">
+                    <div class="icon">👥</div>
+                    <span class="name">Conseils de classe et réunions</span></div>
+                <div class="route">/edyra-studio/class-councils <span>(route à confirmer)</span></div>
+                <div class="objective">🎯 Objectif</div>
+                <div class="desc">Préparer les bilans de période à partir des notes, compétences, assiduité et
+                    observations disponibles dans leurs systèmes propriétaires. Organiser l’ordre du jour, les
+                    participants autorisés et les actions de suivi.
+                </div>
+                <div class="usage"><strong>Usage :</strong> Vérifier les données manquantes, préparer les synthèses,
+                    consigner les décisions et responsables, puis suivre les échéances. Les comptes rendus et
+                    informations sensibles sont limités aux participants habilités ; toute décision reste humaine.
                 </div>
             </div>
         </div>
