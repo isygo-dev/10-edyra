@@ -38,6 +38,7 @@ final class TimetablePlanPrecheckDialog extends Dialog {
     private final Checkbox problemsOnly = new Checkbox(I18n.t("timetable.plan.precheck.problemsOnly"));
     private final VerticalLayout issues = new VerticalLayout();
     private final VerticalLayout checks = new VerticalLayout();
+    private final Div requestSummarySection = new Div();
     private final Div requestSummary = new Div();
     private final H4 checksTitle = new H4(I18n.t("timetable.plan.precheck.checks.title"));
     private final H4 requestSummaryTitle = new H4(I18n.t("timetable.plan.precheck.summary.title"));
@@ -76,12 +77,17 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         counts.setVisible(false);
         problemsOnly.setVisible(false);
         problemsOnly.addValueChangeListener(event -> applyCheckFilter());
-        requestSummary.setVisible(false);
+        requestSummarySection.setWidthFull();
+        requestSummarySection.setVisible(false);
+        requestSummarySection.addClassName("timetable-precheck__summary-section");
+        requestSummaryTitle.addClassName("timetable-precheck__summary-title");
+        requestSummary.setWidthFull();
         requestSummary.addClassName("timetable-precheck__summary");
+        requestSummarySection.add(requestSummaryTitle, requestSummary);
         checkButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         checkButton.addClickListener(event -> check());
         Button close = new Button(I18n.t("timetable.plan.compare.close"), event -> close());
-        add(new VerticalLayout(
+        VerticalLayout content = new VerticalLayout(
                 new Paragraph(I18n.t("timetable.plan.precheck.description")),
                 status,
                 progressBar,
@@ -89,11 +95,14 @@ final class TimetablePlanPrecheckDialog extends Dialog {
                 checksTitle,
                 problemsOnly,
                 checks,
-                requestSummaryTitle,
-                requestSummary,
+                requestSummarySection,
                 new Paragraph(I18n.t("timetable.plan.precheck.availability.default")),
                 new Paragraph(I18n.t("timetable.plan.precheck.capacity.disclaimer")),
-                issues));
+                issues);
+        content.setWidthFull();
+        content.setPadding(false);
+        content.addClassName("timetable-precheck__content");
+        add(content);
         getFooter().add(new HorizontalLayout(close, checkButton));
     }
 
@@ -218,9 +227,8 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         problemsOnly.setVisible(false);
         requestSummary.removeAll();
         checks.setVisible(false);
-        requestSummary.setVisible(false);
+        requestSummarySection.setVisible(false);
         checksTitle.setVisible(false);
-        requestSummaryTitle.setVisible(false);
         TimeTablePlanGenerationRequestDto request =
                 new TimeTablePlanGenerationRequestDto(schoolYear, null, UUID.randomUUID().toString());
         request.setMaxTimeSeconds(unlimitedTime ? null : maxTimeSeconds);
@@ -271,8 +279,7 @@ final class TimetablePlanPrecheckDialog extends Dialog {
                     .map(TimetablePlanPrecheckDialog::summaryCard)
                     .forEach(requestSummary::add);
         }
-        requestSummaryTitle.setVisible(showSummary);
-        requestSummary.setVisible(showSummary);
+        requestSummarySection.setVisible(showSummary);
         issues.removeAll();
         if (report.issues().isEmpty()) {
             issues.add(new Paragraph(I18n.t("timetable.plan.precheck.noIssues")));
