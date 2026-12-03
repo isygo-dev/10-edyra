@@ -67,6 +67,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
     private final StatCardGrid stats = new StatCardGrid(confirmedCard, pendingCard, reEnrolledCard, alertCard);
     private List<SchoolYearMinDto> schoolYears = List.of();
     private EnrollmentCapacityReportDto currentReport;
+
     @Autowired
     public EnrollmentCapacityView(DashboardStatsServiceApi dashboardStatsService,
                                   SchoolYearServiceApi schoolYearService) {
@@ -89,7 +90,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
                 buildSection("enrollment.capacity.classes", classDisplay, classCards), refreshFab);
 
         loadSchoolYears();
-    }    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
+    }
 
     private Component buildSection(String titleKey,
                                    PilotCardTable<?> display,
@@ -104,7 +105,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
         cardsContainer.addClassName("cards-grid");
         section.add(heading, cardsContainer, display.grid());
         return section;
-    }
+    }    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
 
     private HorizontalLayout buildToolbar() {
         schoolYearCombo.setLabel(I18n.t("enrollment.capacity.school.year"));

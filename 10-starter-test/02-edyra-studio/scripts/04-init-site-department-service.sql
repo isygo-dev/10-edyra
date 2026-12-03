@@ -1,5 +1,5 @@
 INSERT INTO "edyra-studio".t_school_site (id, create_date, update_date, code, tenant, timezone, city, name, address,
-                                         created_by, updated_by)
+                                          created_by, updated_by)
 VALUES
 
     -- 1. Primary & Preschool campus (El Menzah 7)
@@ -19,8 +19,8 @@ VALUES
      'super-tenant', 'super-tenant');
 
 INSERT INTO "edyra-studio".t_department (id, create_date, update_date, code, responsible_staff_code,
-                                        status, department_type, tenant, name, site, description,
-                                        image_path, created_by, updated_by)
+                                         status, department_type, tenant, name, site, description,
+                                         image_path, created_by, updated_by)
 VALUES
 
     -- ==================== ACADEMIC (4) ====================
@@ -148,8 +148,8 @@ VALUES
      NULL, 'super-tenant', 'super-tenant');
 
 INSERT INTO "edyra-studio".t_service (id, create_date, update_date, code, department, responsible_staff_code,
-                                     status, service_type, tenant, name, site, description,
-                                     image_path, created_by, updated_by)
+                                      status, service_type, tenant, name, site, description,
+                                      image_path, created_by, updated_by)
 VALUES
 
     -- ==================== DPT000001 — Préscolaire & Primaire ====================

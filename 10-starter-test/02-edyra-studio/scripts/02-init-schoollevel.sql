@@ -5,9 +5,9 @@
 --    code   = SCL000001 … SCL000016
 -- ============================================================
 INSERT INTO "edyra-studio".t_school_level (capacity, max_age, min_age, order_index, id, create_date, update_date,
-                                          color_code, code, cycle, end_grade, start_grade, icon, tenant, name,
-                                          description,
-                                          status, created_by, updated_by)
+                                           color_code, code, cycle, end_grade, start_grade, icon, tenant, name,
+                                           description,
+                                           status, created_by, updated_by)
 VALUES
 
     -- ==================== PRESCHOOL (3 niveaux) ====================

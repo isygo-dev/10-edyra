@@ -1,6 +1,6 @@
 INSERT INTO "edyra-studio".t_room (accessible, capacity, has_projector, has_whiteboard, has_wifi, id, create_date,
-                                  update_date,
-                                  type, status, code, site, floor, tenant, building, name, created_by, updated_by)
+                                   update_date,
+                                   type, status, code, site, floor, tenant, building, name, created_by, updated_by)
 VALUES
 
     -- ═══════════════ CLASSROOMS — SITE000001 (Menzah) — 8 ═══════════════
@@ -16,16 +16,20 @@ VALUES
     (FALSE, 28, TRUE, TRUE, TRUE, nextval('"edyra-studio".room_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'CLASSROOM', 'AVAILABLE', 'RM000004', 'SITE000001', '1er étage', 'super-tenant', 'Bâtiment Menzah', 'Salle CM-04',
      'super-tenant', 'super-tenant'),
-    (FALSE, 27, FALSE, TRUE, TRUE, nextval('"edyra-studio".room_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
+    (FALSE, 27, FALSE, TRUE, TRUE, nextval('"edyra-studio".room_sequence'), '2026-11-13 08:00:00',
+     '2026-11-13 08:00:00',
      'CLASSROOM', 'AVAILABLE', 'RM000005', 'SITE000001', '1er étage', 'super-tenant', 'Bâtiment Menzah', 'Salle CM-05',
      'super-tenant', 'super-tenant'),
-    (FALSE, 27, FALSE, TRUE, TRUE, nextval('"edyra-studio".room_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
+    (FALSE, 27, FALSE, TRUE, TRUE, nextval('"edyra-studio".room_sequence'), '2026-11-13 08:00:00',
+     '2026-11-13 08:00:00',
      'CLASSROOM', 'AVAILABLE', 'RM000006', 'SITE000001', '2ème étage', 'super-tenant', 'Bâtiment Menzah', 'Salle CM-06',
      'super-tenant', 'super-tenant'),
-    (FALSE, 25, FALSE, TRUE, TRUE, nextval('"edyra-studio".room_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
+    (FALSE, 25, FALSE, TRUE, TRUE, nextval('"edyra-studio".room_sequence'), '2026-11-13 08:00:00',
+     '2026-11-13 08:00:00',
      'CLASSROOM', 'AVAILABLE', 'RM000007', 'SITE000001', '2ème étage', 'super-tenant', 'Bâtiment Menzah', 'Salle CM-07',
      'super-tenant', 'super-tenant'),
-    (FALSE, 25, FALSE, TRUE, TRUE, nextval('"edyra-studio".room_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
+    (FALSE, 25, FALSE, TRUE, TRUE, nextval('"edyra-studio".room_sequence'), '2026-11-13 08:00:00',
+     '2026-11-13 08:00:00',
      'CLASSROOM', 'AVAILABLE', 'RM000008', 'SITE000001', '2ème étage', 'super-tenant', 'Bâtiment Menzah', 'Salle CM-08',
      'super-tenant', 'super-tenant'),
 
@@ -99,7 +103,7 @@ VALUES
      'Laboratoire de Langues', 'super-tenant', 'super-tenant');
 
 INSERT INTO "edyra-studio".t_room_availability (room, day_of_week, start_time, end_time, start_date, end_date,
-                                               school_year)
+                                                school_year)
 SELECT r.id, d.day, '00:00:00'::time, '23:59:59'::time, '2026-09-15'::date, '2027-06-26'::date, 'SY-2026-2027'
 FROM "edyra-studio".t_room r
          CROSS JOIN (VALUES ('MONDAY'),

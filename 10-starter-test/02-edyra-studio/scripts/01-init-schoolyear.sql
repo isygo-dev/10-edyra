@@ -1,5 +1,6 @@
-INSERT INTO "edyra-studio".t_school_year (end_date, start_date, id, create_date, update_date, code, name, tenant, status,
-                                         created_by, updated_by)
+INSERT INTO "edyra-studio".t_school_year (end_date, start_date, id, create_date, update_date, code, name, tenant,
+                                          status,
+                                          created_by, updated_by)
 VALUES
     -- 2020–2021
     ('2021-07-03', '2020-09-15',

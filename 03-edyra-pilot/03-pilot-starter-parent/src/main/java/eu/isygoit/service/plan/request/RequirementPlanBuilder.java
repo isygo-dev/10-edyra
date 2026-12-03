@@ -19,6 +19,11 @@ import java.util.*;
 
 public final class RequirementPlanBuilder {
 
+    /**
+     * Share of the weekly capacity that pre-assignment may fill (the rest is slack for the time grid).
+     */
+    private static final double CAPACITY_HEADROOM = 0.9d;
+
     private RequirementPlanBuilder() {
     }
 
@@ -210,10 +215,9 @@ public final class RequirementPlanBuilder {
         return new TimetablePlanException(HttpStatus.BAD_REQUEST, code, message, args);
     }
 
-    /** Share of the weekly capacity that pre-assignment may fill (the rest is slack for the time grid). */
-    private static final double CAPACITY_HEADROOM = 0.9d;
-
-    /** A teacher with an unknown capacity (dated or period-limited calendar) is treated as having room. */
+    /**
+     * A teacher with an unknown capacity (dated or period-limited calendar) is treated as having room.
+     */
     private static boolean hasCapacity(String teacherId, long weeklyMinutes, Map<String, Long> assigned,
                                        Map<String, Long> capacityMinutes) {
         Long capacity = capacityMinutes == null ? null : capacityMinutes.get(teacherId);

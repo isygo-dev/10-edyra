@@ -366,7 +366,7 @@ public final class PlanPrecheck {
     }
 
     static Long weeklyCapacitySeconds(Resource resource, Map<String, Calendar> calendarsById,
-                                              int tickSeconds) {
+                                      int tickSeconds) {
         Calendar calendar = StringUtils.hasText(resource.calendarId())
                 ? calendarsById.get(resource.calendarId()) : null;
         List<RecurringWindow> recurring;

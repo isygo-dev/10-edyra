@@ -1,5 +1,5 @@
 INSERT INTO "edyra-studio".t_school_section (id, status, create_date, update_date, code, name, tenant, description,
-                                            created_by, updated_by)
+                                             created_by, updated_by)
 VALUES
 
     -- 1. Mathématiques (رياضيات)

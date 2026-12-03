@@ -1869,7 +1869,8 @@ amélioration architecturale ou technique pertinente.
 **La règle fondamentale du projet est la suivante :**
 
 > Préserver la valeur métier, améliorer l'architecture, optimiser les performances, maximiser la réutilisabilité et
-> construire les meilleurs produits possibles. Tout changement technique pertinent est autorisé, y compris une refonte ou
+> construire les meilleurs produits possibles. Tout changement technique pertinent est autorisé, y compris une refonte
+> ou
 > une réécriture ciblée ou complète, dès lors que son bénéfice est démontré et que sa validation est rigoureuse.
 
 **Claude Code doit agir comme le Principal Architect responsable de la qualité finale de la plateforme, et non comme un

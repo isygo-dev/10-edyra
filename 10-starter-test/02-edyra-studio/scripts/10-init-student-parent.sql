@@ -1,10 +1,10 @@
 INSERT INTO "edyra-studio".t_parent (birth_date, preferred_language, receive_email_notifications,
-                                    receive_push_notifications, receive_sms_notifications,
-                                    id, create_date, update_date, code, gender, phone, phone_alt, postal_code, title,
-                                    account_code, first_name, last_name, national_identifier, tenant, city, country,
-                                    email,
-                                    employer, nationality, occupation, address, image_path, status, created_by,
-                                    updated_by)
+                                     receive_push_notifications, receive_sms_notifications,
+                                     id, create_date, update_date, code, gender, phone, phone_alt, postal_code, title,
+                                     account_code, first_name, last_name, national_identifier, tenant, city, country,
+                                     email,
+                                     employer, nationality, occupation, address, image_path, status, created_by,
+                                     updated_by)
 VALUES
     -- BEN ALI (single mother — Yasmine BEN ALI)
     ('1985-05-12', 'FR', TRUE, TRUE, TRUE, nextval('"edyra-studio".parent_sequence'), '2026-11-13 08:00:00',

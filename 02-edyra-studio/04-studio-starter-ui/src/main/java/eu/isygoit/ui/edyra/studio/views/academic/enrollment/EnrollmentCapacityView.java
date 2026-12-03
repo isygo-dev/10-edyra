@@ -66,7 +66,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
             VaadinIcon.WARNING, StatCard.Variant.WARNING, I18n.t("enrollment.capacity.alert"), "—");
     private final StatCardGrid stats = new StatCardGrid(confirmedCard, pendingCard, reEnrolledCard, alertCard);
     private List<SchoolYearMinDto> schoolYears = List.of();
-    private EnrollmentCapacityReportDto currentReport;    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
+    private EnrollmentCapacityReportDto currentReport;
     @Autowired
     public EnrollmentCapacityView(DashboardStatsServiceApi dashboardStatsService,
                                   SchoolYearServiceApi schoolYearService) {
@@ -89,7 +89,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
                 buildSection("enrollment.capacity.classes", classDisplay, classCards), refreshFab);
 
         loadSchoolYears();
-    }
+    }    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
 
     private Component buildSection(String titleKey,
                                    StudioCardTable<?> display,

@@ -1,5 +1,5 @@
 INSERT INTO "edyra-studio".t_subject (id, status, create_date, update_date, code, tenant, name, description, category,
-                                     created_by, updated_by)
+                                      created_by, updated_by)
 VALUES
     -- Langues
     (nextval('"edyra-studio".subject_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
@@ -65,7 +65,7 @@ VALUES
 
 
 INSERT INTO "edyra-studio".t_subject_for_level (id, create_date, update_date, subject, level, tenant, weekly_hours,
-                                               coefficient, created_by, updated_by)
+                                                coefficient, created_by, updated_by)
 VALUES
 
     -- ── PRÉSCOLAIRE (SCL000001–003) : éveil global, pas de coefficients ──
@@ -380,7 +380,7 @@ VALUES
 
 
 INSERT INTO "edyra-studio".t_teacher (id, status, create_date, update_date, code, main_subject, tenant, specialization,
-                                     staff, created_by, updated_by)
+                                      staff, created_by, updated_by)
 VALUES
     -- STF000001 — Arabe
     (nextval('"edyra-studio".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',

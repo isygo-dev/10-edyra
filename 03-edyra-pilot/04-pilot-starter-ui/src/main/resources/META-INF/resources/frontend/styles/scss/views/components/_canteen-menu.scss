@@ -3,16 +3,24 @@
 // =============================================================================
 
 @keyframes menu-day-pop {
-  0%   { transform: scale(0.94); }
-  60%  { transform: scale(1.04); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.94);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 // -----------------------------------------------------------------------------
 // Layout
 // -----------------------------------------------------------------------------
 .school-life-record-form-dialog[data-record-kind="canteen.menu"] {
-  .form-layout { row-gap: var(--lumo-space-s); }
+  .form-layout {
+    row-gap: var(--lumo-space-s);
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -62,9 +70,11 @@
     border-radius: var(--lumo-border-radius-l);
     transition: box-shadow 120ms ease;
   }
+
   &::part(input-field):hover {
     box-shadow: 0 0 0 1px var(--lumo-primary-color-50pct);
   }
+
   &::part(input-field):focus-within {
     box-shadow: 0 0 0 2px var(--lumo-primary-color-50pct);
   }
@@ -83,7 +93,9 @@
   border-radius: var(--lumo-border-radius-l);
   background: var(--lumo-contrast-5pct);
 
-  [dir="rtl"] & { flex-direction: row-reverse; }
+  [dir="rtl"] & {
+    flex-direction: row-reverse;
+  }
 }
 
 .menu-day-btn {
@@ -100,17 +112,20 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  transition:
-          background-color 120ms ease,
-          color 120ms ease,
-          box-shadow 120ms ease,
-          transform 80ms ease;
+  transition: background-color 120ms ease,
+  color 120ms ease,
+  box-shadow 120ms ease,
+  transform 80ms ease;
 
   &:hover {
     background: var(--lumo-primary-color-10pct);
     color: var(--lumo-primary-text-color);
   }
-  &:active { transform: scale(0.96); }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
   &:focus-visible {
     outline: 2px solid var(--lumo-primary-color-50pct);
     outline-offset: 2px;
@@ -144,10 +159,12 @@ vaadin-checkbox[theme~="switch"] {
     color: var(--lumo-primary-text-color);
     font-weight: 600;
   }
+
   &::part(checkbox) {
     border-radius: 999px;
     transition: background-color 150ms ease, border-color 150ms ease;
   }
+
   &:focus-within::part(checkbox) {
     box-shadow: 0 0 0 3px var(--lumo-primary-color-10pct);
   }
@@ -164,7 +181,9 @@ vaadin-text-field[name="currency"] input {
 
 vaadin-big-decimal-field[name="price"],
 vaadin-big-decimal-field {
-  &::part(input-field) { font-variant-numeric: tabular-nums; }
+  &::part(input-field) {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -213,18 +232,31 @@ vaadin-big-decimal-field {
   padding-block: 0.7rem;
   transition: background-color 120ms ease, transform 80ms ease;
 
-  &:hover { transform: translateY(-1px); }
-  &:active { transform: scale(0.98); }
+  &:hover {
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
 }
 
 // -----------------------------------------------------------------------------
 // 8. RTL micro-adjustments
 // -----------------------------------------------------------------------------
 [dir="rtl"] {
-  .menu-day-row { flex-direction: row-reverse; }
-  .menu-day-section-header { flex-direction: row-reverse; }
+  .menu-day-row {
+    flex-direction: row-reverse;
+  }
+
+  .menu-day-section-header {
+    flex-direction: row-reverse;
+  }
+
   vaadin-text-field::part(prefix),
-  vaadin-text-field::part(suffix) { flex-direction: row-reverse; }
+  vaadin-text-field::part(suffix) {
+    flex-direction: row-reverse;
+  }
 }
 
 // -----------------------------------------------------------------------------

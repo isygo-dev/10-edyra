@@ -1,5 +1,5 @@
 INSERT INTO "edyra-studio".t_school_class (max_students, id, status, create_date, update_date, code, home_room, level,
-                                          school_year, section, name, tenant, description, created_by, updated_by)
+                                           school_year, section, name, tenant, description, created_by, updated_by)
 VALUES
 
     -- ══════════════════════ PRÉSCOLAIRE ══════════════════════

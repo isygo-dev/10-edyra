@@ -141,10 +141,10 @@ public class AddressMapView extends VerticalLayout implements HasDynamicTitle {
         Notification.show(I18n.t("common.stats.load.error"), 3000,
                         Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_ERROR);
-    }    private final FloatingRefreshButton refreshFab =
+    }
+
+    private final FloatingRefreshButton refreshFab =
             new FloatingRefreshButton(() -> getUI().ifPresent(this::loadLocations));
-
-
 
 
 }
