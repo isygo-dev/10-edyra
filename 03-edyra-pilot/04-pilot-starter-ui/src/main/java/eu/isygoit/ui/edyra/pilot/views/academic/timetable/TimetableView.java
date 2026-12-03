@@ -545,7 +545,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         // narrow screens (see SCSS) — tooltip + aria-label keep them accessible.
         // Short tile labels (design). "Replacements" groups request + review in a menu.
         reviewReplacementsButton.setText(I18n.t("timetable.view.action.replacements"));
-        validationButton.setText(I18n.t("timetable.view.action.validation"));
+        validationButton.setText(I18n.t("timetable.view.publish"));
         publicationHistoryButton.setText(I18n.t("timetable.view.action.history"));
         configureTimeTableButton.setText(I18n.t("timetable.view.action.configuration"));
         reviewReplacementsButton.addClassName("timetable-tile--replace");
