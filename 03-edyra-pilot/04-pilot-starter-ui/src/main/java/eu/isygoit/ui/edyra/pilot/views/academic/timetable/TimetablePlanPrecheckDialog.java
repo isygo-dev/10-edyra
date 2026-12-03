@@ -5,11 +5,12 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.api.TimeTableServiceApi;
@@ -34,8 +35,8 @@ final class TimetablePlanPrecheckDialog extends Dialog {
     private final Paragraph counts = new Paragraph();
     private final Checkbox problemsOnly = new Checkbox(I18n.t("timetable.plan.precheck.problemsOnly"));
     private final VerticalLayout issues = new VerticalLayout();
-    private final Grid<TimetablePlanPrecheckCheckDto> checks = new Grid<TimetablePlanPrecheckCheckDto>();
-    private final Grid<SummaryRow> requestSummary = new Grid<SummaryRow>();
+    private final VerticalLayout checks = new VerticalLayout();
+    private final Div requestSummary = new Div();
     private final H4 checksTitle = new H4(I18n.t("timetable.plan.precheck.checks.title"));
     private final H4 requestSummaryTitle = new H4(I18n.t("timetable.plan.precheck.summary.title"));
     private final Button checkButton = new Button(I18n.t("timetable.plan.precheck.action"));
@@ -57,36 +58,18 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         this.schoolYear = schoolYear;
         setHeaderTitle(I18n.t("timetable.plan.precheck.title"));
         setWidth("min(1100px, 96vw)");
+        checks.setPadding(false);
+        checks.setSpacing(true);
+        checks.setWidthFull();
+        checks.addClassName("timetable-precheck__checks");
         issues.setPadding(false);
         issues.setSpacing(true);
-        checks.setHeight("360px");
         checks.setVisible(false);
         counts.setVisible(false);
         problemsOnly.setVisible(false);
         problemsOnly.addValueChangeListener(event -> applyCheckFilter());
         requestSummary.setVisible(false);
-        checks.addColumn(row -> I18n.t(row.labelKey()))
-                .setHeader(I18n.t("timetable.plan.precheck.table.check"));
-        checks.addComponentColumn(row -> statusBadge(row.severity()))
-                .setHeader(I18n.t("timetable.plan.precheck.table.status"))
-                .setComparator(java.util.Comparator.comparingInt(row -> severityRank(row.severity())))
-                .setAutoWidth(true).setFlexGrow(0);
-        checks.addColumn(row -> translate(row.scope()))
-                .setHeader(I18n.t("timetable.plan.precheck.table.scope"))
-                .setSortable(true);
-        checks.addColumn(row -> formatValue(row, row.requiredMinutes()))
-                .setHeader(I18n.t("timetable.plan.precheck.table.required"));
-        checks.addColumn(row -> formatValue(row, row.availableMinutes()))
-                .setHeader(I18n.t("timetable.plan.precheck.table.available"));
-        checks.addColumn(row -> formatGap(row))
-                .setHeader(I18n.t("timetable.plan.precheck.table.gap"));
-        checks.addColumn(row -> translate(StringUtils.hasText(row.fixHint())
-                        ? row.fixHint() : row.detailKey()))
-                .setHeader(I18n.t("timetable.plan.precheck.table.action"));
-        requestSummary.addColumn(row -> I18n.t(row.labelKey()))
-                .setHeader(I18n.t("timetable.plan.precheck.summary.field"));
-        requestSummary.addColumn(SummaryRow::value)
-                .setHeader(I18n.t("timetable.plan.precheck.summary.value"));
+        requestSummary.addClassName("timetable-precheck__summary");
         checkButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         checkButton.addClickListener(event -> check());
         Button close = new Button(I18n.t("timetable.plan.compare.close"), event -> close());
@@ -146,20 +129,15 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         return I18n.t("timetable.plan.precheck.summary.duration", minutes / 60, minutes % 60);
     }
 
-    private static int severityRank(String severity) {
-        return switch (Objects.toString(severity, "")) {
-            case "ERROR" -> 0;
-            case "WARNING" -> 1;
-            default -> 2;
-        };
-    }
-
     private static Span statusBadge(String severity) {
         String value = Objects.toString(severity, "WARNING").toUpperCase(Locale.ROOT);
         Span badge = new Span(I18n.t("timetable.plan.precheck.status." + value.toLowerCase(Locale.ROOT)));
-        badge.getElement().getThemeList().add("badge " + switch (value) {
+        badge.addClassName("timetable-precheck__status-tag");
+        badge.getElement().getThemeList().add("badge");
+        badge.getElement().getThemeList().add(switch (value) {
             case "ERROR" -> "error";
             case "PASS" -> "success";
+            case "WARNING" -> "warning";
             default -> "contrast";
         });
         return badge;
@@ -225,10 +203,10 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         status.setText(I18n.t("timetable.plan.precheck.loading"));
         issues.removeAll();
         allChecks = List.of();
-        checks.setItems(List.of());
+        checks.removeAll();
         counts.setVisible(false);
         problemsOnly.setVisible(false);
-        requestSummary.setItems(List.of());
+        requestSummary.removeAll();
         checks.setVisible(false);
         requestSummary.setVisible(false);
         checksTitle.setVisible(false);
@@ -276,7 +254,12 @@ final class TimetablePlanPrecheckDialog extends Dialog {
         checksTitle.setVisible(!allChecks.isEmpty());
         checks.setVisible(!allChecks.isEmpty());
         boolean showSummary = report.valid() && report.requestSummary() != null;
-        requestSummary.setItems(showSummary ? summaryRows(report.requestSummary()) : List.of());
+        requestSummary.removeAll();
+        if (showSummary) {
+            summaryRows(report.requestSummary()).stream()
+                    .map(TimetablePlanPrecheckDialog::summaryCard)
+                    .forEach(requestSummary::add);
+        }
         requestSummaryTitle.setVisible(showSummary);
         requestSummary.setVisible(showSummary);
         issues.removeAll();
@@ -314,9 +297,57 @@ final class TimetablePlanPrecheckDialog extends Dialog {
 
     private void applyCheckFilter() {
         boolean onlyProblems = problemsOnly.isVisible() && Boolean.TRUE.equals(problemsOnly.getValue());
-        checks.setItems(onlyProblems
+        List<TimetablePlanPrecheckCheckDto> visibleChecks = onlyProblems
                 ? allChecks.stream().filter(row -> !"PASS".equals(row.severity())).toList()
-                : allChecks);
+                : allChecks;
+        checks.removeAll();
+        visibleChecks.stream()
+                .map(TimetablePlanPrecheckDialog::checkCard)
+                .forEach(checks::add);
+    }
+
+    private static Div checkCard(TimetablePlanPrecheckCheckDto row) {
+        Div card = new Div();
+        card.addClassName("timetable-precheck__check");
+        card.addClassName("is-" + Objects.toString(row.severity(), "warning").toLowerCase(Locale.ROOT));
+        HorizontalLayout heading = new HorizontalLayout();
+        heading.setWidthFull();
+        heading.setAlignItems(FlexComponent.Alignment.CENTER);
+        heading.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        heading.addClassName("timetable-precheck__check-heading");
+        Span title = new Span(I18n.t(row.labelKey()));
+        title.addClassName("timetable-precheck__check-title");
+        heading.add(title, statusBadge(row.severity()));
+
+        Div fields = new Div(
+                field(I18n.t("timetable.plan.precheck.table.scope"), translate(row.scope()), "scope"),
+                field(I18n.t("timetable.plan.precheck.table.required"),
+                        formatValue(row, row.requiredMinutes()), "required"),
+                field(I18n.t("timetable.plan.precheck.table.available"),
+                        formatValue(row, row.availableMinutes()), "available"),
+                field(I18n.t("timetable.plan.precheck.table.gap"), formatGap(row), "gap"),
+                field(I18n.t("timetable.plan.precheck.table.action"), translate(StringUtils.hasText(row.fixHint())
+                        ? row.fixHint() : row.detailKey()), "action"));
+        fields.addClassName("timetable-precheck__fields");
+        card.add(heading, fields);
+        return card;
+    }
+
+    private static Div summaryCard(SummaryRow row) {
+        Div card = field(I18n.t(row.labelKey()), row.value(), "summary");
+        card.addClassName("timetable-precheck__summary-item");
+        return card;
+    }
+
+    private static Div field(String labelText, String valueText, String modifier) {
+        Span label = new Span(labelText);
+        label.addClassName("timetable-precheck__field-label");
+        Span value = new Span(Objects.toString(valueText, ""));
+        value.addClassName("timetable-precheck__field-value");
+        Div field = new Div(label, value);
+        field.addClassName("timetable-precheck__field");
+        field.addClassName("timetable-precheck__field--" + modifier);
+        return field;
     }
 
     private record SummaryRow(String labelKey, String value) {

@@ -910,3 +910,164 @@
     margin-top: var(--lumo-space-xs);
   }
 }
+
+.timetable-precheck__checks {
+  gap: var(--lumo-space-s);
+  max-height: min(60vh, 36rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.timetable-precheck__check {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.75fr) minmax(0, 2.25fr);
+  align-items: center;
+  gap: var(--lumo-space-s);
+  min-width: 0;
+  padding: var(--lumo-space-s);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-inline-start: 4px solid var(--lumo-primary-color);
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-base-color);
+  box-shadow: var(--lumo-box-shadow-xs);
+  transition: background-color var(--wams-motion-duration, 150ms) ease,
+    border-color var(--wams-motion-duration, 150ms) ease;
+}
+
+.timetable-precheck__check.is-error {
+  border-color: var(--lumo-error-color-50pct);
+  border-inline-start-color: var(--lumo-error-color);
+  background: var(--lumo-error-color-10pct);
+}
+
+.timetable-precheck__check.is-warning {
+  border-color: var(--lumo-warning-color-50pct, var(--lumo-contrast-20pct));
+  border-inline-start-color: var(--lumo-warning-color);
+  background: var(--lumo-warning-color-10pct);
+}
+
+.timetable-precheck__check.is-pass {
+  border-inline-start-color: var(--lumo-success-color);
+}
+
+.timetable-precheck__check-heading {
+  flex-wrap: wrap;
+  gap: var(--lumo-space-s);
+  min-width: 0;
+}
+
+.timetable-precheck__check-title {
+  min-width: 0;
+  color: var(--lumo-header-text-color);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.timetable-precheck__status-tag {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 700;
+}
+
+.timetable-precheck__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lumo-space-xs);
+  min-width: 0;
+}
+
+.timetable-precheck__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--lumo-space-xs);
+  min-width: 0;
+}
+
+.timetable-precheck__field {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--lumo-space-xs);
+  min-width: 0;
+  padding: var(--lumo-space-xs) var(--lumo-space-s);
+  border-radius: var(--lumo-border-radius-s);
+  background: var(--lumo-contrast-5pct);
+}
+
+.timetable-precheck__field-label {
+  flex: 0 0 auto;
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.timetable-precheck__field-value {
+  min-width: 0;
+  color: var(--lumo-body-text-color);
+  font-size: var(--lumo-font-size-s);
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.timetable-precheck__summary-item {
+  align-items: baseline;
+  justify-content: space-between;
+  border-inline-start: 2px solid var(--lumo-primary-color);
+  background: var(--lumo-primary-color-10pct);
+}
+
+.timetable-precheck__field--scope {
+  background: var(--lumo-primary-color-10pct);
+}
+
+.timetable-precheck__field--available {
+  background: var(--lumo-success-color-10pct);
+}
+
+.timetable-precheck__field--gap {
+  background: var(--lumo-warning-color-10pct);
+}
+
+.timetable-precheck__check.is-error .timetable-precheck__field--gap {
+  background: var(--lumo-error-color-10pct);
+}
+
+.timetable-precheck__field--action {
+  flex: 2 1 14rem;
+  background: var(--lumo-contrast-5pct);
+}
+
+.timetable-precheck__field--action .timetable-precheck__field-label {
+  white-space: normal;
+}
+
+@media (max-width: 600px) {
+  .timetable-precheck__check {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--lumo-space-s);
+  }
+
+  .timetable-precheck__summary {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  }
+
+  .timetable-precheck__check {
+    padding: var(--lumo-space-s);
+  }
+
+  .timetable-precheck__field--action {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timetable-precheck__check {
+    transition: none;
+  }
+}
