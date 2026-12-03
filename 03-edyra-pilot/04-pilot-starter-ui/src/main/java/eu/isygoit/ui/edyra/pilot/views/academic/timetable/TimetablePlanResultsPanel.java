@@ -8,6 +8,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import eu.isygoit.dto.data.PlanRunUnplannedTaskDto;
 import eu.isygoit.dto.data.TimetableDto;
@@ -25,6 +26,7 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
 
     private final VerticalLayout content = new VerticalLayout();
     private final Paragraph status = new Paragraph();
+    private final ProgressBar loadingBar = new ProgressBar();
     private final Button retryButton = new Button(I18n.t("timetable.planning.generation.results.retry"));
 
     TimetablePlanResultsPanel() {
@@ -32,12 +34,19 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
         setSpacing(true);
         setWidthFull();
         addClassName("timetable-plan-results");
+        status.addClassName("timetable-plan-results__status");
+        loadingBar.setIndeterminate(true);
+        loadingBar.setWidthFull();
+        loadingBar.setVisible(false);
+        loadingBar.addClassName("timetable-plan-results__loading");
+        loadingBar.getElement().setAttribute("aria-label",
+                I18n.t("timetable.planning.generation.results.loading"));
         content.setPadding(false);
         content.setSpacing(true);
         content.setWidthFull();
         content.addClassName("timetable-plan-results__content");
         retryButton.setVisible(false);
-        add(status, retryButton, content);
+        add(status, loadingBar, retryButton, content);
     }
 
     private static WeeklyTableGridConfig<TimetableSlotDto> readOnlyGridConfig() {
@@ -46,8 +55,7 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
                 .withStartTimeExtractor(TimetableSlotDto::getStartTime)
                 .withEndTimeExtractor(TimetableSlotDto::getEndTime)
                 .withDescriptionExtractor(TimetableSlotDto::getDescription)
-                .withTitleExtractor(slot -> StringUtils.hasText(slot.getTitle())
-                        ? slot.getTitle() : slot.getSubject())
+                .withTitleExtractor(TimetableSlotDisplay::subjectTitle)
                 .withLocationExtractor(TimetableSlotDto::getLocation)
                 .withCategoryKeyExtractor(slot -> StringUtils.hasText(slot.getSubject())
                         ? slot.getSubject() : slot.getDescription())
@@ -70,14 +78,14 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
 
     private static void populateSlot(Component content, TimetableSlotDto slot) {
         HasComponents host = (HasComponents) content;
-        String title = StringUtils.hasText(slot.getTitle()) ? slot.getTitle()
-                : Objects.toString(slot.getSubject(), "");
+        String title = TimetableSlotDisplay.subjectTitle(slot);
         Span subject = new Span(title);
         subject.addClassName("timetable-slot-title");
         host.add(subject);
 
-        String meta = (Objects.toString(slot.getLocation(), "") + " · "
-                + Objects.toString(slot.getOwner(), "")).replaceAll("^\\s*·\\s*|\\s*·\\s*$", "").trim();
+        String meta = joinNonBlank(
+                firstNonBlank(slot.getLocation(), slot.getRoom()),
+                firstNonBlank(slot.getOwner(), slot.getTeacher()));
         if (!meta.isEmpty()) {
             Span metaSpan = new Span(meta);
             metaSpan.addClassName("timetable-slot-meta");
@@ -88,6 +96,20 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
             range.addClassName("timetable-slot-time-range");
             host.add(range);
         }
+    }
+
+    private static String firstNonBlank(String preferred, String fallback) {
+        return StringUtils.hasText(preferred) ? preferred : Objects.toString(fallback, "");
+    }
+
+    private static String joinNonBlank(String... values) {
+        StringJoiner joined = new StringJoiner(" · ");
+        for (String value : values) {
+            if (StringUtils.hasText(value)) {
+                joined.add(value);
+            }
+        }
+        return joined.toString();
     }
 
     private static String reasonKey(String reasonCode) {
@@ -114,12 +136,14 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
         if (quality == null || quality.isEmpty()) {
             return;
         }
-        target.add(new Paragraph(I18n.t("timetable.planning.generation.quality.summary",
+        Paragraph summary = new Paragraph(I18n.t("timetable.planning.generation.quality.summary",
                 number(quality.get("scheduledSlots")),
                 number(quality.get("totalGapMinutes")),
                 number(quality.get("dailyLoadImbalanceMinutes")),
                 percentage(quality.get("preferenceSatisfactionRate")),
-                number(quality.get("softViolationCount")))));
+                number(quality.get("softViolationCount"))));
+        summary.addClassName("timetable-plan-results__quality");
+        target.add(summary);
     }
 
     private static String number(Object value) {
@@ -137,6 +161,7 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
 
     void showLoading() {
         status.setText(I18n.t("timetable.planning.generation.results.loading"));
+        loadingBar.setVisible(true);
         retryButton.setVisible(false);
         content.removeAll();
     }
@@ -147,6 +172,7 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
             message += ": " + detail.trim();
         }
         status.setText(message);
+        loadingBar.setVisible(false);
         retryButton.setVisible(true);
         content.removeAll();
     }
@@ -156,6 +182,7 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
     }
 
     void showResults(List<TimetableDto> timetables, List<PlanRunUnplannedTaskDto> unplannedTasks) {
+        loadingBar.setVisible(false);
         List<TimetableDto> presentTimetables = timetables == null ? List.of() : timetables;
         List<PlanRunUnplannedTaskDto> presentUnplanned = unplannedTasks == null ? List.of() : unplannedTasks;
         if (presentTimetables.isEmpty() && presentUnplanned.isEmpty()) {
@@ -169,16 +196,21 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
         retryButton.setVisible(false);
         content.removeAll();
         if (!presentUnplanned.isEmpty()) {
-            content.add(new H4(I18n.t("timetable.planning.generation.unplanned.title",
-                    presentUnplanned.size())));
+            H4 unplannedTitle = new H4(I18n.t("timetable.planning.generation.unplanned.title",
+                    presentUnplanned.size()));
+            unplannedTitle.addClassName("timetable-plan-results__section-title");
+            content.add(unplannedTitle);
             for (PlanRunUnplannedTaskDto task : presentUnplanned) {
                 if (task == null) {
                     continue;
                 }
                 String reason = reasonKey(task.reasonCode());
-                content.add(new Paragraph(I18n.t("timetable.planning.generation.unplanned.task",
-                        Objects.toString(task.taskId(), ""), I18n.t(reason))));
-                content.add(new Paragraph(I18n.t(reasonFixKey(task.reasonCode()))));
+                Paragraph taskSummary = new Paragraph(I18n.t("timetable.planning.generation.unplanned.task",
+                        Objects.toString(task.taskId(), ""), I18n.t(reason)));
+                taskSummary.addClassName("timetable-plan-results__unplanned-task");
+                Paragraph fix = new Paragraph(I18n.t(reasonFixKey(task.reasonCode())));
+                fix.addClassName("timetable-plan-results__unplanned-fix");
+                content.add(taskSummary, fix);
             }
         }
         if (presentTimetables.isEmpty()) {
@@ -200,6 +232,7 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
 
         Accordion accordion = new Accordion();
         accordion.setWidthFull();
+        accordion.addClassName("timetable-plan-results__accordion");
         int index = 0;
         for (Map.Entry<String, List<TimetableDto>> entry : byClass.entrySet()) {
             List<TimetableDto> classTimetables = entry.getValue();
@@ -217,9 +250,12 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
             classContent.setPadding(false);
             classContent.setSpacing(true);
             classContent.setWidthFull();
+            classContent.addClassName("timetable-plan-results__class-content");
             for (TimetableDto timetable : classTimetables) {
                 if (classTimetables.size() > 1 && StringUtils.hasText(timetable.getName())) {
-                    classContent.add(new Paragraph(timetable.getName()));
+                    Paragraph timetableName = new Paragraph(timetable.getName());
+                    timetableName.addClassName("timetable-plan-results__timetable-name");
+                    classContent.add(timetableName);
                 }
                 addQualitySummary(classContent, timetable.getQualityJson());
                 WeeklyTableGrid<TimetableSlotDto> grid = new WeeklyTableGrid<>(readOnlyGridConfig());
@@ -229,6 +265,7 @@ final class TimetablePlanResultsPanel extends VerticalLayout {
             }
 
             AccordionPanel panel = accordion.add(label, classContent);
+            panel.addClassName("timetable-plan-results__panel");
             panel.setOpened(index++ == 0);
         }
         content.add(accordion);

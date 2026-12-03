@@ -23,8 +23,10 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
+import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
+import eu.isygoit.api.TeacherServiceApi;
 import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.*;
@@ -118,6 +120,11 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
     private final TimeTableServiceApi timetableService;
     private final SchoolClassServiceApi schoolClassServiceApi;
     private final SchoolYearServiceApi schoolYearServiceApi;
+    private final TeacherServiceApi teacherServiceApi;
+    private final RoomServiceApi roomServiceApi;
+    private Map<String, String> teacherNames = Map.of();
+    private Map<String, String> roomNames = Map.of();
+    private boolean resourceNamesLoaded;
 
     // ─── Layout ────────────────────────────────────────────────────
     private final Div gridContainer = new Div();
@@ -177,10 +184,14 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
     @Autowired
     public TimetableView(TimeTableServiceApi timetableService,
                          SchoolClassServiceApi schoolClassServiceApi,
-                         SchoolYearServiceApi schoolYearServiceApi) {
+                         SchoolYearServiceApi schoolYearServiceApi,
+                         TeacherServiceApi teacherServiceApi,
+                         RoomServiceApi roomServiceApi) {
         this.timetableService = timetableService;
         this.schoolClassServiceApi = schoolClassServiceApi;
         this.schoolYearServiceApi = schoolYearServiceApi;
+        this.teacherServiceApi = teacherServiceApi;
+        this.roomServiceApi = roomServiceApi;
 
         setSizeFull();
         setPadding(false);
@@ -363,7 +374,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 .withStartTimeExtractor(TimetableSlotDto::getStartTime)
                 .withEndTimeExtractor(TimetableSlotDto::getEndTime)
                 .withDescriptionExtractor(TimetableSlotDto::getDescription)
-                .withTitleExtractor(TimetableSlotDto::getTitle)
+                .withTitleExtractor(TimetableSlotDisplay::subjectTitle)
                 .withOwnerExtractor(TimetableSlotDto::getOwner)
                 .withLocationExtractor(TimetableSlotDto::getLocation)
                 .withCategoryKeyExtractor(slot -> slot.getSubject() != null
@@ -386,7 +397,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 .withSlotContentPopulator((content, slot) -> {
                     HasComponents host = (HasComponents) content;
 
-                    Span subject = new Span(slot.getTitle() != null ? slot.getTitle() : "");
+                    Span subject = new Span(TimetableSlotDisplay.subjectTitle(slot));
                     subject.addClassName("timetable-slot-title");
                     host.add(subject);
 
@@ -397,15 +408,15 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                         host.add(weekPattern);
                     }
 
-                    int span = computeSpan(slot);
-                    if (span > 1) {
-                        String loc = slot.getLocation() != null ? slot.getLocation() : "";
-                        String owner = slot.getOwner() != null ? slot.getOwner() : "";
-                        Span meta = new Span((loc + " · " + owner).trim());
+                    String location = firstNonBlank(slot.getLocation(), slot.getRoom());
+                    String teacher = firstNonBlank(slot.getOwner(), slot.getTeacher());
+                    String metaText = joinNonBlank(location, teacher);
+                    if (!metaText.isBlank()) {
+                        Span meta = new Span(metaText);
                         meta.addClassName("timetable-slot-meta");
                         host.add(meta);
                     }
-                    if (span > 2 && slot.getStartTime() != null && slot.getEndTime() != null) {
+                    if (slot.getStartTime() != null && slot.getEndTime() != null) {
                         Span timeRange = new Span(slot.getStartTime() + " – " + slot.getEndTime());
                         timeRange.addClassName("timetable-slot-time-range");
                         host.add(timeRange);
@@ -414,12 +425,88 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 .build();
     }
 
-    private int computeSpan(TimetableSlotDto slot) {
-        if (slot.getStartTime() == null || slot.getEndTime() == null) return 1;
-        int step = 30;
-        int duration = (int) Duration.between(slot.getStartTime(), slot.getEndTime()).toMinutes();
-        if (duration <= 0) return 1;
-        return Math.max(1, (int) Math.round(duration / (double) step));
+    private static String firstNonBlank(String preferred, String fallback) {
+        return preferred != null && !preferred.isBlank() ? preferred : Objects.toString(fallback, "");
+    }
+
+    private static String joinNonBlank(String... values) {
+        StringJoiner joined = new StringJoiner(" · ");
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                joined.add(value);
+            }
+        }
+        return joined.toString();
+    }
+
+    private void resolveResourceNames(TimetableDto timetable) {
+        List<TimetableSlotDto> slots = timetable.getSlots();
+        if (slots == null || slots.isEmpty()) {
+            return;
+        }
+        if (!resourceNamesLoaded) {
+            loadResourceNames();
+        }
+        for (TimetableSlotDto slot : slots) {
+            if (slot == null) {
+                continue;
+            }
+            String teacherName = teacherNames.get(resourceKey(slot.getTeacher()));
+            if (teacherName != null) {
+                slot.setOwner(teacherName);
+            } else if (sameResource(slot.getOwner(), slot.getTeacher())) {
+                slot.setOwner(firstNonBlank(slot.getTeacher(), slot.getOwner()));
+            }
+            String roomName = roomNames.get(resourceKey(slot.getRoom()));
+            if (roomName != null) {
+                slot.setLocation(roomName);
+            } else if (sameResource(slot.getLocation(), slot.getRoom())) {
+                slot.setLocation(firstNonBlank(slot.getRoom(), slot.getLocation()));
+            }
+        }
+    }
+
+    private void loadResourceNames() {
+        try {
+            List<TeacherMinDto> teachers = teacherServiceApi.findAllList().getBody();
+            Map<String, String> names = new HashMap<>();
+            if (teachers != null) {
+                for (TeacherMinDto teacher : teachers) {
+                    if (teacher == null || teacher.getStaffRef() == null) {
+                        continue;
+                    }
+                    String name = joinNonBlank(teacher.getStaffRef().getFirstName(),
+                            teacher.getStaffRef().getLastName());
+                    if (!name.isBlank()) {
+                        names.put(resourceKey(teacher.getCode()), name);
+                    }
+                }
+            }
+            teacherNames = Map.copyOf(names);
+
+            List<RoomMinDto> rooms = roomServiceApi.findAllList().getBody();
+            Map<String, String> roomDisplayNames = new HashMap<>();
+            if (rooms != null) {
+                for (RoomMinDto room : rooms) {
+                    if (room != null && room.getName() != null && !room.getName().isBlank()) {
+                        roomDisplayNames.put(resourceKey(room.getCode()), room.getName());
+                    }
+                }
+            }
+            roomNames = Map.copyOf(roomDisplayNames);
+            resourceNamesLoaded = true;
+        } catch (Exception e) {
+            log.error("Unable to load teacher and classroom names for timetable display", e);
+            AppNotifications.warning(I18n.t("timetable.view.resourceNames.unavailable"));
+        }
+    }
+
+    private static String resourceKey(String code) {
+        return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static boolean sameResource(String value, String code) {
+        return value != null && code != null && value.trim().equalsIgnoreCase(code.trim());
     }
 
     /* ==================================================================
@@ -788,6 +875,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             var response = timetableService.findById(dto.getId());
             TimetableDto fresh = response.getBody();
             if (fresh != null) {
+                resolveResourceNames(fresh);
                 currentTimetable = fresh;
                 List<TimetableSlotDto> slots = fresh.getSlots() != null
                         ? fresh.getSlots() : Collections.emptyList();

@@ -105,10 +105,15 @@ final class TimetablePdf {
                                 && key.equals(x.getStartTime() + "-" + x.getEndTime()))
                         .toList();
                 for (TimetableSlotDto sl : here) {
-                    cell.addElement(new Paragraph(nz(sl.getTitle()), slotFont));
-                    String meta = (nz(sl.getLocation()) + " · " + nz(sl.getOwner())).replaceAll("^ · | · $", "");
-                    if (!meta.isBlank() && !" · ".equals(meta)) {
+                    cell.addElement(new Paragraph(TimetableSlotDisplay.subjectTitle(sl), slotFont));
+                    String meta = joinNonBlank(
+                            firstNonBlank(sl.getLocation(), sl.getRoom()),
+                            firstNonBlank(sl.getOwner(), sl.getTeacher()));
+                    if (!meta.isBlank()) {
                         cell.addElement(new Paragraph(meta, metaFont));
+                    }
+                    if (sl.getStartTime() != null && sl.getEndTime() != null) {
+                        cell.addElement(new Paragraph(sl.getStartTime() + " – " + sl.getEndTime(), metaFont));
                     }
                 }
                 style(cell, here.isEmpty() ? null : SLOT);
@@ -139,8 +144,18 @@ final class TimetablePdf {
         if (bg != null) c.setBackgroundColor(bg);
     }
 
-    private static String nz(String v) {
-        return v == null ? "" : v;
+    private static String firstNonBlank(String preferred, String fallback) {
+        return preferred != null && !preferred.isBlank() ? preferred : Objects.toString(fallback, "");
+    }
+
+    private static String joinNonBlank(String... values) {
+        StringJoiner joined = new StringJoiner(" · ");
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                joined.add(value);
+            }
+        }
+        return joined.toString();
     }
 
     private static BaseFont loadBase(boolean unicode) throws DocumentException, IOException {

@@ -3,8 +3,11 @@ package eu.isygoit.service;
 import com.itextpdf.text.PageSize;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.parser.PdfTextExtractor;
+import eu.isygoit.model.Room;
+import eu.isygoit.model.Staff;
 import eu.isygoit.model.TimeTable;
 import eu.isygoit.model.TimeTableSlot;
+import eu.isygoit.model.Teacher;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
 
@@ -51,6 +54,39 @@ class TimetablePdfGeneratorTest {
             reader.close();
         }
         assertTrue(extractText(pdf).contains("Autumn timetable"));
+    }
+
+    @Test
+    void rendersTeacherAndRoomNamesInsteadOfTheirCodes() throws Exception {
+        Teacher teacher = Teacher.builder()
+                .code("TEACHER-1")
+                .staffRef(Staff.builder().firstName("Amina").lastName("Ben Salah").build())
+                .build();
+        Room room = Room.builder().code("ROOM-1").name("Room 101").build();
+        TimeTable timetable = TimeTable.builder()
+                .name("Autumn timetable")
+                .slots(List.of(TimeTableSlot.builder()
+                        .dayOfWeek(DayOfWeek.MONDAY)
+                        .startTime(LocalTime.of(9, 0))
+                        .endTime(LocalTime.of(12, 0))
+                        .title("Mathematics — First Year (SCL000004)")
+                        .teacher("TEACHER-1")
+                        .teacherRef(teacher)
+                        .owner("TEACHER-1")
+                        .room("ROOM-1")
+                        .roomRef(room)
+                        .location("ROOM-1")
+                        .build()))
+                .build();
+
+        String text = extractText(generator.generate(timetable, "Class 1"));
+
+        assertTrue(text.contains("Amina Ben Salah"));
+        assertTrue(text.contains("Room 101"));
+        assertTrue(text.contains("Mathematics"));
+        assertFalse(text.contains("First Year"));
+        assertFalse(text.contains("TEACHER-1"));
+        assertFalse(text.contains("ROOM-1"));
     }
 
     @Test
@@ -113,6 +149,9 @@ class TimetablePdfGeneratorTest {
         assertTrue(text.contains("History"));
         assertTrue(text.contains("Building A"));
         assertTrue(text.contains("TEACHER-1"));
+        assertTrue(text.contains("ROOM-2"));
+        assertTrue(text.contains("TEACHER-2"));
+        assertTrue(text.contains("09:00 – 10:00"));
         assertTrue(text.contains("10:00 – 11:30"));
     }
 

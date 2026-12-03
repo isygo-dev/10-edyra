@@ -173,6 +173,7 @@ public class TeachingPlanningSection extends VerticalLayout {
     private TimetableAccordionSection planningAccordion;
     private Button activeGenerationButton;
     private Consumer<String> errorReporter = AppNotifications::error;
+    private Consumer<TimeTablePlanRunDto> runSelectionHandler = ignored -> { };
 
     public TeachingPlanningSection(TeachingGroupServiceApi groupService,
                                    TeachingRequirementServiceApi requirementService,
@@ -624,6 +625,10 @@ public class TeachingPlanningSection extends VerticalLayout {
         generationOptions.add(Objects.requireNonNull(options));
     }
 
+    void setRunSelectionHandler(Consumer<TimeTablePlanRunDto> handler) {
+        runSelectionHandler = Objects.requireNonNull(handler);
+    }
+
     private void setCalculationInProgress(boolean inProgress) {
         generationProgress.setVisible(inProgress);
     }
@@ -825,10 +830,14 @@ public class TeachingPlanningSection extends VerticalLayout {
             return;
         }
         TimeTablePlanRunDto previousRun = currentPlanRun;
+        boolean selectedRunChanged = previousRun == null || !Objects.equals(previousRun.getId(), run.getId());
         boolean justApplied = previousRun != null && previousRun.getAppliedAt() == null
                 && run.getAppliedAt() != null;
         planRunId = run.getId();
         currentPlanRun = run;
+        if (selectedRunChanged) {
+            runSelectionHandler.accept(run);
+        }
         rememberPlanRunInUrl(run.getId());
         boolean failed = isGenerationFailure(run);
         String message = StringUtils.hasText(run.getMessage()) ? run.getMessage().trim() : null;

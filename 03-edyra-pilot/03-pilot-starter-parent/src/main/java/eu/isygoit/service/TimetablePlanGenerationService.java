@@ -1231,15 +1231,6 @@ public class TimetablePlanGenerationService {
             return;
         }
 
-        // a new run replaces the drafts of earlier runs for the same classes: archive them (A8)
-        List<TimeTable> superseded = timeTableRepository.findSupersedableDrafts(tenant, run.getId(),
-                classesByCode.values().stream().map(SchoolClass::getCode).toList());
-        if (superseded != null && !superseded.isEmpty()) {
-            superseded.forEach(old -> old.setStatus(IEnumTimetableStatus.Types.ARCHIVED));
-            timeTableRepository.saveAll(superseded);
-            log.info("Archived {} superseded draft timetable(s) tenant={} runId={}", superseded.size(), tenant,
-                    run.getId());
-        }
         List<TimeTableSlot> runSlots = slotsByClass.values().stream().flatMap(List::stream).toList();
         for (SchoolClass schoolClass : classesByCode.values()) {
             List<TimeTableSlot> classSlots = slotsByClass.get(normalize(schoolClass.getCode()));

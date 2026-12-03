@@ -166,12 +166,12 @@ final class TimetableAgendaView extends Div {
 
         Div body = new Div();
         body.addClassName("timetable-agenda__body");
-        Span title = new Span(slot.getTitle() != null ? slot.getTitle() : "");
+        Span title = new Span(TimetableSlotDisplay.subjectTitle(slot));
         title.addClassName("timetable-agenda__title");
         body.add(title);
 
-        addMeta(body, VaadinIcon.MAP_MARKER, slot.getLocation());
-        addMeta(body, VaadinIcon.USER, slot.getOwner());
+        addMeta(body, VaadinIcon.MAP_MARKER, firstNonBlank(slot.getLocation(), slot.getRoom()));
+        addMeta(body, VaadinIcon.USER, firstNonBlank(slot.getOwner(), slot.getTeacher()));
         if (slot.getWeekPattern() != null && !"DEFAULT".equalsIgnoreCase(slot.getWeekPattern())) {
             addMeta(body, VaadinIcon.REFRESH,
                     I18n.t("timetable.planning.profile.weekPattern." + slot.getWeekPattern()));
@@ -212,5 +212,9 @@ final class TimetableAgendaView extends Div {
 
     private static String fmt(LocalTime t) {
         return t != null ? t.toString() : "";
+    }
+
+    private static String firstNonBlank(String preferred, String fallback) {
+        return preferred != null && !preferred.isBlank() ? preferred : Objects.toString(fallback, "");
     }
 }

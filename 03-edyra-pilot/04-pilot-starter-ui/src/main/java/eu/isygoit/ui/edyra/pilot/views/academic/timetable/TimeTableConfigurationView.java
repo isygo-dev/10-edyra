@@ -31,6 +31,7 @@ import eu.isygoit.dto.data.InstitutionProfileDto;
 import eu.isygoit.dto.data.SchoolSiteMinDto;
 import eu.isygoit.dto.data.SchoolYearMinDto;
 import eu.isygoit.dto.data.TimeTableConfigurationDto;
+import eu.isygoit.dto.data.TimeTablePlanRunDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.notification.AppNotifications;
@@ -162,6 +163,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
                 teachingGroupService, teachingRequirementService, schoolClassService, schoolLevelService, subjectService,
                 teacherService, teacherPlanningProfileService, roomService, timeTableService, studentService);
         this.teachingPlanningSection.setErrorReporter(this::showError);
+        this.teachingPlanningSection.setRunSelectionHandler(this::applyRunParameters);
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -492,6 +494,44 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             list.add(new com.vaadin.flow.component.html.ListItem(line));
         }
         generationSummary.add(list);
+    }
+
+    private void applyRunParameters(TimeTablePlanRunDto run) {
+        if (run == null || (run.getGenerationLevel() == null && run.getMaxTimeSeconds() == null
+                && run.getUnlimitedTime() == null && run.getReproducible() == null)) {
+            return;
+        }
+        rendering = true;
+        try {
+            if (run.getGenerationLevel() != null) {
+                generationLevelSlider.setValue(String.valueOf(Math.max(1, Math.min(4, run.getGenerationLevel()))));
+            }
+            if (run.getReproducible() != null) {
+                generationReproducible.setValue(run.getReproducible());
+            }
+            if (run.getUnlimitedTime() != null) {
+                boolean unlimited = run.getUnlimitedTime();
+                generationUnlimited.setValue(unlimited);
+                generationMaxTimeMinutes.setEnabled(!unlimited);
+                if (unlimited || run.getMaxTimeSeconds() == null) {
+                    generationMaxTimeMinutes.clear();
+                } else {
+                    generationMaxTimeMinutes.setValue(toMinutes(run.getMaxTimeSeconds()));
+                }
+            } else if (run.getMaxTimeSeconds() != null) {
+                generationUnlimited.setValue(false);
+                generationMaxTimeMinutes.setEnabled(true);
+                generationMaxTimeMinutes.setValue(toMinutes(run.getMaxTimeSeconds()));
+            }
+            showGenerationLevel();
+        } finally {
+            rendering = false;
+        }
+        refreshDerived();
+    }
+
+    private static int toMinutes(int seconds) {
+        return Math.max(1, Math.min(60, (int) Math.ceil(seconds / 60.0)));
     }
 
     /**

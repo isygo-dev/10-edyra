@@ -591,6 +591,99 @@
     }
   }
 
+  // ── Plan result tables ─────────────────────────────────────────────────
+  .timetable-plan-results {
+    gap: var(--lumo-space-m);
+  }
+
+  .timetable-plan-results__status {
+    margin: 0;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+  }
+
+  .timetable-plan-results__loading {
+    min-height: 0.4rem;
+  }
+
+  .timetable-plan-results__content,
+  .timetable-plan-results__class-content {
+    gap: var(--lumo-space-m);
+  }
+
+  .timetable-plan-results__section-title {
+    margin: 0;
+    color: var(--lumo-header-text-color);
+    font-size: var(--lumo-font-size-l);
+  }
+
+  .timetable-plan-results__quality {
+    margin: 0;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border-inline-start: 3px solid var(--lumo-primary-color);
+    border-radius: var(--lumo-border-radius-s);
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-body-text-color);
+    font-size: var(--lumo-font-size-s);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .timetable-plan-results__unplanned-task {
+    margin: 0;
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border-inline-start: 3px solid var(--lumo-warning-color);
+    border-radius: var(--lumo-border-radius-s);
+    background: var(--lumo-warning-color-10pct);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .timetable-plan-results__unplanned-fix {
+    margin: calc(0px - var(--lumo-space-s)) 0 0;
+    padding-inline: var(--lumo-space-m);
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+    overflow-wrap: anywhere;
+  }
+
+  .timetable-plan-results__accordion {
+    width: 100%;
+  }
+
+  vaadin-accordion-panel.timetable-plan-results__panel {
+    margin-block-end: var(--lumo-space-s);
+    overflow: hidden;
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-base-color);
+
+    &::part(summary) {
+      min-height: 3rem;
+      padding: var(--lumo-space-s) var(--lumo-space-m);
+      color: var(--lumo-header-text-color);
+      font-weight: 600;
+    }
+
+    &::part(content) {
+      padding: var(--lumo-space-m);
+    }
+  }
+
+  .timetable-plan-results__timetable-name {
+    margin: 0;
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+    font-weight: 600;
+  }
+
+  .timetable-plan-results__grid {
+    overflow: hidden;
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-base-color);
+  }
+
   // Buttons of the planning panels wrap instead of overflowing (precheck, history, refresh, cancel, compare...)
   vaadin-horizontal-layout:not(.timetable-section-row):not(.timetable-action-bar) {
     flex-wrap: wrap;

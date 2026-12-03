@@ -5,8 +5,11 @@ import com.itextpdf.text.pdf.BaseFont;
 import com.itextpdf.text.pdf.ColumnText;
 import com.itextpdf.text.pdf.PdfContentByte;
 import com.itextpdf.text.pdf.PdfWriter;
+import eu.isygoit.model.Room;
+import eu.isygoit.model.Staff;
 import eu.isygoit.model.TimeTable;
 import eu.isygoit.model.TimeTableSlot;
+import eu.isygoit.model.Teacher;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -15,7 +18,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.DayOfWeek;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -252,24 +254,21 @@ public class TimetablePdfGenerator {
         canvas.rectangle(cardX, cardY, Math.min(2.5f, cardWidth), cardHeight);
         canvas.fill();
 
-        String title = value(slot.getTitle());
-        int span = displaySpan(slot);
+        String title = subjectTitle(slot);
+        String location = roomName(slot);
+        String teacher = teacherName(slot);
         Phrase content = new Phrase();
         Font titleFont = new Font(font, 9, Font.BOLD, color(color.accent()));
         Font metaFont = new Font(font, 8, Font.NORMAL, MUTED);
         Font timeFont = new Font(font, 7, Font.NORMAL, MUTED);
         content.add(new Chunk(title, titleFont));
 
-        if (span > 1) {
-            String location = value(slot.getLocation());
-            String owner = value(slot.getOwner());
-            String meta = (location + " · " + owner).trim();
-            if (StringUtils.hasText(meta)) {
-                content.add(Chunk.NEWLINE);
-                content.add(new Chunk(meta, metaFont));
-            }
+        String meta = joinNonBlank(location, teacher);
+        if (StringUtils.hasText(meta)) {
+            content.add(Chunk.NEWLINE);
+            content.add(new Chunk(meta, metaFont));
         }
-        if (span > 2) {
+        if (slot.getStartTime() != null && slot.getEndTime() != null) {
             content.add(Chunk.NEWLINE);
             content.add(new Chunk(slot.getStartTime() + " – " + slot.getEndTime(), timeFont));
         }
@@ -285,6 +284,50 @@ public class TimetablePdfGenerator {
                 cardX + cardWidth - 2, cardY + cardHeight - 1, 10, Element.ALIGN_LEFT);
         column.go();
         canvas.restoreState();
+    }
+
+    private String roomName(TimeTableSlot slot) {
+        Room room = slot.getRoomRef();
+        if (room != null && StringUtils.hasText(room.getName())) {
+            return room.getName();
+        }
+        String location = slot.getLocation();
+        if (StringUtils.hasText(location) && !sameCode(location, slot.getRoom())) {
+            return location;
+        }
+        return firstNonBlank(slot.getRoom(), location);
+    }
+
+    private String subjectTitle(TimeTableSlot slot) {
+        String title = firstNonBlank(slot.getTitle(), slot.getSubject());
+        int detailsSeparator = title.indexOf('—');
+        return (detailsSeparator < 0 ? title : title.substring(0, detailsSeparator)).trim();
+    }
+
+    private String teacherName(TimeTableSlot slot) {
+        Teacher teacher = slot.getTeacherRef();
+        if (teacher != null) {
+            Staff staff = teacher.getStaffRef();
+            if (staff != null) {
+                String name = Arrays.stream(new String[]{staff.getFirstName(), staff.getLastName()})
+                        .filter(StringUtils::hasText)
+                        .map(String::trim)
+                        .collect(java.util.stream.Collectors.joining(" "));
+                if (StringUtils.hasText(name)) {
+                    return name;
+                }
+            }
+        }
+        String owner = slot.getOwner();
+        if (StringUtils.hasText(owner) && !sameCode(owner, slot.getTeacher())) {
+            return owner;
+        }
+        return firstNonBlank(slot.getTeacher(), owner);
+    }
+
+    private boolean sameCode(String value, String code) {
+        return StringUtils.hasText(value) && StringUtils.hasText(code)
+                && value.trim().equalsIgnoreCase(code.trim());
     }
 
     private Map<TimeTableSlot, Placement> computePlacements(List<TimeTableSlot> slots) {
@@ -351,11 +394,6 @@ public class TimetablePdfGenerator {
                 Integer.parseInt(hex.substring(1, 3), 16),
                 Integer.parseInt(hex.substring(3, 5), 16),
                 Integer.parseInt(hex.substring(5, 7), 16));
-    }
-
-    private int displaySpan(TimeTableSlot slot) {
-        long duration = Duration.between(slot.getStartTime(), slot.getEndTime()).toMinutes();
-        return duration <= 0 ? 1 : Math.max(1, (int) Math.round(duration / 30d));
     }
 
     private int minutes(LocalTime time) {
@@ -450,6 +488,20 @@ public class TimetablePdfGenerator {
         displayTitle = displayTitle.replaceAll("(?i)\\bnull\\b", fallback);
         displayTitle = displayTitle.replaceFirst("-v\\d{13}$", "").trim();
         return StringUtils.hasText(displayTitle) ? displayTitle : fallback;
+    }
+
+    private String firstNonBlank(String preferred, String fallback) {
+        return StringUtils.hasText(preferred) ? preferred : Objects.toString(fallback, "");
+    }
+
+    private String joinNonBlank(String... values) {
+        StringJoiner joined = new StringJoiner(" · ");
+        for (String value : values) {
+            if (StringUtils.hasText(value)) {
+                joined.add(value);
+            }
+        }
+        return joined.toString();
     }
 
     private String value(String text) {

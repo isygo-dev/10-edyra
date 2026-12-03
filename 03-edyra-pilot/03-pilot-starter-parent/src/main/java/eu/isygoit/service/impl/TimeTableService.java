@@ -53,6 +53,9 @@ public class TimeTableService
     @Autowired
     private SchoolClassRepository schoolClassRepository;
 
+    @Autowired
+    private TimeTableRepository timeTableRepository;
+
     @Override
     public AppNextCode initCodeGenerator() {
         return AppNextCode.builder()
@@ -76,7 +79,23 @@ public class TimeTableService
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A timetable must be created as a draft before it can be published.");
         }
+        archiveSupersededDrafts(tenant, timetable);
         return super.create(tenant, timetable);
+    }
+
+    private void archiveSupersededDrafts(String tenant, TimeTable timetable) {
+        if (timetable.getSchoolClass() == null || timetable.getSchoolClass().isBlank()) {
+            return;
+        }
+        List<TimeTable> superseded = timeTableRepository.findSupersedableDrafts(tenant, timetable.getSchoolClass(),
+                timetable.getStartDate(), timetable.getEndDate());
+        if (superseded == null || superseded.isEmpty()) {
+            return;
+        }
+        superseded.forEach(old -> old.setStatus(IEnumTimetableStatus.Types.ARCHIVED));
+        timeTableRepository.saveAll(superseded);
+        log.info("Archived {} superseded draft timetable(s) tenant={} class={}", superseded.size(), tenant,
+                timetable.getSchoolClass());
     }
 
     @Override
