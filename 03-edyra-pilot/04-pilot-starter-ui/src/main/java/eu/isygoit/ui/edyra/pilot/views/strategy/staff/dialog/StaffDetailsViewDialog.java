@@ -294,6 +294,7 @@ public class StaffDetailsViewDialog extends PilotDetailsDialog {
     private void addContactTab() {
         Div grid = createDetailGrid();
         addFieldToGrid(grid, VaadinIcon.ENVELOPE, I18n.t("staff.field.email"), dash(dto.getEmail()));
+        addFieldToGrid(grid, VaadinIcon.CONNECT, I18n.t("staff.field.account.code"), dash(dto.getAccountCode()));
         addFieldToGrid(grid, VaadinIcon.PHONE, I18n.t("staff.field.phone"), dash(PhoneField.forDisplay(dto.getPhone())));
         addFieldToGrid(grid, VaadinIcon.HOME, I18n.t("staff.field.address"), dash(dto.getAddress()));
         addFieldToGrid(grid, VaadinIcon.BUILDING, I18n.t("staff.field.city"), dash(dto.getCity()));

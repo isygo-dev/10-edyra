@@ -11,7 +11,10 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DashboardShortcutsBar;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
+import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
+import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 
@@ -29,13 +32,15 @@ import java.util.List;
 @Route(value = "edyra-studio", layout = EdyraStudioMainLayout.class)
 public class EdyraStudioMainView extends ManagementVerticalView implements HasDynamicTitle {
 
-    public EdyraStudioMainView() {
+    @Autowired
+    public EdyraStudioMainView(TeacherContextHolder teacherContextHolder) {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
         addClassName("management-view");
 
         add(new PageHeader("edyra.studio.dashboard.title", "edyra.studio.dashboard.subtitle"));
+        add(new TeacherContextPanel(teacherContextHolder));
         add(buildShortcutsBar());
     }
 

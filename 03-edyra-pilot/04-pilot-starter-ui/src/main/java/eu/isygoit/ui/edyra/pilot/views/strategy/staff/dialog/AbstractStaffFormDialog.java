@@ -106,6 +106,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
     TextField nationalIdField;
     /* contact */
     EmailField emailField;
+    TextField accountCodeField;
     PhoneField phoneField;
     TextField addressField;
     TextField cityField;
@@ -335,6 +336,10 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         emailField = new EmailField(I18n.t("staff.field.email"));
         emailField.setRequired(true);
 
+        accountCodeField = new TextField(I18n.t("staff.field.account.code"));
+        accountCodeField.setPlaceholder(I18n.t("staff.field.account.code.placeholder"));
+        accountCodeField.setHelperText(I18n.t("staff.field.account.code.help"));
+
         phoneField = new PhoneField(I18n.t("staff.field.phone"));
         phoneField.setPlaceholder(I18n.t("staff.field.phone.placeholder"));
 
@@ -346,6 +351,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         emergencyContactPhoneField = new PhoneField(I18n.t("staff.field.emergencyContactPhone"));
 
         form.add(emailField, phoneField);
+        form.add(accountCodeField, 2);
         form.add(addressField, 2);
         form.add(cityField, postalCodeField);
         form.add(countryField, 2);
@@ -581,6 +587,7 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         nationalIdField.setValue(nvl(dto.getNationalId()));
 
         emailField.setValue(nvl(dto.getEmail()));
+        accountCodeField.setValue(nvl(dto.getAccountCode()));
         phoneField.setValue(nvl(dto.getPhone()));
         addressField.setValue(nvl(dto.getAddress()));
         cityField.setValue(nvl(dto.getCity()));
@@ -638,6 +645,8 @@ abstract class AbstractStaffFormDialog extends AbstractEditionDialog {
         dto.setNationalId(nationalIdField.getValue());
 
         dto.setEmail(emailField.getValue().trim());
+        dto.setAccountCode(accountCodeField.getValue() == null || accountCodeField.getValue().isBlank()
+                ? null : accountCodeField.getValue().trim());
         dto.setPhone(phoneField.getValue());
         dto.setAddress(addressField.getValue());
         dto.setCity(cityField.getValue());

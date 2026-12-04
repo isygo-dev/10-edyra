@@ -17,6 +17,10 @@ public interface TeacherRepository extends JpaPagingAndSortingTenantAndCodeAssig
     @Query("SELECT t FROM Teacher t WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) AND lower(t.code) = lower(coalesce(:code, ''))")
     Optional<Teacher> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
 
+    @Query("SELECT DISTINCT t FROM Teacher t LEFT JOIN FETCH t.teachingLevels " +
+            "WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) AND lower(t.staff) = lower(coalesce(:staff, ''))")
+    List<Teacher> findAllByTenantAndStaff(@Param("tenant") String tenant, @Param("staff") String staff);
+
     @Query("SELECT COUNT(t) FROM Teacher t JOIN t.staffRef s WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) AND s.status = 'ACTIVE'")
     long countActiveTeachers(@Param("tenant") String tenant);
 

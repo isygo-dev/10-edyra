@@ -121,6 +121,13 @@ public class Staff extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_EMAIL, length = 100)
     private String email;
 
+    /**
+     * Code of the platform (IMS) account of this staff member. Links the signed-in user to the staff record
+     * (see TeacherContextService); optional, the e-mail is the fallback link.
+     */
+    @Column(name = SchemaColumnConstantName.C_ACCOUNT_CODE, length = 50)
+    private String accountCode;
+
     @Criteria
     @Column(name = SchemaColumnConstantName.C_PHONE, length = 20)
     private String phone;
