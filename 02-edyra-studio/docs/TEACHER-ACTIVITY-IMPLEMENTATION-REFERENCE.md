@@ -8,6 +8,10 @@
 - `poster/02-EDYRA STUDIO - Navigation.html`
 - `poster/01-EDYRA Education Ecosystem - Overview.html`
 
+> **Review notice (2026-12-04):** see `STUDIO-SPEC-PLAN-REVIEW.md`. Corrections pending validation: Studio Feign
+> clients still target `edyra-studio-service` (a data fork), duplicate FQCNs in `studio-shared`/`pilot-shared`, class
+> councils route already exists, timetable/substitution/incidents are missing, and the implementation order is replaced.
+
 This document turns the target screens and capabilities into an ordered implementation sequence. The specification
 describes a target, not proof that a capability exists or is approved for production. Existing Pilot services and data
 must be checked before adding any Studio model or endpoint.

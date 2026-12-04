@@ -39,21 +39,4 @@ import java.util.List;
 public class StaffController
         extends MappedCrudTenantController<Long, Staff, StaffMinDto, StaffDto, StaffService>
         implements StaffServiceApi {
-
-    @Override
-    public ResponseEntity<List<StaffMinDto>> findAllTeacherList(boolean notLinked) {
-        log.info("Fetching all staff teacher members (not linked: {})", notLinked);
-        try {
-            String senderTenant = requestContextService().getCurrentContext().getSenderTenant();
-            List<StaffMinDto> list = minDtoMapper().listEntityToDto(crudService().findAllTeacherList(senderTenant, notLinked));
-            if (!CollectionUtils.isEmpty(list)) {
-                return new ResponseEntity<>(list, HttpStatus.OK);
-            } else {
-                return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-            }
-        } catch (Throwable e) {
-            log.error(CtrlConstants.ERROR_API_EXCEPTION, e);
-            return getBackExceptionResponse(e);
-        }
-    }
 }

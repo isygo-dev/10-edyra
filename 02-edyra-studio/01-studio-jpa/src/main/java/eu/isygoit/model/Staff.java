@@ -369,24 +369,6 @@ public class Staff extends AuditableEntity<Long>
     )
     private List<StaffLinkedFile> additionalFiles;
 
-    @OneToMany(fetch = FetchType.LAZY)
-    @JoinTable(
-            name = SchemaTableConstantName.T_STAFF_INCIDENTS,
-            joinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_STAFF_ID,
-                    referencedColumnName = SchemaColumnConstantName.C_ID,
-                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_STAFF_INCIDENT_REF_STAFF)),
-            inverseJoinColumns = @JoinColumn(
-                    name = SchemaColumnConstantName.C_INCIDENT_ID,
-                    referencedColumnName = SchemaColumnConstantName.C_ID,
-                    unique = true,
-                    foreignKey = @ForeignKey(name = SchemaFkConstantName.FK_STAFF_INCIDENT_REF_INCIDENT))
-    )
-    @Builder.Default
-    @ToString.Exclude
-    @EqualsAndHashCode.Exclude
-    private List<Incident> incidents = new ArrayList<>();
-
     public String getFullName() {
         return new StringBuilder()
                 .append(this.getFirstName())

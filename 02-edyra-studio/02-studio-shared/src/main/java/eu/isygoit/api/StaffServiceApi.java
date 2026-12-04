@@ -21,27 +21,4 @@ import java.util.List;
  * Mirrors {@link InstitutionServiceApi} for consistency across the studio domain.
  */
 public interface StaffServiceApi extends IMappedCrudApi<Long, StaffMinDto, StaffDto> {
-
-    @Operation(summary = "Find all teacher staff not linked to teacher",
-            description = "Retrieves all objects with minimal data using Min DTO")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200",
-                    description = "Successfully retrieved objects",
-                    content = {@Content(mediaType = "application/json",
-                            schema = @Schema(implementation = PaginatedResponseDto.class))}),
-            @ApiResponse(responseCode = "401",
-                    description = "Unauthorized - Invalid or missing JWT token",
-                    content = @Content),
-            @ApiResponse(responseCode = "403",
-                    description = "Forbidden - Insufficient permissions",
-                    content = @Content),
-            @ApiResponse(responseCode = "400",
-                    description = "Invalid pagination parameters",
-                    content = @Content),
-            @ApiResponse(responseCode = "500",
-                    description = "Internal server error",
-                    content = @Content)
-    })
-    @GetMapping(path = "/list/teacher")
-    ResponseEntity<List<StaffMinDto>> findAllTeacherList(@RequestParam(name = "notLinked") boolean notLinked);
 }
