@@ -29,6 +29,19 @@ public interface TimeTableSlotRepository extends JpaPagingAndSortingRepository<T
     List<TimeTableSlot> findAllWithTimetableByTenantAndStatus(@Param("tenant") String tenant,
                                                               @Param("status") eu.isygoit.enums.IEnumTimeSlotStatus.Types status);
 
+    /**
+     * All SCHEDULED slots of a teacher in the PUBLISHED (ACTIVE) timetables, with what a teacher agenda displays
+     * (class, subject, room) fetched. Bounded by the teacher's own weekly load.
+     */
+    @Query("SELECT DISTINCT slot FROM TimeTableSlot slot JOIN FETCH slot.timeTableRef tt "
+            + "LEFT JOIN FETCH tt.schoolClassRef LEFT JOIN FETCH slot.subjectRef LEFT JOIN FETCH slot.roomRef "
+            + "WHERE lower(tt.tenant) = lower(coalesce(:tenant, '')) AND lower(slot.teacher) = lower(coalesce(:teacher, '')) "
+            + "AND tt.status = :timetableStatus AND slot.status = :slotStatus")
+    List<TimeTableSlot> findForTeacher(@Param("tenant") String tenant,
+                                       @Param("teacher") String teacher,
+                                       @Param("timetableStatus") eu.isygoit.enums.IEnumTimetableStatus.Types timetableStatus,
+                                       @Param("slotStatus") eu.isygoit.enums.IEnumTimeSlotStatus.Types slotStatus);
+
     interface DepartmentWorkloadView {
         String getDepartment();
 

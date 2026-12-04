@@ -7,12 +7,14 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
+import eu.isygoit.api.TeacherScheduleServiceApi;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.DashboardShortcutsBar;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
+import eu.isygoit.ui.edyra.studio.dashboard.TeacherDashboardSection;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -33,7 +35,8 @@ import java.util.List;
 public class EdyraStudioMainView extends ManagementVerticalView implements HasDynamicTitle {
 
     @Autowired
-    public EdyraStudioMainView(TeacherContextHolder teacherContextHolder) {
+    public EdyraStudioMainView(TeacherContextHolder teacherContextHolder,
+                               TeacherScheduleServiceApi teacherScheduleService) {
         setSizeFull();
         setPadding(true);
         setSpacing(true);
@@ -41,6 +44,7 @@ public class EdyraStudioMainView extends ManagementVerticalView implements HasDy
 
         add(new PageHeader("edyra.studio.dashboard.title", "edyra.studio.dashboard.subtitle"));
         add(new TeacherContextPanel(teacherContextHolder));
+        add(new TeacherDashboardSection(teacherContextHolder, teacherScheduleService));
         add(buildShortcutsBar());
     }
 

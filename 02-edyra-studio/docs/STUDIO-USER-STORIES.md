@@ -126,6 +126,7 @@ Sign-in, authentication, security and authorization are done by the platform; no
 ## 4. Epic E1 - My day, timetable and calendar
 
 ### US-010 - Teacher dashboard  *(P0)*
+- **Status (2026-12-04): partly delivered.** Framework (independent cards: loading / empty / error with reference + retry / "updated at") + cards **Today's lessons** (published timetable, current/next highlighted, next teaching day when empty) and **Next 7 days** (own calendar events). **Not yet, no data source:** To do (needs attendance US-020 and diary US-044), Messages (Pilot has no per-user read state: needs a Pilot extension), Alerts (needs attendance follow-up). Card items have no deep link yet (no attendance/diary/calendar routes): to add with those stories.
 *As a teacher, I want one screen that shows what matters today, so that I can start the day in 10 seconds.*
 - **Owner:** composes Pilot summaries (daily brief, slots, messages) + STUDIO counters (diary/homework). **Depends on:** US-011, US-020.
 - **Cards (priority order):**

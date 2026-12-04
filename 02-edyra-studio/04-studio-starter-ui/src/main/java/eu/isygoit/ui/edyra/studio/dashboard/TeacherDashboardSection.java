@@ -1,0 +1,50 @@
+package eu.isygoit.ui.edyra.studio.dashboard;
+
+import com.vaadin.flow.component.AttachEvent;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.orderedlayout.FlexLayout;
+import com.vaadin.flow.shared.communication.PushMode;
+import eu.isygoit.api.TeacherScheduleServiceApi;
+import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
+
+/**
+ * The cards of the teacher dashboard. They only appear once the signed-in user is known to be a linked, active teacher
+ * (otherwise the teacher context panel already explains why there is nothing to show), and each card loads on its own.
+ *
+ * <p>New cards (attendance to take, diary to fill, marks pending...) are added here as their workflows exist; a card
+ * must never show data it does not have.
+ */
+public class TeacherDashboardSection extends FlexLayout {
+
+    private final TeacherContextHolder contextHolder;
+    private final TeacherScheduleServiceApi scheduleService;
+    private boolean built;
+
+    public TeacherDashboardSection(TeacherContextHolder contextHolder, TeacherScheduleServiceApi scheduleService) {
+        this.contextHolder = contextHolder;
+        this.scheduleService = scheduleService;
+        setWidthFull();
+        setFlexWrap(FlexWrap.WRAP);
+        getStyle().set("gap", "var(--lumo-space-m)");
+        addClassName("studio-dashboard-grid");
+    }
+
+    @Override
+    protected void onAttach(AttachEvent event) {
+        super.onAttach(event);
+        UI ui = event.getUI();
+        ui.getPushConfiguration().setPushMode(PushMode.AUTOMATIC);
+        contextHolder.load().thenAccept(result -> ui.access(() -> {
+            if (result.isLinked() && !built) {
+                built = true;
+                addCard(new TodayLessonsCard(scheduleService));
+                addCard(new UpcomingEventsCard(scheduleService));
+            }
+        }));
+    }
+
+    private void addCard(com.vaadin.flow.component.Component card) {
+        card.getElement().getStyle().set("flex", "1 1 360px");
+        add(card);
+    }
+}
