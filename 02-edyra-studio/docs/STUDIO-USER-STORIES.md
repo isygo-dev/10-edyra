@@ -24,7 +24,8 @@
 1. **One owner per record.** PILOT owns timetable, calendar, classes, students, attendance, marks, policies, messages,
    incidents, wellbeing. STUDIO owns only: lesson plans, lesson diary (cahier de texte), homework, exam definitions
    (and later: rubrics if Pilot does not own them). STUDIO links to PILOT by code/ID.
-2. **KM decides access.** STUDIO never shows what KM denies and never builds its own permission matrix.
+2. **Scope, not security.** Login, authentication, roles and permissions are already handled by the platform and are out of
+   scope here. Stories only describe *functional scope* ("my classes", "the class I coordinate").
 3. **Missing is not zero, not absent.** Unmarked attendance, not-entered mark, absent copy and exempt are all distinct.
 4. **Nothing silent.** Publishing, correcting, withdrawing and exporting are explicit, traceable actions.
 5. **Advisory analytics only.** No automatic sanction, diagnosis, grade or orientation.
@@ -63,7 +64,7 @@ Each story: **ID - title**, *As a / I want / So that*, **Priority**, **Data owne
 
 | Moment | Teacher scenario | Frequency | Stories | Priority |
 |---|---|---|---|---|
-| Arrive | Open STUDIO, see my day, spot problems | daily | US-001..004, US-010 | P0 |
+| Arrive | Open STUDIO, see my day, spot problems | daily | US-002..004, US-010 | P0 |
 | Before class | Check timetable, room, class, plan | daily | US-011, US-040 | P0 / P1 |
 | Class start | Call the roll, note lates | every lesson | US-020..023 | P0 |
 | During class | Report an incident, quick note | occasional | US-090 | P1 |
@@ -89,18 +90,10 @@ Each story: **ID - title**, *As a / I want / So that*, **Priority**, **Data owne
 
 ---
 
-## 3. Epic E0 - Access and context
+## 3. Epic E0 - Teacher context
 
-### US-001 - Sign in and land on my workspace  *(P0)*
-*As a teacher, I want to sign in once through the platform login and arrive on my own dashboard, so that I never
-manage a separate STUDIO account.*
-- **Owner:** KM/IMS identity. **Depends on:** none.
-- **UX:** no STUDIO-specific login. Header shows name, role label, school, current academic period.
-- **Acceptance**
-  - Given a valid KM session, when I open STUDIO, then I land on the dashboard in my language within 3 s.
-  - Given no or expired session, when I open any deep link, then I am sent to login and returned to that link afterwards.
-  - Given KM denies the STUDIO module, then I see a localized "access not granted" page with a contact path, not a blank screen.
-- **Rules:** identity comes from the token, never from request bodies. **Out of scope:** account creation.
+### US-001 - (removed)
+Sign-in, authentication, security and authorization are done by the platform; no story. IDs are not renumbered.
 
 ### US-002 - Resolve who I am as a teacher  *(P0)*
 *As a teacher, I want STUDIO to recognize me as a teacher in the school's records, so that my classes and timetable load automatically.*
@@ -120,14 +113,13 @@ manage a separate STUDIO account.*
   - Given I switch to T1, then lists (attendance history, marks, diary) reload for T1 and a visible "viewing T1 (past)" banner appears; editing closed periods is blocked if Pilot says the period is locked.
   - Given dates fall between periods, then the nearest upcoming period is used and flagged.
 
-### US-004 - Understand loading, empty, denied and unavailable states  *(P0)*
+### US-004 - Understand loading, empty and unavailable states  *(P0)*
 *As a teacher, I want clear messages when something is missing or a service is down, so that I never mistake an outage for "no data".*
 - **Acceptance**
   - Given Pilot times out, then the card/page shows "Data temporarily unavailable - retry" with a retry button, never an empty list.
   - Given a legitimately empty result, then a helpful empty state explains why and offers the next action.
-  - Given KM denies a resource, then a "not available for your profile" state appears and no partial data leaks.
   - Every error carries a correlation ID the teacher can copy for support.
-- **UX:** reusable `StateView` component (skeleton, empty, denied, error); no raw exception text; all texts via i18n.
+- **UX:** reusable `StateView` component (skeleton, empty, error); no raw exception text; all texts via i18n.
 
 ---
 
@@ -187,7 +179,6 @@ manage a separate STUDIO account.*
   - Given the colleague's plan for that slot is shared with the cover, then I can read it for that date only; otherwise "No plan shared".
   - Given I take the register and fill the diary, then they are recorded against the original slot with me as the actual teacher.
   - Access to the roster ends when the cover ends.
-- **Rules:** grant/revoke is a KM/Pilot decision, not STUDIO's.
 
 ### US-015 - Declare my own absence or unavailability  *(P1)*
 *As a teacher, I want to declare an absence (sick leave, training, trip) for date ranges, so that school life can organise cover.*
@@ -206,7 +197,7 @@ manage a separate STUDIO account.*
 *As a teacher, I want to call the roll from my timetable slot in under a minute, so that attendance is reliable and not a burden.*
 - **Owner:** Pilot `StudentAttendance` (+ new bulk API). **Depends on:** US-011, roster API.
 - **Statuses:** PRESENT, ABSENT, LATE, EXCUSED + **UNMARKED** (UI state only, never stored as absent).
-- **UX:** list of photo + name + status segmented control; "Everyone present" shortcut; keyboard: arrows to move, P/A/L/E to set, Enter to next; sticky "Save" with counter "27/30 marked"; students with a **flag** (medical alert, accommodation) only if KM allows seeing it.
+- **UX:** list of photo + name + status segmented control; "Everyone present" shortcut; keyboard: arrows to move, P/A/L/E to set, Enter to next; sticky "Save" with counter "27/30 marked"; students with a **flag** (medical alert, accommodation).
 - **Acceptance**
   - Given I open a slot, then the roster of that class/group for that date loads (students in a teaching group only if in the group).
   - Given I press "Everyone present" then change 2 students, then save, when I reopen, then 28 present, 2 as set.
@@ -232,7 +223,7 @@ manage a separate STUDIO account.*
 - **Acceptance**
   - Given a class, I see per-student counts (absences, lates, excused) for the period and per subject, **without conflating unjustified absence, excused absence and lateness** (separate columns/colours + legend).
   - Given a threshold set by the school (Pilot `AttendanceFollowUpPolicy`) is reached, then a neutral note "Pattern worth a look" appears with a **"Refer to school life"** button (creates a Pilot follow-up/message); no sanction wording.
-  - Export requires KM permission; the export lists period, source and generation time.
+  - The export lists period, source and generation time.
 
 ### US-024 - See family justification status  *(P2)*
 - *As a teacher, I want to see whether an absence was justified by the family and decided by school life, so that I treat the student fairly.*
@@ -258,8 +249,8 @@ manage a separate STUDIO account.*
 ### US-031 - Student file (what a teacher may see)  *(P0)*
 - *As a teacher, I want a student file with the strictly useful context, so that I can teach and prepare conversations.*
 - **Acceptance**
-  - Shows: photo, name, class(es), my subject results (R3), attendance in my lessons, my notes (US-093), accommodations flagged for teachers, guardians' contact **only if KM permits**.
-  - Hides health, finances, discipline files unless KM explicitly grants.
+  - Shows: photo, name, class(es), my subject results (R3), attendance in my lessons, my notes (US-093), accommodations flagged for teachers, guardians' contact.
+  - Teacher file scope is teaching-relevant data only: health, finance and discipline records are not part of it.
   - Every field group shows its source ("Pilot - Attendance") and freshness.
   - A student not in my scope returns the standard "not available" state, no existence leak.
 - **UX:** header with photo/name/class, tabs, quick actions (message guardian, add note, report incident).
@@ -270,7 +261,7 @@ manage a separate STUDIO account.*
 
 ### US-033 - Main teacher class overview  *(P1)*
 - *As a main teacher, I want a consolidated view of my class (all subjects), so that I can coordinate.*
-- **Owner:** Pilot (main-teacher field on class to add). **Acceptance:** only the main teacher sees: averages by subject (published only), attendance totals, open incidents/follow-ups (as KM permits), upcoming exams per subject (to avoid overload), teachers list with contacts.
+- **Owner:** Pilot (main-teacher field on class to add). **Acceptance:** only the main teacher sees: averages by subject (published only), attendance totals, open incidents/follow-ups, upcoming exams per subject (to avoid overload), teachers list with contacts.
 
 ---
 
@@ -298,7 +289,7 @@ manage a separate STUDIO account.*
 
 ### US-043 - Share plans and resources with the teaching team  *(P3, Wave R5)*
 - *As a teacher, I want to share a plan with colleagues of the same subject/level, so that we co-build and avoid duplicates.*
-- **Acceptance:** visibility PRIVATE (default) / TEAM (subject+level) with VIEW or EDIT right; permissions resolved through KM groups, not by STUDIO; a shared plan edited by a colleague creates a new version with author, never overwrites silently; cover teachers get view access for their dates (US-014).
+- **Acceptance:** visibility PRIVATE (default) / TEAM (subject+level) with VIEW or EDIT right; a shared plan edited by a colleague creates a new version with author, never overwrites silently; cover teachers get view access for their dates (US-014).
 
 ### US-044 - Record what was actually taught (diary entry)  *(P1)*
 *As a teacher, I want to fill the lesson diary after class from a prefilled form, so that the record is accurate and quick.*
@@ -308,11 +299,11 @@ manage a separate STUDIO account.*
 - **Acceptance**
   - Given a slot has already occurred or is ongoing, then I can create the entry; future slots are limited to "plan" (not diary).
   - Given one entry per slot+date, a second attempt opens the existing one.
-  - Given I publish, then audience = the class/group's students and authorised families (per KM/Pilot rules) and status is PUBLISHED with a timestamp.
+  - Given I publish, then audience = the class/group's students and authorised families (per Pilot class/family associations) and status is PUBLISHED with a timestamp.
   - Given the lesson was cancelled in the timetable, then the diary shows "cancelled" and cannot be published as delivered.
 
 ### US-045 - Correct or withdraw a published entry  *(P1)*
-- **Acceptance:** editing a published entry creates a **new revision**; students see the current text with "Edited on <date>"; teachers/authorised staff can see the history of revisions; withdrawal hides it from students but keeps the audit; nothing is edited in place without trace; the owning teacher or school-life with KM right can do it.
+- **Acceptance:** editing a published entry creates a **new revision**; students see the current text with "Edited on <date>"; teachers/authorised staff can see the history of revisions; withdrawal hides it from students but keeps the audit; nothing is edited in place without trace; the owning teacher or school life can do it.
 
 ### US-046 - Browse the diary and my teaching history  *(P2)*
 - *As a teacher or main teacher, I want to browse diary entries by class/subject/period, so that I can check coverage versus the programme.*
@@ -364,7 +355,7 @@ manage a separate STUDIO account.*
 - **Rules:** if no approved policy exists, scheduling is allowed but marks entry is blocked until Pilot has one.
 
 ### US-061 - Accommodations and versions  *(P2)*
-- **Acceptance:** accommodations (extra time, separate room, reader) are selected from the **approved list for each concerned student**, visible only to teachers/invigilators involved (KM); different paper versions are named and assigned to groups; no health details are shown.
+- **Acceptance:** accommodations (extra time, separate room, reader) are selected from the **approved list for each concerned student**, shown to the teachers/invigilators involved; different paper versions are named and assigned to groups; no health details are shown.
 
 ### US-062 - Run the exam: roster, presence and incidents  *(P2)*
 - **Acceptance:** exam roster comes from Pilot; presence reuses attendance statuses with a link to the exam; incidents (cheating suspicion, disruption, illness) are created via the Pilot incident mechanism (US-090) with a link to the exam; the teacher records facts only, no verdict.
@@ -398,7 +389,7 @@ manage a separate STUDIO account.*
 
 ### US-070 - Class gradebook view  *(P2)*
 - *As a teacher, I want a class x assessment grid with averages, so that I can see where students stand.*
-- **Acceptance:** columns = assessments (date, weight, max, state published/unpublished); rows = students; cell states per US-065; per-student average computed by Pilot per the approved policy; filters by period, subject; export only with KM right.
+- **Acceptance:** columns = assessments (date, weight, max, state published/unpublished); rows = students; cell states per US-065; per-student average computed by Pilot per the approved policy; filters by period, subject.
 
 ### US-071 - Explain every average  *(P2)*
 - *As a teacher, I want to see exactly how an average is computed, so that I can answer a parent in the meeting.*
@@ -441,17 +432,17 @@ manage a separate STUDIO account.*
 - **UX:** 3-step bottom sheet usable on mobile; "Urgent" shows a persistent banner "Also call school life: <number>" (STUDIO does not replace emergency procedure).
 - **Acceptance**
   - Given I submit, then it is created in Pilot, assigned to school life, and I get a reference and status tracking (Open / In review / Closed).
-  - Given a health emergency category, then it follows the school's confidential route and appears only to authorised roles.
+  - Given a health emergency category, then it follows the school's confidential route.
   - Teachers cannot assign sanctions; the form has no sanction field.
   - Description must be facts: a hint text and a counter encourage objective wording.
 
 ### US-091 - Refer a concern for human review  *(P1)*
 - *As a teacher, I want to hand a worrying situation (attendance, wellbeing, learning) to the right people, so that the student is supported.*
 - **Owner:** Pilot `WellbeingFollowUp`.
-- **Acceptance:** I choose a concern type, describe observations (not diagnoses), and the recipient role (school life, counsellor, main teacher); I see its status and acknowledgement; I can see agreed actions only if KM allows.
+- **Acceptance:** I choose a concern type, describe observations (not diagnoses), and the recipient role (school life, counsellor, main teacher); I see its status and acknowledgement; I can see agreed actions.
 
 ### US-092 - Prepare a student or parent interview  *(P2)*
-- **Acceptance:** one screen aggregates context (marks, attendance, notes, previous actions) allowed by KM; I can set goals, record agreed actions with owner and date, and book the meeting (calendar + invitation); output can be shared with attendees only.
+- **Acceptance:** one screen aggregates context (marks, attendance, notes, previous actions) ; I can set goals, record agreed actions with owner and date, and book the meeting (calendar + invitation); output can be shared with attendees only.
 
 ### US-093 - Private teaching notes about a student  *(P2)*
 - **Owner:** to be decided (instructional private notes vs formal follow-up). **Acceptance:** private notes visible only to me, with retention shown and a delete/correct option; anything to be shared moves to a formal follow-up (US-091); no health/sensitive categories in free notes (warning text).
@@ -494,23 +485,23 @@ manage a separate STUDIO account.*
 ### US-112 - Prepare the class council  *(P2)*
 - **Owner:** Pilot data (+ main teacher). **Depends on:** US-033, E7.
 - **Acceptance**
-  - Main teacher opens the council for a class/period and sees, per student: published averages by subject, trend, attendance totals (separated: unjustified / excused / lateness), competency summary, follow-ups and incidents (as KM permits), teachers' comments.
+  - Main teacher opens the council for a class/period and sees, per student: published averages by subject, trend, attendance totals (separated: unjustified / excused / lateness), competency summary, follow-ups and incidents, teachers' comments.
   - Missing data (unpublished marks, no appreciation yet) is listed with who must provide it.
   - Each subject teacher can enter a short appreciation per student before the council (visible to the main teacher and participants).
   - Output is a draft proposal per student marked "**for decision by the council**"; the system proposes nothing automatically (no orientation, no sanction).
 
 ### US-113 - Record minutes and follow-up actions  *(P3)*
-- **Acceptance:** decisions, owners, due dates are recorded per meeting/council; actions assigned to people appear in their "To do"; minutes visible only to authorised participants; sensitive items are excluded from wide sharing.
+- **Acceptance:** decisions, owners, due dates are recorded per meeting/council; actions assigned to people appear in their "To do"; minutes are shared with the meeting participants; sensitive items are excluded from wide sharing.
 
 ---
 
 ## 15. Epic E12 - Reports and analysis
 
 ### US-120 - Produce bulletins and statements  *(P2)*
-- **Acceptance:** generated **from Pilot published data** for a period; the document shows period, policy revision, generation date and data freshness; incomplete data blocks or watermarks "incomplete"; PDF export respects KM; recipients are resolved by Pilot rules; re-generation after correction is versioned.
+- **Acceptance:** generated **from Pilot published data** for a period; the document shows period, policy revision, generation date and data freshness; incomplete data blocks or watermarks "incomplete"; PDF export available; recipients are resolved by Pilot rules; re-generation after correction is versioned.
 
 ### US-121 - Class statistics for my subject  *(P3)*
-- **Acceptance:** averages, pass rate, distribution, absent/exempt counts per assessment and period with sample size; compare with previous period of the same class; export per KM.
+- **Acceptance:** averages, pass rate, distribution, absent/exempt counts per assessment and period with sample size; compare with previous period of the same class.
 
 ### US-122 - Export my data  *(P3)*
 - **Acceptance:** exports (CSV/PDF) are limited to my scope, carry period, filters, user and timestamp; each export is audited.
@@ -526,7 +517,7 @@ manage a separate STUDIO account.*
 - **Acceptance:** toggle alert types (new message, homework due soon, missing attendance, pending marks) with channel (e-mail/push/in-app where available); preferences stored per teacher; defaults sensible; school rules (mandatory notices) cannot be disabled.
 
 ### US-131 - Profile and "my assignments"  *(P1)*
-- **Acceptance:** shows my name, photo, contact, languages, **classes and subjects attached to me and my current rights (read-only, from Pilot/KM)**; I can change language and photo; password changes go through KM.
+- **Acceptance:** shows my name, photo, contact, languages, **classes and subjects attached to me (read-only, from Pilot)**; I can change language and photo.
 
 ---
 
@@ -544,8 +535,8 @@ manage a separate STUDIO account.*
 ### US-143 - Performance  *(P0)*
 - Roster of 35 loads < 1 s p95, bulk save < 1.5 s; dashboard cards load independently; lists paginated server-side; no per-student remote calls.
 
-### US-144 - Audit and privacy  *(P0)*
-- Publish, correct, withdraw, attendance change, mark change, message, export and sensitive reads create audit entries (who/what/when/old/new); personal data never in logs; screens containing sensitive data hide on inactivity lock.
+### US-144 - Change history  *(P0)*
+- Publish, correct, withdraw, attendance change, mark change, message and export keep a functional history (who/what/when/old/new) that the teacher can view where relevant; personal data is never written to logs.
 
 ### US-145 - Concurrency and idempotency  *(P0)*
 - Optimistic locking on STUDIO records; idempotency keys on create/publish/send; conflicting edits show a clear "newer version exists" resolution dialog.
@@ -569,7 +560,6 @@ manage a separate STUDIO account.*
 7. **Feedback:** non-blocking `Notification` for success, persistent inline banner for errors affecting data; never swallow exceptions into empty lists.
 8. **Visual style:** neutral, high-density-but-calm; reuse existing Studio UI helpers (`StudioDialogLayout`, `StudioGridColumns`, `StudioEnumTag`) to keep one style; no decorative charts.
 9. **Tone of copy:** factual, non-judgemental for any student-related alert ("pattern worth a look", never "problem student").
-10. **Role-aware but KM-driven:** components check the KM-provided context; hidden actions are removed rather than disabled when the user could never use them.
 
 ---
 
@@ -592,7 +582,7 @@ manage a separate STUDIO account.*
 
 | Order | Stories | Why |
 |---|---|---|
-| 1 | US-001..004, US-140..145 | foundation, context, states, quality gates |
+| 1 | US-002..004, US-140..145 | foundation, context, states, quality gates |
 | 2 | US-011, US-010, US-030, US-031 | day, classes, students (no new data) |
 | 3 | US-020..022 | attendance: highest frequency, Pilot-owned, one bulk API |
 | 4 | US-100, US-131, US-012 | messages, profile, calendar (reuse) |
@@ -606,7 +596,7 @@ manage a separate STUDIO account.*
 
 ## 21. Definition of Ready / Done
 
-**Ready:** owner of data identified; Pilot API exists or its extension is specified; KM resource names agreed;
+**Ready:** owner of data identified; Pilot API exists or its extension is specified;
 acceptance criteria reviewed by a teacher and a school director; UX sketch available; i18n keys listed.
 
 **Done:** acceptance criteria demonstrated on seeded Pilot data; allow/deny/empty/error/unavailable states tested;

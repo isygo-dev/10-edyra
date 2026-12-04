@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Profile;
 /**
  * Feign client for the academic context (school years and periods) of the edyra-pilot service.
  */
-@Profile("dev")
+
 @FeignClient(
         configuration = FeignConfig.class,
         name = "edyra-pilot-service",

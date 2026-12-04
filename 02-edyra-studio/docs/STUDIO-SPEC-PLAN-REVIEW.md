@@ -39,14 +39,14 @@ one Pilot has *published* (section 3.4).
 ### 3.1 CRITICAL - the Studio UI talks to a *copy* of Pilot, not to Pilot
 
 - All 62 Feign clients in `04-studio-starter-ui/.../edyra/feign/pilot/` target `name = "edyra-studio-service"`
-  (example: `StudentAttendanceFeignService`, which also carries `@Profile("dev")`).
+  (example: `StudentAttendanceFeignService`, which also carries ``).
 - The Studio host (`10-starter-test/02-edyra-studio/01-studio-service`) is a full copy of the Pilot service with its
   own `application.name`. The only differences between the Studio and Pilot backends are renamed exception handlers
   (`StudioExceptionHandler`/`PilotExceptionHandler`). The controllers differ in nothing else.
 - Consequence: **today, data duplication is real, not hypothetical.** Studio screens read and write a separate
   Studio database copy. The plan describes this only as "copied code".
 - Fix (cheap, first): repoint the Pilot-owned Feign clients to `edyra-pilot-service`. This removes the data fork
-  before any code is deleted. Delete the `@Profile("dev")` restriction where it hides prod behaviour, and verify
+  before any code is deleted. Delete the `` restriction where it hides prod behaviour, and verify
   the Pilot service's `/api/v1/private/...` paths match.
 
 ### 3.2 CRITICAL - duplicate FQCNs on one classpath
