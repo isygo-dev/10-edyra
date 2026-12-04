@@ -1,29 +1,6 @@
-// Studio-specific view decorations
-@use "views/administration" as *;
-@use "views/settings" as *;
-@use "views/timetable-configuration" as *;
-@use "views/timetable-planning-cards" as *;
-@use "views/teaching-requirement-dialog" as *;
-@use "views/calendar" as *;
-@use "views/analysis" as *;
-@use "views/dashboard" as *;
-@use "views/components/academic-card-values" as *;
-@use "views/components/status-ui" as *;
-@use "views/components/analysis-performance-panels" as *;
-@use "views/components/dashboard-enrollment-status-chart" as *;
-@use "views/components/dashboard-geographic-stats" as *;
-@use "views/components/dashboard-operational-lists" as *;
-@use "views/components/dashboard-overview-stats" as *;
-@use "views/components/dashboard-performance-stats" as *;
-@use "views/components/dashboard-resource-stats" as *;
-@use "views/components/dashboard-statistics-panel" as *;
-@use "views/components/administration-general-settings-panel" as *;
-@use "views/components/budget-components" as *;
-@use "views/components/canteen-menu" as *;
-@use "views/components/canteen-reservation" as *;
-@use "views/student-parents" as *;
-@use "views/student-record" as *;
-@use "views/school-life" as *;
-@use "views/components/recurrence-rule-builder-dialog" as *;
-@use "views/components/school-level-card" as *;
-@use "views/components/event-form-dialog" as *;
+// STUDIO-specific view decorations.
+//
+// Shared tokens, mixins and components come from the common starter-ui (wams-starter-ui: styles/scss/common.scss,
+// loaded by every common component). Do NOT add files here that reuse a common path (e.g. abstracts/_mixins.scss):
+// they would shadow the common ones for the whole application.
+// Add `@use "views/<name>" as *;` lines below as STUDIO-only screens need their own rules.
