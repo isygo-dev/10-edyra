@@ -4,7 +4,13 @@ import eu.isygoit.api.TeacherScheduleServiceApi;
 import eu.isygoit.com.rest.controller.constants.CtrlConstants;
 import eu.isygoit.com.rest.controller.impl.ControllerUtils;
 import eu.isygoit.dto.data.TeacherDayDto;
+import eu.isygoit.dto.data.TeacherCoverRosterDto;
 import eu.isygoit.dto.data.TeacherEventsDto;
+import eu.isygoit.dto.data.TeacherLessonDto;
+import eu.isygoit.dto.data.TeacherScheduleConflictOptionsDto;
+import eu.isygoit.dto.data.TeacherScheduleConflictRequestDto;
+import eu.isygoit.dto.data.TeacherScheduleConflictResultDto;
+import eu.isygoit.dto.data.TeacherWeekDto;
 import eu.isygoit.service.TeacherScheduleService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +52,61 @@ public class TeacherScheduleController extends ControllerUtils implements Teache
     }
 
     @Override
+    public ResponseEntity<TeacherWeekDto> getMyWeek(LocalDate date) {
+        try {
+            String tenant = requestContextService().getCurrentContext().getSenderTenant();
+            String user = requestContextService().getCurrentContext().getSenderUser();
+            if (isBlank(tenant) || isBlank(user)) {
+                return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+            }
+
+            Optional<TeacherWeekDto> week = teacherScheduleService.getWeek(
+                    tenant, user, date == null ? LocalDate.now() : date);
+            return week.map(body -> new ResponseEntity<>(body, HttpStatus.OK))
+                    .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        } catch (Throwable e) {
+            log.error(CtrlConstants.ERROR_API_EXCEPTION, e);
+            return getBackExceptionResponse(e);
+        }
+    }
+
+    @Override
+    public ResponseEntity<TeacherCoverRosterDto> getMyCoverRoster(Long slotId, LocalDate date) {
+        try {
+            String tenant = requestContextService().getCurrentContext().getSenderTenant();
+            String user = requestContextService().getCurrentContext().getSenderUser();
+            if (isBlank(tenant) || isBlank(user)) {
+                return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+            }
+            Optional<TeacherCoverRosterDto> roster =
+                    teacherScheduleService.getCoverRoster(tenant, user, slotId, date);
+            return roster.map(body -> new ResponseEntity<>(body, HttpStatus.OK))
+                    .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        } catch (Throwable e) {
+            log.error(CtrlConstants.ERROR_API_EXCEPTION, e);
+            return getBackExceptionResponse(e);
+        }
+    }
+
+    @Override
+    public ResponseEntity<TeacherLessonDto> getMyCoverPlanLesson(Long slotId, LocalDate date) {
+        try {
+            String tenant = requestContextService().getCurrentContext().getSenderTenant();
+            String user = requestContextService().getCurrentContext().getSenderUser();
+            if (isBlank(tenant) || isBlank(user)) {
+                return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+            }
+            Optional<TeacherLessonDto> lesson =
+                    teacherScheduleService.getCoverPlanLesson(tenant, user, slotId, date);
+            return lesson.map(body -> new ResponseEntity<>(body, HttpStatus.OK))
+                    .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        } catch (Throwable e) {
+            log.error(CtrlConstants.ERROR_API_EXCEPTION, e);
+            return getBackExceptionResponse(e);
+        }
+    }
+
+    @Override
     public ResponseEntity<TeacherEventsDto> getMyEvents(LocalDate from, Integer days) {
         try {
             String tenant = requestContextService().getCurrentContext().getSenderTenant();
@@ -57,6 +118,46 @@ public class TeacherScheduleController extends ControllerUtils implements Teache
                     tenant, user, from == null ? LocalDate.now() : from, days);
             return events.map(body -> new ResponseEntity<>(body, HttpStatus.OK))
                     .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        } catch (Throwable e) {
+            log.error(CtrlConstants.ERROR_API_EXCEPTION, e);
+            return getBackExceptionResponse(e);
+        }
+    }
+
+    @Override
+    public ResponseEntity<TeacherScheduleConflictOptionsDto> getMyConflictOptions() {
+        try {
+            String tenant = requestContextService().getCurrentContext().getSenderTenant();
+            String user = requestContextService().getCurrentContext().getSenderUser();
+            if (isBlank(tenant) || isBlank(user)) {
+                return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+            }
+            Optional<TeacherScheduleConflictOptionsDto> options =
+                    teacherScheduleService.getConflictOptions(tenant, user);
+            return options.map(body -> new ResponseEntity<>(body, HttpStatus.OK))
+                    .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        } catch (Throwable e) {
+            log.error(CtrlConstants.ERROR_API_EXCEPTION, e);
+            return getBackExceptionResponse(e);
+        }
+    }
+
+    @Override
+    public ResponseEntity<TeacherScheduleConflictResultDto> checkMyConflicts(
+            TeacherScheduleConflictRequestDto request) {
+        try {
+            String tenant = requestContextService().getCurrentContext().getSenderTenant();
+            String user = requestContextService().getCurrentContext().getSenderUser();
+            if (isBlank(tenant) || isBlank(user)) {
+                return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+            }
+            Optional<TeacherScheduleConflictResultDto> result =
+                    teacherScheduleService.checkConflicts(tenant, user, request);
+            return result.map(body -> new ResponseEntity<>(body, HttpStatus.OK))
+                    .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid teacher schedule conflict check", e);
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         } catch (Throwable e) {
             log.error(CtrlConstants.ERROR_API_EXCEPTION, e);
             return getBackExceptionResponse(e);

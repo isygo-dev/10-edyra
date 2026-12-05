@@ -112,6 +112,12 @@ public class CalendarEvent extends AuditableEntity<Long> implements ITenantAssig
     @Column(name = SchemaColumnConstantName.C_LOCATION, length = 255)
     private String location;
 
+    @Column(name = SchemaColumnConstantName.C_EVENT_CLASS_CODE, length = SchemaConstantSize.CODE)
+    private String classCode;
+
+    @Column(name = SchemaColumnConstantName.C_EVENT_ROOM_CODE, length = SchemaConstantSize.CODE)
+    private String roomCode;
+
     @Column(name = SchemaColumnConstantName.C_VIDEO_CONFERENCE_URL, length = 500)
     private String videoConferenceUrl;
 

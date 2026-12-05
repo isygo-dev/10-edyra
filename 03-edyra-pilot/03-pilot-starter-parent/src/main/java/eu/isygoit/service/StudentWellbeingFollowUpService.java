@@ -98,9 +98,15 @@ public class StudentWellbeingFollowUpService {
     @Transactional(readOnly = true)
     public List<RepeatedAttendanceAlertDto> searchRepetitions(
             LocalDate from, LocalDate to, String classCode, IEnumAttendanceStatus.Types status) {
+        return searchRepetitionsForTenant(tenant(), from, to, classCode, status);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RepeatedAttendanceAlertDto> searchRepetitionsForTenant(
+            String tenant, LocalDate from, LocalDate to, String classCode, IEnumAttendanceStatus.Types status) {
         validatePeriod(from, to);
         AttendanceFollowUpPolicy policy = policyRepository.findByTenantAndStateOrderByRevisionDesc(
-                        tenant(), IEnumFollowUpPolicyState.Types.APPROVED)
+                        tenant, IEnumFollowUpPolicyState.Types.APPROVED)
                 .stream().findFirst().orElse(null);
         if (policy == null) {
             return List.of();
@@ -108,7 +114,7 @@ public class StudentWellbeingFollowUpService {
 
         Map<AttendanceGroup, List<LocalDate>> datesByGroup = new HashMap<>();
         for (StudentAttendance attendance : attendanceRepository.findForFollowUpSearch(
-                tenant(), from, to, blankToNull(classCode), status)) {
+                tenant, from, to, blankToNull(classCode), status)) {
             if (attendance.getStatus() == IEnumAttendanceStatus.Types.PRESENT) {
                 continue;
             }
@@ -176,9 +182,14 @@ public class StudentWellbeingFollowUpService {
 
     @Transactional
     public WellbeingFollowUpDto createCase(WellbeingFollowUpCreateDto request) {
+        return createCase(tenant(), request);
+    }
+
+    @Transactional
+    public WellbeingFollowUpDto createCase(String tenant, WellbeingFollowUpCreateDto request) {
         validateFollowUp(request);
         WellbeingFollowUp followUp = WellbeingFollowUp.builder()
-                .tenant(tenant())
+                .tenant(tenant)
                 .studentCode(request.getStudentCode().trim())
                 .classCode(blankToNull(request.getClassCode()))
                 .type(request.getType())

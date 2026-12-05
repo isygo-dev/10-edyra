@@ -81,6 +81,11 @@
             <artifactId>edyra-studio-shared</artifactId>
             <version>EDYRA-1.0.261129-T0903</version>
         </dependency>
+        <dependency>
+            <groupId>eu.isygo-it.services</groupId>
+            <artifactId>edyra-pilot-shared</artifactId>
+            <version>EDYRA-1.0.261129-T0903</version>
+        </dependency>
 
         <dependency>
             <groupId>eu.isygo-it.services</groupId>

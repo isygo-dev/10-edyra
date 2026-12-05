@@ -1,5 +1,6 @@
 package eu.isygoit.repository;
 
+import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.model.Student;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +14,21 @@ import java.util.Set;
 
 @Repository
 public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Student, Long> {
+
+    @Query("""
+            select distinct s.id as studentId, s.code as studentCode, s.firstName as firstName,
+                            s.lastName as lastName, s.hasSpecialNeeds as supportFlag
+            from Student s join s.classes c
+            where lower(s.tenant) = lower(coalesce(:tenant, ''))
+              and lower(c.tenant) = lower(coalesce(:tenant, ''))
+              and lower(c.code) = lower(coalesce(:classCode, ''))
+              and s.status = :status
+            order by s.lastName, s.firstName, s.code
+            """)
+    List<TeacherAttendanceStudentView> findAttendanceRoster(
+            @Param("tenant") String tenant,
+            @Param("classCode") String classCode,
+            @Param("status") IEnumStudentStatus.Types status);
 
     /**
      * Active students of the given classes (lower-cased business codes), one row per student and class.

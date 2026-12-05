@@ -176,6 +176,7 @@ Sign-in, authentication, security and authorization are done by the platform; no
 *As a substitute or covering teacher, I want to see the cover lesson with its class roster and the absent colleague's plan, so that I can teach and record it.*
 - **Owner:** Pilot `TimetableReplacementRequest`; plan comes from STUDIO (shared). **Depends on:** US-011, US-040.
 - **Acceptance**
+  - Given a teacher requests cover for a lesson, then administration selects a compatible substitute and room when approving the dated request.
   - Given a replacement is approved for me, then the slot appears in my day marked "Cover for <colleague>", dated, with the room.
   - Given the colleague's plan for that slot is shared with the cover, then I can read it for that date only; otherwise "No plan shared".
   - Given I take the register and fill the diary, then they are recorded against the original slot with me as the actual teacher.
@@ -183,12 +184,14 @@ Sign-in, authentication, security and authorization are done by the platform; no
 
 ### US-015 - Declare my own absence or unavailability  *(P1)*
 *As a teacher, I want to declare an absence (sick leave, training, trip) for date ranges, so that school life can organise cover.*
-- **Owner:** Pilot (`TeacherDatedUnavailability`, replacement request).
+- **Owner:** Pilot (`TeacherAbsenceRequest` and shared self-service API); recurring timetable data remains in Pilot and is never copied into Studio.
 - **Acceptance**
-  - Given I enter dates, reason category, optional note and (optionally) cover work, then a request is created and school life notified.
-  - Given affected lessons exist, then they are listed with the option to attach a lesson plan for cover.
-  - Given the request is approved/cancelled, then I see its status and affected slots update.
-- **Rules:** medical details are never requested; category only.
+  - Given I enter a future date range, reason category, optional note and (optionally) cover work, then a pending request is created and appears in the school-life review queue.
+  - Given I preview or open a request, then only affected occurrences from published Pilot timetables are listed; draft timetables are excluded.
+  - Given school life approves the request, then the teacher's agenda reflects the approved absence and date-specific cover requests are created through US-014; recurring timetable slots remain unchanged.
+  - Given a pending request is cancelled or rejected, then its status is visible to the teacher and it does not change the published timetable.
+  - Given an absence overlaps an existing pending or approved request for the same teacher, then the duplicate is rejected with a conflict response.
+- **Rules:** request note is optional and must not contain diagnoses or medical details; only a reason category is collected. Teachers may cancel pending requests; approved requests are not silently undone after cover work is created.
 
 ---
 
@@ -196,6 +199,7 @@ Sign-in, authentication, security and authorization are done by the platform; no
 
 ### US-020 - Take attendance for a lesson  *(P0)*
 *As a teacher, I want to call the roll from my timetable slot in under a minute, so that attendance is reliable and not a burden.*
+- **Status:** Core class-roster flow uses a Pilot-owned bulk API; student photos reuse Pilot's image API, and a non-descriptive learning-support flag comes from Pilot's student record. Slot/date persistence, partial-save confirmation, mark-all-present, retry, audit time/actor, and P/A/L/E shortcuts are implemented. Enter-to-next and teaching-group roster selection remain outstanding because Pilot slots have no teaching-group link; no medical details are exposed.
 - **Owner:** Pilot `StudentAttendance` (+ new bulk API). **Depends on:** US-011, roster API.
 - **Statuses:** PRESENT, ABSENT, LATE, EXCUSED + **UNMARKED** (UI state only, never stored as absent).
 - **UX:** list of photo + name + status segmented control; "Everyone present" shortcut; keyboard: arrows to move, P/A/L/E to set, Enter to next; sticky "Save" with counter "27/30 marked"; students with a **flag** (medical alert, accommodation).
@@ -210,21 +214,28 @@ Sign-in, authentication, security and authorization are done by the platform; no
 
 ### US-021 - Record lateness with arrival time  *(P0)*
 - *As a teacher, I want to set LATE with the arrival time prefilled to now, so that lateness is precise.*
+- **Status:** implemented in the class roster with a color-coded three-state mark (present/green, absent/red, late/orange), a separate excused action, and a per-student arrival-time field shown for LATE. The time defaults to now bounded by the lesson interval, is persisted in Pilot's existing `StudentAttendance.arrivalTime`, and Pilot rejects times outside the lesson.
 - **Acceptance:** choosing LATE shows a time field defaulting to current time, constrained within the lesson hours; arrival after lesson end is rejected; arrival time displays next to the student.
 
 ### US-022 - Correct attendance with traceability  *(P0)*
 - *As a teacher, I want to fix a mistake after saving and leave a trace, so that records stay trustworthy.*
+- **Status:** implemented in Pilot and Studio. In-window edits record old/new status and arrival time, actor, timestamp, and optional reason; the class roster exposes per-student history. Edits older than the tenant's configured window are stored as pending school-life correction requests and do not alter attendance. School life can approve or reject each request; approval applies it only if the underlying attendance still matches the submitted original value, and records the reviewer and decision time.
+- **Setting:** `Settings.extraSettings["attendance.correction-window-days"]`; configurable in Pilot settings from 0 to 3650 days, defaulting to 7.
 - **Acceptance**
   - Given the lesson is within the correction window (school setting, default current day + 7 days), then I can change a status with an optional reason; beyond the window, a request goes to school life.
   - Every change stores who/when/old/new (Pilot audit); history is viewable per student and per lesson.
+  - School life reviews late requests in a Pilot queue; approved requests update the existing Pilot attendance record and create an audit-history entry, while rejected requests retain the decision actor, time, and comment.
+  - A request cannot be approved if the underlying attendance changed after it was submitted.
   - A student who attended a different lesson cannot be moved; correction is per record.
 
 ### US-023 - Attendance history and repeated patterns  *(P1)*
 *As a teacher or main teacher, I want to see a student's/class's attendance trend, so that I can spot patterns and hand over to school life.*
+- **Status:** implemented for classes in the signed-in teacher's active published timetable. Counts and subject links are read from Pilot's existing attendance and timetable records; the export includes period, Pilot source, and generation time. Repeated absence/late thresholds are rechecked by Pilot before a school-life follow-up is created. Pilot currently has no persisted main-teacher/class-advisor assignment, so that additional access scope remains unavailable rather than being duplicated in Studio.
 - **Acceptance**
   - Given a class, I see per-student counts (absences, lates, excused) for the period and per subject, **without conflating unjustified absence, excused absence and lateness** (separate columns/colours + legend).
   - Given a threshold set by the school (Pilot `AttendanceFollowUpPolicy`) is reached, then a neutral note "Pattern worth a look" appears with a **"Refer to school life"** button (creates a Pilot follow-up/message); no sanction wording.
   - The export lists period, source and generation time.
+  - Studio can request trends and create follow-ups only for classes assigned to the signed-in teacher; Pilot revalidates the approved threshold at referral time.
 
 ### US-024 - See family justification status  *(P2)*
 - *As a teacher, I want to see whether an absence was justified by the family and decided by school life, so that I treat the student fairly.*
@@ -606,7 +617,7 @@ introduced; module builds and tests pass; unused copied code for this slice remo
 
 ## 22. Open questions to the product owner / director
 
-1. Correction window for attendance (days) and who may correct afterwards?
+1. **Resolved (US-022):** tenant-configurable correction window (0–3650 days, default 7); late requests are reviewed by school life.
 2. Maximum number of assessments per class per day/week allowed by the school?
 3. Do diary entries become visible to families immediately or after a delay? Who may withdraw?
 4. Is rich text allowed in instructions (and which HTML subset)?

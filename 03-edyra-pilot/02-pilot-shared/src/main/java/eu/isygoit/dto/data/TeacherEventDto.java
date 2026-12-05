@@ -24,6 +24,8 @@ public class TeacherEventDto {
     private LocalDateTime endTime;
     private boolean allDay;
     private String location;
+    private String classCode;
+    private String roomCode;
     /** True for a recurring event: only its own occurrence is listed, later ones are not expanded. */
     private boolean recurring;
 }

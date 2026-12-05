@@ -192,6 +192,9 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_SURVEY = "SURVEY ";
     String C_STAFF = "STAFF ";
     String C_EVENT = "EVENT ";
+    String C_EVENT_CLASS_CODE = "EVENT_CLASS_CODE";
+    String C_EVENT_ROOM_CODE = "EVENT_ROOM_CODE";
+    String C_MAX_DAILY_ASSESSMENTS = "MAX_DAILY_ASSESSMENTS";
 
     /* ================================================================
      * Core fields
@@ -265,6 +268,7 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_CALENDAR_EXCEPTION_TYPE = "CALENDAR_EXCEPTION_TYPE";
     String C_EXCEPTION_DATE = "EXCEPTION_DATE";
     String C_SLOT_ID = "SLOT_ID";
+    String C_REPLACEMENT_DATE = "REPLACEMENT_DATE";
     String C_PLAN_TASK_ID = "PLAN_TASK_ID";
     String C_SLOT_LOCKED = "SLOT_LOCKED";
     String C_SLOT_LOCKED_BY = "SLOT_LOCKED_BY";
@@ -280,6 +284,7 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_REVIEWED_AT = "REVIEWED_AT";
     String C_REVIEW_COMMENT = "REVIEW_COMMENT";
     String C_REASON = "REASON";
+    String C_COVER_WORK = "COVER_WORK";
     String C_CHANGE_TYPE = "CHANGE_TYPE";
     String C_HAS_PROJECTOR = "HAS_PROJECTOR";
     String C_HAS_WHITEBOARD = "HAS_WHITEBOARD";
@@ -745,6 +750,10 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_FROM_STATUS = "FROM_STATUS";
     String C_TO_STATUS = "TO_STATUS";
     String C_STATUS_COMMENT = "STATUS_COMMENT";
+    String C_FROM_ARRIVAL_TIME = "FROM_ARRIVAL_TIME";
+    String C_TO_ARRIVAL_TIME = "TO_ARRIVAL_TIME";
+    String C_REQUEST_STATE = "REQUEST_STATE";
+    String C_REVIEW_REASON = "REVIEW_REASON";
 
     // SchemaColumnConstantName — additions
     String C_GROUP_ID = "GROUP_ID";

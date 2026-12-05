@@ -87,6 +87,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final ComboBox<String> timeZoneField = new ComboBox<>(I18n.t("timetable.configuration.field.timeZone"));
     private final IntegerField slotDurationField =
             new IntegerField(I18n.t("timetable.configuration.field.slotDuration"));
+    private final IntegerField maxDailyAssessmentsField =
+            new IntegerField(I18n.t("timetable.configuration.field.maxDailyAssessments"));
     private final VerticalLayout dayEditors = new VerticalLayout();
     private final VerticalLayout exceptionList = new VerticalLayout();
     private final Paragraph exceptionEmpty = new Paragraph(I18n.t("timetable.configuration.exception.empty"));
@@ -333,10 +335,17 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         timeZoneField.setAllowCustomValue(false);
         timeZoneField.setPlaceholder(I18n.t("timetable.configuration.timeZone.placeholder"));
         timeZoneField.addValueChangeListener(event -> onFormChanged());
-        for (Component field : List.of(schoolYearField, siteCombo, nameField, timeZoneField)) {
+        maxDailyAssessmentsField.setMin(1);
+        maxDailyAssessmentsField.setStep(1);
+        maxDailyAssessmentsField.setStepButtonsVisible(true);
+        setInputTooltip(maxDailyAssessmentsField, "maxDailyAssessments");
+        maxDailyAssessmentsField.addValueChangeListener(event -> onFormChanged());
+        maxDailyAssessmentsField.setVisible(siteCombo.getValue() == null);
+        for (Component field : List.of(schoolYearField, siteCombo, nameField, timeZoneField,
+                maxDailyAssessmentsField)) {
             field.getElement().getClassList().add("timetable-field");
         }
-        Div scope = new Div(schoolYearField, siteCombo, nameField, timeZoneField);
+        Div scope = new Div(schoolYearField, siteCombo, nameField, timeZoneField, maxDailyAssessmentsField);
         scope.addClassName("timetable-field-grid");
         scopeSection = section("timetable.configuration.section.institution", "institution",
                 TimetableAccordionSection.Requirement.REQUIRED, scope);
@@ -626,6 +635,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
 
     private void applySite(SchoolSiteMinDto site) {
         activeSite = site;
+        maxDailyAssessmentsField.setVisible(site == null);
         loadConfiguration();
         teachingPlanningSection.setScope(schoolYear, site == null ? null : site.getCode());
     }
@@ -675,6 +685,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             nameField.setValue(configuration.getName() == null ? "" : configuration.getName());
             timeZoneField.setValue(configuration.getTimeZone());
             slotDurationField.setValue(configuration.getSlotDurationMinutes());
+            maxDailyAssessmentsField.setValue(configuration.getMaxDailyAssessments());
             generationLevelSlider.setValue(String.valueOf(configuration.getGenerationLevel() == null
                     ? 2 : configuration.getGenerationLevel()));
             generationReproducible.setValue(Boolean.TRUE.equals(configuration.getGenerationReproducible()));
@@ -749,6 +760,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         request.setSite(siteCombo.getValue() == null ? null : siteCombo.getValue().getCode());
         request.setTimeZone(timeZoneField.getValue() == null ? "" : timeZoneField.getValue().trim());
         request.setSlotDurationMinutes(slotDurationField.getValue());
+        if (siteCombo.getValue() == null) {
+            request.setMaxDailyAssessments(maxDailyAssessmentsField.getValue());
+        }
         request.setGenerationLevel(generationLevel());
         request.setGenerationReproducible(generationReproducible.getValue());
         request.setDaySchedules(weeklyEditors.stream().map(DayEditor::toDto).toList());
@@ -758,6 +772,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
 
     private String fingerprint(TimeTableConfigurationDto dto) {
         return dto.getName() + "|" + dto.getTimeZone() + "|" + dto.getSlotDurationMinutes()
+                + "|" + dto.getMaxDailyAssessments()
                 + "|" + dto.getGenerationLevel() + "|" + dto.getGenerationReproducible()
                 + "|" + dto.getDaySchedules() + "|" + dto.getExceptions();
     }
@@ -1056,6 +1071,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         }
         if (previous.getSlotDurationMinutes() != null) {
             proposal.setSlotDurationMinutes(previous.getSlotDurationMinutes());
+        }
+        if (site == null) {
+            proposal.setMaxDailyAssessments(previous.getMaxDailyAssessments());
         }
         if (previous.getDaySchedules() != null && !previous.getDaySchedules().isEmpty()) {
             proposal.setDaySchedules(previous.getDaySchedules().stream()

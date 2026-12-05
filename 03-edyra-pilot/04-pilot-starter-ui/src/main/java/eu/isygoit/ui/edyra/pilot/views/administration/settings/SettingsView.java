@@ -82,6 +82,7 @@ public class SettingsView extends ManagementVerticalView implements HasDynamicTi
         Tab reportsTab = buildTab(VaadinIcon.CHART, I18n.t("settings.tab.reports"));
         Tab uiTab = buildTab(VaadinIcon.DESKTOP, I18n.t("settings.tab.ui"));
         Tab advancedTab = buildTab(VaadinIcon.TOOLS, I18n.t("settings.tab.advanced"));
+        Tab attendanceTab = buildTab(VaadinIcon.CLIPBOARD_CHECK, I18n.t("settings.tab.attendance"));
 
         // ─── Panels ─────────────────────────────────────────────────
         LocalizationSettingsPanel localizationPanel = new LocalizationSettingsPanel(settings);
@@ -91,6 +92,7 @@ public class SettingsView extends ManagementVerticalView implements HasDynamicTi
         ReportsSettingsPanel reportsPanel = new ReportsSettingsPanel(settings);
         UISettingsPanel uiPanel = new UISettingsPanel(settings);
         AdvancedSettingsPanel advancedPanel = new AdvancedSettingsPanel(settings);
+        AttendanceSettingsPanel attendancePanel = new AttendanceSettingsPanel(settings);
 
         panelMap.put(localizationTab, localizationPanel);
         panelMap.put(notificationsTab, notificationsPanel);
@@ -99,9 +101,10 @@ public class SettingsView extends ManagementVerticalView implements HasDynamicTi
         panelMap.put(reportsTab, reportsPanel);
         panelMap.put(uiTab, uiPanel);
         panelMap.put(advancedTab, advancedPanel);
+        panelMap.put(attendanceTab, attendancePanel);
 
         tabs.add(localizationTab, notificationsTab, securityTab,
-                integrationsTab, reportsTab, uiTab, advancedTab);
+                integrationsTab, reportsTab, uiTab, advancedTab, attendanceTab);
         tabs.setSelectedTab(localizationTab);
         tabs.addClassName("administration-tabs");
         add(tabs);

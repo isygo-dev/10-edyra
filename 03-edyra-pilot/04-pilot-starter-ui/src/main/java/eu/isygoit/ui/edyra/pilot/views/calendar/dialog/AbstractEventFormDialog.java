@@ -89,6 +89,8 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
     DateTimePicker endPicker;
     Checkbox allDayCheckbox;
     TextField locationField;
+    TextField classCodeField;
+    TextField roomCodeField;
     TextField videoConferenceUrlField;
     /* recurrence */
     TextField recurrenceRuleField;
@@ -136,6 +138,10 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
 
     private static String nvl(String s) {
         return s == null ? "" : s;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private static boolean isOnStep(LocalTime time) {
@@ -267,12 +273,19 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
         locationField = new TextField(I18n.t("calendar.field.location"));
         locationField.setWidthFull();
 
+        classCodeField = new TextField(I18n.t("calendar.field.classCode"));
+        classCodeField.setWidthFull();
+
+        roomCodeField = new TextField(I18n.t("calendar.field.roomCode"));
+        roomCodeField.setWidthFull();
+
         videoConferenceUrlField = new TextField(I18n.t("calendar.field.videoConferenceUrl"));
         videoConferenceUrlField.setPlaceholder(I18n.t("calendar.field.videoConferenceUrl.placeholder"));
         videoConferenceUrlField.setWidthFull();
 
         form.add(startPicker, endPicker);
         form.add(allDayCheckbox, locationField);
+        form.add(classCodeField, roomCodeField);
         form.add(videoConferenceUrlField, 2);
         section.add(form);
         return section;
@@ -576,6 +589,8 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
         endPicker.setValue(dto.getEndTime());
         allDayCheckbox.setValue(Boolean.TRUE.equals(dto.getAllDay()));
         locationField.setValue(nvl(dto.getLocation()));
+        classCodeField.setValue(nvl(dto.getClassCode()));
+        roomCodeField.setValue(nvl(dto.getRoomCode()));
         videoConferenceUrlField.setValue(nvl(dto.getVideoConferenceUrl()));
 
         recurrenceRuleField.setValue(nvl(dto.getRecurrenceRule()));
@@ -613,6 +628,8 @@ abstract class AbstractEventFormDialog extends AbstractEditionDialog {
         dto.setEndTime(endPicker.getValue());
         dto.setAllDay(Boolean.TRUE.equals(allDayCheckbox.getValue()));
         dto.setLocation(locationField.getValue());
+        dto.setClassCode(blankToNull(classCodeField.getValue()));
+        dto.setRoomCode(blankToNull(roomCodeField.getValue()));
         dto.setVideoConferenceUrl(videoConferenceUrlField.getValue());
 
         String rule = recurrenceRuleField.getValue();

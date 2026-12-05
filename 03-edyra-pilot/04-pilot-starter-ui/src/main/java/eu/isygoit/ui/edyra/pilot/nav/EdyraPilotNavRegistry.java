@@ -69,6 +69,12 @@ public final class EdyraPilotNavRegistry implements INavRegistry {
             // ─── Vie scolaire — autres (items plats) ────────────────────
             new NavTarget("edyra.pilot.nav.attendance", "edyra-pilot/attendance",
                     VaadinIcon.CLIPBOARD_CHECK, "edyra-pilot", PilotSection.LIFE.labelKey, null),
+            new NavTarget("edyra.pilot.nav.attendance-corrections", "edyra-pilot/attendance-corrections",
+                    VaadinIcon.CLIPBOARD_CHECK, "edyra-pilot", PilotSection.LIFE.labelKey, null),
+            new NavTarget("edyra.pilot.nav.my-absences", "edyra-pilot/my-absences",
+                    VaadinIcon.CALENDAR_CLOCK, "edyra-pilot", PilotSection.LIFE.labelKey, null),
+            new NavTarget("edyra.pilot.nav.teacher-absence-requests", "edyra-pilot/teacher-absence-requests",
+                    VaadinIcon.CLIPBOARD_CHECK, "edyra-pilot", PilotSection.LIFE.labelKey, null),
             new NavTarget("edyra.pilot.nav.wellbeing-follow-ups", "edyra-pilot/wellbeing-follow-ups",
                     VaadinIcon.HEART, "edyra-pilot", PilotSection.LIFE.labelKey, null),
             new NavTarget("edyra.pilot.nav.discipline", "edyra-pilot/discipline",

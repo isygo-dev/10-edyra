@@ -2,14 +2,19 @@ package eu.isygoit.ui.edyra.studio.context;
 
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import com.vaadin.flow.spring.annotation.VaadinSessionScope;
+import com.vaadin.flow.shared.Registration;
 import eu.isygoit.api.TeacherContextServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 /**
  * Who the signed-in user is as a teacher, resolved once per browser session through PILOT (US-002).
@@ -19,12 +24,14 @@ import java.util.concurrent.CompletableFuture;
  * A failure is never cached, so a retry really retries. Call {@link #refresh()} after the school fixed the link.
  */
 @Slf4j
-@SpringComponent
+@Component
 @VaadinSessionScope
 public class TeacherContextHolder {
 
     private final TeacherContextServiceApi teacherContextService;
+    private final List<Consumer<TeacherContextResult>> listeners = new CopyOnWriteArrayList<>();
     private volatile TeacherContextResult cached;
+    private CompletableFuture<TeacherContextResult> inFlight;
 
     @Autowired
     public TeacherContextHolder(TeacherContextServiceApi teacherContextService) {
@@ -35,7 +42,7 @@ public class TeacherContextHolder {
      * The cached answer, or a fresh one when none is cached. Runs the remote call off the UI thread, with the
      * caller's request context propagated.
      */
-    public CompletableFuture<TeacherContextResult> load() {
+    public synchronized CompletableFuture<TeacherContextResult> load() {
         TeacherContextResult known = cached;
         if (known != null) {
             return CompletableFuture.completedFuture(known);
@@ -46,7 +53,7 @@ public class TeacherContextHolder {
     /**
      * Forgets the cached answer and asks PILOT again.
      */
-    public CompletableFuture<TeacherContextResult> refresh() {
+    public synchronized CompletableFuture<TeacherContextResult> refresh() {
         cached = null;
         return fetch();
     }
@@ -58,8 +65,17 @@ public class TeacherContextHolder {
         return cached;
     }
 
-    private CompletableFuture<TeacherContextResult> fetch() {
-        return ContextAwareAsync.supplyAsync(teacherContextService::getMyContext)
+    public Registration addResultListener(Consumer<TeacherContextResult> listener) {
+        listeners.add(listener);
+        return () -> listeners.remove(listener);
+    }
+
+    private synchronized CompletableFuture<TeacherContextResult> fetch() {
+        if (inFlight != null) {
+            return inFlight;
+        }
+        CompletableFuture<TeacherContextResult> request = ContextAwareAsync
+                .supplyAsync(teacherContextService::getMyContext)
                 .handle((response, failure) -> {
                     if (failure != null) {
                         return unavailable(failure);
@@ -70,6 +86,28 @@ public class TeacherContextHolder {
                     }
                     return result;
                 });
+        inFlight = request;
+        request.whenComplete((result, failure) -> {
+            synchronized (this) {
+                if (inFlight == request) {
+                    inFlight = null;
+                }
+            }
+            if (failure == null) {
+                notifyListeners(result);
+            }
+        });
+        return request;
+    }
+
+    private void notifyListeners(TeacherContextResult result) {
+        for (Consumer<TeacherContextResult> listener : listeners) {
+            try {
+                listener.accept(result);
+            } catch (RuntimeException failure) {
+                log.error("Failed to notify a teacher-context listener", failure);
+            }
+        }
     }
 
     private TeacherContextResult toResult(ResponseEntity<eu.isygoit.dto.data.TeacherContextDto> response) {

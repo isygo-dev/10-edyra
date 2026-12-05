@@ -13,6 +13,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.ColumnDefault;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -41,6 +42,9 @@ public class TimetableReplacementRequest extends AuditableEntity<Long> implement
     @Column(name = SchemaColumnConstantName.C_SLOT_ID, nullable = false)
     private Long slotId;
 
+    @Column(name = SchemaColumnConstantName.C_REPLACEMENT_DATE)
+    private LocalDate replacementDate;
+
     @Column(name = SchemaColumnConstantName.C_PREVIOUS_TEACHER, length = SchemaConstantSize.CODE)
     private String previousTeacher;
 
@@ -55,6 +59,9 @@ public class TimetableReplacementRequest extends AuditableEntity<Long> implement
 
     @Column(name = SchemaColumnConstantName.C_REASON, length = SchemaConstantSize.DESCRIPTION, nullable = false)
     private String reason;
+
+    @Column(name = SchemaColumnConstantName.C_COVER_WORK, length = 2000)
+    private String coverWork;
 
     @Enumerated(EnumType.STRING)
     @Column(name = SchemaColumnConstantName.C_STATUS,

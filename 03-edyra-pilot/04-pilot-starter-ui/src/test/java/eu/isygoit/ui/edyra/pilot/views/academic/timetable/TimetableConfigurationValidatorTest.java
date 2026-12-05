@@ -69,6 +69,18 @@ class TimetableConfigurationValidatorTest {
     }
 
     @Test
+    void dailyAssessmentLimitIsOptionalButMustBePositiveWhenConfigured() {
+        TimeTableConfigurationDto dto = config(55, monday(LocalTime.of(8, 0), LocalTime.of(12, 0)));
+        assertFalse(TimetableConfigurationValidator.validate(dto, null, null).hasErrors());
+
+        dto.setMaxDailyAssessments(0);
+        Result result = TimetableConfigurationValidator.validate(dto, null, null);
+
+        assertTrue(hasKey(result, "assessmentLimit.range"));
+        assertEquals(List.of("0"), issue(result, "assessmentLimit.range").args());
+    }
+
+    @Test
     void aWeekWithoutActiveDayIsRejected() {
         DaySchedule closed = new DaySchedule(null, "DEFAULT", DayOfWeek.MONDAY, false, null, null, List.of());
 

@@ -27,6 +27,7 @@ import eu.isygoit.api.RoomServiceApi;
 import eu.isygoit.api.SchoolClassServiceApi;
 import eu.isygoit.api.SchoolYearServiceApi;
 import eu.isygoit.api.TeacherServiceApi;
+import eu.isygoit.api.TeacherAbsenceServiceApi;
 import eu.isygoit.api.TimeTableServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.*;
@@ -121,6 +122,7 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
     private final SchoolClassServiceApi schoolClassServiceApi;
     private final SchoolYearServiceApi schoolYearServiceApi;
     private final TeacherServiceApi teacherServiceApi;
+    private final TeacherAbsenceServiceApi teacherAbsenceService;
     private final RoomServiceApi roomServiceApi;
     private Map<String, String> teacherNames = Map.of();
     private Map<String, String> roomNames = Map.of();
@@ -186,11 +188,13 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                          SchoolClassServiceApi schoolClassServiceApi,
                          SchoolYearServiceApi schoolYearServiceApi,
                          TeacherServiceApi teacherServiceApi,
+                         TeacherAbsenceServiceApi teacherAbsenceService,
                          RoomServiceApi roomServiceApi) {
         this.timetableService = timetableService;
         this.schoolClassServiceApi = schoolClassServiceApi;
         this.schoolYearServiceApi = schoolYearServiceApi;
         this.teacherServiceApi = teacherServiceApi;
+        this.teacherAbsenceService = teacherAbsenceService;
         this.roomServiceApi = roomServiceApi;
 
         setSizeFull();
@@ -656,6 +660,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 e -> openReplacementRequestDialog());
         replacementsMenu.addItem(I18n.t("timetable.replacement.review.button"),
                 e -> openReplacementReviewDialog());
+        replacementsMenu.addItem(I18n.t("teacher.absence.review.button"),
+                e -> new TeacherAbsenceReviewDialog(teacherAbsenceService));
 
         // Primary actions live in the schedule card header; secondary actions
         // have their own full-width card below the filters.

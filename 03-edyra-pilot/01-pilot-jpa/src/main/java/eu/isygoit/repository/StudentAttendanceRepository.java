@@ -17,6 +17,21 @@ import java.util.List;
 public interface StudentAttendanceRepository
         extends JpaPagingAndSortingTenantAndCodeAssignableRepository<StudentAttendance, Long> {
 
+    @Query("""
+            SELECT a
+            FROM StudentAttendance a
+            WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
+              AND LOWER(a.classCode) = LOWER(CAST(:classCode AS String))
+              AND a.slotId = :slotId
+              AND a.attendanceDate = :date
+            """)
+    List<StudentAttendance> findForLesson(
+            @Param("tenant") String tenant,
+            @Param("classCode") String classCode,
+            @Param("slotId") Long slotId,
+            @Param("date") LocalDate date
+    );
+
     /**
      * Counts attendance records for a tenant within a date range,
      * excluding excused absences.

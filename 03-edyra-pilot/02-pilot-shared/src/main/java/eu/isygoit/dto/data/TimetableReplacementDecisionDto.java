@@ -12,4 +12,6 @@ import lombok.NoArgsConstructor;
 public class TimetableReplacementDecisionDto {
 
     private String comment;
+    private String newTeacherCode;
+    private String newRoomCode;
 }

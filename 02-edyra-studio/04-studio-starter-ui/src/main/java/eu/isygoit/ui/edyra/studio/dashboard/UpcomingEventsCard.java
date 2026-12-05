@@ -33,7 +33,7 @@ class UpcomingEventsCard extends AsyncCardPanel<TeacherEventsDto> {
         super("edyra.studio.dashboard.events.title",
                 "edyra.studio.dashboard.events.empty.title", "edyra.studio.dashboard.events.empty.message");
         this.scheduleService = scheduleService;
-        addClassName("studio-dashboard-card");
+        addClassNames("dashboard-card", "studio-dashboard-card", "studio-dashboard-card--events");
     }
 
     @Override
@@ -61,6 +61,7 @@ class UpcomingEventsCard extends AsyncCardPanel<TeacherEventsDto> {
         VerticalLayout list = new VerticalLayout();
         list.setPadding(false);
         list.setSpacing(false);
+        list.getElement().setAttribute("role", "list");
         data.getEvents().forEach(event -> list.add(row(event)));
         return list;
     }
@@ -85,7 +86,8 @@ class UpcomingEventsCard extends AsyncCardPanel<TeacherEventsDto> {
         HorizontalLayout row = new HorizontalLayout(time, text);
         row.setWidthFull();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.getStyle().set("padding", "var(--lumo-space-xs) 0");
+        row.addClassName("studio-event");
+        row.getElement().setAttribute("role", "listitem");
         if (event.isRecurring()) {
             Span recurring = new Span(I18n.t("edyra.studio.dashboard.events.recurring"));
             recurring.getElement().getThemeList().add("badge contrast");

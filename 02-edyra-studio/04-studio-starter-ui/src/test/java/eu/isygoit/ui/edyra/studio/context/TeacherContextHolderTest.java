@@ -1,5 +1,6 @@
 package eu.isygoit.ui.edyra.studio.context;
 
+import com.vaadin.flow.shared.Registration;
 import eu.isygoit.api.TeacherContextServiceApi;
 import eu.isygoit.async.AsyncTestSupport;
 import eu.isygoit.dto.data.TeacherContextDto;
@@ -9,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -97,6 +100,24 @@ class TeacherContextHolderTest {
 
         assertEquals(TeacherContextResult.Status.LINKED, refreshed.status());
         assertEquals(2, calls.get());
+    }
+
+    @Test
+    void listenersReceiveRetryResultsAndCanBeRemoved() {
+        List<TeacherContextResult.Status> results = new ArrayList<>();
+        Registration registration = holder.addResultListener(result -> results.add(result.status()));
+
+        failure = new IllegalStateException("connection refused");
+        holder.load().join();
+        failure = null;
+        answer = ok(IEnumTeacherLinkStatus.Types.LINKED);
+        holder.refresh().join();
+
+        assertEquals(List.of(TeacherContextResult.Status.UNAVAILABLE, TeacherContextResult.Status.LINKED), results);
+
+        registration.remove();
+        holder.refresh().join();
+        assertEquals(2, results.size());
     }
 
     @Test

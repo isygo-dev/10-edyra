@@ -117,6 +117,10 @@ public class TimeTableConfiguration extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_GENERATION_REPRODUCIBLE)
     private Boolean generationReproducible;
 
+    @Min(1)
+    @Column(name = SchemaColumnConstantName.C_MAX_DAILY_ASSESSMENTS)
+    private Integer maxDailyAssessments;
+
     @AssertTrue(message = "timeZone must be a valid IANA zone id")
     public boolean isTimeZoneValid() {
         if (timeZone == null || timeZone.isBlank()) {

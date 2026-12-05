@@ -8,6 +8,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -20,11 +21,13 @@ public class TimetableReplacementRequestDto extends AuditableDto {
     private Long id;
     private String timetableCode;
     private Long slotId;
+    private LocalDate replacementDate;
     private String previousTeacher;
     private String newTeacher;
     private String previousRoom;
     private String newRoom;
     private String reason;
+    private String coverWork;
     private IEnumTimetableReplacementStatus.Types status;
     private String requestedBy;
     private LocalDateTime requestedAt;

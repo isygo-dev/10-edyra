@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 /**
@@ -34,4 +35,11 @@ public class TeacherLessonDto {
      * lesson is listed (nothing is hidden) and the screen should say it is unconfirmed.
      */
     private boolean weekPatternResolved;
+    private boolean changed;
+    private String previousTeacher;
+    private String previousRoom;
+    private LocalDateTime changedAt;
+    private boolean coverLesson;
+    private String coverForTeacher;
+    private String coverWork;
 }

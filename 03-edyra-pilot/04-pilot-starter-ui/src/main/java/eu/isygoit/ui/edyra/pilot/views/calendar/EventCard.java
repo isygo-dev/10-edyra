@@ -134,6 +134,14 @@ public class EventCard extends BaseCard<CalendarView, Void> {
         if (event.getLocation() != null && !event.getLocation().isBlank()) {
             bodyContainer.add(createInfoRow(VaadinIcon.MAP_MARKER, event.getLocation()));
         }
+        if (event.getClassCode() != null && !event.getClassCode().isBlank()) {
+            bodyContainer.add(createInfoRow(VaadinIcon.BOOK,
+                    I18n.t("calendar.field.classCode") + ": " + event.getClassCode()));
+        }
+        if (event.getRoomCode() != null && !event.getRoomCode().isBlank()) {
+            bodyContainer.add(createInfoRow(VaadinIcon.HOME,
+                    I18n.t("calendar.field.roomCode") + ": " + event.getRoomCode()));
+        }
         Tooltip.forComponent(this).setText(CalendarEventTooltips.build(event));
     }
 

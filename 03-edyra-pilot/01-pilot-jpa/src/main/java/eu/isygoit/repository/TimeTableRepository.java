@@ -17,6 +17,11 @@ public interface TimeTableRepository extends JpaPagingAndSortingTenantAndCodeAss
     @Query("SELECT COUNT(t) FROM TimeTable t WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) AND t.status = 'ACTIVE'")
     long countActiveByTenant(@Param("tenant") String tenant);
 
+    @Query("SELECT COUNT(t) FROM TimeTable t WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) " +
+            "AND t.status = 'DRAFT' AND t.schoolClass IN :schoolClasses")
+    long countDraftsForClasses(@Param("tenant") String tenant,
+                               @Param("schoolClasses") List<String> schoolClasses);
+
     @Query("SELECT DISTINCT t FROM TimeTable t LEFT JOIN FETCH t.slots " +
             "WHERE lower(t.tenant) = lower(coalesce(:tenant, '')) AND t.id = :id")
     Optional<TimeTable> findByTenantAndIdWithSlots(@Param("tenant") String tenant, @Param("id") Long id);

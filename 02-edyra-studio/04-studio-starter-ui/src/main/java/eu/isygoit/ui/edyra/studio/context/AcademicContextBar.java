@@ -42,6 +42,8 @@ public class AcademicContextBar extends Div {
     private final Div badges = new Div();
     private final Div note = new Div();
     private boolean updating;
+    private boolean selectorsInitialized;
+    private HorizontalLayout selectors;
     private Registration selectionRegistration;
 
     public AcademicContextBar(AcademicContextHolder holder) {
@@ -99,36 +101,40 @@ public class AcademicContextBar extends Div {
     }
 
     private void buildSelectors(AcademicContextDto dto) {
-        yearSelect.setLabel(I18n.t("edyra.studio.academic.year"));
         yearSelect.setItems(dto.getYears());
-        yearSelect.setItemLabelGenerator(y -> y.getName() == null || y.getName().isBlank() ? y.getCode() : y.getName());
-        yearSelect.setEmptySelectionAllowed(false);
-        yearSelect.addValueChangeListener(e -> {
-            if (!updating && e.isFromClient() && e.getValue() != null) {
-                holder.selectYear(e.getValue().getCode());
-            }
-        });
+        if (!selectorsInitialized) {
+            yearSelect.setLabel(I18n.t("edyra.studio.academic.year"));
+            yearSelect.setItemLabelGenerator(y -> y.getName() == null || y.getName().isBlank()
+                    ? y.getCode() : y.getName());
+            yearSelect.setEmptySelectionAllowed(false);
+            yearSelect.addValueChangeListener(e -> {
+                if (!updating && e.isFromClient() && e.getValue() != null) {
+                    holder.selectYear(e.getValue().getCode());
+                }
+            });
 
-        periodSelect.setLabel(I18n.t("edyra.studio.academic.period"));
-        periodSelect.setEmptySelectionAllowed(false);
-        periodSelect.setItemLabelGenerator(PeriodOption::label);
-        periodSelect.addValueChangeListener(e -> {
-            AcademicSelection current = holder.selection();
-            if (!updating && e.isFromClient() && e.getValue() != null && current != null) {
-                holder.select(current.yearCode(), e.getValue().code());
-            }
-        });
+            periodSelect.setLabel(I18n.t("edyra.studio.academic.period"));
+            periodSelect.setEmptySelectionAllowed(false);
+            periodSelect.setItemLabelGenerator(PeriodOption::label);
+            periodSelect.addValueChangeListener(e -> {
+                AcademicSelection current = holder.selection();
+                if (!updating && e.isFromClient() && e.getValue() != null && current != null) {
+                    holder.select(current.yearCode(), e.getValue().code());
+                }
+            });
 
-        badges.addClassName("studio-academic-context__badges");
-        note.addClassName("studio-academic-context__note");
-        note.getElement().setAttribute("role", "status");
+            badges.addClassName("studio-academic-context__badges");
+            note.addClassName("studio-academic-context__note");
+            note.getElement().setAttribute("role", "status");
 
-        HorizontalLayout selectors = new HorizontalLayout(yearSelect, periodSelect, badges);
-        selectors.setAlignItems(FlexComponent.Alignment.END);
-        selectors.setWidthFull();
-        selectors.setPadding(false);
-        selectors.setSpacing(true);
-        selectors.addClassName("studio-academic-context__selectors");
+            selectors = new HorizontalLayout(yearSelect, periodSelect, badges);
+            selectors.setAlignItems(FlexComponent.Alignment.END);
+            selectors.setWidthFull();
+            selectors.setPadding(false);
+            selectors.setSpacing(true);
+            selectors.addClassName("studio-academic-context__selectors");
+            selectorsInitialized = true;
+        }
         add(selectors, note);
         renderSelection();
     }

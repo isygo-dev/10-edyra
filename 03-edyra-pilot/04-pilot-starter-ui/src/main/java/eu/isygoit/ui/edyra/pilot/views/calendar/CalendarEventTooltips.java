@@ -60,6 +60,12 @@ public final class CalendarEventTooltips {
         if (hasText(event.getLocation())) {
             lines.add(I18n.t("calendar.tooltip.location", event.getLocation()));
         }
+        if (hasText(event.getClassCode())) {
+            lines.add(I18n.t("calendar.field.classCode") + ": " + event.getClassCode());
+        }
+        if (hasText(event.getRoomCode())) {
+            lines.add(I18n.t("calendar.field.roomCode") + ": " + event.getRoomCode());
+        }
         String ownerDisplay = ownerDisplayName(event);
         if (hasText(ownerDisplay)) {
             lines.add(I18n.t("calendar.tooltip.owner", ownerDisplay));

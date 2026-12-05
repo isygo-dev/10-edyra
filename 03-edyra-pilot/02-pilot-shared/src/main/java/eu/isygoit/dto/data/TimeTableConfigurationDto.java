@@ -26,6 +26,7 @@ public class TimeTableConfigurationDto extends AuditableIdAssignableDto<Long> {
     private String site;
     private String timeZone;
     private Integer slotDurationMinutes;
+    private Integer maxDailyAssessments;
 
     /**
      * Demand level of the generation, 1 (flexible) to 4 (strict); null means 2 (balanced).

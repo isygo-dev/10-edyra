@@ -21,6 +21,8 @@ public class TeacherDayDto {
 
     private LocalDate date;
     private List<TeacherLessonDto> lessons;
+    private List<TeacherBreakDto> breaks;
     private LocalDate nextTeachingDate;
+    private boolean timetableUpdatePending;
     private LocalDateTime generatedAt;
 }

@@ -46,6 +46,8 @@ public class CalendarEventMinDto extends AuditableIdAssignableDto<Long>
 
     // ── Contexte court ───────────────────────────────────────────────────
     private String location;                     // affiché en sous-titre (tronqué)
+    private String classCode;
+    private String roomCode;
 
     private String owner;
 

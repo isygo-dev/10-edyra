@@ -20,6 +20,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -37,7 +38,7 @@ class TodayLessonsCard extends AsyncCardPanel<TeacherDayDto> {
     TodayLessonsCard(TeacherScheduleServiceApi scheduleService) {
         super("edyra.studio.dashboard.lessons.title", null, null);
         this.scheduleService = scheduleService;
-        addClassName("studio-dashboard-card");
+        addClassNames("dashboard-card", "studio-dashboard-card", "studio-dashboard-card--lessons");
     }
 
     @Override
@@ -76,6 +77,7 @@ class TodayLessonsCard extends AsyncCardPanel<TeacherDayDto> {
         VerticalLayout list = new VerticalLayout();
         list.setPadding(false);
         list.setSpacing(false);
+        list.getElement().setAttribute("role", "list");
         for (int i = 0; i < lessons.size(); i++) {
             list.add(row(lessons.get(i), timings.get(i)));
         }
@@ -97,12 +99,19 @@ class TodayLessonsCard extends AsyncCardPanel<TeacherDayDto> {
         VerticalLayout text = new VerticalLayout(subject, detail);
         text.setPadding(false);
         text.setSpacing(false);
+        if (lesson.isCoverLesson() && StringUtils.hasText(lesson.getCoverWork())) {
+            Span coverWork = new Span(I18n.t("edyra.studio.timetable.cover-work-label")
+                    + ": " + lesson.getCoverWork());
+            coverWork.getStyle().set("color", "var(--lumo-secondary-text-color)")
+                    .set("font-size", "var(--lumo-font-size-s)");
+            text.add(coverWork);
+        }
 
         HorizontalLayout row = new HorizontalLayout(time, text);
         row.setWidthFull();
         row.setAlignItems(FlexComponent.Alignment.CENTER);
-        row.getStyle().set("padding", "var(--lumo-space-xs) 0");
-        row.getElement().getClassList().add("studio-lesson");
+        row.addClassNames("studio-lesson", "studio-lesson--" + timing.name().toLowerCase(Locale.ROOT));
+        row.getElement().setAttribute("role", "listitem");
 
         switch (timing) {
             case CURRENT -> row.add(badge("edyra.studio.dashboard.lessons.badge.current", "success"));
@@ -110,6 +119,14 @@ class TodayLessonsCard extends AsyncCardPanel<TeacherDayDto> {
             case PAST -> row.getStyle().set("opacity", "0.55");
             case LATER -> {
             }
+        }
+        if (lesson.isCoverLesson()) {
+            Span cover = new Span(I18n.t("edyra.studio.timetable.cover-for",
+                    StringUtils.hasText(lesson.getCoverForTeacher())
+                            ? lesson.getCoverForTeacher()
+                            : I18n.t("edyra.studio.timetable.unknown")));
+            cover.getElement().getThemeList().add("badge primary");
+            row.add(cover);
         }
         if (!lesson.isWeekPatternResolved()) {
             Span unconfirmed = badge("edyra.studio.dashboard.lessons.week.unconfirmed", "warning");

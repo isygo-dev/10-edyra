@@ -361,12 +361,12 @@ KM/Pilot context.
 **Implementation steps**
 
 1. Reuse Pilot's existing `StudentAttendance` model/service/API and follow-up policy rather than introducing Studio
-   attendance tables. Current generic CRUD records student, optional class, date, status, arrival time, notes, and
-   recorder.
+   attendance tables. Keep correction history and requests in Pilot; Studio is a consumer of Pilot-owned attendance.
 2. Check whether generic CRUD supports an efficient class call. If not, add a class/date scoped bulk operation and
    the corresponding DTO to `edyra-pilot-shared` and implement it in Pilot; access decisions remain owned by KM.
-3. Reuse the roster lookup from Scenario 2 and the KM-provided context. Define duplicate class call, correction, and
-   time-zone/date behavior; Pilot remains responsible for validating attendance data.
+3. Reuse the roster lookup from Scenario 2 and the KM-provided context. Pilot validates each record against the
+   assigned slot and class, writes changes idempotently, and routes out-of-window changes to a pending school-life
+   correction queue.
 4. Make an unmarked student a distinct UI state; an unmarked row is never converted to `ABSENT` by a default or
    timeout. Capture arrival time for `LATE`; keep `EXCUSED` separate from the family-submitted justification and any
    validation decision.
@@ -375,7 +375,10 @@ KM/Pilot context.
    and transitions only after policy approval. Do not silently encode them in `notes`.
 6. Keep repeated-absence/late alerts as contextual prompts for human review; do not add automatic disciplinary or
    educational decisions.
-7. Present an explicit save confirmation and correction/audit trace consistent with Pilot's audit conventions.
+7. Present an explicit save confirmation and per-student change history. Pilot records who/when/old/new/reason and
+   uses `Settings.extraSettings["attendance.correction-window-days"]` (default 7) for the correction window. Pilot
+   settings expose the tenant-level window; late correction requests are approved or rejected in the school-life queue,
+   with the decision actor/time/comment retained and approved changes added to attendance history.
 
 **Acceptance:** attendance changes are auditable, duplicate/late updates have defined behavior, unmarked is distinct
 from absent, family justification is not mistaken for an approved excuse, and attendance follows the established

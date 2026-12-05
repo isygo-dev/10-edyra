@@ -4,3 +4,6 @@
 // loaded by every common component). Do NOT add files here that reuse a common path (e.g. abstracts/_mixins.scss):
 // they would shadow the common ones for the whole application.
 // Add `@use "views/<name>" as *;` lines below as STUDIO-only screens need their own rules.
+@use "views/teacher-dashboard" as *;
+@use "views/teacher-timetable" as *;
+@use "views/teacher-calendar" as *;

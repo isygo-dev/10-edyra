@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Profile;
 /**
  * Feign client for the signed-in teacher's agenda (lessons of the day, own events) of the edyra-pilot service.
  */
-@Profile("dev")
+
 @FeignClient(
         configuration = FeignConfig.class,
         name = "edyra-pilot-service",
