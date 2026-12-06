@@ -8,6 +8,9 @@ import eu.isygoit.dto.data.TeacherScheduleConflictOptionsDto;
 import eu.isygoit.dto.data.TeacherScheduleConflictRequestDto;
 import eu.isygoit.dto.data.TeacherScheduleConflictResultDto;
 import eu.isygoit.dto.data.TeacherWeekDto;
+import eu.isygoit.dto.data.TeacherClassPageDto;
+import eu.isygoit.dto.data.TeacherClassDetailsDto;
+import eu.isygoit.dto.data.TeacherStudentFileDto;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +43,24 @@ public interface TeacherScheduleServiceApi {
     ResponseEntity<TeacherWeekDto> getMyWeek(
             @RequestParam(name = "date", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date);
+
+    @GetMapping(path = "/classes", produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<TeacherClassPageDto> getMyClasses(
+            @RequestParam(name = "search", required = false) String search,
+            @RequestParam(name = "level", required = false) String level,
+            @RequestParam(name = "subject", required = false) String subject,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "20") int size);
+
+    @GetMapping(path = "/classes/{classCode}", produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<TeacherClassDetailsDto> getMyClass(
+            @PathVariable("classCode") String classCode);
+
+    @GetMapping(path = "/classes/{classCode}/students/{studentCode}/file",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<TeacherStudentFileDto> getMyStudentFile(
+            @PathVariable("classCode") String classCode,
+            @PathVariable("studentCode") String studentCode);
 
     @GetMapping(path = "/covers/{slotId}/roster", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<TeacherCoverRosterDto> getMyCoverRoster(

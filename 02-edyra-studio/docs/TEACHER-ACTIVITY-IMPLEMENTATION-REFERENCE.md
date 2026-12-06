@@ -81,8 +81,8 @@ ownership review, then compare actual references and contracts before removal.
 The STUDIO UI already declares a dependency on `edyra-pilot-shared`. Confirm that all Pilot-owned screens use those
 canonical contracts rather than duplicate types from `edyra-studio-shared`. The STUDIO navigation registry is
 `04-studio-starter-ui/src/main/java/eu/isygoit/ui/edyra/studio/nav/EdyraStudioNavRegistry.java`. The target navigation
-HTML also proposes `/classes`, while the existing route is `edyra-studio/school-classes`; map every proposed route to
-the actual route instead of adding duplicate pages.
+HTML proposes `/classes`; no existing class route was found in the current UI source, so US-030 now provides that route
+and a `school-classes` compatibility alias without creating duplicate pages.
 
 ### 1.4 API and persistence boundaries
 
@@ -525,7 +525,7 @@ aliases only when needed for compatibility.
 |---|---|---|---|
 | Dashboard | `/edyra-studio/dashboard` | Existing dashboard route | Make it teacher-first; summarize work available through KM context and link to source workflows |
 | Calendar | `/edyra-studio/calendar` | Existing route | Show Pilot-owned events/timetable; link to lesson delivery and homework |
-| Classes | `/edyra-studio/classes` | Existing route is `/edyra-studio/school-classes` | Reuse as KM-context-aware, read-only class selection; avoid creating a second class page |
+| Classes | `/edyra-studio/classes` | Added as a read-only class view, with `/edyra-studio/school-classes` compatibility alias | Use Pilot-owned class, roster, timetable and attendance APIs; teacher scope is derived from published timetable slots |
 | Subjects | `/edyra-studio/subjects` | Existing route | Show only subjects available in the teacher's scope |
 | Lesson plans | `/edyra-studio/lesson-plans` | No dedicated route identified in the current route search | Add only after confirming the model gap |
 | Lesson diary/delivered sessions | `/edyra-studio/lesson-diary` (proposed; confirm route) | No dedicated route identified in the current route search | Keep preparation separate from the record of what was actually taught; link to Pilot timetable/calendar |

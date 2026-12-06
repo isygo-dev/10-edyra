@@ -158,6 +158,62 @@ class TeacherAttendanceServiceTest {
     }
 
     @Test
+    void studentTrendsOnlyLoadAttendanceFromTheTeachersOwnLessonSlots() {
+        LocalDate from = DATE.minusDays(30);
+        when(teacherScheduleService.getMyClassSlotIds(TENANT, USER, "CLS-3B"))
+                .thenReturn(List.of(SLOT_ID));
+        when(attendanceRepository.findTeacherStudentHistory(
+                TENANT, "CLS-3B", "STU-1", from, DATE, List.of(SLOT_ID)))
+                .thenReturn(List.of(StudentAttendance.builder()
+                        .studentCode("STU-1")
+                        .slotId(SLOT_ID)
+                        .status(IEnumAttendanceStatus.Types.PRESENT)
+                        .build(),
+                        StudentAttendance.builder()
+                        .studentCode("STU-1")
+                        .slotId(SLOT_ID)
+                        .status(IEnumAttendanceStatus.Types.ABSENT)
+                        .build()));
+
+        TeacherAttendanceTrendDto trends = service.studentTrends(
+                TENANT, USER, "CLS-3B", "STU-1", from, DATE);
+
+        assertEquals(1, trends.getStudents().size());
+        assertEquals("STU-1", trends.getStudents().get(0).getStudentCode());
+        assertEquals(1, trends.getStudents().get(0).getPresentCount());
+        assertEquals(1, trends.getStudents().get(0).getAbsenceCount());
+        assertEquals("PILOT_TEACHER_ATTENDANCE", trends.getSource());
+        verify(attendanceRepository).findTeacherStudentHistory(
+                TENANT, "CLS-3B", "STU-1", from, DATE, List.of(SLOT_ID));
+    }
+
+    @Test
+    void studentTrendsDoNotQueryAttendanceForAClassOutsideTheTeachersScope() {
+        when(teacherScheduleService.getMyClassSlotIds(TENANT, USER, "CLS-OTHER"))
+                .thenReturn(List.of());
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.studentTrends(
+                        TENANT, USER, "CLS-OTHER", "STU-1", DATE.minusDays(30), DATE));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verifyNoInteractions(attendanceRepository, slotRepository);
+    }
+
+    @Test
+    void studentTrendsDoNotQueryAttendanceForAStudentOutsideTheClassRoster() {
+        when(teacherScheduleService.getMyClassSlotIds(TENANT, USER, "CLS-3B"))
+                .thenReturn(List.of(SLOT_ID));
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class,
+                () -> service.studentTrends(
+                        TENANT, USER, "CLS-3B", "STU-OUTSIDE", DATE.minusDays(30), DATE));
+
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        verifyNoInteractions(attendanceRepository, slotRepository);
+    }
+
+    @Test
     void attendanceReferralRechecksTheApprovedRepeatedThreshold() {
         LocalDate from = DATE.minusDays(10);
         RepeatedAttendanceAlertDto alert = RepeatedAttendanceAlertDto.builder()

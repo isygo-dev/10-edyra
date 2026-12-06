@@ -13,8 +13,16 @@ import eu.isygoit.dto.data.TeacherScheduleConflictOptionsDto;
 import eu.isygoit.dto.data.TeacherScheduleConflictRequestDto;
 import eu.isygoit.dto.data.TeacherScheduleConflictResultDto;
 import eu.isygoit.dto.data.TeacherWeekDto;
+import eu.isygoit.dto.data.TeacherClassDto;
+import eu.isygoit.dto.data.TeacherClassPageDto;
+import eu.isygoit.dto.data.TeacherClassDetailsDto;
+import eu.isygoit.dto.data.TeacherStudentFileDto;
+import eu.isygoit.dto.data.TeacherGuardianContactDto;
 import eu.isygoit.enums.IEnumEventCategory;
+import eu.isygoit.enums.IEnumEnabledBinaryStatus;
+import eu.isygoit.enums.IEnumParentSelection;
 import eu.isygoit.enums.IEnumRoomStatus;
+import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.enums.IEnumTeacherAbsenceStatus;
 import eu.isygoit.enums.IEnumTeacherLinkStatus;
 import eu.isygoit.enums.IEnumTimeSlotStatus;
@@ -32,9 +40,14 @@ import eu.isygoit.model.TimetableChangeHistory;
 import eu.isygoit.model.Room;
 import eu.isygoit.model.RoomAvailabilityPeriod;
 import eu.isygoit.model.SchoolYear;
+import eu.isygoit.model.SchoolClass;
+import eu.isygoit.model.Parent;
+import eu.isygoit.model.Student;
+import eu.isygoit.model.StudentParentLink;
 import eu.isygoit.repository.CalendarEventRepository;
 import eu.isygoit.repository.RoomRepository;
 import eu.isygoit.repository.SchoolYearRepository;
+import eu.isygoit.repository.StudentRepository;
 import eu.isygoit.repository.TimeTableConfigurationRepository;
 import eu.isygoit.repository.TimeTableDayScheduleRepository;
 import eu.isygoit.repository.TimeTableRepository;
@@ -60,6 +73,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Objects;
 
 /**
  * The signed-in teacher's agenda (US-010): lessons of a day from the published timetables, and own calendar events.
@@ -97,6 +113,7 @@ public class TeacherScheduleService {
     private final TeacherAbsenceRequestRepository absenceRepository;
     private final TimetableReplacementRequestRepository replacementRepository;
     private final IStudentService studentService;
+    private final StudentRepository studentRepository;
 
     /**
      * @return the day, or empty when the user is not linked to an active teacher
@@ -134,6 +151,249 @@ public class TeacherScheduleService {
                 .map(teacher -> publishedSlots(tenant, teacher.getTeacherCode()).stream()
                         .anyMatch(slot -> sameCode(classCode, slot.getTimeTableRef().getSchoolClass())))
                 .orElse(false);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<TeacherClassPageDto> getClasses(String tenant, String user, String search,
+                                                     String level, String subject, int page, int size) {
+        if (page < 0 || size < 1 || size > 100) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "Page must be non-negative and size between 1 and 100.");
+        }
+        return linkedTeacher(tenant, user).map(teacher -> {
+            List<TeacherClassDto> matching = classSummaries(
+                    publishedSlots(tenant, teacher.getTeacherCode())).stream()
+                    .filter(item -> containsIgnoreCase(item.getCode(), search)
+                            || containsIgnoreCase(item.getName(), search))
+                    .filter(item -> !hasText(level) || containsIgnoreCase(item.getLevelCode(), level))
+                    .filter(item -> !hasText(subject) || item.getSubjects().stream()
+                            .anyMatch(value -> containsIgnoreCase(value, subject)))
+                    .sorted(Comparator.comparing(TeacherClassDto::getName,
+                                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                            .thenComparing(TeacherClassDto::getCode,
+                                    Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                    .toList();
+            int from = (int) Math.min(matching.size(), (long) page * size);
+            int to = (int) Math.min(matching.size(), (long) from + size);
+            int totalPages = matching.isEmpty() ? 0 : (int) (((long) matching.size() + size - 1) / size);
+            List<TeacherClassDto> classes = matching.subList(from, to);
+            List<StudentLookupDto> students = classes.isEmpty() ? List.of()
+                    : studentService.lookupByClasses(tenant, classes.stream().map(TeacherClassDto::getCode).toList());
+            Map<String, Integer> studentCounts = new HashMap<>();
+            students.stream()
+                    .filter(student -> hasText(student.getClassCode()))
+                    .forEach(student -> studentCounts.merge(
+                            student.getClassCode().toLowerCase(Locale.ROOT), 1, Integer::sum));
+            classes.forEach(item -> item.setStudentCount(
+                    studentCounts.getOrDefault(item.getCode().toLowerCase(Locale.ROOT), 0)));
+            return TeacherClassPageDto.builder()
+                    .classes(classes)
+                    .page(page)
+                    .size(size)
+                    .totalElements(matching.size())
+                    .totalPages(totalPages)
+                    .generatedAt(LocalDateTime.now())
+                    .build();
+        });
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<TeacherClassDetailsDto> getClassDetails(String tenant, String user, String classCode) {
+        if (!hasText(classCode)) {
+            return Optional.empty();
+        }
+        return linkedTeacher(tenant, user).flatMap(teacher -> {
+            List<TeacherClassDto> classes = classSummaries(
+                    publishedSlots(tenant, teacher.getTeacherCode()));
+            TeacherClassDto schoolClass = classes.stream()
+                    .filter(item -> sameCode(item.getCode(), classCode))
+                    .findFirst()
+                    .orElse(null);
+            if (schoolClass == null) {
+                return Optional.empty();
+            }
+            List<StudentLookupDto> students = studentService.lookupByClasses(
+                    tenant, List.of(schoolClass.getCode()));
+            schoolClass.setStudentCount(students.size());
+            return Optional.of(TeacherClassDetailsDto.builder().schoolClass(schoolClass)
+                    .students(students).generatedAt(LocalDateTime.now()).build());
+        });
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<TeacherStudentFileDto> getStudentFile(
+            String tenant, String user, String classCode, String studentCode) {
+        if (!hasText(classCode) || !hasText(studentCode)) {
+            return Optional.empty();
+        }
+        return linkedTeacher(tenant, user).flatMap(teacher -> {
+            List<TeacherClassDto> teacherClasses = classSummaries(
+                    publishedSlots(tenant, teacher.getTeacherCode()));
+            TeacherClassDto requestedClass = teacherClasses.stream()
+                    .filter(item -> sameCode(item.getCode(), classCode))
+                    .findFirst()
+                    .orElse(null);
+            if (requestedClass == null) {
+                return Optional.empty();
+            }
+
+            Student student = studentRepository.findTeacherFileByClassAndCode(
+                    tenant, requestedClass.getCode(), studentCode,
+                    IEnumStudentStatus.Types.ENROLLED).orElse(null);
+            if (student == null) {
+                return Optional.empty();
+            }
+
+            List<String> teacherClassCodes = teacherClasses.stream()
+                    .map(TeacherClassDto::getCode)
+                    .toList();
+            Set<String> studentClassCodes = studentService.lookupByClasses(tenant, teacherClassCodes).stream()
+                    .filter(item -> sameCode(item.getCode(), student.getCode()))
+                    .map(StudentLookupDto::getClassCode)
+                    .filter(TeacherScheduleService::hasText)
+                    .map(code -> code.toLowerCase(Locale.ROOT))
+                    .collect(java.util.stream.Collectors.toSet());
+            List<TeacherClassDto> visibleClasses = teacherClasses.stream()
+                    .filter(item -> studentClassCodes.contains(item.getCode().toLowerCase(Locale.ROOT)))
+                    .toList();
+
+            return Optional.of(TeacherStudentFileDto.builder()
+                    .studentCode(student.getCode())
+                    .firstName(student.getFirstName())
+                    .lastName(student.getLastName())
+                    .imagePath(student.getImagePath())
+                    .teacherAccommodationsFlag(Boolean.TRUE.equals(student.getHasSpecialNeeds()))
+                    .classes(visibleClasses)
+                    .guardians(teacherGuardians(student, tenant))
+                    .generatedAt(LocalDateTime.now())
+                    .build());
+        });
+    }
+
+    private static List<TeacherGuardianContactDto> teacherGuardians(Student student, String tenant) {
+        if (student.getParents() == null || student.getParents().isEmpty()) {
+            return List.of();
+        }
+        Map<String, TeacherGuardianContactDto> contacts = new LinkedHashMap<>();
+        for (StudentParentLink link : student.getParents()) {
+            addGuardian(contacts, link.getFatherRef(), link, tenant, true);
+            addGuardian(contacts, link.getMotherRef(), link, tenant, false);
+        }
+        return List.copyOf(contacts.values());
+    }
+
+    private static void addGuardian(Map<String, TeacherGuardianContactDto> contacts, Parent parent,
+                                    StudentParentLink link, String tenant, boolean father) {
+        if (parent == null || !sameCode(parent.getTenant(), tenant)
+                || parent.getStatus() != IEnumEnabledBinaryStatus.Types.ENABLED) {
+            return;
+        }
+        IEnumParentSelection.Types legalGuardians = link.getLegalGuardian();
+        if (!selectedParent(legalGuardians, father)) {
+            return;
+        }
+        String code = parent.getCode();
+        if (!hasText(code)) {
+            return;
+        }
+        String name = String.join(" ", List.of(
+                        Objects.toString(parent.getFirstName(), ""),
+                        Objects.toString(parent.getLastName(), ""))
+                .stream().filter(TeacherScheduleService::hasText).toList());
+        contacts.putIfAbsent(code.toLowerCase(Locale.ROOT), TeacherGuardianContactDto.builder()
+                .name(name)
+                .relationship(father ? "FATHER" : "MOTHER")
+                .email(parent.getEmail())
+                .phone(parent.getPhone())
+                .alternatePhone(parent.getPhoneAlt())
+                .primaryContact(selectedParent(link.getPrimaryContact(), father))
+                .emergencyContact(selectedParent(link.getEmergencyContact(), father))
+                .build());
+    }
+
+    private static boolean selectedParent(IEnumParentSelection.Types selection, boolean father) {
+        return selection == IEnumParentSelection.Types.BOTH
+                || (father && selection == IEnumParentSelection.Types.FATHER)
+                || (!father && selection == IEnumParentSelection.Types.MOTHER);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Long> getMyClassSlotIds(String tenant, String user, String classCode) {
+        if (!hasText(classCode)) {
+            return List.of();
+        }
+        return linkedTeacher(tenant, user)
+                .map(teacher -> publishedSlots(tenant, teacher.getTeacherCode()).stream()
+                        .filter(slot -> slot.getTimeTableRef() != null
+                                && sameCode(classCode, slot.getTimeTableRef().getSchoolClass()))
+                        .map(TimeTableSlot::getId)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList())
+                .orElseGet(List::of);
+    }
+
+    private List<TeacherClassDto> classSummaries(List<TimeTableSlot> slots) {
+        Map<String, ClassAccumulator> classes = new LinkedHashMap<>();
+        for (TimeTableSlot slot : slots) {
+            TimeTable timetable = slot.getTimeTableRef();
+            if (timetable == null || !hasText(timetable.getSchoolClass())) {
+                continue;
+            }
+            String code = timetable.getSchoolClass().trim();
+            ClassAccumulator accumulator = classes.computeIfAbsent(code.toLowerCase(Locale.ROOT), ignored -> {
+                SchoolClass schoolClass = timetable.getSchoolClassRef();
+                return new ClassAccumulator(code,
+                        schoolClass == null ? code : schoolClass.getName(),
+                        schoolClass == null ? null : schoolClass.getSchoolLevel(),
+                        schoolClass == null ? null : schoolClass.getSection(),
+                        schoolClass == null ? null : schoolClass.getSchoolYear());
+            });
+            String subjectCode = slot.getSubjectRef() == null ? slot.getSubject() : slot.getSubjectRef().getCode();
+            String subjectName = slot.getSubjectRef() == null ? null : slot.getSubjectRef().getName();
+            String subject = hasText(subjectName) ? subjectName : subjectCode;
+            if (hasText(subject)) {
+                accumulator.subjects.putIfAbsent(subject.toLowerCase(Locale.ROOT), subject);
+            }
+        }
+        if (classes.isEmpty()) {
+            return List.of();
+        }
+
+        return classes.values().stream()
+                .map(item -> TeacherClassDto.builder()
+                        .code(item.code)
+                        .name(item.name)
+                        .levelCode(item.levelCode)
+                        .sectionCode(item.sectionCode)
+                        .schoolYear(item.schoolYear)
+                        .subjects(item.subjects.values().stream()
+                                .sorted(String.CASE_INSENSITIVE_ORDER)
+                                .toList())
+                        .build())
+                .toList();
+    }
+
+    private static boolean containsIgnoreCase(String value, String query) {
+        return !hasText(query) || (value != null
+                && value.toLowerCase(Locale.ROOT).contains(query.trim().toLowerCase(Locale.ROOT)));
+    }
+
+    private static final class ClassAccumulator {
+        private final String code;
+        private final String name;
+        private final String levelCode;
+        private final String sectionCode;
+        private final String schoolYear;
+        private final Map<String, String> subjects = new LinkedHashMap<>();
+
+        private ClassAccumulator(String code, String name, String levelCode, String sectionCode, String schoolYear) {
+            this.code = code;
+            this.name = name;
+            this.levelCode = levelCode;
+            this.sectionCode = sectionCode;
+            this.schoolYear = schoolYear;
+        }
     }
 
     /**

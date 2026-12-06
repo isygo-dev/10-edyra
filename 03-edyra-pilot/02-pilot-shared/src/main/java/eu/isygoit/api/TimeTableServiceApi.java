@@ -76,6 +76,11 @@ public interface TimeTableServiceApi extends IMappedCrudApi<Long, TimetableMinDt
     @GetMapping("/plan/{runId}/timetables")
     List<TimetableDto> planTimetables(@PathVariable("runId") Long runId);
 
+    @PostMapping("/plan/{runId}/timetables/restore")
+    List<TimetableDto> restorePlanTimetables(@PathVariable("runId") Long runId,
+                                             @RequestParam(value = "replaceExisting", defaultValue = "false")
+                                             boolean replaceExisting);
+
     @GetMapping("/plan/compare")
     TimetablePlanComparisonDto comparePlanRuns(@RequestParam("leftRunId") Long leftRunId,
                                                @RequestParam("rightRunId") Long rightRunId);

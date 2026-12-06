@@ -46,6 +46,24 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
     List<Student> findByTenantAndCodesWithClasses(@Param("tenant") String tenant,
                                                   @Param("codes") Set<String> normalizedCodes);
 
+    @Query("""
+            select distinct s from Student s
+            join s.classes c
+            left join fetch s.parents link
+            left join fetch link.fatherRef
+            left join fetch link.motherRef
+            where lower(s.tenant) = lower(coalesce(:tenant, ''))
+              and lower(c.tenant) = lower(coalesce(:tenant, ''))
+              and lower(c.code) = lower(coalesce(:classCode, ''))
+              and lower(s.code) = lower(coalesce(:studentCode, ''))
+              and s.status = :status
+            """)
+    Optional<Student> findTeacherFileByClassAndCode(
+            @Param("tenant") String tenant,
+            @Param("classCode") String classCode,
+            @Param("studentCode") String studentCode,
+            @Param("status") IEnumStudentStatus.Types status);
+
     /**
      * Address columns of every student of the tenant that has a city, straight from the database (no entities).
      */

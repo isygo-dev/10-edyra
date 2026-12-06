@@ -825,42 +825,66 @@ public class TimetablePlanGenerationService {
         TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId)
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
-        PlanRunStatus runStatus = PlanRunStatus.parse(run.getStatus());
-        if (runStatus != PlanRunStatus.SUCCEEDED && runStatus != PlanRunStatus.APPLY_FAILED) {
+        if (!isTerminal(run.getStatus())) {
             return List.of();
         }
-        List<TimeTable> timetables = timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId);
-        if (!timetables.isEmpty()) {
-            return timetables;
-        }
-        if (run.getPlanJobId() == null) {
-            return List.of();
-        }
+        return timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId).stream()
+                .filter(timetable -> timetable.getStatus() == IEnumTimetableStatus.Types.DRAFT)
+                .toList();
+    }
 
+    public List<TimeTable> restoreTimetables(String tenant, Long runId, boolean replaceExisting) {
+        TimeTablePlanRun planRun = runRepository.findByTenantAndId(tenant, runId)
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
+                        "Timetable Plan run not found."));
+        PlanRunStatus status = PlanRunStatus.parse(planRun.getStatus());
+        if (status != PlanRunStatus.SUCCEEDED && status != PlanRunStatus.APPLY_FAILED) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.notReady",
+                    "This planning run has no completed result to restore.");
+        }
+        List<TimeTable> currentDrafts = timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId)
+                .stream().filter(timetable -> timetable.getStatus() == IEnumTimetableStatus.Types.DRAFT).toList();
+        if (!currentDrafts.isEmpty() && !replaceExisting) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.confirmReplace",
+                    "Draft timetables already exist for this run; explicit replacement confirmation is required.");
+        }
+        if (planRun.getPlanJobId() == null) {
+            throw new TimetablePlanException(HttpStatus.GONE, "plan.result.unavailable",
+                    "The historical Plan result is no longer available to restore.");
+        }
         ResponseEntity<PlanJobDto> response =
-                planJobClientFeignService.getWithIncludes(run.getPlanJobId(), "request,result");
+                planJobClientFeignService.getWithIncludes(planRun.getPlanJobId(), "request,result");
         PlanJobDto job = response == null ? null : response.getBody();
         if (response == null || !response.getStatusCode().is2xxSuccessful()
-                || job == null || job.getRequest() == null || job.getResult() == null) {
+                || job == null || job.getRequest() == null || job.getResult() == null
+                || !Objects.equals(job.getId(), planRun.getPlanJobId())) {
             throw new TimetablePlanException(HttpStatus.GONE, "plan.result.unavailable",
                     "The historical Plan result is no longer available to restore.");
         }
         if (!usableSolution(job.getResult())) {
-            return List.of();
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.notUsable",
+                    "The historical Plan result does not contain a complete usable timetable.");
         }
 
         java.util.function.Supplier<List<TimeTable>> restore = () -> {
             TimeTablePlanRun lockedRun = runRepository.lockByTenantAndId(tenant, runId)
                     .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                             "Timetable Plan run not found."));
-            List<TimeTable> existing = timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId);
-            if (!existing.isEmpty()) {
-                return existing;
+            if (!Objects.equals(lockedRun.getPlanJobId(), planRun.getPlanJobId())) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.changed",
+                        "The selected planning run changed while its result was being restored.");
             }
             PlanRunStatus lockedStatus = PlanRunStatus.parse(lockedRun.getStatus());
-            if (!Objects.equals(lockedRun.getPlanJobId(), run.getPlanJobId())
-                    || lockedStatus != PlanRunStatus.SUCCEEDED && lockedStatus != PlanRunStatus.APPLY_FAILED) {
-                return List.of();
+            if (lockedStatus != PlanRunStatus.SUCCEEDED && lockedStatus != PlanRunStatus.APPLY_FAILED) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.notReady",
+                        "This planning run has no completed result to restore.");
+            }
+            List<TimeTable> lockedDrafts =
+                    timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId).stream()
+                            .filter(timetable -> timetable.getStatus() == IEnumTimetableStatus.Types.DRAFT).toList();
+            if (!lockedDrafts.isEmpty() && !replaceExisting) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.confirmReplace",
+                        "Draft timetables already exist for this run; explicit replacement confirmation is required.");
             }
             applyResult(tenant, lockedRun, job, job.getResult());
             if (lockedRun.getAppliedAt() == null) {
@@ -868,9 +892,16 @@ public class TimetablePlanGenerationService {
                         "The historical Plan result could not be restored.");
             }
             runRepository.save(lockedRun);
-            return timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId);
+            List<TimeTable> restored = timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId)
+                    .stream().filter(timetable -> timetable.getStatus() == IEnumTimetableStatus.Types.DRAFT)
+                    .toList();
+            if (restored.isEmpty()) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.restoreFailed",
+                        "The historical Plan result did not produce any draft timetables.");
+            }
+            return restored;
         };
-        return transactionTemplate == null ? restore.get() : transactionTemplate.execute(status -> restore.get());
+        return transactionTemplate == null ? restore.get() : transactionTemplate.execute(tx -> restore.get());
     }
 
     @Transactional(readOnly = true)
@@ -1144,9 +1175,18 @@ public class TimetablePlanGenerationService {
     private void applyResult(String tenant, TimeTablePlanRun run, PlanJobDto job, SolveResult result) {
         List<TimeTable> existingTimetables =
                 timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, run.getId());
-        Set<String> existingClassCodes = new HashSet<>();
-        existingTimetables.stream().map(TimeTable::getSchoolClass)
-                .filter(StringUtils::hasText).map(this::normalize).forEach(existingClassCodes::add);
+        Map<String, TimeTable> existingDraftsByClass = new HashMap<>();
+        for (TimeTable existing : existingTimetables) {
+            if (existing.getStatus() != IEnumTimetableStatus.Types.DRAFT
+                    || !StringUtils.hasText(existing.getSchoolClass())) {
+                continue;
+            }
+            String classCode = normalize(existing.getSchoolClass());
+            if (existingDraftsByClass.putIfAbsent(classCode, existing) != null) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.duplicateDrafts",
+                        "Multiple draft timetables exist for the same class and planning run.");
+            }
+        }
         if (job.getRequest() == null || job.getRequest().meta() == null
                 || job.getRequest().tasks().isEmpty()) {
             run.setStatus("APPLY_FAILED");
@@ -1277,11 +1317,8 @@ public class TimetablePlanGenerationService {
         }
 
         List<TimeTableSlot> runSlots = slotsByClass.values().stream().flatMap(List::stream).toList();
-        int createdTimetableCount = 0;
+        int generatedTimetableCount = 0;
         for (SchoolClass schoolClass : classesByCode.values()) {
-            if (existingClassCodes.contains(normalize(schoolClass.getCode()))) {
-                continue;
-            }
             List<TimeTableSlot> classSlots = slotsByClass.get(normalize(schoolClass.getCode()));
             classSlots.sort(Comparator.comparing(TimeTableSlot::getDayOfWeek)
                     .thenComparing(TimeTableSlot::getStartTime));
@@ -1298,10 +1335,15 @@ public class TimetablePlanGenerationService {
             timetable.setSlots(classSlots);
             timetable.setQualityJson(TimetableQualityService.analyze(
                     classSlots, result, job.getRequest(), schoolClass.getCode(), runSlots));
-            timeTableService.create(tenant, timetable);
-            createdTimetableCount++;
+            TimeTable existing = existingDraftsByClass.get(normalize(schoolClass.getCode()));
+            if (existing == null) {
+                timeTableService.create(tenant, timetable);
+            } else {
+                timeTableService.replacePlanDraft(tenant, existing, timetable);
+            }
+            generatedTimetableCount++;
         }
-        run.setGeneratedTimetableCount(existingTimetables.size() + createdTimetableCount);
+        run.setGeneratedTimetableCount(generatedTimetableCount);
         run.setStatus(PlanRunStatus.SUCCEEDED.name());
         run.setAppliedAt(Instant.now());
         run.setMessage(simplifiedRetry(run)

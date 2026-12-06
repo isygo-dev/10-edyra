@@ -83,6 +83,32 @@ public class TimeTableService
         return super.create(tenant, timetable);
     }
 
+    @Transactional
+    public TimeTable replacePlanDraft(String tenant, TimeTable existing, TimeTable replacement) {
+        if (existing == null || replacement == null || existing.getId() == null
+                || existing.getStatus() != IEnumTimetableStatus.Types.DRAFT
+                || !Objects.equals(existing.getTenant(), tenant)
+                || !Objects.equals(existing.getPlanningRunId(), replacement.getPlanningRunId())
+                || !Objects.equals(existing.getSchoolClass(), replacement.getSchoolClass())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only the matching draft timetable from this planning run can be replaced.");
+        }
+        existing.setName(replacement.getName());
+        existing.setSchoolClass(replacement.getSchoolClass());
+        existing.setPlanningRunId(replacement.getPlanningRunId());
+        existing.setScenarioId(replacement.getScenarioId());
+        existing.setStartDate(replacement.getStartDate());
+        existing.setEndDate(replacement.getEndDate());
+        existing.setQualityJson(replacement.getQualityJson());
+        if (existing.getSlots() == null) {
+            existing.setSlots(new ArrayList<>());
+        } else {
+            existing.getSlots().clear();
+        }
+        existing.getSlots().addAll(replacement.getSlots());
+        return timeTableRepository.save(existing);
+    }
+
     private void archiveSupersededDrafts(String tenant, TimeTable timetable) {
         if (timetable.getSchoolClass() == null || timetable.getSchoolClass().isBlank()) {
             return;

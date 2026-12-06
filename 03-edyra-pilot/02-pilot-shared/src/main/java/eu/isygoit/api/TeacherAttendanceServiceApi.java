@@ -47,6 +47,14 @@ public interface TeacherAttendanceServiceApi {
             @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to);
 
+    @GetMapping(path = "/classes/{classCode}/students/{studentCode}/trends",
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity<TeacherAttendanceTrendDto> getMyStudentAttendanceTrends(
+            @PathVariable("classCode") String classCode,
+            @PathVariable("studentCode") String studentCode,
+            @RequestParam("from") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam("to") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to);
+
     @PostMapping(path = "/classes/{classCode}/follow-ups", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<WellbeingFollowUpDto> createMyClassAttendanceFollowUp(

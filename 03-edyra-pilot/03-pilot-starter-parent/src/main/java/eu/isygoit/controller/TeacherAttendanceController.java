@@ -112,6 +112,23 @@ public class TeacherAttendanceController extends ControllerUtils implements Teac
     }
 
     @Override
+    public ResponseEntity<TeacherAttendanceTrendDto> getMyStudentAttendanceTrends(
+            String classCode, String studentCode, LocalDate from, LocalDate to) {
+        try {
+            var context = requestContextService().getCurrentContext();
+            if (context == null || !StringUtils.hasText(context.getSenderTenant())
+                    || !StringUtils.hasText(context.getSenderUser())) {
+                return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+            }
+            return ResponseEntity.ok(service.studentTrends(
+                    context.getSenderTenant(), context.getSenderUser(), classCode, studentCode, from, to));
+        } catch (Exception exception) {
+            log.error(CtrlConstants.ERROR_API_EXCEPTION, exception);
+            return getBackExceptionResponse(exception);
+        }
+    }
+
+    @Override
     public ResponseEntity<WellbeingFollowUpDto> createMyClassAttendanceFollowUp(
             String classCode, TeacherAttendanceFollowUpCreateDto request) {
         try {

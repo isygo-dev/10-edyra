@@ -166,6 +166,66 @@ public class TeacherAttendanceService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
+    public TeacherAttendanceTrendDto studentTrends(String tenant, String user, String classCode,
+                                                    String studentCode, LocalDate from, LocalDate to) {
+        if (from == null || to == null || to.isBefore(from) || from.isBefore(to.minusDays(365))) {
+            throw badRequest("A valid attendance trend period of up to 366 days is required.");
+        }
+        List<Long> slotIds = teacherScheduleService.getMyClassSlotIds(tenant, user, classCode);
+        if (slotIds.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Student not found for the current teacher.");
+        }
+        TeacherAttendanceStudentView student = studentRepository.findAttendanceRoster(
+                        tenant, classCode, IEnumStudentStatus.Types.ENROLLED).stream()
+                .filter(row -> sameCode(row.getStudentCode(), studentCode))
+                .findFirst()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Student not found for the current teacher."));
+
+        List<StudentAttendance> records = attendanceRepository.findTeacherStudentHistory(
+                tenant, classCode, studentCode, from, to, slotIds);
+        List<Long> recordSlotIds = records.stream()
+                .map(StudentAttendance::getSlotId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, eu.isygoit.model.TimeTableSlot> slots = recordSlotIds.isEmpty()
+                ? Map.of()
+                : slotRepository.findWithSubjectsByTenantAndIds(tenant, recordSlotIds).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        eu.isygoit.model.TimeTableSlot::getId, Function.identity(), (first, ignored) -> first));
+
+        TrendStudent summary = new TrendStudent(
+                student.getStudentCode(), student.getFirstName(), student.getLastName());
+        for (StudentAttendance record : records) {
+            increment(summary, record.getStatus());
+            eu.isygoit.model.TimeTableSlot slot = record.getSlotId() == null
+                    ? null : slots.get(record.getSlotId());
+            String subjectCode = slot == null ? null : firstText(
+                    slot.getSubjectRef() == null ? null : slot.getSubjectRef().getCode(), slot.getSubject());
+            String subjectName = slot == null ? null : firstText(
+                    slot.getSubjectRef() == null ? null : slot.getSubjectRef().getName(), slot.getSubject());
+            String subjectKey = subjectCode == null ? "_UNASSIGNED" : normalize(subjectCode);
+            TeacherSubjectAttendanceTrendDto subject = summary.subjects.computeIfAbsent(subjectKey, key ->
+                    TeacherSubjectAttendanceTrendDto.builder()
+                            .subjectCode(subjectCode)
+                            .subjectName(subjectName)
+                            .build());
+            increment(subject, record.getStatus());
+        }
+
+        return TeacherAttendanceTrendDto.builder()
+                .classCode(classCode)
+                .periodStart(from)
+                .periodEnd(to)
+                .source("PILOT_TEACHER_ATTENDANCE")
+                .generatedAt(LocalDateTime.now())
+                .students(List.of(summary.toDto()))
+                .repeatedAlerts(List.of())
+                .build();
+    }
+
     @Transactional
     public WellbeingFollowUpDto createAttendanceFollowUp(
             String tenant, String user, String classCode, TeacherAttendanceFollowUpCreateDto request) {
@@ -630,6 +690,7 @@ public class TeacherAttendanceService {
 
     private static void increment(TrendStudent student, IEnumAttendanceStatus.Types status) {
         switch (status) {
+            case PRESENT -> student.presentCount++;
             case ABSENT -> student.absenceCount++;
             case LATE -> student.lateCount++;
             case EXCUSED -> student.excusedCount++;
@@ -641,6 +702,7 @@ public class TeacherAttendanceService {
     private static void increment(TeacherSubjectAttendanceTrendDto subject,
                                   IEnumAttendanceStatus.Types status) {
         switch (status) {
+            case PRESENT -> subject.setPresentCount(subject.getPresentCount() + 1);
             case ABSENT -> subject.setAbsenceCount(subject.getAbsenceCount() + 1);
             case LATE -> subject.setLateCount(subject.getLateCount() + 1);
             case EXCUSED -> subject.setExcusedCount(subject.getExcusedCount() + 1);
@@ -653,6 +715,7 @@ public class TeacherAttendanceService {
         private final String studentCode;
         private final String firstName;
         private final String lastName;
+        private int presentCount;
         private int absenceCount;
         private int lateCount;
         private int excusedCount;
@@ -675,6 +738,7 @@ public class TeacherAttendanceService {
                     .studentCode(studentCode)
                     .firstName(firstName)
                     .lastName(lastName)
+                    .presentCount(presentCount)
                     .absenceCount(absenceCount)
                     .lateCount(lateCount)
                     .excusedCount(excusedCount)

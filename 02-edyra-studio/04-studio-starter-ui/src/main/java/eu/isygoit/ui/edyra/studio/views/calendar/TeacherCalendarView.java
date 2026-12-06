@@ -37,6 +37,7 @@ import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextResult;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
+import eu.isygoit.ui.edyra.studio.views.calendar.dialog.TeacherScheduleConflictDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;

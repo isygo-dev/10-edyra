@@ -36,6 +36,7 @@ import eu.isygoit.repository.TeacherAbsenceRequestRepository;
 import eu.isygoit.repository.TimetableChangeHistoryRepository;
 import eu.isygoit.repository.RoomRepository;
 import eu.isygoit.repository.SchoolYearRepository;
+import eu.isygoit.repository.StudentRepository;
 import eu.isygoit.repository.TimetableReplacementRequestRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,12 +53,15 @@ import java.util.Optional;
 import static eu.isygoit.enums.IEnumTimetableChangeType.Types.REPLACEMENT_APPROVED;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 
 class TeacherScheduleServiceTest {
 
@@ -90,6 +94,8 @@ class TeacherScheduleServiceTest {
     private TeacherAbsenceRequestRepository absenceRepository;
     @Mock
     private IStudentService studentService;
+    @Mock
+    private StudentRepository studentRepository;
 
     private TeacherScheduleService service;
 
@@ -98,7 +104,8 @@ class TeacherScheduleServiceTest {
         MockitoAnnotations.openMocks(this);
         service = new TeacherScheduleService(contextService, slotRepository, eventRepository, timetableRepository,
                 changeHistoryRepository, configurationRepository, dayScheduleRepository,
-                roomRepository, schoolYearRepository, absenceRepository, replacementRepository, studentService);
+                roomRepository, schoolYearRepository, absenceRepository, replacementRepository,
+                studentService, studentRepository);
         when(contextService.resolve(TENANT, USER)).thenReturn(TeacherContextDto.builder()
                 .status(IEnumTeacherLinkStatus.Types.LINKED).teacherCode("TCH1").staffCode("STF1").build());
     }
@@ -121,6 +128,119 @@ class TeacherScheduleServiceTest {
         assertEquals("MATH", first.getSubjectCode());
         assertEquals("Mathematics", first.getSubjectName());
         assertNull(day.getNextTeachingDate());
+    }
+
+    @Test
+    void classListFiltersAndPaginatesOnlyClassesFromTheTeachersPublishedSlots() {
+        TimeTable class2A = timetable("TT-2A", "2A", "2025-09-01", "2026-06-30");
+        class2A.getSchoolClassRef().setSchoolLevel("LEVEL-2");
+        TimeTable class3B = timetable("TT-3B", "3B", "2025-09-01", "2026-06-30");
+        when(slotRepository.findForTeacher(TENANT, "TCH1",
+                IEnumTimetableStatus.Types.ACTIVE, IEnumTimeSlotStatus.Types.SCHEDULED))
+                .thenReturn(List.of(
+                        slot(1L, class2A, DayOfWeek.MONDAY, "08:00", "09:00", "DEFAULT", "PHY"),
+                        slot(2L, class3B, DayOfWeek.TUESDAY, "08:00", "09:00", "DEFAULT", "MATH")));
+        when(studentService.lookupByClasses(TENANT, List.of("2A"))).thenReturn(List.of(
+                StudentLookupDto.builder().code("STU1").classCode("2A").build()));
+        when(studentService.lookupByClasses(TENANT, List.of("3B"))).thenReturn(List.of(
+                StudentLookupDto.builder().code("STU2").classCode("3B").build(),
+                StudentLookupDto.builder().code("STU3").classCode("3B").build()));
+
+        var firstPage = service.getClasses(TENANT, USER, null, null, null, 0, 1).orElseThrow();
+        var secondPage = service.getClasses(TENANT, USER, null, null, null, 1, 1).orElseThrow();
+        var subjectMatches = service.getClasses(TENANT, USER, null, null, "Mathematics", 0, 20)
+                .orElseThrow();
+        var levelMatches = service.getClasses(TENANT, USER, null, "LEVEL-2", null, 0, 20).orElseThrow();
+        var nameMatches = service.getClasses(TENANT, USER, "Class 2A", null, null, 0, 20).orElseThrow();
+
+        assertEquals(2, firstPage.getTotalElements());
+        assertEquals(2, firstPage.getTotalPages());
+        assertNotNull(firstPage.getGeneratedAt());
+        assertEquals("2A", firstPage.getClasses().get(0).getCode());
+        assertEquals(1, firstPage.getClasses().get(0).getStudentCount());
+        assertEquals("3B", secondPage.getClasses().get(0).getCode());
+        assertEquals(2, secondPage.getClasses().get(0).getStudentCount());
+        assertEquals(List.of("3B"), subjectMatches.getClasses().stream()
+                .map(item -> item.getCode()).toList());
+        assertEquals(List.of("2A"), levelMatches.getClasses().stream()
+                .map(item -> item.getCode()).toList());
+        assertEquals(List.of("2A"), nameMatches.getClasses().stream()
+                .map(item -> item.getCode()).toList());
+        verify(studentService, times(3)).lookupByClasses(TENANT, List.of("2A"));
+        verify(studentService, times(2)).lookupByClasses(TENANT, List.of("3B"));
+    }
+
+    @Test
+    void classSheetDoesNotRevealAClassOutsideTheTeachersPublishedSlots() {
+        TimeTable class3B = timetable("TT-3B", "3B", "2025-09-01", "2026-06-30");
+        when(slotRepository.findForTeacher(TENANT, "TCH1",
+                IEnumTimetableStatus.Types.ACTIVE, IEnumTimeSlotStatus.Types.SCHEDULED))
+                .thenReturn(List.of(slot(1L, class3B, DayOfWeek.MONDAY,
+                        "08:00", "09:00", "DEFAULT", "MATH")));
+
+        assertTrue(service.getClassDetails(TENANT, USER, "4A").isEmpty());
+        verify(studentService, never()).lookupByClasses(any(), any());
+    }
+
+    @Test
+    void studentFileReturnsOnlyTeacherRelevantFieldsForAnEnrolledStudentInMyClass() {
+        TimeTable class3B = timetable("TT-3B", "3B", "2025-09-01", "2026-06-30");
+        when(slotRepository.findForTeacher(TENANT, "TCH1",
+                IEnumTimetableStatus.Types.ACTIVE, IEnumTimeSlotStatus.Types.SCHEDULED))
+                .thenReturn(List.of(slot(1L, class3B, DayOfWeek.MONDAY,
+                        "08:00", "09:00", "DEFAULT", "MATH")));
+        eu.isygoit.model.Parent guardian = eu.isygoit.model.Parent.builder()
+                .tenant(TENANT)
+                .code("PRT1")
+                .firstName("Alex")
+                .lastName("Guardian")
+                .email("guardian@example.test")
+                .status(eu.isygoit.enums.IEnumEnabledBinaryStatus.Types.ENABLED)
+                .build();
+        eu.isygoit.model.StudentParentLink family = eu.isygoit.model.StudentParentLink.builder()
+                .father("PRT1")
+                .fatherRef(guardian)
+                .legalGuardian(eu.isygoit.enums.IEnumParentSelection.Types.FATHER)
+                .primaryContact(eu.isygoit.enums.IEnumParentSelection.Types.FATHER)
+                .emergencyContact(eu.isygoit.enums.IEnumParentSelection.Types.FATHER)
+                .build();
+        when(studentRepository.findTeacherFileByClassAndCode(
+                TENANT, "3B", "STU1", eu.isygoit.enums.IEnumStudentStatus.Types.ENROLLED))
+                .thenReturn(Optional.of(eu.isygoit.model.Student.builder()
+                        .code("STU1")
+                        .firstName("Sam")
+                        .lastName("Student")
+                        .hasSpecialNeeds(true)
+                        .parents(List.of(family))
+                        .build()));
+        when(studentService.lookupByClasses(TENANT, List.of("3B"))).thenReturn(List.of(
+                StudentLookupDto.builder().code("STU1").classCode("3B").build()));
+
+        var file = service.getStudentFile(TENANT, USER, "3B", "STU1").orElseThrow();
+
+        assertEquals("STU1", file.getStudentCode());
+        assertEquals("Sam", file.getFirstName());
+        assertTrue(file.isTeacherAccommodationsFlag());
+        assertEquals(List.of("3B"), file.getClasses().stream().map(item -> item.getCode()).toList());
+        assertEquals(1, file.getGuardians().size());
+        assertEquals("guardian@example.test", file.getGuardians().get(0).getEmail());
+        assertTrue(file.getGuardians().get(0).isPrimaryContact());
+        assertTrue(file.getGuardians().get(0).isEmergencyContact());
+        assertNotNull(file.getGeneratedAt());
+    }
+
+    @Test
+    void studentFileDoesNotLookUpStudentsOutsideTheTeachersPublishedClasses() {
+        TimeTable class3B = timetable("TT-3B", "3B", "2025-09-01", "2026-06-30");
+        when(slotRepository.findForTeacher(TENANT, "TCH1",
+                IEnumTimetableStatus.Types.ACTIVE, IEnumTimeSlotStatus.Types.SCHEDULED))
+                .thenReturn(List.of(slot(1L, class3B, DayOfWeek.MONDAY,
+                        "08:00", "09:00", "DEFAULT", "MATH")));
+
+        assertTrue(service.getStudentFile(TENANT, USER, "4A", "STU1").isEmpty());
+
+        verify(studentRepository, never()).findTeacherFileByClassAndCode(any(), any(), any(), any());
+        verify(studentService, never()).lookupByClasses(any(), any());
     }
 
     @Test

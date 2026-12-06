@@ -1,4 +1,4 @@
-package eu.isygoit.ui.edyra.studio.views.calendar;
+package eu.isygoit.ui.edyra.studio.views.calendar.dialog;
 
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.DetachEvent;
@@ -23,7 +23,6 @@ import eu.isygoit.dto.data.TeacherScheduleConflictResultDto;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.i18n.I18n;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -32,7 +31,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Slf4j
-final class TeacherScheduleConflictDialog extends Dialog {
+public class TeacherScheduleConflictDialog extends Dialog {
 
     private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -55,7 +54,7 @@ final class TeacherScheduleConflictDialog extends Dialog {
     private final Div optionsStatus = new Div();
     private final Div results = new Div();
 
-    TeacherScheduleConflictDialog(TeacherScheduleServiceApi scheduleService) {
+    public TeacherScheduleConflictDialog(TeacherScheduleServiceApi scheduleService) {
         this.scheduleService = scheduleService;
         setHeaderTitle(I18n.t("edyra.studio.calendar.conflicts.title"));
         setWidth("min(48rem, calc(100vw - 2rem))");

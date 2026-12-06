@@ -37,7 +37,7 @@
 - Marks, policies, attendance, incidents, messages stay in Pilot (exam definition in STUDIO links to the Pilot
   assessment that carries the marks).
 - Homework in release 1 is **publishing only** (no student upload or submission inbox).
-- A **main teacher** attribute is added on Pilot's class.
+- Main-teacher assignment is Pilot-owned and must be added to Pilot before main-teacher-only class scope and US-033 are implemented; STUDIO will not store it.
 - The UI calls Pilot directly (Feign) for Pilot-owned data.
 
 ### 1.4 Priority method
@@ -248,17 +248,19 @@ Sign-in, authentication, security and authorization are done by the platform; no
 
 ## 6. Epic E3 - Classes, groups and students (read-focused)
 
-### US-030 - My classes and class sheet  *(P0)*
+### US-030 - My classes and class sheet  *(P0 - R1 partial delivery)*
 - *As a teacher, I want a list of my classes and a class sheet, so that I can reach rosters and class-level info quickly.*
 - **Owner:** Pilot `SchoolClass`, `Enrollment`, `TeachingGroup`.
 - **Acceptance**
-  - List shows **only** classes/groups I teach (plus the one I coordinate as main teacher), with level, headcount, subject(s), main teacher.
-  - Class sheet tabs: Roster, Timetable, Attendance summary, Marks summary (R3), Diary (R2), Homework (R2), Incidents/Follow-ups (R2).
+  - List shows **only** classes evidenced by my published timetable, with level, headcount and subject(s); main-teacher classes and teaching groups require Pilot-owned assignments not currently exposed.
+  - Delivered class-sheet tabs: Roster, Timetable and Attendance summary. Marks summary (R3), Diary, Homework and Incidents/Follow-ups (R2) remain future slices.
   - Search/filter by name, level, subject; pagination server-side.
-  - Route `edyra-studio/classes` (alias of existing `school-classes` until retired).
+  - Route `edyra-studio/classes`, with `edyra-studio/school-classes` as a compatibility alias.
 - **Rules:** read-only; no class creation/edition in STUDIO.
+- **R1 implementation:** Pilot returns a teacher-scoped projection for enrolled students in the teacher's published classes; STUDIO opens it from the roster with overview, attendance and guardian tabs. The projection omits health, finance, discipline, accommodation descriptions and other administrative student fields; attendance is limited to the teacher's published lesson slots. Subject results, teacher notes and incident reporting remain deferred to their dependent stories.
+- **R1 implementation:** Pilot derives class scope from the signed-in teacher's active published timetable; roster and headcount come from Pilot's student lookup; timetable and attendance are loaded from existing Pilot APIs. Main-teacher and group scope are intentionally not copied into STUDIO and remain deferred until Pilot exposes authoritative assignments.
 
-### US-031 - Student file (what a teacher may see)  *(P0)*
+### US-031 - Student file (what a teacher may see)  *(P0 - R1 partial delivery)*
 - *As a teacher, I want a student file with the strictly useful context, so that I can teach and prepare conversations.*
 - **Acceptance**
   - Shows: photo, name, class(es), my subject results (R3), attendance in my lessons, my notes (US-093), accommodations flagged for teachers, guardians' contact.
@@ -273,7 +275,7 @@ Sign-in, authentication, security and authorization are done by the platform; no
 
 ### US-033 - Main teacher class overview  *(P1)*
 - *As a main teacher, I want a consolidated view of my class (all subjects), so that I can coordinate.*
-- **Owner:** Pilot (main-teacher field on class to add). **Acceptance:** only the main teacher sees: averages by subject (published only), attendance totals, open incidents/follow-ups, upcoming exams per subject (to avoid overload), teachers list with contacts.
+- **Owner:** Pilot (main-teacher field/API not yet present; prerequisite). **Acceptance:** only the main teacher sees: averages by subject (published only), attendance totals, open incidents/follow-ups, upcoming exams per subject (to avoid overload), teachers list with contacts.
 
 ---
 

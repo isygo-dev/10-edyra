@@ -114,4 +114,22 @@ public interface StudentAttendanceRepository
             @Param("classCode") String classCode,
             @Param("status") IEnumAttendanceStatus.Types status
     );
+
+    @Query("""
+            SELECT a
+            FROM StudentAttendance a
+            WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
+              AND LOWER(a.classCode) = LOWER(CAST(:classCode AS String))
+              AND LOWER(a.studentCode) = LOWER(CAST(:studentCode AS String))
+              AND a.attendanceDate BETWEEN :from AND :to
+              AND a.slotId IN :slotIds
+            ORDER BY a.attendanceDate ASC
+            """)
+    List<StudentAttendance> findTeacherStudentHistory(
+            @Param("tenant") String tenant,
+            @Param("classCode") String classCode,
+            @Param("studentCode") String studentCode,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to,
+            @Param("slotIds") List<Long> slotIds);
 }

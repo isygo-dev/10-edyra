@@ -26,8 +26,8 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * History of the calculations of a school year. A run that Plan is still computing has a "Resume" action that
- * fetches its status again and keeps following it; a finished one can be opened to see its outcome.
+ * History of the calculations of a school year. A run that Plan is still computing can be resumed; a finished one
+ * restores its result from Plan and refreshes the generated draft timetables.
  */
 @Slf4j
 final class TimetablePlanHistoryDialog extends Dialog {
@@ -39,14 +39,14 @@ final class TimetablePlanHistoryDialog extends Dialog {
     private final TimeTableServiceApi timetableService;
     private final String schoolYear;
     private final Long currentRunId;
-    private final Consumer<Long> onResume;
+    private final Consumer<TimeTablePlanRunDto> onResume;
     private final Grid<TimeTablePlanRunDto> grid = new Grid<>();
     private final Paragraph status = new Paragraph();
     private final Button reloadButton =
             new Button(I18n.t("timetable.planning.history.reload"), VaadinIcon.REFRESH.create());
 
     TimetablePlanHistoryDialog(TimeTableServiceApi timetableService, String schoolYear, Long currentRunId,
-                               Consumer<Long> onResume) {
+                               Consumer<TimeTablePlanRunDto> onResume) {
         this.timetableService = timetableService;
         this.schoolYear = schoolYear;
         this.currentRunId = currentRunId;
@@ -114,7 +114,7 @@ final class TimetablePlanHistoryDialog extends Dialog {
         }
         action.addClickListener(event -> {
             close();
-            onResume.accept(run.getId());
+            onResume.accept(run);
         });
         return action;
     }

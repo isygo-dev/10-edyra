@@ -16,6 +16,7 @@ public class TeacherStudentAttendanceTrendDto {
     private String studentCode;
     private String firstName;
     private String lastName;
+    private int presentCount;
     private int absenceCount;
     private int lateCount;
     private int excusedCount;

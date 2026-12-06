@@ -14,6 +14,8 @@ public final class EdyraStudioNavRegistry implements INavRegistry {
             // Teacher agenda (published timetable, read-only)
             new NavTarget("edyra.studio.nav.timetables", "edyra-studio/timetable",
                     VaadinIcon.CALENDAR, "edyra-studio", StudioSection.ACADEMIC.labelKey, null),
+            new NavTarget("edyra.studio.nav.classes", "edyra-studio/classes",
+                    VaadinIcon.USERS, "edyra-studio", StudioSection.ACADEMIC.labelKey, null),
             new NavTarget("edyra.studio.nav.calendar", "edyra-studio/calendar",
                     VaadinIcon.CALENDAR_CLOCK, "edyra-studio", StudioSection.ACADEMIC.labelKey, null),
 
