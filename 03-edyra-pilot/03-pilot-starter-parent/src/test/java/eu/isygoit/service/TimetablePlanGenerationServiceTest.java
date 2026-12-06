@@ -184,15 +184,34 @@ class TimetablePlanGenerationServiceTest {
     }
 
     @Test
-    void planTimetablesReturnsSchedulesOnlyAfterRunWasApplied() {
+    void planTimetablesReturnsPersistedSchedulesWithoutFetchingThePlanResultAgain() {
         TimeTablePlanRun run = existingRun("2026-2027");
         run.setAppliedAt(Instant.now());
+        run.setStatus("SUCCEEDED");
         when(runRepository.findByTenantAndId("school-a", 1L)).thenReturn(Optional.of(run));
+        eu.isygoit.model.TimeTable timetable = mock(eu.isygoit.model.TimeTable.class);
         when(timeTableRepository.findByTenantAndPlanningRunIdWithSlots("school-a", 1L))
-                .thenReturn(List.of());
+                .thenReturn(List.of(timetable));
 
-        assertEquals(List.of(), service.findTimetablesForRun("school-a", 1L));
+        assertEquals(List.of(timetable), service.findTimetablesForRun("school-a", 1L));
         verify(timeTableRepository).findByTenantAndPlanningRunIdWithSlots("school-a", 1L);
+        verifyNoInteractions(planJobFeignService);
+    }
+
+    @Test
+    void planTimetablesReportsWhenHistoricalResultCannotBeRestored() {
+        TimeTablePlanRun run = existingRun("2026-2027");
+        run.setStatus("SUCCEEDED");
+        when(runRepository.findByTenantAndId("school-a", 1L)).thenReturn(Optional.of(run));
+        when(timeTableRepository.findByTenantAndPlanningRunIdWithSlots("school-a", 1L)).thenReturn(List.of());
+        when(planJobFeignService.getWithIncludes(42L, "request,result"))
+                .thenReturn(ResponseEntity.ok(PlanJobDto.builder().id(42L).build()));
+
+        TimetablePlanException exception = assertThrows(TimetablePlanException.class,
+                () -> service.findTimetablesForRun("school-a", 1L));
+
+        assertEquals(HttpStatus.GONE, exception.getHttpStatus());
+        verify(planJobFeignService).getWithIncludes(42L, "request,result");
     }
 
     @Test

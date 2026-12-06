@@ -588,8 +588,7 @@ public class TimetablePlanGenerationService {
     private Prefetched prefetch(String tenant, Long runId) {
         TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId).orElse(null);
         if (run == null || run.getPlanJobId() == null || run.getAppliedAt() != null
-                || isTerminal(run.getStatus()) && !("SUCCEEDED".equals(run.getStatus())
-                && run.getResultStatus() == null)
+                || isTerminal(run.getStatus()) && PlanRunStatus.parse(run.getStatus()) != PlanRunStatus.SUCCEEDED
                 || applyFailures.getOrDefault(new RunKey(tenant, runId), 0) >= MAX_APPLY_ATTEMPTS) {
             return null; // nothing to fetch: the locked step decides (and returns early) on its own
         }
@@ -610,7 +609,7 @@ public class TimetablePlanGenerationService {
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
         if (run.getAppliedAt() != null || (isTerminal(run.getStatus())
-                && !("SUCCEEDED".equals(run.getStatus()) && run.getResultStatus() == null))) {
+                && PlanRunStatus.parse(run.getStatus()) != PlanRunStatus.SUCCEEDED)) {
             return toDto(run);
         }
         RunKey applyKey = new RunKey(tenant, runId);
@@ -729,8 +728,8 @@ public class TimetablePlanGenerationService {
         TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId)
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
-        boolean needsTerminalResult = "SUCCEEDED".equals(run.getStatus())
-                && run.getAppliedAt() == null && run.getResultStatus() == null;
+        boolean needsTerminalResult = PlanRunStatus.parse(run.getStatus()) == PlanRunStatus.SUCCEEDED
+                && run.getAppliedAt() == null;
         if (run.getAppliedAt() != null || (isTerminal(run.getStatus()) && !needsTerminalResult)) {
             lastUiStatusFetch.remove(new RunKey(tenant, runId));
             return toDto(run);
@@ -822,15 +821,56 @@ public class TimetablePlanGenerationService {
         }
     }
 
-    @Transactional(readOnly = true)
     public List<TimeTable> findTimetablesForRun(String tenant, Long runId) {
         TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId)
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
-        if (run.getAppliedAt() == null) {
+        PlanRunStatus runStatus = PlanRunStatus.parse(run.getStatus());
+        if (runStatus != PlanRunStatus.SUCCEEDED && runStatus != PlanRunStatus.APPLY_FAILED) {
             return List.of();
         }
-        return timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId);
+        List<TimeTable> timetables = timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId);
+        if (!timetables.isEmpty()) {
+            return timetables;
+        }
+        if (run.getPlanJobId() == null) {
+            return List.of();
+        }
+
+        ResponseEntity<PlanJobDto> response =
+                planJobClientFeignService.getWithIncludes(run.getPlanJobId(), "request,result");
+        PlanJobDto job = response == null ? null : response.getBody();
+        if (response == null || !response.getStatusCode().is2xxSuccessful()
+                || job == null || job.getRequest() == null || job.getResult() == null) {
+            throw new TimetablePlanException(HttpStatus.GONE, "plan.result.unavailable",
+                    "The historical Plan result is no longer available to restore.");
+        }
+        if (!usableSolution(job.getResult())) {
+            return List.of();
+        }
+
+        java.util.function.Supplier<List<TimeTable>> restore = () -> {
+            TimeTablePlanRun lockedRun = runRepository.lockByTenantAndId(tenant, runId)
+                    .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
+                            "Timetable Plan run not found."));
+            List<TimeTable> existing = timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId);
+            if (!existing.isEmpty()) {
+                return existing;
+            }
+            PlanRunStatus lockedStatus = PlanRunStatus.parse(lockedRun.getStatus());
+            if (!Objects.equals(lockedRun.getPlanJobId(), run.getPlanJobId())
+                    || lockedStatus != PlanRunStatus.SUCCEEDED && lockedStatus != PlanRunStatus.APPLY_FAILED) {
+                return List.of();
+            }
+            applyResult(tenant, lockedRun, job, job.getResult());
+            if (lockedRun.getAppliedAt() == null) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.restoreFailed",
+                        "The historical Plan result could not be restored.");
+            }
+            runRepository.save(lockedRun);
+            return timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId);
+        };
+        return transactionTemplate == null ? restore.get() : transactionTemplate.execute(status -> restore.get());
     }
 
     @Transactional(readOnly = true)
@@ -1102,6 +1142,11 @@ public class TimetablePlanGenerationService {
     }
 
     private void applyResult(String tenant, TimeTablePlanRun run, PlanJobDto job, SolveResult result) {
+        List<TimeTable> existingTimetables =
+                timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, run.getId());
+        Set<String> existingClassCodes = new HashSet<>();
+        existingTimetables.stream().map(TimeTable::getSchoolClass)
+                .filter(StringUtils::hasText).map(this::normalize).forEach(existingClassCodes::add);
         if (job.getRequest() == null || job.getRequest().meta() == null
                 || job.getRequest().tasks().isEmpty()) {
             run.setStatus("APPLY_FAILED");
@@ -1232,7 +1277,11 @@ public class TimetablePlanGenerationService {
         }
 
         List<TimeTableSlot> runSlots = slotsByClass.values().stream().flatMap(List::stream).toList();
+        int createdTimetableCount = 0;
         for (SchoolClass schoolClass : classesByCode.values()) {
+            if (existingClassCodes.contains(normalize(schoolClass.getCode()))) {
+                continue;
+            }
             List<TimeTableSlot> classSlots = slotsByClass.get(normalize(schoolClass.getCode()));
             classSlots.sort(Comparator.comparing(TimeTableSlot::getDayOfWeek)
                     .thenComparing(TimeTableSlot::getStartTime));
@@ -1250,8 +1299,10 @@ public class TimetablePlanGenerationService {
             timetable.setQualityJson(TimetableQualityService.analyze(
                     classSlots, result, job.getRequest(), schoolClass.getCode(), runSlots));
             timeTableService.create(tenant, timetable);
+            createdTimetableCount++;
         }
-        run.setGeneratedTimetableCount(classesByCode.size());
+        run.setGeneratedTimetableCount(existingTimetables.size() + createdTimetableCount);
+        run.setStatus(PlanRunStatus.SUCCEEDED.name());
         run.setAppliedAt(Instant.now());
         run.setMessage(simplifiedRetry(run)
                 ? explain(() -> diagnosis.simplifiedDone(),

@@ -888,6 +888,9 @@ public class TeachingPlanningSection extends VerticalLayout {
             if (!Objects.equals(resultsRunId, run.getId())) {
                 planResults.showResults(List.of(), run.getUnplannedTasks());
             }
+        } else if (PlanRunStatus.parse(run.getStatus()) == PlanRunStatus.APPLY_FAILED) {
+            planResults.setVisible(true);
+            loadPlanResults(run.getId());
         } else if (!Objects.equals(resultsRunId, run.getId())) {
             planResults.setVisible(false);
         }
@@ -917,10 +920,16 @@ public class TeachingPlanningSection extends VerticalLayout {
                         return;
                     }
                     resultsRunId = runId;
+                    boolean recoveredApplyFailure = currentPlanRun != null
+                            && Objects.equals(currentPlanRun.getId(), runId)
+                            && PlanRunStatus.parse(currentPlanRun.getStatus()) == PlanRunStatus.APPLY_FAILED;
                     List<eu.isygoit.dto.data.PlanRunUnplannedTaskDto> unplanned = currentPlanRun != null
                             && Objects.equals(currentPlanRun.getId(), runId)
                             ? currentPlanRun.getUnplannedTasks() : List.of();
                     planResults.showResults(timetables, unplanned);
+                    if (recoveredApplyFailure) {
+                        refreshPlan(true);
+                    }
                 }));
     }
 
