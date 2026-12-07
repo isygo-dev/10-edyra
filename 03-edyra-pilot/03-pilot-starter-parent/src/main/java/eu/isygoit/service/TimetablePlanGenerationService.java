@@ -1239,14 +1239,25 @@ public class TimetablePlanGenerationService {
             if (teacherCode == null || roomCode == null || !(classValue instanceof List<?> classCodes)
                     || classCodes.isEmpty()) {
                 run.setStatus("APPLY_FAILED");
-                run.setMessage(applyFailure("missingResource", job, result));
+                List<String> missing = new ArrayList<>();
+                if (teacherCode == null) missing.add("Teacher");
+                if (roomCode == null) missing.add("Room");
+                if (classValue == null) missing.add("Class list");
+                run.setMessage(applyFailure("missingResource", missing, job, result));
                 return;
             }
             Teacher assignedTeacher = teachersByCode.get(normalize(teacherCode));
             Room assignedRoom = roomsByCode.get(normalize(roomCode));
             if (assignedTeacher == null || assignedTeacher.getStaffRef() == null || assignedRoom == null) {
                 run.setStatus("APPLY_FAILED");
-                run.setMessage(applyFailure("missingResource", job, result));
+                List<String> missing = new ArrayList<>();
+                if (assignedTeacher == null || assignedTeacher.getStaffRef() == null) {
+                    missing.add("Teacher: " + teacherCode);
+                }
+                if (assignedRoom == null) {
+                    missing.add("Room: " + roomCode);
+                }
+                run.setMessage(applyFailure("missingResource", missing, job, result));
                 return;
             }
             String teacherName = assignedTeacher.getStaffRef().getFullName();
@@ -1281,7 +1292,7 @@ public class TimetablePlanGenerationService {
                 SchoolClass schoolClass = classesByCode.get(normalize(classCode));
                 if (schoolClass == null) {
                     run.setStatus("APPLY_FAILED");
-                    run.setMessage(applyFailure("outsideYear", job, result));
+                    run.setMessage(applyFailure("outsideYear", List.of("Class: " + classCode), job, result));
                     return;
                 }
 
@@ -1312,12 +1323,15 @@ public class TimetablePlanGenerationService {
         if (slotsByClass.size() != classesByCode.size()
                 || !slotsByClass.keySet().containsAll(classesByCode.keySet())) {
             run.setStatus("APPLY_FAILED");
-            run.setMessage(applyFailure("notEveryClass", job, result));
+            List<String> missing = new ArrayList<>(classesByCode.keySet());
+            missing.removeAll(slotsByClass.keySet());
+            run.setMessage(applyFailure("notEveryClass", missing.stream().map(c -> "Class: " + c).toList(), job, result));
             return;
         }
 
         List<TimeTableSlot> runSlots = slotsByClass.values().stream().flatMap(List::stream).toList();
-        int generatedTimetableCount = 0;
+        List<TimeTable> toCreate = new ArrayList<>();
+        List<TimeTable> toReplace = new ArrayList<>();
         for (SchoolClass schoolClass : classesByCode.values()) {
             List<TimeTableSlot> classSlots = slotsByClass.get(normalize(schoolClass.getCode()));
             classSlots.sort(Comparator.comparing(TimeTableSlot::getDayOfWeek)
@@ -1337,13 +1351,16 @@ public class TimetablePlanGenerationService {
                     classSlots, result, job.getRequest(), schoolClass.getCode(), runSlots));
             TimeTable existing = existingDraftsByClass.get(normalize(schoolClass.getCode()));
             if (existing == null) {
-                timeTableService.create(tenant, timetable);
+                toCreate.add(timetable);
             } else {
+                // replacePlanDraft must still be called one by one to properly clear/rebuild the collections
                 timeTableService.replacePlanDraft(tenant, existing, timetable);
             }
-            generatedTimetableCount++;
         }
-        run.setGeneratedTimetableCount(generatedTimetableCount);
+        if (!toCreate.isEmpty()) {
+            timeTableService.createBatch(tenant, toCreate);
+        }
+        run.setGeneratedTimetableCount(classesByCode.size());
         run.setStatus(PlanRunStatus.SUCCEEDED.name());
         run.setAppliedAt(Instant.now());
         run.setMessage(simplifiedRetry(run)
@@ -1435,10 +1452,14 @@ public class TimetablePlanGenerationService {
         return UUID.nameUUIDFromBytes(identity.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
     }
 
-    private String applyFailure(String reason, PlanJobDto job, SolveResult result) {
+    private String applyFailure(String reason, List<String> context, PlanJobDto job, SolveResult result) {
         Locale locale = job == null ? LocaleContextHolder.getLocale() : localeOf(job.getRequest());
-        return explain(() -> diagnosis.applyFailed(reason, job, result),
+        return explain(() -> diagnosis.applyFailed(reason, job, result, context),
                 message(locale, "timetable.plan.diagnosis.apply." + reason));
+    }
+
+    private String applyFailure(String reason, PlanJobDto job, SolveResult result) {
+        return applyFailure(reason, List.of(), job, result);
     }
 
     /**

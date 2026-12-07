@@ -127,7 +127,13 @@ public class TimeTableService
     @Override
     @Transactional
     public List<TimeTable> createBatch(String tenant, List<TimeTable> timetables) {
-        return timetables.stream().map(timetable -> create(tenant, timetable)).toList();
+        timetables.forEach(timetable -> {
+            if (timetable.getStatus() == null) {
+                timetable.setStatus(IEnumTimetableStatus.Types.DRAFT);
+            }
+            archiveSupersededDrafts(tenant, timetable);
+        });
+        return timeTableRepository.saveAll(timetables);
     }
 
     @Override
