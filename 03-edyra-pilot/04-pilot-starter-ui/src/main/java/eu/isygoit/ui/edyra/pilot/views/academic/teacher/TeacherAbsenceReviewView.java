@@ -37,15 +37,16 @@ public class TeacherAbsenceReviewView extends ManagementVerticalView implements 
         setPadding(false);
         setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
 
-        H2 title = new H2(I18n.t("teacher.absence.review.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("teacher.absence.review.subtitle"));
+        eu.isygoit.ui.common.component.PageHeader title =
+                new eu.isygoit.ui.common.component.PageHeader("teacher.absence.review.title", "teacher.absence.review.subtitle");
         Button openQueue = new Button(I18n.t("teacher.absence.review.open"),
                 event -> new TeacherAbsenceReviewDialog(this.service));
         VerticalLayout panel = new VerticalLayout(pendingCount, openQueue);
         panel.setPadding(false);
         panel.addClassName("timetable-panel");
-        add(title, subtitle, panel);
+        add(title, panel);
         refreshPendingCount();
     }
 

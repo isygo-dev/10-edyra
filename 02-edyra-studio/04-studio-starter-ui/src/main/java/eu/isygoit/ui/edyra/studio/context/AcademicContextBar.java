@@ -225,7 +225,7 @@ public class AcademicContextBar extends Div {
                     selection.period().getStatus().name()));
         }
         statusSlot.removeAll();
-        statusSlot.addClassName("studio-page-status");
+        statusSlot.addClassName("wams-page-status");
         switch (timing) {
             case CURRENT -> statusSlot.add(StudioEnumTag.ofLabel(
                     I18n.t("edyra.studio.academic.badge.current"), "ACTIVE"));

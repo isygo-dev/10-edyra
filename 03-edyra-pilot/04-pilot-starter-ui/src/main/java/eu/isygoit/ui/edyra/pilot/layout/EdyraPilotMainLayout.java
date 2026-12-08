@@ -149,6 +149,8 @@ public class EdyraPilotMainLayout extends BaseMainLayout implements AfterNavigat
         }
         contentHost.removeAll();
         contentHost.add(breadcrumbs, view);
+        eu.isygoit.ui.common.component.PageHeaderBanner.decorate(view,
+                eu.isygoit.ui.common.component.PageHeaderBanner.iconFor(view, registry()));
         setContent(contentHost);
     }
 

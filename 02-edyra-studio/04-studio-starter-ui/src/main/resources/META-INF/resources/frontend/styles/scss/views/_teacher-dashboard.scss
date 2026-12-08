@@ -213,3 +213,54 @@
   color: var(--lumo-secondary-text-color);
   font-size: var(--lumo-font-size-s);
 }
+
+// ── School year / period card under the header ───────────────────────────────────────────────────────────────────
+.studio-academic-context__selectors {
+  align-items: center;
+}
+
+.studio-academic-context__group {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: var(--lumo-space-xs);
+  min-width: 0;
+  padding-inline: var(--lumo-space-m);
+
+  & + & {
+    border-inline-start: 1px solid var(--lumo-contrast-10pct);
+  }
+
+  > vaadin-select {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+.studio-academic-context__label-row {
+  display: flex;
+  align-items: center;
+  gap: var(--lumo-space-s);
+  color: var(--lumo-primary-text-color);
+
+  vaadin-icon {
+    width: var(--lumo-icon-size-s);
+    height: var(--lumo-icon-size-s);
+  }
+}
+
+.studio-academic-context__label {
+  font-size: var(--lumo-font-size-s);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.studio-academic-context__refresh {
+  flex: 0 0 auto;
+  margin-inline-start: var(--lumo-space-s);
+  padding-inline-start: var(--lumo-space-l);
+  border-inline-start: 1px solid var(--lumo-contrast-10pct);
+  border-radius: 0;
+  font-weight: 600;
+}

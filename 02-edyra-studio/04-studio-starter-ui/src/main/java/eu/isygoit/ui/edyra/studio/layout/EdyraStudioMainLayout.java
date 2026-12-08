@@ -5,6 +5,7 @@ import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Div;
+import eu.isygoit.ui.common.component.PageHeaderBanner;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -155,6 +156,7 @@ public class EdyraStudioMainLayout extends BaseMainLayout implements AfterNaviga
         }
         // The bar was left inside the previous view: take it back before that view is dropped.
         academicContextBar.getElement().removeFromParent();
+        academicContextBar.statusSlot().getElement().removeFromParent();
         contentHost.removeAll();
         contentHost.add(breadcrumbs, view);
         placeAcademicContext(view);
@@ -162,17 +164,18 @@ public class EdyraStudioMainLayout extends BaseMainLayout implements AfterNaviga
     }
 
     /**
-     * The school year / period selector goes right under the header of the page (full width, like the header);
-     * a page without a standard header gets it on top.
+     * Turns the page header into the banner (icon of the page, see {@link PageHeaderBanner}), adds the "current /
+     * past / upcoming" tag of the selected school year / period on its right, and puts the school year / period
+     * selector right under it (full width, like the header). A page without a standard header gets the selector
+     * on top.
      */
     private void placeAcademicContext(Component view) {
         Element viewElement = view.getElement();
-        List<Element> children = viewElement.getChildren().toList();
-        for (int i = 0; i < children.size(); i++) {
-            if (children.get(i).getClassList().contains("administration-header")) {
-                viewElement.insertChild(i + 1, academicContextBar.getElement());
-                return;
-            }
+        Element header = PageHeaderBanner.decorate(view, PageHeaderBanner.iconFor(view, registry()));
+        if (header != null) {
+            header.appendChild(academicContextBar.statusSlot().getElement());
+            viewElement.insertChild(viewElement.indexOfChild(header) + 1, academicContextBar.getElement());
+            return;
         }
         contentHost.getElement().insertChild(contentHost.getElement().indexOfChild(viewElement),
                 academicContextBar.getElement());

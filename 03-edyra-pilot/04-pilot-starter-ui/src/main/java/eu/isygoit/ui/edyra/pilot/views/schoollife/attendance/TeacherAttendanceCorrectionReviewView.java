@@ -36,15 +36,16 @@ public class TeacherAttendanceCorrectionReviewView extends ManagementVerticalVie
         setPadding(false);
         setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
 
-        H2 title = new H2(I18n.t("attendance.correction.review.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("attendance.correction.review.subtitle"));
+        eu.isygoit.ui.common.component.PageHeader title =
+                new eu.isygoit.ui.common.component.PageHeader("attendance.correction.review.title", "attendance.correction.review.subtitle");
         Button openQueue = new Button(I18n.t("attendance.correction.review.open"),
                 event -> new TeacherAttendanceCorrectionReviewDialog(this.service, this::refreshPendingCount));
         VerticalLayout panel = new VerticalLayout(pendingCount, openQueue);
         panel.setPadding(false);
         panel.addClassName("timetable-panel");
-        add(title, subtitle, panel);
+        add(title, panel);
         refreshPendingCount();
     }
 

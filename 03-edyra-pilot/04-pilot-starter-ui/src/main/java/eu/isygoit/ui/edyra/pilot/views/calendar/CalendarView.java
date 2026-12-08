@@ -104,7 +104,10 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
 
         initializeViews();
 
-        add(buildHeaderCard());
+        addEventBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        addEventBtn.addClickListener(e -> openCreateEventDialog(null));
+        add(new eu.isygoit.ui.common.component.PageHeader("calendar.view.title", "calendar.view.subtitle")
+                .withAction(addEventBtn));
         add(buildNavigationBar());
 
         viewTabs = new Tabs();
@@ -137,46 +140,6 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         currentDate = LocalDate.now();
         datePicker.setValue(currentDate);
         loadView();
-    }
-
-    private Div buildHeaderCard() {
-        Div card = new Div();
-        card.addClassName("calendar-header");
-
-        Div iconTile = new Div(VaadinIcon.CALENDAR_O.create());
-        iconTile.addClassName("calendar-header__icon");
-
-        H2 title = new H2(I18n.t("calendar.view.title"));
-        title.addClassName("calendar-header__title");
-
-        Span subtitle = new Span(I18n.t("calendar.view.subtitle"));
-        subtitle.addClassName("calendar-header__subtitle");
-
-        VerticalLayout textStack = new VerticalLayout(title, subtitle);
-        textStack.setPadding(false);
-        textStack.setSpacing(false);
-        textStack.addClassName("calendar-header__text");
-
-        HorizontalLayout left = new HorizontalLayout(iconTile, textStack);
-        left.setPadding(false);
-        left.setSpacing(true);
-        left.setAlignItems(Alignment.CENTER);
-        left.addClassName("calendar-header__left");
-
-        addEventBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        addEventBtn.addClassName("calendar-header__add");
-        addEventBtn.addClickListener(e -> openCreateEventDialog(null));
-
-        HorizontalLayout root = new HorizontalLayout(left, addEventBtn);
-        root.setWidthFull();
-        root.setPadding(false);
-        root.setSpacing(true);
-        root.setAlignItems(Alignment.CENTER);
-        root.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        root.addClassName("calendar-header__inner");
-
-        card.add(root);
-        return card;
     }
 
     private HorizontalLayout buildNavigationBar() {
