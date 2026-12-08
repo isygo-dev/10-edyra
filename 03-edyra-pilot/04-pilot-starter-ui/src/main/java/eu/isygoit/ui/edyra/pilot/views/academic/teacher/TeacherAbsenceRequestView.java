@@ -6,7 +6,18 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.grid.GridVariant;
+import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.component.PageHeader;
+import eu.isygoit.ui.common.dialog.DialogLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -52,6 +63,8 @@ public class TeacherAbsenceRequestView extends ManagementVerticalView implements
     private final Grid<TeacherAbsenceLessonDto> previewGrid = new Grid<>();
     private final Grid<TeacherAbsenceRequestDto> requestGrid = new Grid<>();
     private final Div previewSummary = new Div();
+    private final Div requestsEmpty = new Div();
+    private VerticalLayout previewPanel;
 
     public TeacherAbsenceRequestView(TeacherAbsenceServiceApi service) {
         this.service = service;
@@ -59,6 +72,7 @@ public class TeacherAbsenceRequestView extends ManagementVerticalView implements
         setPadding(false);
         setSpacing(false);
         addClassName("management-view");
+        addClassName("administration-view");
         buildView();
         loadMine();
     }
@@ -69,11 +83,6 @@ public class TeacherAbsenceRequestView extends ManagementVerticalView implements
     }
 
     private void buildView() {
-        H2 title = new H2(I18n.t("teacher.absence.title"));
-        Paragraph subtitle = new Paragraph(I18n.t("teacher.absence.subtitle"));
-        Div header = new Div(title, subtitle);
-        header.addClassNames("administration-header", "teacher-absence-header");
-
         dateFrom.setValue(LocalDate.now());
         dateUntil.setValue(LocalDate.now());
         category.setItems(IEnumTeacherAbsenceCategory.Types.values());
@@ -81,25 +90,24 @@ public class TeacherAbsenceRequestView extends ManagementVerticalView implements
         category.setRequired(true);
         note.setMaxLength(500);
         note.setHelperText(I18n.t("teacher.absence.note.hint"));
-        note.setWidthFull();
         coverWork.setMaxLength(2000);
         coverWork.setHelperText(I18n.t("teacher.absence.cover-work.hint"));
-        coverWork.setWidthFull();
 
-        Button previewButton = new Button(I18n.t("teacher.absence.preview"), event -> loadPreview());
-        Button submitButton = new Button(I18n.t("teacher.absence.submit"), event -> submit());
+        Button previewButton = new Button(I18n.t("teacher.absence.preview"), VaadinIcon.EYE.create(),
+                event -> loadPreview());
+        Button submitButton = new Button(I18n.t("teacher.absence.submit"), VaadinIcon.PAPERPLANE.create(),
+                event -> submit());
         submitButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        HorizontalLayout dates = new HorizontalLayout(dateFrom, dateUntil, category);
-        dates.setWidthFull();
-        dates.setAlignItems(FlexComponent.Alignment.END);
         HorizontalLayout actions = new HorizontalLayout(previewButton, submitButton);
+        actions.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
+        actions.setWidthFull();
 
-        VerticalLayout form = new VerticalLayout(dates, note, coverWork, actions);
-        form.setPadding(false);
-        form.setSpacing(true);
-        form.addClassNames("timetable-panel", "teacher-absence-form");
+        FormLayout fields = DialogLayout.responsiveForm();
+        fields.add(dateFrom, dateUntil, category);
+        fields.add(note, 3);
+        fields.add(coverWork, 3);
 
-        previewGrid.addColumn(TeacherAbsenceLessonDto::getDate)
+        previewGrid.addColumn(item -> LocaleAwareDateFormat.format(item.getDate()))
                 .setHeader(I18n.t("teacher.absence.lesson.date")).setAutoWidth(true);
         previewGrid.addColumn(item -> item.getLesson().getStartTime())
                 .setHeader(I18n.t("teacher.absence.lesson.time")).setAutoWidth(true);
@@ -107,37 +115,59 @@ public class TeacherAbsenceRequestView extends ManagementVerticalView implements
                 .setHeader(I18n.t("teacher.absence.lesson.class")).setAutoWidth(true);
         previewGrid.addColumn(item -> item.getLesson().getSubjectName())
                 .setHeader(I18n.t("teacher.absence.lesson.subject")).setAutoWidth(true);
-        previewGrid.setAllRowsVisible(true);
+        styleGrid(previewGrid);
         previewGrid.setVisible(false);
-        previewGrid.addClassName("teacher-absence-lessons");
+        previewSummary.addClassName("panel__empty__description");
 
-        previewSummary.addClassName("teacher-absence-preview-summary");
-        VerticalLayout previewPanel = new VerticalLayout(previewSummary, previewGrid);
-        previewPanel.setPadding(false);
-        previewPanel.addClassNames("timetable-panel", "teacher-absence-preview");
-
-        requestGrid.addColumn(item -> item.getDateFrom() + " – " + item.getDateUntil())
+        requestGrid.addColumn(item -> LocaleAwareDateFormat.format(item.getDateFrom()) + " – "
+                        + LocaleAwareDateFormat.format(item.getDateUntil()))
                 .setHeader(I18n.t("teacher.absence.dates")).setAutoWidth(true);
         requestGrid.addColumn(item -> categoryLabel(item.getCategory()))
                 .setHeader(I18n.t("teacher.absence.category")).setAutoWidth(true);
-        requestGrid.addColumn(item -> I18n.t("teacher.absence.status." + item.getStatus().name()))
-                .setHeader(I18n.t("teacher.absence.status")).setAutoWidth(true);
+        requestGrid.addComponentColumn(item -> item.getStatus() == null ? new Span()
+                        : PilotEnumTag.of(item.getStatus(), "teacher.absence.status"))
+                .setHeader(I18n.t("teacher.absence.status")).setAutoWidth(true).setFlexGrow(0);
         requestGrid.addColumn(item -> item.getAffectedLessons() == null ? 0 : item.getAffectedLessons().size())
                 .setHeader(I18n.t("teacher.absence.affected-count")).setAutoWidth(true);
-        requestGrid.addComponentColumn(item -> {
-            Button cancel = new Button(I18n.t("teacher.absence.cancel"));
-            cancel.setVisible(item.getStatus() == IEnumTeacherAbsenceStatus.Types.PENDING_APPROVAL);
-            cancel.addClickListener(event -> cancel(item));
-            return cancel;
-        }).setAutoWidth(true);
-        requestGrid.setAllRowsVisible(true);
-        requestGrid.addClassName("teacher-absence-requests");
+        PilotGridColumns.actionsColumn(requestGrid, List.of(
+                PilotGridColumns.RowAction.<TeacherAbsenceRequestDto>danger(VaadinIcon.CLOSE_CIRCLE,
+                                I18n.t("teacher.absence.cancel"), this::cancel)
+                        .when(item -> item.getStatus() == IEnumTeacherAbsenceStatus.Types.PENDING_APPROVAL)));
+        styleGrid(requestGrid);
 
-        VerticalLayout requestPanel = new VerticalLayout(
-                new H2(I18n.t("teacher.absence.my-requests")), requestGrid);
-        requestPanel.setPadding(false);
-        requestPanel.addClassNames("timetable-panel", "teacher-absence-requests-panel");
-        add(header, form, previewPanel, requestPanel);
+        requestsEmpty.addClassName("panel__empty");
+        requestsEmpty.add(new H4(I18n.t("teacher.absence.my-requests.empty.title")),
+                new Paragraph(I18n.t("teacher.absence.my-requests.empty.message")));
+        requestsEmpty.setVisible(false);
+
+        previewPanel = panel("teacher.absence.preview", VaadinIcon.EYE, previewSummary, previewGrid);
+        previewPanel.setVisible(false);
+        add(new PageHeader("teacher.absence.title", "teacher.absence.subtitle"),
+                panel("teacher.absence.new-request", VaadinIcon.CALENDAR_USER, fields, actions),
+                previewPanel,
+                panel("teacher.absence.my-requests", VaadinIcon.LIST, requestsEmpty, requestGrid));
+    }
+
+    /**
+     * A card of the page, like the panels of the list pages, with a section title.
+     */
+    private static VerticalLayout panel(String titleKey, VaadinIcon icon, Component... content) {
+        H3 title = new H3(icon.create(), new Span(I18n.t(titleKey)));
+        title.addClassName("wams-section-title");
+        VerticalLayout panel = new VerticalLayout(title);
+        panel.add(content);
+        panel.setPadding(false);
+        panel.setSpacing(true);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
+        return panel;
+    }
+
+    private static void styleGrid(Grid<?> grid) {
+        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_NO_BORDER);
+        grid.setAllRowsVisible(true);
+        grid.setWidthFull();
+        grid.addClassName("management-grid");
     }
 
     private void loadPreview() {
@@ -150,6 +180,7 @@ public class TeacherAbsenceRequestView extends ManagementVerticalView implements
             }
             List<TeacherAbsenceLessonDto> lessons = preview.getAffectedLessons() == null
                     ? List.of() : preview.getAffectedLessons();
+            previewPanel.setVisible(true);
             previewGrid.setItems(lessons);
             previewGrid.setVisible(!lessons.isEmpty());
             previewSummary.setText(I18n.t("teacher.absence.preview.count", lessons.size()));
@@ -187,7 +218,10 @@ public class TeacherAbsenceRequestView extends ManagementVerticalView implements
     private void loadMine() {
         try {
             ResponseEntity<List<TeacherAbsenceRequestDto>> response = service.mine();
-            requestGrid.setItems(response.getBody() == null ? List.of() : response.getBody());
+            List<TeacherAbsenceRequestDto> mine = response.getBody() == null ? List.of() : response.getBody();
+            requestGrid.setItems(mine);
+            requestGrid.setVisible(!mine.isEmpty());
+            requestsEmpty.setVisible(mine.isEmpty());
         } catch (RuntimeException exception) {
             log.error("Unable to load teacher absence requests", exception);
             showError();

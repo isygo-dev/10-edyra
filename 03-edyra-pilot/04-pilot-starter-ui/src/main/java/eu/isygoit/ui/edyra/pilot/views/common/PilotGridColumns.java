@@ -155,6 +155,9 @@ public final class PilotGridColumns {
         return grid.addComponentColumn(row -> {
             List<Component> buttons = new ArrayList<>();
             for (RowAction<T> action : actions) {
+                if (!action.visible().test(row)) {
+                    continue;
+                }
                 Button button = new Button(action.icon().create());
                 button.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
                 button.addClassName("wams-action-btn");
@@ -174,7 +177,19 @@ public final class PilotGridColumns {
     /**
      * One row action: an icon button with a tooltip.
      */
-    public record RowAction<T>(VaadinIcon icon, String tooltip, Consumer<T> handler, boolean danger) {
+    public record RowAction<T>(VaadinIcon icon, String tooltip, Consumer<T> handler, boolean danger,
+                            java.util.function.Predicate<T> visible) {
+
+        public RowAction(VaadinIcon icon, String tooltip, Consumer<T> handler, boolean danger) {
+            this(icon, tooltip, handler, danger, row -> true);
+        }
+
+        /**
+         * The same action, shown only on the rows that match.
+         */
+        public RowAction<T> when(java.util.function.Predicate<T> visible) {
+            return new RowAction<>(icon, tooltip, handler, danger, visible);
+        }
 
         public static <T> RowAction<T> of(VaadinIcon icon, String tooltip, Consumer<T> handler) {
             return new RowAction<>(icon, tooltip, handler, false);

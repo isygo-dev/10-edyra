@@ -44,7 +44,10 @@ public class TeacherAttendanceCorrectionReviewView extends ManagementVerticalVie
                 event -> new TeacherAttendanceCorrectionReviewDialog(this.service, this::refreshPendingCount));
         VerticalLayout panel = new VerticalLayout(pendingCount, openQueue);
         panel.setPadding(false);
-        panel.addClassName("timetable-panel");
+        panel.addClassName("admin-panel");
+        openQueue.setIcon(com.vaadin.flow.component.icon.VaadinIcon.LIST_SELECT.create());
+        openQueue.addThemeVariants(com.vaadin.flow.component.button.ButtonVariant.LUMO_PRIMARY);
+        pendingCount.addClassName("panel__empty__description");
         add(title, panel);
         refreshPendingCount();
     }

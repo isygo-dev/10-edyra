@@ -24,6 +24,7 @@ public class JwtAuthFilter extends JwtKmsClientAuthFilter {
     public List<String> skipUriPatterns() {
         return List.of("/",
                 "/images/leaflet/**",
+                "/images/header-bgk.png",
                 "/login/**",
                 "/VAADIN/**",
                 // PWA: the browser fetches these without credentials, a redirect to /login makes them unusable

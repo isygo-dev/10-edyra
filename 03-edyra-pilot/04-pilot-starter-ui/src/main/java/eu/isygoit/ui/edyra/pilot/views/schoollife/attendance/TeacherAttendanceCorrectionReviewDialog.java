@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.schoollife.attendance;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dialog.Dialog;
+import eu.isygoit.ui.common.dialog.NoActionDialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -20,7 +20,7 @@ import org.springframework.http.ResponseEntity;
 import java.util.List;
 
 @Slf4j
-public class TeacherAttendanceCorrectionReviewDialog extends Dialog {
+public class TeacherAttendanceCorrectionReviewDialog extends NoActionDialog {
 
     private final TeacherAttendanceServiceApi service;
     private final Runnable afterDecision;
@@ -28,9 +28,9 @@ public class TeacherAttendanceCorrectionReviewDialog extends Dialog {
     private final TextArea reviewReason = new TextArea();
 
     public TeacherAttendanceCorrectionReviewDialog(TeacherAttendanceServiceApi service, Runnable afterDecision) {
+        super(I18n.t("attendance.correction.review.dialog-title"));
         this.service = service;
         this.afterDecision = afterDecision;
-        setHeaderTitle(I18n.t("attendance.correction.review.dialog-title"));
         setWidth("min(1100px, 96vw)");
         setMaxHeight("90vh");
         build();
@@ -59,6 +59,8 @@ public class TeacherAttendanceCorrectionReviewDialog extends Dialog {
                 .setHeader(I18n.t("attendance.correction.review.reason")).setAutoWidth(true);
         grid.setSelectionMode(Grid.SelectionMode.SINGLE);
         grid.setAllRowsVisible(true);
+        grid.addThemeVariants(com.vaadin.flow.component.grid.GridVariant.LUMO_ROW_STRIPES, com.vaadin.flow.component.grid.GridVariant.LUMO_NO_BORDER);
+        grid.addClassName("management-grid");
 
         reviewReason.setLabel(I18n.t("attendance.correction.review.review-reason"));
         reviewReason.setMaxLength(500);
@@ -70,8 +72,9 @@ public class TeacherAttendanceCorrectionReviewDialog extends Dialog {
         Button reject = new Button(I18n.t("attendance.correction.review.reject"),
                 event -> decide(false));
         reject.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        Button close = new Button(I18n.t("common.close"), event -> close());
-        HorizontalLayout actions = new HorizontalLayout(approve, reject, close);
+        HorizontalLayout actions = new HorizontalLayout(approve, reject);
+        actions.setJustifyContentMode(com.vaadin.flow.component.orderedlayout.FlexComponent.JustifyContentMode.END);
+        actions.setWidthFull();
         VerticalLayout content = new VerticalLayout(grid, reviewReason, actions);
         content.setPadding(false);
         content.setWidthFull();

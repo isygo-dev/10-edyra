@@ -2,7 +2,9 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.dialog.Dialog;
+import eu.isygoit.ui.common.dialog.NoActionDialog;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.notification.Notification;
@@ -20,7 +22,7 @@ import org.springframework.http.ResponseEntity;
 import java.util.List;
 
 @Slf4j
-public class TeacherAbsenceReviewDialog extends Dialog {
+public class TeacherAbsenceReviewDialog extends NoActionDialog {
 
     private final TeacherAbsenceServiceApi service;
     private final Grid<TeacherAbsenceRequestDto> grid = new Grid<>();
@@ -28,8 +30,8 @@ public class TeacherAbsenceReviewDialog extends Dialog {
     private final TextArea reviewComment = new TextArea(I18n.t("teacher.absence.review.comment"));
 
     public TeacherAbsenceReviewDialog(TeacherAbsenceServiceApi service) {
+        super(I18n.t("teacher.absence.review.title"));
         this.service = service;
-        setHeaderTitle(I18n.t("teacher.absence.review.title"));
         setWidth("min(1100px, 96vw)");
         setMaxHeight("90vh");
         build();
@@ -40,7 +42,7 @@ public class TeacherAbsenceReviewDialog extends Dialog {
     private void build() {
         grid.addColumn(TeacherAbsenceRequestDto::getTeacherCode)
                 .setHeader(I18n.t("teacher.absence.teacher")).setAutoWidth(true);
-        grid.addColumn(item -> item.getDateFrom() + " – " + item.getDateUntil())
+        grid.addColumn(item -> LocaleAwareDateFormat.format(item.getDateFrom()) + " – " + LocaleAwareDateFormat.format(item.getDateUntil()))
                 .setHeader(I18n.t("teacher.absence.dates")).setAutoWidth(true);
         grid.addColumn(item -> item.getCategory() == null ? "" :
                         I18n.t("teacher.absence.category." + item.getCategory().name()))
@@ -50,6 +52,8 @@ public class TeacherAbsenceReviewDialog extends Dialog {
         grid.setSelectionMode(Grid.SelectionMode.SINGLE);
         grid.addSelectionListener(event -> showDetails(event.getFirstSelectedItem().orElse(null)));
         grid.setAllRowsVisible(true);
+        grid.addThemeVariants(com.vaadin.flow.component.grid.GridVariant.LUMO_ROW_STRIPES, com.vaadin.flow.component.grid.GridVariant.LUMO_NO_BORDER);
+        grid.addClassName("management-grid");
 
         detail.setReadOnly(true);
         detail.setWidthFull();
@@ -60,8 +64,9 @@ public class TeacherAbsenceReviewDialog extends Dialog {
         approve.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         Button reject = new Button(I18n.t("teacher.absence.review.reject"), event -> decide(false));
         reject.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        Button close = new Button(I18n.t("common.close"), event -> close());
-        HorizontalLayout actions = new HorizontalLayout(approve, reject, close);
+        HorizontalLayout actions = new HorizontalLayout(approve, reject);
+        actions.setJustifyContentMode(com.vaadin.flow.component.orderedlayout.FlexComponent.JustifyContentMode.END);
+        actions.setWidthFull();
         VerticalLayout content = new VerticalLayout(grid, detail, reviewComment, actions);
         content.setPadding(false);
         content.setWidthFull();
