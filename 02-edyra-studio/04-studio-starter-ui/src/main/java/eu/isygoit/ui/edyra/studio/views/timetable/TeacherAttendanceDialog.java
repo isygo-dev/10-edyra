@@ -2,8 +2,8 @@ package eu.isygoit.ui.edyra.studio.views.timetable;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
-import com.vaadin.flow.component.dialog.Dialog;
+import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.common.dialog.NoActionDialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -42,7 +42,7 @@ import java.util.Map;
 import java.util.Objects;
 
 @Slf4j
-final class TeacherAttendanceDialog extends Dialog {
+public final class TeacherAttendanceDialog extends BaseActionDialog {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -60,13 +60,15 @@ final class TeacherAttendanceDialog extends Dialog {
     private final Map<String, String> correctionReasons = new HashMap<>();
     private final Span summary = new Span();
     private final Span correctionWindowInfo = new Span();
-    private final Button saveButton = new Button(I18n.t("edyra.studio.attendance.save"));
     private List<TeacherAttendanceStudentDto> students = List.of();
     private int correctionWindowDays = 7;
+    private String successMessage = "";
+    private String failureMessage = "";
 
-    TeacherAttendanceDialog(TeacherAttendanceServiceApi attendanceService,
+    public TeacherAttendanceDialog(TeacherAttendanceServiceApi attendanceService,
                             StudentFacadeServiceApi studentService,
                             TeacherLessonDto lesson, LocalDate date) {
+        super(I18n.t("edyra.studio.attendance.title"));
         this.attendanceService = attendanceService;
         this.studentService = studentService;
         this.slotId = lesson.getSlotId();
@@ -76,8 +78,10 @@ final class TeacherAttendanceDialog extends Dialog {
         this.lessonStart = lesson.getStartTime();
         this.lessonEnd = lesson.getEndTime();
         addClassName("studio-attendance-dialog");
-        setHeaderTitle(I18n.t("edyra.studio.attendance.title"));
         setWidth("min(72rem, calc(100vw - 2rem))");
+        setMaxWidth("calc(100vw - 2rem)");
+        setOkButtonText(I18n.t("edyra.studio.attendance.save"));
+        setCancelButtonText(I18n.t("edyra.studio.attendance.cancel"));
 
         Span lessonTitle = new Span(String.join(" · ",
                 List.of(Objects.toString(lesson.getSubjectName(), ""),
@@ -123,18 +127,10 @@ final class TeacherAttendanceDialog extends Dialog {
         trendsButton.setIcon(VaadinIcon.CHART_LINE.create());
         trendsButton.setEnabled(StringUtils.hasText(classCode));
 
-        Button cancel = new Button(I18n.t("edyra.studio.attendance.cancel"), event -> close());
-        saveButton.setIcon(VaadinIcon.CHECK.create());
-        saveButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        saveButton.addClickListener(event -> confirmAndSave());
-
         HorizontalLayout actions = new HorizontalLayout(everyonePresent, trendsButton, summary);
         actions.setWidthFull();
         actions.setAlignItems(FlexComponent.Alignment.CENTER);
-        HorizontalLayout footer = new HorizontalLayout(cancel, saveButton);
-        footer.setWidthFull();
-        footer.setJustifyContentMode(HorizontalLayout.JustifyContentMode.END);
-        add(new VerticalLayout(lessonTitle, lessonDate, correctionWindowInfo, actions, grid, footer));
+        addContent(lessonTitle, lessonDate, correctionWindowInfo, actions, grid);
         load();
         open();
     }
@@ -225,8 +221,8 @@ final class TeacherAttendanceDialog extends Dialog {
     }
 
     private void showHistory(TeacherAttendanceStudentDto student) {
-        Dialog historyDialog = new Dialog();
-        historyDialog.setHeaderTitle(I18n.t("edyra.studio.attendance.history-title", studentName(student)));
+        NoActionDialog historyDialog = new NoActionDialog(
+                I18n.t("edyra.studio.attendance.history-title", studentName(student)));
         historyDialog.setWidth("min(48rem, calc(100vw - 2rem))");
 
         Grid<TeacherAttendanceChangeDto> historyGrid = new Grid<>();
@@ -245,9 +241,7 @@ final class TeacherAttendanceDialog extends Dialog {
         historyGrid.setItems(student.getHistory());
         historyGrid.setHeight("min(45vh, 24rem)");
 
-        Button closeHistory = new Button(I18n.t("edyra.studio.attendance.cancel"),
-                event -> historyDialog.close());
-        historyDialog.add(new VerticalLayout(historyGrid, closeHistory));
+        historyDialog.add(historyGrid);
         historyDialog.open();
     }
 
@@ -380,7 +374,7 @@ final class TeacherAttendanceDialog extends Dialog {
             Notification.show(I18n.t("edyra.studio.attendance.load-error"),
                             5000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
-            saveButton.setEnabled(false);
+            enableOkButton(false);
         }
     }
 
@@ -399,23 +393,50 @@ final class TeacherAttendanceDialog extends Dialog {
                 students.size() - marked));
     }
 
-    private void confirmAndSave() {
+    @Override
+    protected boolean onOk() {
         if (!validateArrivalTimes()) {
-            return;
+            return false;
         }
         long unmarked = students.stream().filter(student -> student.getStatus() == null).count();
         if (unmarked == 0) {
-            save();
-            return;
+            return save();
         }
-        ConfirmDialog confirmation = new ConfirmDialog();
-        confirmation.setHeader(I18n.t("edyra.studio.attendance.partial-title"));
-        confirmation.setText(I18n.t("edyra.studio.attendance.partial-confirm", unmarked));
-        confirmation.setConfirmText(I18n.t("edyra.studio.attendance.save"));
-        confirmation.setCancelText(I18n.t("edyra.studio.attendance.cancel"));
-        confirmation.setCancelable(true);
-        confirmation.addConfirmListener(event -> save());
-        confirmation.open();
+        confirmPartialSave(unmarked);
+        return false;
+    }
+
+    /**
+     * The confirmation answers later, so {@link #onOk()} reports no message and this reports the outcome itself.
+     */
+    @Override
+    protected void showError(String message) {
+        if (message != null && !message.isBlank()) {
+            super.showError(message);
+        }
+    }
+
+    private void confirmPartialSave(long unmarked) {
+        TeacherAttendanceDialog roll = this;
+        new BaseActionDialog(I18n.t("edyra.studio.attendance.partial-title")) {
+            {
+                setOkButtonText(I18n.t("edyra.studio.attendance.save"));
+                setCancelButtonText(I18n.t("edyra.studio.attendance.cancel"));
+                addContent(new Span(I18n.t("edyra.studio.attendance.partial-confirm", unmarked)));
+            }
+
+            @Override
+            protected boolean onOk() {
+                roll.clearError();
+                if (roll.save()) {
+                    roll.close();
+                    roll.showSuccess(roll.successMessage);
+                } else {
+                    roll.showError(roll.failureMessage);
+                }
+                return true;
+            }
+        }.open();
     }
 
     private boolean validateArrivalTimes() {
@@ -425,12 +446,12 @@ final class TeacherAttendanceDialog extends Dialog {
             }
             LocalTime arrivalTime = student.getArrivalTime();
             if (arrivalTime == null) {
-                showArrivalError(I18n.t("edyra.studio.attendance.arrival-time-required"));
+                append(I18n.t("edyra.studio.attendance.arrival-time-required"));
                 return false;
             }
             if (lessonStart == null || lessonEnd == null || !lessonStart.isBefore(lessonEnd)
                     || arrivalTime.isBefore(lessonStart) || arrivalTime.isAfter(lessonEnd)) {
-                showArrivalError(I18n.t("edyra.studio.attendance.arrival-time-range-error",
+                append(I18n.t("edyra.studio.attendance.arrival-time-range-error",
                         Objects.toString(lessonStart, "--:--"), Objects.toString(lessonEnd, "--:--")));
                 return false;
             }
@@ -438,13 +459,10 @@ final class TeacherAttendanceDialog extends Dialog {
         return true;
     }
 
-    private static void showArrivalError(String message) {
-        Notification.show(message, 5000, Notification.Position.BOTTOM_END)
-                .addThemeVariants(NotificationVariant.LUMO_ERROR);
-    }
-
-    private void save() {
-        saveButton.setEnabled(false);
+    /**
+     * Saves the roster; the outcome message is appended for the base dialog, and kept for the delayed confirmation.
+     */
+    private boolean save() {
         try {
             List<TeacherAttendanceEntryDto> entries = students.stream()
                     .map(student -> TeacherAttendanceEntryDto.builder()
@@ -465,17 +483,15 @@ final class TeacherAttendanceDialog extends Dialog {
                     ? I18n.t("edyra.studio.attendance.correction-request-sent", correctionRequests.size())
                     : I18n.t("edyra.studio.attendance.saved",
                     response.getBody().getMarkedCount(), students.size());
-            Notification.show(notification,
-                            4000, Notification.Position.BOTTOM_END)
-                    .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-            close();
+            successMessage = notification;
+            append(notification);
+            return true;
         } catch (Exception exception) {
             log.warn("Could not save attendance for slot {} on {}", slotId, date, exception);
-            Notification.show(I18n.t("edyra.studio.attendance.save-error"),
-                            5000, Notification.Position.BOTTOM_END)
-                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
-            saveButton.setText(I18n.t("edyra.studio.attendance.retry"));
-            saveButton.setEnabled(true);
+            failureMessage = I18n.t("edyra.studio.attendance.save-error");
+            append(failureMessage);
+            setOkButtonText(I18n.t("edyra.studio.attendance.retry"));
+            return false;
         }
     }
 

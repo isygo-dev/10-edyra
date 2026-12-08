@@ -2,7 +2,8 @@ package eu.isygoit.ui.edyra.studio.views.students.dialog;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dialog.Dialog;
+import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
@@ -37,7 +38,7 @@ import java.util.List;
 import java.util.Objects;
 
 @Slf4j
-public class TeacherStudentFileDialog extends Dialog {
+public class TeacherStudentFileDialog extends DetailsViewDialog {
 
     private final TeacherScheduleServiceApi scheduleService;
     private final TeacherAttendanceServiceApi attendanceService;
@@ -60,13 +61,13 @@ public class TeacherStudentFileDialog extends Dialog {
     public TeacherStudentFileDialog(TeacherScheduleServiceApi scheduleService,
                                     TeacherAttendanceServiceApi attendanceService,
                                     String classCode, String studentCode) {
+        super(I18n.t("edyra.studio.student-file.title"));
         this.scheduleService = scheduleService;
         this.attendanceService = attendanceService;
         this.classCode = classCode;
         this.studentCode = studentCode;
 
-        setHeaderTitle(I18n.t("edyra.studio.student-file.title"));
-        setWidth("min(64rem, calc(100vw - 2rem))");
+        StudioDialogLayout.size(this, StudioDialogLayout.WIDTH_L);
         studentHeader.addClassName("studio-student-file__header");
         tabContent.setWidthFull();
         freshness.addClassName("studio-class-sheet__source");
@@ -83,8 +84,7 @@ public class TeacherStudentFileDialog extends Dialog {
 
         selectionRegistration = tabs.addSelectedChangeListener(event -> renderSelectedTab());
         tabs.setSelectedTab(overviewTab);
-        Button close = new Button(I18n.t("edyra.studio.student-file.close"), event -> close());
-        add(new VerticalLayout(studentHeader, tabs, attendanceControls, freshness, tabContent, close));
+        add(studentHeader, tabs, attendanceControls, freshness, tabContent);
         addDetachListener(event -> selectionRegistration.remove());
         loadStudentFile();
     }
@@ -99,7 +99,7 @@ public class TeacherStudentFileDialog extends Dialog {
             }
             if (response == null || !response.getStatusCode().is2xxSuccessful()
                     || response.getBody() == null) {
-                showError(I18n.t("edyra.studio.student-file.load-failed"));
+                notifyError(I18n.t("edyra.studio.student-file.load-failed"));
                 return;
             }
             studentFile = response.getBody();
@@ -109,7 +109,7 @@ public class TeacherStudentFileDialog extends Dialog {
             renderNotAvailable();
         } catch (RuntimeException exception) {
             log.error("Unable to load teacher student file for class {}", classCode, exception);
-            showError(I18n.t("edyra.studio.student-file.load-failed"));
+            notifyError(I18n.t("edyra.studio.student-file.load-failed"));
         }
     }
 
@@ -211,7 +211,7 @@ public class TeacherStudentFileDialog extends Dialog {
     private void renderAttendance() {
         if (periodFrom.getValue() == null || periodTo.getValue() == null
                 || periodTo.getValue().isBefore(periodFrom.getValue())) {
-            showError(I18n.t("edyra.studio.student-file.invalid-period"));
+            notifyError(I18n.t("edyra.studio.student-file.invalid-period"));
             return;
         }
         try {
@@ -220,7 +220,7 @@ public class TeacherStudentFileDialog extends Dialog {
                             classCode, studentCode, periodFrom.getValue(), periodTo.getValue());
             if (response == null || !response.getStatusCode().is2xxSuccessful()
                     || response.getBody() == null) {
-                showError(I18n.t("edyra.studio.student-file.load-failed"));
+                notifyError(I18n.t("edyra.studio.student-file.load-failed"));
                 return;
             }
             TeacherAttendanceTrendDto trends = response.getBody();
@@ -263,7 +263,7 @@ public class TeacherStudentFileDialog extends Dialog {
             renderNotAvailable();
         } catch (RuntimeException exception) {
             log.error("Unable to load teacher attendance for class {}", classCode, exception);
-            showError(I18n.t("edyra.studio.student-file.load-failed"));
+            notifyError(I18n.t("edyra.studio.student-file.load-failed"));
         }
     }
 
@@ -298,7 +298,7 @@ public class TeacherStudentFileDialog extends Dialog {
         return generatedAt == null ? I18n.t(sourceKey) : I18n.t(updatedKey, generatedAt.toString());
     }
 
-    private static void showError(String message) {
+    private static void notifyError(String message) {
         Notification notification = Notification.show(message);
         notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
     }

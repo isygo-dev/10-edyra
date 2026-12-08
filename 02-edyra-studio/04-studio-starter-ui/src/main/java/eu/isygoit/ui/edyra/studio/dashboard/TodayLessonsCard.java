@@ -86,24 +86,23 @@ class TodayLessonsCard extends AsyncCardPanel<TeacherDayDto> {
 
     private Component row(TeacherLessonDto lesson, LessonTiming timing) {
         Span time = new Span(lesson.getStartTime().format(HOUR) + " - " + lesson.getEndTime().format(HOUR));
-        time.getStyle().set("font-weight", "600").set("min-width", "7.5em");
+        time.addClassName("studio-lesson__time");
 
         Span subject = new Span(label(lesson.getSubjectName(), lesson.getSubjectCode()));
-        subject.getStyle().set("font-weight", "500");
+        subject.addClassName("studio-lesson__subject");
         String where = Stream.of(label(lesson.getClassName(), lesson.getClassCode()),
                         label(lesson.getRoomName(), lesson.getRoomCode()))
                 .filter(StringUtils::hasText)
                 .collect(Collectors.joining(" - "));
         Span detail = new Span(where);
-        detail.getStyle().set("color", "var(--lumo-secondary-text-color)").set("font-size", "var(--lumo-font-size-s)");
+        detail.addClassName("studio-lesson__detail");
         VerticalLayout text = new VerticalLayout(subject, detail);
         text.setPadding(false);
         text.setSpacing(false);
         if (lesson.isCoverLesson() && StringUtils.hasText(lesson.getCoverWork())) {
             Span coverWork = new Span(I18n.t("edyra.studio.timetable.cover-work-label")
                     + ": " + lesson.getCoverWork());
-            coverWork.getStyle().set("color", "var(--lumo-secondary-text-color)")
-                    .set("font-size", "var(--lumo-font-size-s)");
+            coverWork.addClassName("studio-lesson__detail");
             text.add(coverWork);
         }
 

@@ -1,6 +1,10 @@
 package eu.isygoit.ui.edyra.studio;
 
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.HasDynamicTitle;
+import eu.isygoit.ui.common.component.DashboardShortcutsBar;
+import java.util.List;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -35,6 +39,16 @@ public class EdyraStudioMainView extends ManagementVerticalView implements HasDy
         addClassNames("management-view", "edyra-studio-dashboard");
 
         add(new PageHeader("edyra.studio.dashboard.title", "edyra.studio.dashboard.subtitle"));
+        add(new DashboardShortcutsBar(I18n.t("edyra.studio.dashboard.quick.actions"), List.of(
+                new DashboardShortcutsBar.Shortcut(VaadinIcon.CLOCK,
+                        I18n.t("edyra.studio.nav.timetables"), () -> UI.getCurrent().navigate("edyra-studio/timetable")),
+                new DashboardShortcutsBar.Shortcut(VaadinIcon.USERS,
+                        I18n.t("edyra.studio.nav.classes"), () -> UI.getCurrent().navigate("edyra-studio/classes")),
+                new DashboardShortcutsBar.Shortcut(VaadinIcon.CALENDAR,
+                        I18n.t("edyra.studio.nav.calendar"), () -> UI.getCurrent().navigate("edyra-studio/calendar")),
+                new DashboardShortcutsBar.Shortcut(VaadinIcon.BOOK,
+                        I18n.t("edyra.studio.nav.lesson-diary"),
+                        () -> UI.getCurrent().navigate("edyra-studio/lesson-diary")))));
         add(new TeacherContextPanel(teacherContextHolder));
         add(new TeacherDashboardSection(teacherContextHolder, teacherScheduleService));
     }

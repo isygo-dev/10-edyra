@@ -4,7 +4,8 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.combobox.MultiSelectComboBox;
-import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
+import com.vaadin.flow.component.html.Span;
+import eu.isygoit.ui.common.dialog.BaseActionDialog;
 import eu.isygoit.api.AnnexServiceApi;
 import eu.isygoit.dto.data.AnnexDto;
 import eu.isygoit.enums.IEnumLanguage;
@@ -238,20 +239,30 @@ public final class AnnexPickers {
                                       String tableCode,
                                       AnnexServiceApi annexService,
                                       IEnumLanguage.Types language) {
-        ConfirmDialog dialog = new ConfirmDialog();
-        dialog.setHeader(I18n.t("annex.picker.add.title"));
-        dialog.setText(I18n.t("annex.picker.add.message", value));
-        dialog.setConfirmText(I18n.t("annex.picker.add.confirm"));
-        dialog.setCancelable(true);
-        dialog.setCancelText(I18n.t("annex.picker.add.cancel"));
+        boolean[] confirmed = {false};
+        BaseActionDialog dialog = new BaseActionDialog(I18n.t("annex.picker.add.title")) {
+            {
+                setOkButtonText(I18n.t("annex.picker.add.confirm"));
+                setCancelButtonText(I18n.t("annex.picker.add.cancel"));
+                addContent(new Span(I18n.t("annex.picker.add.message", value)));
+            }
 
-        dialog.addConfirmListener(e -> {
-            List<String> extended = new ArrayList<>(current);
-            extended.add(value);
-            addAndSelect.accept(extended, value);
-            persist(annexService, tableCode, value, language);
+            @Override
+            protected boolean onOk() {
+                confirmed[0] = true;
+                List<String> extended = new ArrayList<>(current);
+                extended.add(value);
+                addAndSelect.accept(extended, value);
+                persist(annexService, tableCode, value, language);
+                return true;
+            }
+        };
+        // Cancel, Esc and outside click all discard what the user typed.
+        dialog.addOpenedChangeListener(e -> {
+            if (!e.isOpened() && !confirmed[0]) {
+                restore.run();
+            }
         });
-        dialog.addCancelListener(e -> restore.run());
         dialog.open();
     }
 

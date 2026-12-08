@@ -115,8 +115,15 @@ public class StudentService
         if (normalized.isEmpty()) {
             return List.of();
         }
-        return repository().findActiveLookupByClasses(tenant, normalized,
-                        eu.isygoit.enums.IEnumStudentStatus.Types.ENROLLED).stream()
+        // Two sources: classes picked on the student record, and live class assignments of enrolments.
+        List<eu.isygoit.repository.StudentLookupView> views = new java.util.ArrayList<>(
+                repository().findActiveLookupByClasses(tenant, normalized,
+                        eu.isygoit.enums.IEnumStudentStatus.Types.ENROLLED));
+        views.addAll(repository().findActiveLookupByAssignments(tenant, normalized,
+                eu.isygoit.enums.IEnumStudentStatus.Types.ENROLLED));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        return views.stream()
+                .filter(view -> seen.add((view.getCode() + "|" + view.getClassCode()).toLowerCase(java.util.Locale.ROOT)))
                 .map(view -> eu.isygoit.dto.data.StudentLookupDto.builder()
                         .code(view.getCode())
                         .firstName(view.getFirstName())

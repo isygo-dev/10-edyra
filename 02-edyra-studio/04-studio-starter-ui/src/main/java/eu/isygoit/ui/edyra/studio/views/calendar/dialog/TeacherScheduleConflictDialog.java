@@ -7,7 +7,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dialog.Dialog;
+import eu.isygoit.ui.common.dialog.NoActionDialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -31,7 +31,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Slf4j
-public class TeacherScheduleConflictDialog extends Dialog {
+public class TeacherScheduleConflictDialog extends NoActionDialog {
 
     private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -55,8 +55,8 @@ public class TeacherScheduleConflictDialog extends Dialog {
     private final Div results = new Div();
 
     public TeacherScheduleConflictDialog(TeacherScheduleServiceApi scheduleService) {
+        super(I18n.t("edyra.studio.calendar.conflicts.title"));
         this.scheduleService = scheduleService;
-        setHeaderTitle(I18n.t("edyra.studio.calendar.conflicts.title"));
         setWidth("min(48rem, calc(100vw - 2rem))");
 
         category.setItems(IEnumEventCategory.Types.values());

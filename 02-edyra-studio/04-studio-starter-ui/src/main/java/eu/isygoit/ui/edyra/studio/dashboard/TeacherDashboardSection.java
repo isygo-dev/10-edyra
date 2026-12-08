@@ -67,6 +67,9 @@ public class TeacherDashboardSection extends FlexLayout {
         }
         if (!built) {
             built = true;
+            TeacherKpiRow kpis = new TeacherKpiRow(scheduleService);
+            kpis.getElement().getStyle().set("flex", "1 1 100%");
+            add(kpis);
             addCard(new TodayLessonsCard(scheduleService));
             addCard(new UpcomingEventsCard(scheduleService));
         }

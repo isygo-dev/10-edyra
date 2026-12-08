@@ -38,6 +38,8 @@ import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextResult;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
 import eu.isygoit.ui.edyra.studio.views.calendar.dialog.TeacherScheduleConflictDialog;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDetailPanel;
+import eu.isygoit.ui.edyra.studio.views.common.StudioNavBar;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -72,13 +74,10 @@ public class TeacherCalendarView extends VerticalLayout implements HasDynamicTit
     private final TeacherContextHolder contextHolder;
     private final AtomicLong requestSequence = new AtomicLong();
     private final DatePicker datePicker = new DatePicker();
-    private final Button previousButton = new Button(VaadinIcon.CHEVRON_LEFT.create());
-    private final Button nextButton = new Button(VaadinIcon.CHEVRON_RIGHT.create());
-    private final Button todayButton = new Button();
     private final Button conflictCheckButton = new Button();
     private final Button retryButton = new Button();
     private final ComboBox<String> categoryFilter = new ComboBox<>();
-    private final Span monthLabel = new Span();
+    private StudioNavBar navBar;
     private final Span updatedLabel = new Span();
     private final Span selectedDayLabel = new Span();
     private final Div stateHost = new Div();
@@ -98,7 +97,7 @@ public class TeacherCalendarView extends VerticalLayout implements HasDynamicTit
         setSizeFull();
         setPadding(false);
         setSpacing(true);
-        addClassName("edyra-studio-calendar");
+        addClassNames("edyra-studio-calendar", "calendar-page");
 
         monthGrid = new MonthlyTableGrid<>(buildMonthGridConfig());
         monthGrid.addClassName("studio-calendar__month-grid");
@@ -107,68 +106,41 @@ public class TeacherCalendarView extends VerticalLayout implements HasDynamicTit
         header.addClassName("studio-calendar__page-header");
         retryButton.addClickListener(event -> loadSelectedMonth());
         configureAgendaPanel();
-        add(header, new TeacherContextPanel(contextHolder), buildToolbar(), buildStateHost());
+        buildToolbar();
+        add(header, new TeacherContextPanel(contextHolder), navBar, buildStateHost());
         updateMonthLabel();
     }
 
-    private HorizontalLayout buildToolbar() {
-        previousButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        previousButton.getElement().setAttribute("aria-label", I18n.t("edyra.studio.calendar.previous"));
-        previousButton.addClickListener(event -> moveMonth(-1));
-
-        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextButton.getElement().setAttribute("aria-label", I18n.t("edyra.studio.calendar.next"));
-        nextButton.addClickListener(event -> moveMonth(1));
-
-        todayButton.setText(I18n.t("edyra.studio.calendar.today"));
-        todayButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        todayButton.addClickListener(event -> selectDate(LocalDate.now()));
-
+    private void buildToolbar() {
         conflictCheckButton.setText(I18n.t("edyra.studio.calendar.conflicts.open"));
         conflictCheckButton.setIcon(VaadinIcon.CHECK_CIRCLE.create());
         conflictCheckButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         conflictCheckButton.addClickListener(event ->
                 new TeacherScheduleConflictDialog(scheduleService).open());
 
-        datePicker.setLabel(I18n.t("edyra.studio.calendar.select-date"));
         datePicker.setValue(selectedDate);
-        datePicker.setClearButtonVisible(false);
         datePicker.addValueChangeListener(event -> {
             if (!changingDate && event.getValue() != null) {
                 selectDate(event.getValue());
             }
         });
 
-        categoryFilter.setLabel(I18n.t("edyra.studio.calendar.filter"));
+        categoryFilter.setPlaceholder(I18n.t("edyra.studio.calendar.filter"));
+        categoryFilter.getElement().setAttribute("aria-label", I18n.t("edyra.studio.calendar.filter"));
         categoryFilter.setItems(categoryOptions());
         categoryFilter.setItemLabelGenerator(this::categoryFilterLabel);
         categoryFilter.setValue(ALL_CATEGORIES);
         categoryFilter.setClearButtonVisible(false);
+        categoryFilter.addClassName("calendar-nav__picker");
         categoryFilter.addValueChangeListener(event -> renderCalendar());
 
-        monthLabel.addClassName("studio-calendar__month-label");
-        HorizontalLayout navigation = new HorizontalLayout(previousButton, monthLabel, nextButton, todayButton);
-        navigation.setAlignItems(Alignment.CENTER);
-        navigation.setPadding(false);
-        navigation.setSpacing(false);
-        navigation.addClassName("studio-calendar__navigation");
-
-        HorizontalLayout controls = new HorizontalLayout(datePicker, categoryFilter);
-        controls.setAlignItems(Alignment.END);
-        controls.setPadding(false);
-        controls.setSpacing(true);
-
-        HorizontalLayout toolbar = new HorizontalLayout(navigation, controls, conflictCheckButton);
-        toolbar.setWidthFull();
-        toolbar.setAlignItems(Alignment.END);
-        toolbar.getStyle().set("flex-wrap", "wrap");
-        toolbar.setPadding(false);
-        toolbar.addClassName("studio-calendar__toolbar");
-        return toolbar;
+        navBar = new StudioNavBar(I18n.t("edyra.studio.calendar.previous"), I18n.t("edyra.studio.calendar.next"),
+                () -> moveMonth(-1), () -> moveMonth(1), () -> selectDate(LocalDate.now()),
+                datePicker, categoryFilter, conflictCheckButton);
     }
 
     private Div buildStateHost() {
-        stateHost.addClassName("studio-calendar__state-host");
+        stateHost.addClassNames("studio-calendar__state-host", "calendar-grid-panel");
         return stateHost;
     }
 
@@ -404,44 +376,20 @@ public class TeacherCalendarView extends VerticalLayout implements HasDynamicTit
         renderCalendar();
 
         TeacherEventDto event = slot.event();
-        Dialog dialog = new Dialog();
-        dialog.setHeaderTitle(Objects.toString(event.getTitle(), I18n.t("edyra.studio.calendar.event")));
-        dialog.setWidth("min(32rem, calc(100vw - 2rem))");
-
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(false);
-        content.setSpacing(true);
-        content.add(detailRow(I18n.t("edyra.studio.calendar.category"), categoryLabel(event.getCategory())));
-        content.add(detailRow(I18n.t("edyra.studio.calendar.date"), eventDateLabel(event)));
-        content.add(detailRow(I18n.t("edyra.studio.calendar.time"), eventTimeLabel(event)));
-        if (StringUtils.hasText(event.getLocation())) {
-            content.add(detailRow(I18n.t("edyra.studio.calendar.location"), event.getLocation()));
-        }
-        if (StringUtils.hasText(event.getClassCode())) {
-            content.add(detailRow(I18n.t("edyra.studio.calendar.class"), event.getClassCode()));
-        }
-        if (StringUtils.hasText(event.getRoomCode())) {
-            content.add(detailRow(I18n.t("edyra.studio.calendar.room"), event.getRoomCode()));
-        }
+        String title = Objects.toString(event.getTitle(), I18n.t("edyra.studio.calendar.event"));
+        StudioDetailPanel.Builder dialog = StudioDetailPanel.builder(I18n.t("edyra.studio.calendar.event"))
+                .headline(title, eventDateLabel(event) + " · " + eventTimeLabel(event))
+                .badge(categoryLabel(event.getCategory()), "primary");
         if (event.isRecurring()) {
-            content.add(detailRow(I18n.t("edyra.studio.calendar.recurrence"),
-                    I18n.t("edyra.studio.calendar.recurring")));
+            dialog.badge(I18n.t("edyra.studio.calendar.recurring"), "contrast");
         }
-        Button close = new Button(I18n.t("edyra.studio.calendar.close"), click -> dialog.close());
-        close.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        content.add(close);
-        dialog.add(content);
-        dialog.open();
-    }
-
-    private static HorizontalLayout detailRow(String label, String value) {
-        Span key = new Span(label);
-        key.addClassName("studio-calendar__detail-label");
-        Span text = new Span(value == null ? "" : value);
-        HorizontalLayout row = new HorizontalLayout(key, text);
-        row.setWidthFull();
-        row.setAlignItems(Alignment.BASELINE);
-        return row;
+        dialog.field(VaadinIcon.FOLDER, I18n.t("edyra.studio.calendar.category"), categoryLabel(event.getCategory()))
+                .field(VaadinIcon.CALENDAR, I18n.t("edyra.studio.calendar.date"), eventDateLabel(event))
+                .field(VaadinIcon.CLOCK, I18n.t("edyra.studio.calendar.time"), eventTimeLabel(event))
+                .field(VaadinIcon.MAP_MARKER, I18n.t("edyra.studio.calendar.location"), event.getLocation())
+                .field(VaadinIcon.BOOK, I18n.t("edyra.studio.calendar.class"), event.getClassCode())
+                .field(VaadinIcon.HOME, I18n.t("edyra.studio.calendar.room"), event.getRoomCode());
+        dialog.build().open();
     }
 
     private void moveMonth(int offset) {
@@ -475,7 +423,7 @@ public class TeacherCalendarView extends VerticalLayout implements HasDynamicTit
 
     private void updateMonthLabel() {
         Locale locale = UI.getCurrent() == null ? Locale.getDefault() : UI.getCurrent().getLocale();
-        monthLabel.setText(YearMonth.from(selectedDate).atDay(1)
+        navBar.setTitle(YearMonth.from(selectedDate).atDay(1)
                 .format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)));
     }
 

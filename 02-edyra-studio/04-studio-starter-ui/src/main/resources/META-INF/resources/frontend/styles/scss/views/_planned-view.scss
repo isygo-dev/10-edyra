@@ -1,0 +1,255 @@
+// Placeholder page for menu entries whose screen is not built yet (StudioPlannedView).
+// Lumo tokens only: light/dark and the module accent apply automatically.
+
+.studio-planned {
+  align-items: flex-start;
+
+  &__card {
+    display: flex;
+    gap: var(--lumo-space-xl);
+    width: 100%;
+    max-width: 880px;
+    padding: var(--lumo-space-xl);
+    background: var(--lumo-base-color);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-radius: var(--lumo-border-radius-l);
+    box-shadow: var(--lumo-box-shadow-xs);
+  }
+
+  &__tile {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: var(--lumo-border-radius-l);
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+
+    vaadin-icon {
+      width: 32px;
+      height: 32px;
+    }
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-m);
+    min-width: 0;
+  }
+
+  &__status {
+    align-self: flex-start;
+    padding: 2px var(--lumo-space-m);
+    border-radius: 999px;
+    font-size: var(--lumo-font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--wams-warning-color);
+    background: var(--wams-warning-bg);
+  }
+
+  &__heading {
+    margin: 0;
+    font-size: var(--lumo-font-size-l);
+    color: var(--lumo-body-text-color);
+  }
+
+  &__scope {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+  }
+
+  &__line {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--lumo-space-s);
+    color: var(--lumo-body-text-color);
+    line-height: 1.5;
+  }
+
+  &__check {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    color: var(--lumo-primary-color);
+  }
+
+  &__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-l);
+    padding-top: var(--lumo-space-m);
+    border-top: 1px solid var(--lumo-contrast-10pct);
+  }
+
+  &__fact {
+    display: flex;
+    align-items: center;
+    gap: var(--lumo-space-s);
+  }
+
+  &__fact-icon {
+    width: 18px;
+    height: 18px;
+    color: var(--lumo-secondary-text-color);
+  }
+
+  &__fact-label {
+    display: block;
+    font-size: var(--lumo-font-size-xs);
+    color: var(--lumo-secondary-text-color);
+  }
+
+  &__fact-value {
+    display: block;
+    font-size: var(--lumo-font-size-s);
+    font-weight: 600;
+    color: var(--lumo-body-text-color);
+  }
+
+  &__note {
+    margin: 0;
+    font-size: var(--lumo-font-size-xs);
+    color: var(--lumo-secondary-text-color);
+  }
+}
+
+@media (max-width: 600px) {
+  .studio-planned__card {
+    flex-direction: column;
+    padding: var(--lumo-space-l);
+  }
+}
+
+// ── Details dialog (lesson / event): headline strip, badges, quick actions ───────────────────────────────────────
+.studio-detail-panel {
+  &__hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+    padding: var(--lumo-space-m) var(--lumo-space-l);
+    border-inline-start: 4px solid var(--lumo-primary-color);
+    border-radius: var(--lumo-border-radius-m);
+    background: linear-gradient(135deg, var(--lumo-primary-color-10pct) 0%, var(--lumo-base-color) 80%);
+  }
+
+  &__headline {
+    font-size: var(--lumo-font-size-xl);
+    font-weight: 700;
+    color: var(--lumo-header-text-color);
+  }
+
+  &__subline {
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+  }
+
+  &__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-xs);
+    margin-block-start: var(--lumo-space-xs);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lumo-space-s);
+  }
+}
+
+// ── Lesson plan step builder ─────────────────────────────────────────────────────────────────────────────────────
+.studio-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+
+  &__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--lumo-space-m);
+  }
+
+  &__heading {
+    font-weight: 600;
+    color: var(--lumo-header-text-color);
+  }
+
+  &__total {
+    font-size: var(--lumo-font-size-s);
+    font-variant-numeric: tabular-nums;
+    color: var(--lumo-secondary-text-color);
+
+    &--over {
+      color: var(--wams-warning-color);
+      font-weight: 600;
+    }
+  }
+
+  &__empty {
+    padding: var(--lumo-space-m);
+    border: 1px dashed var(--lumo-contrast-20pct);
+    border-radius: var(--lumo-border-radius-m);
+    color: var(--lumo-secondary-text-color);
+    font-size: var(--lumo-font-size-s);
+    text-align: center;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-s);
+  }
+
+  &__row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+    padding: var(--lumo-space-s) var(--lumo-space-m);
+    border: 1px solid var(--lumo-contrast-10pct);
+    border-inline-start: 3px solid var(--lumo-primary-color);
+    border-radius: var(--lumo-border-radius-m);
+    background: var(--lumo-base-color);
+  }
+
+  &__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--lumo-space-xs);
+  }
+
+  &__number {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--lumo-primary-color-10pct);
+    color: var(--lumo-primary-text-color);
+    font-size: var(--lumo-font-size-s);
+    font-weight: 700;
+  }
+
+  &__title {
+    flex: 1 1 12rem;
+    min-width: 8rem;
+  }
+
+  &__type {
+    flex: 0 1 11rem;
+  }
+
+  &__minutes {
+    flex: 0 0 5.5rem;
+  }
+}

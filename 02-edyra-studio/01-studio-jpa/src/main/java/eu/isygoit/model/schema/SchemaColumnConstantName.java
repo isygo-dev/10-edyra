@@ -747,4 +747,35 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_COORDINATOR_PHONE = "COORDINATOR_PHONE";
     String C_VISIT_DATE = "VISIT_DATE";
     String C_ALLERGY = "ALLERGY";
+
+    // ── Teacher activity: lesson plans, lesson diary, homework ───────────────────────────────────────────────────
+    String C_SUBJECT_NAME = "SUBJECT_NAME";
+    String C_LEVEL_CODE = "LEVEL_CODE";
+    String C_OBJECTIVES = "OBJECTIVES";
+    String C_SEQUENCE_TEXT = "SEQUENCE_TEXT";
+    String C_MATERIALS = "MATERIALS";
+    String C_DIFFERENTIATION = "DIFFERENTIATION";
+    String C_DURATION_MINUTES = "DURATION_MINUTES";
+    String C_SOURCE_PLAN_ID = "SOURCE_PLAN_ID";
+    String C_ENTITY_VERSION = "ENTITY_VERSION";
+    String C_PLAN_ID = "PLAN_ID";
+    String C_STEP_TITLE = "STEP_TITLE";
+    String C_MINUTES = "MINUTES";
+    String C_STEP_DESCRIPTION = "STEP_DESCRIPTION";
+    String C_CLASS_NAME = "CLASS_NAME";
+    String C_PLAN_TITLE = "PLAN_TITLE";
+    String C_CONTENT_COVERED = "CONTENT_COVERED";
+    String C_OBJECTIVES_REACHED = "OBJECTIVES_REACHED";
+    String C_ADAPTATIONS = "ADAPTATIONS";
+    String C_RESOURCES = "RESOURCES";
+    String C_REMARKS = "REMARKS";
+    String C_REVISION = "REVISION";
+    String C_PUBLISHED_AT = "PUBLISHED_AT";
+    String C_LAST_EDITED_AT = "LAST_EDITED_AT";
+    String C_WITHDRAWAL_REASON = "WITHDRAWAL_REASON";
+    String C_INSTRUCTIONS = "INSTRUCTIONS";
+    String C_ASSIGNED_DATE = "ASSIGNED_DATE";
+    String C_ESTIMATED_MINUTES = "ESTIMATED_MINUTES";
+    String C_DELIVERY_ID = "DELIVERY_ID";
+    String C_PREVIOUS_DUE_DATE = "PREVIOUS_DUE_DATE";
 }

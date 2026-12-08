@@ -3,7 +3,8 @@ package eu.isygoit.ui.edyra.studio.views.timetable;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dialog.Dialog;
+import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.common.dialog.NoActionDialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Span;
@@ -33,7 +34,7 @@ import java.util.List;
 import java.util.Objects;
 
 @Slf4j
-final class TeacherAttendanceTrendDialog extends Dialog {
+public final class TeacherAttendanceTrendDialog extends NoActionDialog {
 
     private final TeacherAttendanceServiceApi attendanceService;
     private final String classCode;
@@ -48,8 +49,9 @@ final class TeacherAttendanceTrendDialog extends Dialog {
     private final Anchor export = new Anchor();
     private TeacherAttendanceTrendDto current;
 
-    TeacherAttendanceTrendDialog(TeacherAttendanceServiceApi attendanceService, String classCode,
+    public TeacherAttendanceTrendDialog(TeacherAttendanceServiceApi attendanceService, String classCode,
                                  String className, LocalDate selectedDate) {
+        super(I18n.t("edyra.studio.attendance.trends.title", Objects.toString(className, classCode)));
         this.attendanceService = attendanceService;
         this.classCode = classCode;
         this.className = className;
@@ -58,11 +60,9 @@ final class TeacherAttendanceTrendDialog extends Dialog {
         from.setValue(end.minusDays(29));
         to.setLabel(I18n.t("edyra.studio.attendance.trends.to"));
         to.setValue(end);
-        setHeaderTitle(I18n.t("edyra.studio.attendance.trends.title", Objects.toString(className, classCode)));
         setWidth("min(76rem, calc(100vw - 2rem))");
 
         Button search = new Button(I18n.t("edyra.studio.attendance.trends.search"), event -> load());
-        Button close = new Button(I18n.t("edyra.studio.attendance.cancel"), event -> close());
         Button exportButton = new Button(I18n.t("edyra.studio.attendance.trends.export"));
         exportButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         export.add(exportButton);
@@ -116,8 +116,7 @@ final class TeacherAttendanceTrendDialog extends Dialog {
                 new Span(I18n.t("edyra.studio.attendance.trends.separate-statuses")),
                 section(I18n.t("edyra.studio.attendance.trends.by-student"), students),
                 section(I18n.t("edyra.studio.attendance.trends.by-subject"), subjects),
-                section(I18n.t("edyra.studio.attendance.trends.repeated-alerts"), thresholdNote, alerts),
-                new HorizontalLayout(close));
+                section(I18n.t("edyra.studio.attendance.trends.repeated-alerts"), thresholdNote, alerts));
         content.setPadding(false);
         content.setSpacing(true);
         add(content);
@@ -187,47 +186,57 @@ final class TeacherAttendanceTrendDialog extends Dialog {
     }
 
     private void openReferral(RepeatedAttendanceAlertDto alert) {
-        TextField responsible = new TextField(I18n.t("edyra.studio.attendance.trends.responsible"));
-        responsible.setRequired(true);
-        DatePicker dueDate = new DatePicker(I18n.t("edyra.studio.attendance.trends.due-date"));
-        dueDate.setValue(LocalDate.now().plusDays(7));
-        Dialog referral = new Dialog();
-        referral.setHeaderTitle(I18n.t("edyra.studio.attendance.trends.refer-title",
-                alert.getStudentCode()));
-        Button cancel = new Button(I18n.t("edyra.studio.attendance.cancel"), event -> referral.close());
-        Button submit = new Button(I18n.t("edyra.studio.attendance.trends.refer"),
-                event -> submitReferral(alert, responsible, dueDate, referral));
-        submit.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        referral.add(new VerticalLayout(responsible, dueDate, new HorizontalLayout(cancel, submit)));
-        referral.open();
+        new ReferralDialog(alert).open();
     }
 
-    private void submitReferral(RepeatedAttendanceAlertDto alert, TextField responsible,
-                               DatePicker dueDate, Dialog referral) {
-        if (!StringUtils.hasText(responsible.getValue()) || dueDate.getValue() == null) {
-            notify(I18n.t("edyra.studio.attendance.trends.referral-fields-required"), true);
-            return;
+    /**
+     * Refers a repeated absence / lateness pattern to a responsible person.
+     */
+    private final class ReferralDialog extends BaseActionDialog {
+
+        private final RepeatedAttendanceAlertDto alert;
+        private final TextField responsible = new TextField(I18n.t("edyra.studio.attendance.trends.responsible"));
+        private final DatePicker dueDate = new DatePicker(I18n.t("edyra.studio.attendance.trends.due-date"));
+
+        private ReferralDialog(RepeatedAttendanceAlertDto alert) {
+            super(I18n.t("edyra.studio.attendance.trends.refer-title", alert.getStudentCode()));
+            this.alert = alert;
+            setOkButtonText(I18n.t("edyra.studio.attendance.trends.refer"));
+            responsible.setRequired(true);
+            responsible.setWidthFull();
+            dueDate.setValue(LocalDate.now().plusDays(7));
+            dueDate.setWidthFull();
+            addContent(responsible, dueDate);
         }
-        try {
-            TeacherAttendanceFollowUpCreateDto request = TeacherAttendanceFollowUpCreateDto.builder()
-                    .studentCode(alert.getStudentCode())
-                    .attendanceStatus(alert.getAttendanceStatus())
-                    .periodStart(from.getValue())
-                    .periodEnd(to.getValue())
-                    .responsible(responsible.getValue())
-                    .dueDate(dueDate.getValue())
-                    .build();
-            ResponseEntity<?> response = attendanceService.createMyClassAttendanceFollowUp(classCode, request);
-            if (response == null || !response.getStatusCode().is2xxSuccessful()) {
-                notify(I18n.t("edyra.studio.attendance.trends.referral-failed"), true);
-                return;
+
+        @Override
+        protected boolean onOk() {
+            if (!StringUtils.hasText(responsible.getValue()) || dueDate.getValue() == null) {
+                append(I18n.t("edyra.studio.attendance.trends.referral-fields-required"));
+                return false;
             }
-            referral.close();
-            notify(I18n.t("edyra.studio.attendance.trends.referral-created"), false);
-        } catch (RuntimeException exception) {
-            log.error("Unable to refer repeated attendance for student {} in class {}",
-                    alert.getStudentCode(), classCode, exception);
-            notify(I18n.t("edyra.studio.attendance.trends.referral-failed"), true);
+            try {
+                TeacherAttendanceFollowUpCreateDto request = TeacherAttendanceFollowUpCreateDto.builder()
+                        .studentCode(alert.getStudentCode())
+                        .attendanceStatus(alert.getAttendanceStatus())
+                        .periodStart(from.getValue())
+                        .periodEnd(to.getValue())
+                        .responsible(responsible.getValue())
+                        .dueDate(dueDate.getValue())
+                        .build();
+                ResponseEntity<?> response = attendanceService.createMyClassAttendanceFollowUp(classCode, request);
+                if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+                    append(I18n.t("edyra.studio.attendance.trends.referral-failed"));
+                    return false;
+                }
+                append(I18n.t("edyra.studio.attendance.trends.referral-created"));
+                return true;
+            } catch (RuntimeException exception) {
+                log.error("Unable to refer repeated attendance for student {} in class {}",
+                        alert.getStudentCode(), classCode, exception);
+                append(I18n.t("edyra.studio.attendance.trends.referral-failed"));
+                return false;
+            }
         }
     }
 

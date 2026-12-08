@@ -7,7 +7,8 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dialog.Dialog;
+import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.common.dialog.NoActionDialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -17,6 +18,10 @@ import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import com.vaadin.flow.component.tabs.Tab;
+import com.vaadin.flow.component.tabs.Tabs;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDetailPanel;
+import eu.isygoit.ui.edyra.studio.views.common.StudioNavBar;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.HasDynamicTitle;
@@ -90,13 +95,12 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
     private final TeacherContextHolder contextHolder;
     private final AtomicLong requestSequence = new AtomicLong();
     private final DatePicker datePicker = new DatePicker();
-    private final Button previousButton = new Button(VaadinIcon.CHEVRON_LEFT.create());
-    private final Button nextButton = new Button(VaadinIcon.CHEVRON_RIGHT.create());
-    private final Button dayButton = new Button();
-    private final Button weekButton = new Button();
+    private final Tab dayTab = new Tab();
+    private final Tab weekTab = new Tab();
+    private final Tabs modeTabs = new Tabs(dayTab, weekTab);
     private final Button printButton = new Button();
     private final Button retryButton = new Button();
-    private final Span rangeLabel = new Span();
+    private StudioNavBar navBar;
     private final Span updatedLabel = new Span();
     private final Div pendingNotice = new Div();
     private final Div stateHost = new Div();
@@ -124,7 +128,7 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
         setSizeFull();
         setPadding(false);
         setSpacing(true);
-        addClassName("edyra-studio-timetable");
+        addClassNames("edyra-studio-timetable", "calendar-page");
 
         weekGrid = new WeeklyTableGrid<>(buildWeekGridConfig());
         weekGrid.addClassName("studio-timetable__week-grid");
@@ -133,23 +137,14 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
         PageHeader header = new PageHeader("edyra.studio.timetable.title", "edyra.studio.timetable.subtitle");
         header.addClassName("studio-timetable__page-header");
         retryButton.addClickListener(event -> loadSelectedPeriod());
-        add(header, new TeacherContextPanel(contextHolder), buildToolbar(), buildStateHost());
+        buildToolbar();
+        add(header, new TeacherContextPanel(contextHolder), navBar, modeTabs, buildStateHost());
         updateModeButtons();
         updateRangeLabel();
     }
 
-    private HorizontalLayout buildToolbar() {
-        previousButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        previousButton.getElement().setAttribute("aria-label", I18n.t("edyra.studio.timetable.previous"));
-        previousButton.addClickListener(event -> movePeriod(-1));
-
-        nextButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-        nextButton.getElement().setAttribute("aria-label", I18n.t("edyra.studio.timetable.next"));
-        nextButton.addClickListener(event -> movePeriod(1));
-
-        datePicker.setLabel(I18n.t("edyra.studio.timetable.date"));
+    private void buildToolbar() {
         datePicker.setValue(selectedDate);
-        datePicker.setClearButtonVisible(false);
         datePicker.addValueChangeListener(event -> {
             if (!changingDate && event.getValue() != null) {
                 selectedDate = event.getValue();
@@ -158,45 +153,35 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
             }
         });
 
-        dayButton.setText(I18n.t("edyra.studio.timetable.day"));
-        dayButton.addClickListener(event -> setMode(Mode.DAY));
-        weekButton.setText(I18n.t("edyra.studio.timetable.week"));
-        weekButton.addClickListener(event -> setMode(Mode.WEEK));
-
         printButton.setText(I18n.t("edyra.studio.timetable.print"));
         printButton.setIcon(VaadinIcon.PRINT.create());
         printButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         printButton.addClassName("studio-timetable__print");
         printButton.addClickListener(event -> UI.getCurrent().getPage().executeJs("window.print()"));
 
-        rangeLabel.addClassName("studio-timetable__range");
         updatedLabel.addClassName("studio-timetable__updated");
         pendingNotice.setText(I18n.t("edyra.studio.timetable.pending"));
         pendingNotice.addClassName("studio-timetable__pending");
         pendingNotice.getElement().setAttribute("role", "status");
 
-        HorizontalLayout modes = new HorizontalLayout(dayButton, weekButton);
-        modes.setPadding(false);
-        modes.setSpacing(false);
-        modes.addClassName("studio-timetable__modes");
+        navBar = new StudioNavBar(I18n.t("edyra.studio.timetable.previous"), I18n.t("edyra.studio.timetable.next"),
+                () -> movePeriod(-1), () -> movePeriod(1), this::goToToday, datePicker, printButton);
 
-        HorizontalLayout navigation = new HorizontalLayout(previousButton, datePicker, nextButton);
-        navigation.setAlignItems(Alignment.END);
-        navigation.setPadding(false);
-        navigation.setSpacing(false);
-        navigation.addClassName("studio-timetable__navigation");
+        dayTab.setLabel(I18n.t("edyra.studio.timetable.day"));
+        weekTab.setLabel(I18n.t("edyra.studio.timetable.week"));
+        modeTabs.addSelectedChangeListener(event ->
+                setMode(event.getSelectedTab() == weekTab ? Mode.WEEK : Mode.DAY));
+    }
 
-        HorizontalLayout toolbar = new HorizontalLayout(navigation, rangeLabel, modes, printButton);
-        toolbar.setWidthFull();
-        toolbar.setAlignItems(Alignment.END);
-        toolbar.getStyle().set("flex-wrap", "wrap");
-        toolbar.setPadding(false);
-        toolbar.addClassName("studio-timetable__toolbar");
-        return toolbar;
+    private void goToToday() {
+        selectedDate = mode == Mode.DAY ? LocalDate.now() : monday(LocalDate.now());
+        setPickerValue(selectedDate);
+        updateRangeLabel();
+        loadSelectedPeriod();
     }
 
     private Div buildStateHost() {
-        stateHost.addClassName("studio-timetable__state-host");
+        stateHost.addClassNames("studio-timetable__state-host", "calendar-grid-panel");
         return stateHost;
     }
 
@@ -327,8 +312,7 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
     }
 
     private void updateModeButtons() {
-        dayButton.setThemeName(mode == Mode.DAY ? "primary" : "tertiary");
-        weekButton.setThemeName(mode == Mode.WEEK ? "primary" : "tertiary");
+        modeTabs.setSelectedTab(mode == Mode.DAY ? dayTab : weekTab);
         printButton.setVisible(mode == Mode.WEEK);
     }
 
@@ -349,10 +333,10 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
 
     private void updateRangeLabel() {
         if (mode == Mode.DAY) {
-            rangeLabel.setText(LocaleAwareDateFormat.format(selectedDate));
+            navBar.setTitle(LocaleAwareDateFormat.format(selectedDate));
         } else {
             LocalDate from = monday(selectedDate);
-            rangeLabel.setText(LocaleAwareDateFormat.format(from) + " – "
+            navBar.setTitle(LocaleAwareDateFormat.format(from) + " – "
                     + LocaleAwareDateFormat.format(from.plusDays(6)));
         }
     }
@@ -521,9 +505,10 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
 
     private Div agendaItem(TeacherAgendaSlot slot) {
         Div item = new Div();
-        item.addClassName(slot.isBreak()
-                ? "studio-timetable__agenda-item studio-timetable__agenda-item--break"
-                : "studio-timetable__agenda-item");
+        item.addClassName("studio-timetable__agenda-item");
+        if (slot.isBreak()) {
+            item.addClassName("studio-timetable__agenda-item--break");
+        }
         if (!slot.isBreak()) {
             item.addClassName("studio-timetable__subject--" + Math.floorMod(
                     Objects.toString(slot.getSubjectCode(), "").hashCode(), 8));
@@ -571,67 +556,51 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
     }
 
     private void openDetails(TeacherAgendaSlot slot) {
-        Dialog panel = new Dialog();
-        panel.setHeaderTitle(slot.isBreak()
-                ? I18n.t("edyra.studio.timetable.break-details")
-                : I18n.t("edyra.studio.timetable.slot-details"));
-        panel.setWidth("min(32rem, calc(100vw - 2rem))");
+        String time = formatTime(slot.getStartTime()) + " – " + formatTime(slot.getEndTime());
+        StudioDetailPanel.Builder dialog = StudioDetailPanel.builder(slot.isBreak()
+                        ? I18n.t("edyra.studio.timetable.break-details")
+                        : I18n.t("edyra.studio.timetable.slot-details"))
+                .headline(slot.getTitle(), time + " · " + LocaleAwareDateFormat.format(slot.getDate()));
+        TeacherLessonDto lesson = slot.getLesson();
 
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(false);
-        content.setSpacing(true);
-        content.add(detailRow(I18n.t("edyra.studio.timetable.date"), LocaleAwareDateFormat.format(slot.getDate())));
-        content.add(detailRow(I18n.t("edyra.studio.timetable.time"),
-                formatTime(slot.getStartTime()) + " – " + formatTime(slot.getEndTime())));
-        content.add(detailRow(I18n.t("edyra.studio.timetable.subject"), slot.getTitle()));
-        if (StringUtils.hasText(slot.getDescription())) {
-            content.add(detailRow(I18n.t("edyra.studio.timetable.class-room"), slot.getDescription()));
+        dialog.field(VaadinIcon.CALENDAR, I18n.t("edyra.studio.timetable.date"),
+                LocaleAwareDateFormat.format(slot.getDate()));
+        dialog.field(VaadinIcon.CLOCK, I18n.t("edyra.studio.timetable.time"), time);
+        dialog.field(VaadinIcon.BOOK, I18n.t("edyra.studio.timetable.subject"), slot.getTitle());
+        dialog.field(VaadinIcon.USERS, I18n.t("edyra.studio.timetable.class-room"), slot.getDescription());
+        if (slot.isBreak()) {
+            dialog.build().open();
+            return;
         }
-        if (!slot.isBreak() && StringUtils.hasText(slot.getWeekPattern())
-                && !"DEFAULT".equalsIgnoreCase(slot.getWeekPattern())) {
-            content.add(detailRow(I18n.t("edyra.studio.timetable.week-pattern"),
-                    I18n.t("edyra.studio.timetable.pattern." + slot.getWeekPattern())));
+        if (StringUtils.hasText(slot.getWeekPattern()) && !"DEFAULT".equalsIgnoreCase(slot.getWeekPattern())) {
+            dialog.field(VaadinIcon.REFRESH, I18n.t("edyra.studio.timetable.week-pattern"),
+                    I18n.t("edyra.studio.timetable.pattern." + slot.getWeekPattern()));
         }
-        if (!slot.isBreak() && slot.getLesson().isChanged()) {
-            String previous = I18n.t("edyra.studio.timetable.previous-values",
-                    Objects.toString(slot.getLesson().getPreviousTeacher(), I18n.t("edyra.studio.timetable.unknown")),
-                    Objects.toString(slot.getLesson().getPreviousRoom(), I18n.t("edyra.studio.timetable.unknown")));
-            content.add(detailRow(I18n.t("edyra.studio.timetable.changed"), previous));
+        if (lesson.isChanged()) {
+            dialog.badge(I18n.t("edyra.studio.timetable.changed"), "error");
+            dialog.field(VaadinIcon.EXCHANGE, I18n.t("edyra.studio.timetable.changed"),
+                    I18n.t("edyra.studio.timetable.previous-values",
+                            Objects.toString(lesson.getPreviousTeacher(), I18n.t("edyra.studio.timetable.unknown")),
+                            Objects.toString(lesson.getPreviousRoom(), I18n.t("edyra.studio.timetable.unknown"))));
         }
-        if (!slot.isBreak()) {
-            Button attendance = new Button(I18n.t("edyra.studio.attendance.open"),
-                    event -> new TeacherAttendanceDialog(
-                            attendanceService, studentService, slot.getLesson(), slot.getDate()));
-            attendance.setIcon(VaadinIcon.CHECK_SQUARE.create());
-            content.add(attendance);
+        dialog.action(VaadinIcon.CHECK_SQUARE, I18n.t("edyra.studio.attendance.open"),
+                () -> new TeacherAttendanceDialog(attendanceService, studentService, lesson, slot.getDate()));
+        if (lesson.isCoverLesson()) {
+            dialog.badge(I18n.t("edyra.studio.timetable.cover-for", Objects.toString(
+                    lesson.getCoverForTeacher(), I18n.t("edyra.studio.timetable.unknown"))), "primary");
+            dialog.field(VaadinIcon.USER_CHECK, I18n.t("edyra.studio.timetable.cover-for-label"),
+                    Objects.toString(lesson.getCoverForTeacher(), I18n.t("edyra.studio.timetable.unknown")));
+            dialog.field(VaadinIcon.CLIPBOARD_TEXT, I18n.t("edyra.studio.timetable.cover-work-label"),
+                    lesson.getCoverWork());
+            dialog.action(VaadinIcon.USERS, I18n.t("edyra.studio.timetable.cover-roster"),
+                    () -> openCoverRoster(slot));
+            dialog.action(VaadinIcon.BOOK, I18n.t("edyra.studio.timetable.cover-plan"),
+                    () -> openCoverPlan(slot));
+        } else {
+            dialog.action(VaadinIcon.EDIT, I18n.t("edyra.studio.timetable.prepare-cover-plan"),
+                    () -> editCoverPlan(slot));
         }
-        if (!slot.isBreak() && slot.getLesson().isCoverLesson()) {
-            content.add(detailRow(I18n.t("edyra.studio.timetable.cover-for-label"),
-                    Objects.toString(slot.getLesson().getCoverForTeacher(),
-                            I18n.t("edyra.studio.timetable.unknown"))));
-            if (StringUtils.hasText(slot.getLesson().getCoverWork())) {
-                content.add(detailRow(I18n.t("edyra.studio.timetable.cover-work-label"),
-                        slot.getLesson().getCoverWork()));
-            }
-            Button roster = new Button(I18n.t("edyra.studio.timetable.cover-roster"),
-                    event -> openCoverRoster(slot));
-            roster.setIcon(VaadinIcon.USERS.create());
-            content.add(roster);
-            Button plan = new Button(I18n.t("edyra.studio.timetable.cover-plan"),
-                    event -> openCoverPlan(slot));
-            plan.setIcon(VaadinIcon.BOOK.create());
-            content.add(plan);
-        } else if (!slot.isBreak()) {
-            Button plan = new Button(I18n.t("edyra.studio.timetable.prepare-cover-plan"),
-                    event -> editCoverPlan(slot));
-            plan.setIcon(VaadinIcon.EDIT.create());
-            content.add(plan);
-        }
-        Button close = new Button(I18n.t("edyra.studio.timetable.close"), event -> panel.close());
-        close.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        content.add(close);
-        panel.add(content);
-        panel.open();
+        dialog.build().open();
     }
 
     private void openCoverRoster(TeacherAgendaSlot slot) {
@@ -651,8 +620,7 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
                     .setHeader(I18n.t("edyra.studio.timetable.student-code"));
             grid.setItems(roster.getStudents() == null ? List.of() : roster.getStudents());
             grid.setHeight("min(55vh, 30rem)");
-            Dialog dialog = new Dialog();
-            dialog.setHeaderTitle(I18n.t("edyra.studio.timetable.cover-roster"));
+            NoActionDialog dialog = new NoActionDialog(I18n.t("edyra.studio.timetable.cover-roster"));
             dialog.setWidth("min(42rem, calc(100vw - 2rem))");
             dialog.add(new Span(roster.getClassName()), grid);
             dialog.open();
@@ -675,8 +643,7 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
             if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
                 throw new IllegalStateException("Studio did not return the cover plan state");
             }
-            Dialog dialog = new Dialog();
-            dialog.setHeaderTitle(I18n.t("edyra.studio.timetable.cover-plan"));
+            NoActionDialog dialog = new NoActionDialog(I18n.t("edyra.studio.timetable.cover-plan"));
             dialog.setWidth("min(42rem, calc(100vw - 2rem))");
             TeacherCoverLessonPlanDto plan = response.getBody();
             if (!plan.isAvailable()) {
@@ -709,9 +676,6 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
                 throw new IllegalStateException("Studio did not return the lesson plan state");
             }
             TeacherCoverLessonPlanDto current = response.getBody();
-            Dialog dialog = new Dialog();
-            dialog.setHeaderTitle(I18n.t("edyra.studio.timetable.prepare-cover-plan"));
-            dialog.setWidth("min(42rem, calc(100vw - 2rem))");
             TextField title = new TextField(I18n.t("edyra.studio.timetable.plan-title"));
             title.setValue(Objects.toString(current.getTitle(), ""));
             title.setRequired(true);
@@ -723,10 +687,19 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
             planText.setValue(Objects.toString(current.getContent(), ""));
             Checkbox share = new Checkbox(I18n.t("edyra.studio.timetable.share-with-cover"),
                     current.isSharedWithCover());
-            Button save = new Button(I18n.t("edyra.studio.timetable.save-plan"), event -> {
+            BaseActionDialog dialog = new BaseActionDialog(I18n.t("edyra.studio.timetable.prepare-cover-plan")) {
+                {
+                    setWidth("min(42rem, calc(100vw - 2rem))");
+                    setOkButtonText(I18n.t("edyra.studio.timetable.save-plan"));
+                    setCancelButtonText(I18n.t("edyra.studio.timetable.close"));
+                    addContent(title, planText, share);
+                }
+
+                @Override
+                protected boolean onOk() {
                 if (!StringUtils.hasText(title.getValue())) {
                     title.setInvalid(true);
-                    return;
+                    return false;
                 }
                 try {
                     ResponseEntity<TeacherCoverLessonPlanDto> saved = coverPlanService.saveMyPlan(
@@ -739,23 +712,15 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
                     if (saved == null || !saved.getStatusCode().is2xxSuccessful()) {
                         throw new IllegalStateException("Studio could not save the lesson plan");
                     }
-                    dialog.close();
-                    Notification.show(I18n.t("edyra.studio.timetable.plan-saved"),
-                                    3000, Notification.Position.BOTTOM_END)
-                            .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+                    append(I18n.t("edyra.studio.timetable.plan-saved"));
+                    return true;
                 } catch (Exception exception) {
                     log.warn("Could not save cover plan for slot {}", slot.getLesson().getSlotId(), exception);
-                    Notification.show(I18n.t("edyra.studio.timetable.cover-action-error"),
-                                    5000, Notification.Position.BOTTOM_END)
-                            .addThemeVariants(NotificationVariant.LUMO_ERROR);
+                    append(I18n.t("edyra.studio.timetable.cover-action-error"));
+                    return false;
                 }
-            });
-            save.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            Button cancel = new Button(I18n.t("edyra.studio.timetable.close"), event -> dialog.close());
-            VerticalLayout content = new VerticalLayout(title, planText, share);
-            content.setPadding(false);
-            dialog.add(content);
-            dialog.getFooter().add(cancel, save);
+                }
+            };
             dialog.open();
         } catch (Exception exception) {
             log.warn("Could not load lesson plan for slot {}", slot.getLesson().getSlotId(), exception);
@@ -763,16 +728,6 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
                             5000, Notification.Position.BOTTOM_END)
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
         }
-    }
-
-    private static HorizontalLayout detailRow(String label, String value) {
-        Span key = new Span(label);
-        key.addClassName("studio-timetable__detail-label");
-        Span text = new Span(value == null ? "" : value);
-        HorizontalLayout row = new HorizontalLayout(key, text);
-        row.setWidthFull();
-        row.setAlignItems(Alignment.BASELINE);
-        return row;
     }
 
     private void showLoading() {

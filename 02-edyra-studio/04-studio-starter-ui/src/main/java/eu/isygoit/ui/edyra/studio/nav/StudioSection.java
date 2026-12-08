@@ -7,17 +7,17 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Lifecycle sections of the STUDIO drawer.
+ * Task-oriented sections of the STUDIO drawer, in the order a teacher works:
+ * prepare and teach, assess, follow students, report, configure.
  * OVERVIEW is intentionally absent: it is rendered as a flat {@link com.vaadin.flow.component.sidenav.SideNav},
  * not a collapsible section.
  */
 public enum StudioSection {
 
-    ACADEMIC("edyra.studio.section.academic", VaadinIcon.ACADEMY_CAP),
-    LIFE("edyra.studio.section.life", VaadinIcon.HEART),
-    STRATEGY("edyra.studio.section.strategy", VaadinIcon.BULLSEYE),
-    ANALYSIS("edyra.studio.section.analysis", VaadinIcon.CHART),
-    COMMUNICATION("edyra.studio.section.communication", VaadinIcon.COMMENTS),
+    TEACHING("edyra.studio.section.teaching", VaadinIcon.ACADEMY_CAP),
+    ASSESSMENT("edyra.studio.section.assessment", VaadinIcon.CLIPBOARD_CHECK),
+    STUDENTS("edyra.studio.section.students", VaadinIcon.USERS),
+    REPORTS("edyra.studio.section.reports", VaadinIcon.CHART),
     SETTINGS("edyra.studio.section.settings", VaadinIcon.COG);
 
     public final String labelKey;

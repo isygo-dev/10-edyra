@@ -2,7 +2,7 @@ package eu.isygoit.ui.edyra.studio.views.classes.dialog;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dialog.Dialog;
+import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
@@ -34,9 +34,11 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 
 @Slf4j
-public class TeacherClassDetailsDialog extends Dialog {
+public class TeacherClassDetailsDialog extends DetailsViewDialog {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -53,17 +55,19 @@ public class TeacherClassDetailsDialog extends Dialog {
     private final Tab attendanceTab = new Tab(I18n.t("edyra.studio.classes.attendance"));
     private final Tabs tabs = new Tabs(rosterTab, timetableTab, attendanceTab);
     private final Registration selectionRegistration;
+    private final HorizontalLayout dateControls;
 
     public TeacherClassDetailsDialog(TeacherScheduleServiceApi scheduleService,
                                      TeacherAttendanceServiceApi attendanceService,
                                      TeacherClassDetailsDto details) {
+        super(I18n.t("edyra.studio.classes.sheet-title",
+                details.getSchoolClass().getName(), details.getSchoolClass().getCode()));
         this.scheduleService = scheduleService;
         this.attendanceService = attendanceService;
         this.details = details;
         TeacherClassDto schoolClass = details.getSchoolClass();
-        setHeaderTitle(I18n.t("edyra.studio.classes.sheet-title",
-                schoolClass.getName(), schoolClass.getCode()));
-        setWidth("min(72rem, calc(100vw - 2rem))");
+        StudioDialogLayout.size(this, StudioDialogLayout.WIDTH_L);
+        addClassName("studio-class-sheet");
 
         weekDate.setLabel(I18n.t("edyra.studio.classes.week-of"));
         weekDate.setValue(LocalDate.now());
@@ -77,15 +81,49 @@ public class TeacherClassDetailsDialog extends Dialog {
         tabs.setSelectedTab(rosterTab);
 
         Button refresh = new Button(I18n.t("edyra.studio.classes.refresh"), event -> renderSelectedTab());
-        Button close = new Button(I18n.t("edyra.studio.classes.close"), event -> close());
-        HorizontalLayout dateControls = new HorizontalLayout(weekDate, periodFrom, periodTo, refresh);
+        dateControls = new HorizontalLayout(weekDate, periodFrom, periodTo, refresh);
         dateControls.setAlignItems(FlexComponent.Alignment.END);
-        add(new VerticalLayout(tabs, dateControls, freshness, tabContent, close));
+        add(hero(schoolClass), tabs, dateControls, freshness, tabContent);
         addDetachListener(event -> selectionRegistration.remove());
         renderSelectedTab();
     }
 
+    /**
+     * Headline strip: the class at a glance (level, section, year, headcount, subjects).
+     */
+    private static Div hero(TeacherClassDto schoolClass) {
+        Div hero = new Div();
+        hero.addClassName("studio-detail-panel__hero");
+        Span headline = new Span(Objects.toString(schoolClass.getName(), schoolClass.getCode()));
+        headline.addClassName("studio-detail-panel__headline");
+        Span subline = new Span(String.join(" · ", Stream.of(schoolClass.getLevelCode(),
+                        schoolClass.getSectionCode(), schoolClass.getSchoolYear())
+                .filter(org.springframework.util.StringUtils::hasText).toList()));
+        subline.addClassName("studio-detail-panel__subline");
+        Div badges = new Div();
+        badges.addClassName("studio-detail-panel__badges");
+        Span count = new Span(I18n.t("edyra.studio.classes.students-badge", schoolClass.getStudentCount()));
+        count.getElement().getThemeList().add("badge primary");
+        badges.add(count);
+        if (schoolClass.getSubjects() != null) {
+            schoolClass.getSubjects().stream().filter(org.springframework.util.StringUtils::hasText)
+                    .forEach(subject -> {
+                        Span badge = new Span(subject.trim());
+                        badge.getElement().getThemeList().add("badge contrast");
+                        badges.add(badge);
+                    });
+        }
+        hero.add(headline, subline, badges);
+        return hero;
+    }
+
     private void renderSelectedTab() {
+        weekDate.setVisible(tabs.getSelectedTab() == timetableTab);
+        periodFrom.setVisible(tabs.getSelectedTab() == attendanceTab);
+        periodTo.setVisible(tabs.getSelectedTab() == attendanceTab);
+        if (dateControls != null) {
+            dateControls.setVisible(tabs.getSelectedTab() != rosterTab);
+        }
         tabContent.removeAll();
         if (tabs.getSelectedTab() == rosterTab) {
             renderRoster();
@@ -123,13 +161,13 @@ public class TeacherClassDetailsDialog extends Dialog {
 
     private void renderTimetable() {
         if (weekDate.getValue() == null) {
-            showError(I18n.t("edyra.studio.classes.date-required"));
+            notifyError(I18n.t("edyra.studio.classes.date-required"));
             return;
         }
         try {
             ResponseEntity<TeacherWeekDto> response = scheduleService.getMyWeek(weekDate.getValue());
             if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
-                showError(I18n.t("edyra.studio.classes.load-failed"));
+                notifyError(I18n.t("edyra.studio.classes.load-failed"));
                 return;
             }
             Grid<LessonRow> timetable = new Grid<>();
@@ -156,21 +194,21 @@ public class TeacherClassDetailsDialog extends Dialog {
                     "edyra.studio.classes.source-pilot-timetable-updated", response.getBody().getGeneratedAt()));
         } catch (RuntimeException exception) {
             log.error("Unable to load class timetable for {}", details.getSchoolClass().getCode(), exception);
-            showError(I18n.t("edyra.studio.classes.load-failed"));
+            notifyError(I18n.t("edyra.studio.classes.load-failed"));
         }
     }
 
     private void renderAttendance() {
         if (periodFrom.getValue() == null || periodTo.getValue() == null
                 || periodTo.getValue().isBefore(periodFrom.getValue())) {
-            showError(I18n.t("edyra.studio.classes.invalid-period"));
+            notifyError(I18n.t("edyra.studio.classes.invalid-period"));
             return;
         }
         try {
             ResponseEntity<TeacherAttendanceTrendDto> response = attendanceService.getMyClassAttendanceTrends(
                     details.getSchoolClass().getCode(), periodFrom.getValue(), periodTo.getValue());
             if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
-                showError(I18n.t("edyra.studio.classes.load-failed"));
+                notifyError(I18n.t("edyra.studio.classes.load-failed"));
                 return;
             }
             TeacherAttendanceTrendDto trends = response.getBody();
@@ -207,11 +245,11 @@ public class TeacherClassDetailsDialog extends Dialog {
         } catch (RuntimeException exception) {
             log.error("Unable to load attendance summary for class {}", details.getSchoolClass().getCode(),
                     exception);
-            showError(I18n.t("edyra.studio.classes.load-failed"));
+            notifyError(I18n.t("edyra.studio.classes.load-failed"));
         }
     }
 
-    private static void showError(String message) {
+    private static void notifyError(String message) {
         Notification notification = Notification.show(message);
         notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
     }

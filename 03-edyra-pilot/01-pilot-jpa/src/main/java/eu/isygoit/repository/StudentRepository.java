@@ -15,16 +15,22 @@ import java.util.Set;
 @Repository
 public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Student, Long> {
 
-    @Query("""
-            select distinct s.id as studentId, s.code as studentCode, s.firstName as firstName,
-                            s.lastName as lastName, s.hasSpecialNeeds as supportFlag
-            from Student s join s.classes c
-            where lower(s.tenant) = lower(coalesce(:tenant, ''))
-              and lower(c.tenant) = lower(coalesce(:tenant, ''))
-              and lower(c.code) = lower(coalesce(:classCode, ''))
-              and s.status = :status
-            order by s.lastName, s.firstName, s.code
-            """)
+    /**
+     * HQL predicate: student {@code s} belongs to class {@code :classCode} either through the classes picked on the
+     * student record or through a live (provisional / definitive, not ended) class assignment of an enrolment.
+     */
+    String IN_CLASS = "(exists (select 1 from s.classes cl where lower(cl.tenant) = lower(coalesce(:tenant, '')) "
+            + "and lower(cl.code) = lower(coalesce(:classCode, ''))) "
+            + "or exists (select 1 from Enrollment en, Assignment asg where en.student = s.code "
+            + "and lower(en.tenant) = lower(s.tenant) and asg.enrollment = en.id and lower(asg.tenant) = lower(s.tenant) "
+            + "and lower(asg.schoolClass) = lower(coalesce(:classCode, '')) and asg.endDate is null "
+            + "and asg.status in ('PROVISIONAL', 'DEFINITIVE')))";
+
+    @Query("select distinct s.id as studentId, s.code as studentCode, s.firstName as firstName, "
+            + "s.lastName as lastName, s.hasSpecialNeeds as supportFlag "
+            + "from Student s "
+            + "where lower(s.tenant) = lower(coalesce(:tenant, '')) and s.status = :status and " + IN_CLASS
+            + " order by s.lastName, s.firstName, s.code")
     List<TeacherAttendanceStudentView> findAttendanceRoster(
             @Param("tenant") String tenant,
             @Param("classCode") String classCode,
@@ -41,23 +47,29 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
                                                       @Param("classCodes") Set<String> normalizedClassCodes,
                                                       @Param("status") eu.isygoit.enums.IEnumStudentStatus.Types status);
 
+    /**
+     * Active students holding a live class assignment (enrolment) on one of the given classes, one row per student
+     * and class. Complements {@link #findActiveLookupByClasses}, which reads the classes of the student record.
+     */
+    @Query("select distinct s.code as code, s.firstName as firstName, s.lastName as lastName, c.code as classCode "
+            + "from Enrollment e, Assignment a, Student s, SchoolClass c "
+            + "where e.student = s.code and lower(e.tenant) = lower(s.tenant) and a.enrollment = e.id "
+            + "and lower(a.tenant) = lower(s.tenant) and a.schoolClass = c.code and lower(c.tenant) = lower(s.tenant) "
+            + "and lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(c.code) in :classCodes "
+            + "and a.endDate is null and a.status in ('PROVISIONAL', 'DEFINITIVE') and s.status = :status")
+    List<StudentLookupView> findActiveLookupByAssignments(@Param("tenant") String tenant,
+                                                          @Param("classCodes") Set<String> normalizedClassCodes,
+                                                          @Param("status") IEnumStudentStatus.Types status);
+
     @Query("select distinct s from Student s left join fetch s.classes c " +
             "where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(s.code) in :codes")
     List<Student> findByTenantAndCodesWithClasses(@Param("tenant") String tenant,
                                                   @Param("codes") Set<String> normalizedCodes);
 
-    @Query("""
-            select distinct s from Student s
-            join s.classes c
-            left join fetch s.parents link
-            left join fetch link.fatherRef
-            left join fetch link.motherRef
-            where lower(s.tenant) = lower(coalesce(:tenant, ''))
-              and lower(c.tenant) = lower(coalesce(:tenant, ''))
-              and lower(c.code) = lower(coalesce(:classCode, ''))
-              and lower(s.code) = lower(coalesce(:studentCode, ''))
-              and s.status = :status
-            """)
+    @Query("select distinct s from Student s "
+            + "left join fetch s.parents link left join fetch link.fatherRef left join fetch link.motherRef "
+            + "where lower(s.tenant) = lower(coalesce(:tenant, '')) "
+            + "and lower(s.code) = lower(coalesce(:studentCode, '')) and s.status = :status and " + IN_CLASS)
     Optional<Student> findTeacherFileByClassAndCode(
             @Param("tenant") String tenant,
             @Param("classCode") String classCode,
@@ -86,9 +98,8 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
     @Query("SELECT COUNT(s) FROM Student s WHERE lower(s.tenant) = lower(coalesce(:tenant, '')) AND s.status = 'ENROLLED'")
     long countActiveStudents(@Param("tenant") String tenant);
 
-    @Query("select distinct s.code from Student s join s.classes c " +
-            "where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(c.tenant) = lower(coalesce(:tenant, '')) " +
-            "and lower(c.code) = lower(coalesce(:classCode, ''))")
+    @Query("select distinct s.code from Student s " +
+            "where lower(s.tenant) = lower(coalesce(:tenant, '')) and " + IN_CLASS)
     List<String> findCodesInClass(@Param("tenant") String tenant, @Param("classCode") String classCode);
 
     @Query("select lower(c.code) as classCode, count(distinct s.code) as studentCount "

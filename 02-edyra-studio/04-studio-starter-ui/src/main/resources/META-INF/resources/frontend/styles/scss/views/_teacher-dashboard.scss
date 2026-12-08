@@ -170,3 +170,39 @@
     gap: var(--lumo-space-s);
   }
 }
+
+// ── Dashboard v2: KPI row, lesson rows, quick actions (same look as the PILOT dashboard) ──────────────────────────
+.studio-kpi-row {
+  width: 100%;
+}
+
+.studio-lesson__time {
+  flex: none;
+  min-width: 7.5em;
+  padding: 2px var(--lumo-space-s);
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-contrast-5pct);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: center;
+}
+
+.studio-lesson--current .studio-lesson__time {
+  background: var(--lumo-success-color);
+  color: var(--lumo-success-contrast-color);
+}
+
+.studio-lesson--next .studio-lesson__time {
+  background: var(--lumo-primary-color);
+  color: var(--lumo-primary-contrast-color);
+}
+
+.studio-lesson__subject {
+  font-weight: 600;
+  color: var(--lumo-header-text-color);
+}
+
+.studio-lesson__detail {
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+}
