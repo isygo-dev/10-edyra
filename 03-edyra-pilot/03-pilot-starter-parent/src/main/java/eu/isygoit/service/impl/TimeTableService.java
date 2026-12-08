@@ -79,6 +79,8 @@ public class TimeTableService
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A timetable must be created as a draft before it can be published.");
         }
+        assignCodeIfEmpty(timetable);
+        synchronizeSlotTimetableCodes(timetable.getSlots(), timetable.getCode());
         archiveSupersededDrafts(tenant, timetable);
         return super.create(tenant, timetable);
     }
@@ -105,8 +107,19 @@ public class TimeTableService
         } else {
             existing.getSlots().clear();
         }
+        synchronizeSlotTimetableCodes(replacement.getSlots(), existing.getCode());
         existing.getSlots().addAll(replacement.getSlots());
         return timeTableRepository.save(existing);
+    }
+
+    private void synchronizeSlotTimetableCodes(List<TimeTableSlot> slots, String timetableCode) {
+        if (slots == null || slots.isEmpty()) {
+            return;
+        }
+        if (timetableCode == null || timetableCode.isBlank()) {
+            throw new IllegalStateException("Cannot persist timetable slots without a timetable code.");
+        }
+        slots.forEach(slot -> slot.setTimetable(timetableCode));
     }
 
     private void archiveSupersededDrafts(String tenant, TimeTable timetable) {
@@ -131,9 +144,11 @@ public class TimeTableService
             if (timetable.getStatus() == null) {
                 timetable.setStatus(IEnumTimetableStatus.Types.DRAFT);
             }
+            assignCodeIfEmpty(timetable);
+            synchronizeSlotTimetableCodes(timetable.getSlots(), timetable.getCode());
             archiveSupersededDrafts(tenant, timetable);
         });
-        return timeTableRepository.saveAll(timetables);
+        return super.createBatch(tenant, timetables);
     }
 
     @Override
@@ -176,6 +191,7 @@ public class TimeTableService
         }
 
         prepareDraftSlots(original, timetable);
+        synchronizeSlotTimetableCodes(timetable.getSlots(), original.getCode());
         TimeTable updated = super.update(tenant, timetable);
         if (oldStatus == IEnumTimetableStatus.Types.DRAFT && newStatus == IEnumTimetableStatus.Types.ACTIVE) {
             savePublicationRecord(tenant, updated);
