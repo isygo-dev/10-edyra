@@ -448,6 +448,42 @@ VALUES
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'I-TCH000020', 'I-SUB000001', 'super-tenant', 'Préscolaire', 'I-STF000020', 'super-tenant', 'super-tenant');
 
+-- Secondary qualifications for polyvalent primary/preschool and humanities teachers.
+INSERT INTO "edyra-pilot".t_teacher_secondary_subjects (teacher, subject)
+SELECT t.id, s.id
+FROM (VALUES
+    ('I-TCH000009', 'I-SUB000014'),
+    ('I-TCH000009', 'I-SUB000015'),
+    ('I-TCH000015', 'I-SUB000014'),
+    ('I-TCH000015', 'I-SUB000015'),
+    ('I-TCH000015', 'I-SUB000017'),
+    ('I-TCH000015', 'I-SUB000018'),
+    ('I-TCH000016', 'I-SUB000014'),
+    ('I-TCH000016', 'I-SUB000015'),
+    ('I-TCH000016', 'I-SUB000017'),
+    ('I-TCH000016', 'I-SUB000018'),
+    ('I-TCH000017', 'I-SUB000014'),
+    ('I-TCH000017', 'I-SUB000015'),
+    ('I-TCH000017', 'I-SUB000017'),
+    ('I-TCH000017', 'I-SUB000018'),
+    ('I-TCH000018', 'I-SUB000014'),
+    ('I-TCH000018', 'I-SUB000015'),
+    ('I-TCH000018', 'I-SUB000017'),
+    ('I-TCH000018', 'I-SUB000018'),
+    ('I-TCH000019', 'I-SUB000007'),
+    ('I-TCH000019', 'I-SUB000018'),
+    ('I-TCH000020', 'I-SUB000007'),
+    ('I-TCH000020', 'I-SUB000018')
+) AS qualification(teacher_code, subject_code)
+JOIN "edyra-pilot".t_teacher t ON t.code = qualification.teacher_code
+JOIN "edyra-pilot".t_subject s ON s.code = qualification.subject_code
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM "edyra-pilot".t_teacher_secondary_subjects existing
+    WHERE existing.teacher = t.id
+      AND existing.subject = s.id
+);
+
 
 INSERT INTO "edyra-pilot".t_teacher_teaching_levels (teacher, school_level)
 VALUES
@@ -491,3 +527,32 @@ VALUES
 
     -- TCH000010 (EPS) - 1A
     ((SELECT id FROM "edyra-pilot".t_teacher WHERE code = 'I-TCH000010'), 'I-SCL000004');
+
+-- Extend teacher-level qualifications to every level where their subject is taught.
+INSERT INTO "edyra-pilot".t_teacher_teaching_levels (teacher, school_level)
+SELECT DISTINCT t.id, sf.level
+FROM "edyra-pilot".t_teacher t
+JOIN "edyra-pilot".t_subject_for_level sf
+    ON (
+        sf.subject = t.main_subject
+        OR EXISTS (
+            SELECT 1
+            FROM "edyra-pilot".t_teacher_secondary_subjects secondary
+            JOIN "edyra-pilot".t_subject s ON s.id = secondary.subject
+            WHERE secondary.teacher = t.id
+              AND s.code = sf.subject
+        )
+    )
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM "edyra-pilot".t_teacher_teaching_levels existing
+    WHERE existing.teacher = t.id
+      AND existing.school_level = sf.level
+)
+AND (
+    (t.code BETWEEN 'I-TCH000015' AND 'I-TCH000018'
+        AND sf.level BETWEEN 'I-SCL000004' AND 'I-SCL000009')
+    OR (t.code IN ('I-TCH000019', 'I-TCH000020')
+        AND sf.level BETWEEN 'I-SCL000001' AND 'I-SCL000003')
+    OR t.code NOT BETWEEN 'I-TCH000015' AND 'I-TCH000020'
+);
