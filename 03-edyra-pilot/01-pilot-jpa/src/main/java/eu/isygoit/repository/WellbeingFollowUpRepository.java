@@ -39,9 +39,9 @@ public interface WellbeingFollowUpRepository
                     CAST(:classCode AS String) IS NULL
                     OR LOWER(f.classCode) = LOWER(CAST(:classCode AS String))
               )
-              AND (:status IS NULL OR f.status = :status)
-              AND (:from IS NULL OR f.periodEnd >= :from)
-              AND (:to IS NULL OR f.periodStart <= :to)
+              AND (CAST(:status AS String) IS NULL OR f.status = :status)
+              AND (CAST(:from AS date) IS NULL OR f.periodEnd >= :from)
+              AND (CAST(:to AS date) IS NULL OR f.periodStart <= :to)
             ORDER BY f.dueDate ASC, f.id ASC
             """)
     List<WellbeingFollowUp> search(

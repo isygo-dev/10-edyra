@@ -186,7 +186,7 @@ VALUES
      '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'PERMANENT', 'ADMINISTRATIVE', 'ACTIVE', 'FULL_TIME', 'I-STF000025', '+216 98 200 125', 'FEMALE', '+216 22 200 025',
      '2083', 'Mme.', 'Sonia', 'Administrateur principal', 'KHELIFI', '00112225', 'ADMINISTRATIF', 'super-tenant',
-     'Ariana', 'Tunisia', 'I-DPT000005', 'sonia.khelifi@lafontaine.tn', 'Walid KHELIFI', 'Secrétaire de direction',
+     'Ariana', 'Tunisia', 'I-DPT000005', 'sonia.khelifi@lafontaine.tn', 'Walid KHELIFI', 'I-SECrétaire de direction',
      'I-SVC000010', 'I-SITE000002', 'Lun-Ven 08:00-17:00', NULL, 'Cité El Ghazela, Ariana', NULL, 'super-tenant',
      'super-tenant'),
 
@@ -194,7 +194,7 @@ VALUES
      nextval('"edyra-pilot".staff_sequence'), NULL, '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'FIXED_TERM', 'ADMINISTRATIVE', 'ACTIVE', 'FULL_TIME', 'I-STF000026', '+216 98 200 126', 'FEMALE', '+216 22 200 026',
      '2037', 'Mme.', 'Rim', 'Administrateur', 'BEN SALAH', '00112226', 'ADMINISTRATIF', 'super-tenant', 'Ariana',
-     'Tunisia', 'I-DPT000005', 'rim.bensalah@lafontaine.tn', 'Nizar BEN SALAH', 'Secrétaire de direction', 'I-SVC000010',
+     'Tunisia', 'I-DPT000005', 'rim.bensalah@lafontaine.tn', 'Nizar BEN SALAH', 'I-SECrétaire de direction', 'I-SVC000010',
      'I-SITE000001', 'Lun-Ven 08:00-17:00', NULL, 'El Menzah 7, Ariana', NULL, 'super-tenant', 'super-tenant'),
 
     ('1980-06-16', NULL, '2009-01-15', 1.0, '2009-01-15', NULL, 26, 40.0, nextval('"edyra-pilot".staff_sequence'), NULL,

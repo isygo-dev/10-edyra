@@ -100,7 +100,7 @@ VALUES
 
 INSERT INTO "edyra-pilot".t_room_availability (room, day_of_week, start_time, end_time, start_date, end_date,
                                                school_year)
-SELECT r.id, d.day, '00:00:00'::time, '23:59:59'::time, '2026-09-15'::date, '2027-06-26'::date, 'SY-2026-2027'
+SELECT r.id, d.day, '00:00:00'::time, '23:59:59'::time, '2026-09-15'::date, '2027-06-26'::date, 'I-SY-2026-2027'
 FROM "edyra-pilot".t_room r
          CROSS JOIN (VALUES ('MONDAY'),
                             ('TUESDAY'),
@@ -185,7 +185,7 @@ WHERE r.tenant = 'super-tenant';
 
 -- Per-school-year closed dates (t_room_school_year_closed_dates)
 INSERT INTO "edyra-pilot".t_room_school_year_closed_dates (room, school_year, closed_date)
-SELECT r.id, 'SY-2026-2027', d.date::date
+SELECT r.id, 'I-SY-2026-2027', d.date::date
 FROM "edyra-pilot".t_room r
          CROSS JOIN (VALUES ('2027-01-01'), ('2027-01-14'), ('2027-03-20'), ('2027-04-09'), ('2027-05-01')) AS d(date)
 WHERE r.tenant = 'super-tenant';

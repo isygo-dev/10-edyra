@@ -204,7 +204,7 @@ VALUES
     -- ==================== DPT000005 — Direction générale ====================
     (nextval('"edyra-pilot".service_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'I-SVC000010', 'I-DPT000005', NULL, 'ENABLED', 'ADMINISTRATIVE', 'super-tenant',
-     'Secrétariat de direction', NULL, 'Accueil de la direction, gestion du courrier et des rendez-vous.',
+     'I-SECrétariat de direction', NULL, 'Accueil de la direction, gestion du courrier et des rendez-vous.',
      NULL, 'super-tenant', 'super-tenant'),
     (nextval('"edyra-pilot".service_sequence'), '2026-11-13 08:00:00', '2026-11-13 08:00:00',
      'I-SVC000011', 'I-DPT000005', NULL, 'ENABLED', 'ADMINISTRATIVE', 'super-tenant',

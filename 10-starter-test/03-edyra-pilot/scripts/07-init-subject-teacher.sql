@@ -384,69 +384,69 @@ INSERT INTO "edyra-pilot".t_teacher (id, status, create_date, update_date, code,
 VALUES
     -- STF000001 — Arabe
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000001', 'I-SUB000001', 'super-tenant', 'Langue et littérature arabes', 'STF000001', 'super-tenant',
+     'I-TCH000001', 'I-SUB000001', 'super-tenant', 'Langue et littérature arabes', 'I-STF000001', 'super-tenant',
      'super-tenant'),
     -- STF000002 — Français
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000002', 'I-SUB000002', 'super-tenant', 'Langue et littérature françaises', 'STF000002', 'super-tenant',
+     'I-TCH000002', 'I-SUB000002', 'super-tenant', 'Langue et littérature françaises', 'I-STF000002', 'super-tenant',
      'super-tenant'),
     -- STF000003 — Anglais
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000003', 'I-SUB000003', 'super-tenant', 'Langue anglaise', 'STF000003', 'super-tenant', 'super-tenant'),
+     'I-TCH000003', 'I-SUB000003', 'super-tenant', 'Langue anglaise', 'I-STF000003', 'super-tenant', 'super-tenant'),
     -- STF000004 — Italien
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000004', 'I-SUB000004', 'super-tenant', 'Langue italienne', 'STF000004', 'super-tenant', 'super-tenant'),
+     'I-TCH000004', 'I-SUB000004', 'super-tenant', 'Langue italienne', 'I-STF000004', 'super-tenant', 'super-tenant'),
     -- STF000005 — Mathématiques
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000005', 'I-SUB000007', 'super-tenant', 'Mathématiques', 'STF000005', 'super-tenant', 'super-tenant'),
+     'I-TCH000005', 'I-SUB000007', 'super-tenant', 'Mathématiques', 'I-STF000005', 'super-tenant', 'super-tenant'),
     -- STF000006 — Sciences Physiques
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000006', 'I-SUB000008', 'super-tenant', 'Physique-Chimie', 'STF000006', 'super-tenant', 'super-tenant'),
+     'I-TCH000006', 'I-SUB000008', 'super-tenant', 'Physique-Chimie', 'I-STF000006', 'super-tenant', 'super-tenant'),
     -- STF000007 — SVT
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000007', 'I-SUB000009', 'super-tenant', 'Sciences de la Vie et de la Terre', 'STF000007', 'super-tenant',
+     'I-TCH000007', 'I-SUB000009', 'super-tenant', 'Sciences de la Vie et de la Terre', 'I-STF000007', 'super-tenant',
      'super-tenant'),
     -- STF000008 — Philosophie
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000008', 'I-SUB000013', 'super-tenant', 'Philosophie', 'STF000008', 'super-tenant', 'super-tenant'),
+     'I-TCH000008', 'I-SUB000013', 'super-tenant', 'Philosophie', 'I-STF000008', 'super-tenant', 'super-tenant'),
     -- STF000009 — Histoire-Géographie
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000009', 'I-SUB000012', 'super-tenant', 'Histoire-Géographie', 'STF000009', 'super-tenant', 'super-tenant'),
+     'I-TCH000009', 'I-SUB000012', 'super-tenant', 'Histoire-Géographie', 'I-STF000009', 'super-tenant', 'super-tenant'),
     -- STF000010 — EPS
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000010', 'I-SUB000017', 'super-tenant', 'Éducation Physique et Sportive', 'STF000010', 'super-tenant',
+     'I-TCH000010', 'I-SUB000017', 'super-tenant', 'Éducation Physique et Sportive', 'I-STF000010', 'super-tenant',
      'super-tenant'),
     -- STF000011 — Informatique
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000011', 'I-SUB000010', 'super-tenant', 'Informatique', 'STF000011', 'super-tenant', 'super-tenant'),
+     'I-TCH000011', 'I-SUB000010', 'super-tenant', 'Informatique', 'I-STF000011', 'super-tenant', 'super-tenant'),
     -- STF000012 — Mathématiques (collège)
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000012', 'I-SUB000007', 'super-tenant', 'Mathématiques (collège)', 'STF000012', 'super-tenant', 'super-tenant'),
+     'I-TCH000012', 'I-SUB000007', 'super-tenant', 'Mathématiques (collège)', 'I-STF000012', 'super-tenant', 'super-tenant'),
     -- STF000013 — Français (collège)
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000013', 'I-SUB000002', 'super-tenant', 'Français (collège)', 'STF000013', 'super-tenant', 'super-tenant'),
+     'I-TCH000013', 'I-SUB000002', 'super-tenant', 'Français (collège)', 'I-STF000013', 'super-tenant', 'super-tenant'),
     -- STF000014 — Économie-Gestion
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000014', 'I-SUB000016', 'super-tenant', 'Économie et Gestion', 'STF000014', 'super-tenant', 'super-tenant'),
+     'I-TCH000014', 'I-SUB000016', 'super-tenant', 'Économie et Gestion', 'I-STF000014', 'super-tenant', 'super-tenant'),
     -- STF000015 — Primaire (polyvalent)
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000015', 'I-SUB000001', 'super-tenant', 'Enseignement primaire (polyvalent)', 'STF000015', 'super-tenant',
+     'I-TCH000015', 'I-SUB000001', 'super-tenant', 'Enseignement primaire (polyvalent)', 'I-STF000015', 'super-tenant',
      'super-tenant'),
     -- STF000016 — Primaire
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000016', 'I-SUB000001', 'super-tenant', 'Enseignement primaire', 'STF000016', 'super-tenant', 'super-tenant'),
+     'I-TCH000016', 'I-SUB000001', 'super-tenant', 'Enseignement primaire', 'I-STF000016', 'super-tenant', 'super-tenant'),
     -- STF000017 — Primaire
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000017', 'I-SUB000001', 'super-tenant', 'Enseignement primaire', 'STF000017', 'super-tenant', 'super-tenant'),
+     'I-TCH000017', 'I-SUB000001', 'super-tenant', 'Enseignement primaire', 'I-STF000017', 'super-tenant', 'super-tenant'),
     -- STF000018 — Primaire
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000018', 'I-SUB000007', 'super-tenant', 'Enseignement primaire', 'STF000018', 'super-tenant', 'super-tenant'),
+     'I-TCH000018', 'I-SUB000007', 'super-tenant', 'Enseignement primaire', 'I-STF000018', 'super-tenant', 'super-tenant'),
     -- STF000019 — Préscolaire
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000019', 'I-SUB000001', 'super-tenant', 'Préscolaire', 'STF000019', 'super-tenant', 'super-tenant'),
+     'I-TCH000019', 'I-SUB000001', 'super-tenant', 'Préscolaire', 'I-STF000019', 'super-tenant', 'super-tenant'),
     -- STF000020 — Préscolaire (en probation)
     (nextval('"edyra-pilot".teacher_sequence'), 'ACTIVE', '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-     'I-TCH000020', 'I-SUB000001', 'super-tenant', 'Préscolaire', 'STF000020', 'super-tenant', 'super-tenant');
+     'I-TCH000020', 'I-SUB000001', 'super-tenant', 'Préscolaire', 'I-STF000020', 'super-tenant', 'super-tenant');
 
 
 INSERT INTO "edyra-pilot".t_teacher_teaching_levels (teacher, school_level)

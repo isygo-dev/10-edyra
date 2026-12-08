@@ -101,7 +101,7 @@ public interface StudentAttendanceRepository
                        LOWER(CAST(:classCode AS String))
               )
               AND (
-                    :status IS NULL
+                    CAST(:status AS String) IS NULL
                     OR a.status = :status
               )
               AND a.status IN ('ABSENT', 'LATE', 'EXCUSED')

@@ -188,44 +188,21 @@ public final class PlanRequestAssembler {
         Map<DayOfWeek, DayPlan> dayPlans = SchoolWeekBuilder.build(
                 configuration, configuration.getSlotDurationMinutes());
 
-        CompletableFuture<List<SchoolClass>> yearClassesFuture = CompletableFuture.supplyAsync(() ->
-                schoolClassRepository.findByTenantAndSchoolYear(tenant, year.getCode()).stream()
-                        .filter(schoolClass -> schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE)
-                        .sorted(Comparator.comparing(SchoolClass::getCode, String.CASE_INSENSITIVE_ORDER))
-                        .toList());
+        List<SchoolClass> yearClasses = schoolClassRepository.findByTenantAndSchoolYear(tenant, year.getCode()).stream()
+                .filter(schoolClass -> schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE)
+                .sorted(Comparator.comparing(SchoolClass::getCode, String.CASE_INSENSITIVE_ORDER))
+                .toList();
 
-        CompletableFuture<List<TeachingRequirement>> yearRequirementsFuture = CompletableFuture.supplyAsync(() ->
-                requirementRepository.findAllByTenantAndSchoolYear(tenant, year.getCode()));
+        List<TeachingRequirement> yearRequirements = requirementRepository.findAllByTenantAndSchoolYear(tenant, year.getCode());
 
-        CompletableFuture<Map<String, TeacherPlanningProfile>> profilesFuture = CompletableFuture.supplyAsync(() ->
-                indexByCode(profileRepository.findAllWithRulesByTenantAndSchoolYear(tenant, year.getCode()),
-                        TeacherPlanningProfile::getTeacher));
+        Map<String, TeacherPlanningProfile> profilesByTeacher = indexByCode(profileRepository.findAllWithRulesByTenantAndSchoolYear(tenant, year.getCode()),
+                TeacherPlanningProfile::getTeacher);
 
-        CompletableFuture<Map<String, Teacher>> teachersFuture = CompletableFuture.supplyAsync(() ->
-                indexByCode(teacherRepository.findScheduleCandidatesByTenant(tenant), Teacher::getCode));
+        Map<String, Teacher> teachersByCode = indexByCode(teacherRepository.findScheduleCandidatesByTenant(tenant), Teacher::getCode);
 
-        CompletableFuture<List<Room>> roomsFuture = CompletableFuture.supplyAsync(() ->
-                roomRepository.findScheduleCandidatesByTenant(tenant).stream()
-                        .filter(room -> room.getStatus() == IEnumRoomStatus.Types.AVAILABLE)
-                        .toList());
-
-        List<SchoolClass> yearClasses;
-        List<TeachingRequirement> yearRequirements;
-        Map<String, TeacherPlanningProfile> profilesByTeacher;
-        Map<String, Teacher> teachersByCode;
-        List<Room> rooms;
-
-        try {
-            CompletableFuture.allOf(yearClassesFuture, yearRequirementsFuture, profilesFuture, teachersFuture, roomsFuture).join();
-            yearClasses = yearClassesFuture.join();
-            yearRequirements = yearRequirementsFuture.join();
-            profilesByTeacher = profilesFuture.join();
-            teachersByCode = teachersFuture.join();
-            rooms = roomsFuture.join();
-        } catch (CompletionException e) {
-            if (e.getCause() instanceof RuntimeException re) throw re;
-            throw new RuntimeException("Failed to load planning data", e.getCause());
-        }
+        List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant).stream()
+                .filter(room -> room.getStatus() == IEnumRoomStatus.Types.AVAILABLE)
+                .toList();
 
         SchoolPlanningData.Snapshot planningData = schoolPlanningData.load(tenant, yearClasses, yearRequirements);
         List<SchoolClass> classes = yearClasses.stream()
