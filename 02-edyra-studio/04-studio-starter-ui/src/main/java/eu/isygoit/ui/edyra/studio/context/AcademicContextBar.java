@@ -3,8 +3,11 @@ package eu.isygoit.ui.edyra.studio.context;
 import com.vaadin.flow.component.AttachEvent;
 import com.vaadin.flow.component.DetachEvent;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
@@ -18,6 +21,7 @@ import eu.isygoit.enums.IEnumAcademicDefaultReason;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.component.StateView;
+import eu.isygoit.ui.edyra.studio.views.common.StudioEnumTag;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +45,7 @@ public class AcademicContextBar extends Div {
     private final Select<PeriodOption> periodSelect = new Select<>();
     private final Div badges = new Div();
     private final Div note = new Div();
+    private final Div statusSlot = new Div();
     private boolean updating;
     private boolean selectorsInitialized;
     private HorizontalLayout selectors;
@@ -103,7 +108,8 @@ public class AcademicContextBar extends Div {
     private void buildSelectors(AcademicContextDto dto) {
         yearSelect.setItems(dto.getYears());
         if (!selectorsInitialized) {
-            yearSelect.setLabel(I18n.t("edyra.studio.academic.year"));
+            yearSelect.getElement().setAttribute("aria-label", I18n.t("edyra.studio.academic.year"));
+            yearSelect.setWidthFull();
             yearSelect.setItemLabelGenerator(y -> y.getName() == null || y.getName().isBlank()
                     ? y.getCode() : y.getName());
             yearSelect.setEmptySelectionAllowed(false);
@@ -113,7 +119,8 @@ public class AcademicContextBar extends Div {
                 }
             });
 
-            periodSelect.setLabel(I18n.t("edyra.studio.academic.period"));
+            periodSelect.getElement().setAttribute("aria-label", I18n.t("edyra.studio.academic.period"));
+            periodSelect.setWidthFull();
             periodSelect.setEmptySelectionAllowed(false);
             periodSelect.setItemLabelGenerator(PeriodOption::label);
             periodSelect.addValueChangeListener(e -> {
@@ -127,8 +134,15 @@ public class AcademicContextBar extends Div {
             note.addClassName("studio-academic-context__note");
             note.getElement().setAttribute("role", "status");
 
-            selectors = new HorizontalLayout(yearSelect, periodSelect, badges);
-            selectors.setAlignItems(FlexComponent.Alignment.END);
+            Button refresh = new Button(I18n.t("edyra.studio.academic.refresh"), VaadinIcon.REFRESH.create(),
+                    event -> load(UI.getCurrent(), true));
+            refresh.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            refresh.addClassName("studio-academic-context__refresh");
+            selectors = new HorizontalLayout(
+                    group(VaadinIcon.ACADEMY_CAP, "edyra.studio.academic.year", yearSelect),
+                    group(VaadinIcon.CALENDAR, "edyra.studio.academic.period", periodSelect),
+                    badges, refresh);
+            selectors.setAlignItems(FlexComponent.Alignment.CENTER);
             selectors.setWidthFull();
             selectors.setPadding(false);
             selectors.setSpacing(true);
@@ -137,6 +151,27 @@ public class AcademicContextBar extends Div {
         }
         add(selectors, note);
         renderSelection();
+    }
+
+    /**
+     * A selector under its small upper-case label with an icon.
+     */
+    private static Div group(VaadinIcon icon, String labelKey, Select<?> select) {
+        Span label = new Span(I18n.t(labelKey));
+        label.addClassName("studio-academic-context__label");
+        Div head = new Div(icon.create(), label);
+        head.addClassName("studio-academic-context__label-row");
+        Div group = new Div(head, select);
+        group.addClassName("studio-academic-context__group");
+        return group;
+    }
+
+    /**
+     * The "current / past / upcoming" tag of the selection, meant for the page header; empty until a selection is
+     * known.
+     */
+    public Div statusSlot() {
+        return statusSlot;
     }
 
     private void renderSelection() {
@@ -178,13 +213,26 @@ public class AcademicContextBar extends Div {
         note.setVisible(false);
 
         AcademicSelection.Timing timing = selection.timing(dto.getToday());
-        switch (timing) {
-            case CURRENT -> badges.add(badge("edyra.studio.academic.badge.current", "success"));
-            case PAST -> badges.add(badge("edyra.studio.academic.badge.past", "contrast"));
-            case FUTURE -> badges.add(badge("edyra.studio.academic.badge.upcoming", "primary"));
+        // Colored status tags: the status of the year and of the period, then where the selection sits in time.
+        if (selection.year().getStatus() != null) {
+            badges.add(StudioEnumTag.ofLabel(I18n.t("edyra.studio.academic.year") + " · "
+                            + StudioEnumTag.label(selection.year().getStatus(), "school.year.status"),
+                    selection.year().getStatus().name()));
         }
-        if (selection.isClosed()) {
-            badges.add(badge("edyra.studio.academic.badge.closed", "error"));
+        if (selection.period() != null && selection.period().getStatus() != null) {
+            badges.add(StudioEnumTag.ofLabel(I18n.t("edyra.studio.academic.period") + " · "
+                            + StudioEnumTag.label(selection.period().getStatus(), "academic.period.status"),
+                    selection.period().getStatus().name()));
+        }
+        statusSlot.removeAll();
+        statusSlot.addClassName("studio-page-status");
+        switch (timing) {
+            case CURRENT -> statusSlot.add(StudioEnumTag.ofLabel(
+                    I18n.t("edyra.studio.academic.badge.current"), "ACTIVE"));
+            case PAST -> statusSlot.add(StudioEnumTag.ofLabel(
+                    I18n.t("edyra.studio.academic.badge.past"), "ARCHIVED"));
+            case FUTURE -> statusSlot.add(StudioEnumTag.ofLabel(
+                    I18n.t("edyra.studio.academic.badge.upcoming"), "ASSIGNED"));
         }
 
         List<String> lines = new ArrayList<>();
@@ -215,9 +263,4 @@ public class AcademicContextBar extends Div {
                 && java.util.Objects.equals(selection.periodCode(), dto.getDefaultPeriodCode());
     }
 
-    private static Span badge(String labelKey, String variant) {
-        Span badge = new Span(I18n.t(labelKey));
-        badge.getElement().getThemeList().add("badge " + variant);
-        return badge;
-    }
 }

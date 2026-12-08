@@ -1,6 +1,7 @@
 package eu.isygoit.ui.edyra.studio.layout;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.dom.Element;
 import com.vaadin.flow.component.HasElement;
 import com.vaadin.flow.component.dependency.CssImport;
 import com.vaadin.flow.component.html.Div;
@@ -152,9 +153,29 @@ public class EdyraStudioMainLayout extends BaseMainLayout implements AfterNaviga
             contentHost.addClassName("wams-content-host");
             academicContextBar = new AcademicContextBar(SpringContextUtil.getBean(AcademicContextHolder.class));
         }
+        // The bar was left inside the previous view: take it back before that view is dropped.
+        academicContextBar.getElement().removeFromParent();
         contentHost.removeAll();
-        contentHost.add(breadcrumbs, academicContextBar, view);
+        contentHost.add(breadcrumbs, view);
+        placeAcademicContext(view);
         setContent(contentHost);
+    }
+
+    /**
+     * The school year / period selector goes right under the header of the page (full width, like the header);
+     * a page without a standard header gets it on top.
+     */
+    private void placeAcademicContext(Component view) {
+        Element viewElement = view.getElement();
+        List<Element> children = viewElement.getChildren().toList();
+        for (int i = 0; i < children.size(); i++) {
+            if (children.get(i).getClassList().contains("administration-header")) {
+                viewElement.insertChild(i + 1, academicContextBar.getElement());
+                return;
+            }
+        }
+        contentHost.getElement().insertChild(contentHost.getElement().indexOfChild(viewElement),
+                academicContextBar.getElement());
     }
 
     @Override

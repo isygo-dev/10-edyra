@@ -403,6 +403,19 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
         dayAgenda.add(new Span(LocaleAwareDateFormat.format(day.getDate())));
         if (slots.isEmpty()) {
             dayAgenda.add(new Div(new Span(I18n.t("edyra.studio.timetable.empty"))));
+            LocalDate next = day.getNextTeachingDate();
+            if (next != null) {
+                // Pilot says when the teacher teaches next: offer to go there instead of leaving a blank day.
+                Button goNext = new Button(I18n.t("edyra.studio.timetable.go-next",
+                        LocaleAwareDateFormat.format(next)), VaadinIcon.ARROW_RIGHT.create(), event -> {
+                    selectedDate = next;
+                    setPickerValue(selectedDate);
+                    updateRangeLabel();
+                    loadSelectedPeriod();
+                });
+                goNext.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                dayAgenda.add(goNext);
+            }
         } else {
             slots.forEach(slot -> dayAgenda.add(agendaItem(slot)));
         }
