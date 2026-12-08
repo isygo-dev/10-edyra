@@ -1,6 +1,8 @@
 package eu.isygoit.service;
 
 import eu.isygoit.dto.data.TimetableValidationDto;
+import eu.isygoit.dto.data.TimetableReplacementRequestCreateDto;
+import eu.isygoit.dto.data.TimetableReplacementDecisionDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;
@@ -29,6 +31,8 @@ class TimetablePlanningServiceTest {
     private SchoolClassRepository schoolClasses;
     private TeachingRequirementRepository requirements;
     private TeacherPlanningProfileRepository profiles;
+    private TeacherAbsenceRequestRepository absences;
+    private TimetableReplacementRequestRepository replacements;
     private TimetablePlanningService service;
 
     @BeforeEach
@@ -42,10 +46,11 @@ class TimetablePlanningServiceTest {
         StudentRepository students = mock(StudentRepository.class);
         requirements = mock(TeachingRequirementRepository.class);
         profiles = mock(TeacherPlanningProfileRepository.class);
-        TimetableReplacementRequestRepository replacements = mock(TimetableReplacementRequestRepository.class);
+        absences = mock(TeacherAbsenceRequestRepository.class);
+        replacements = mock(TimetableReplacementRequestRepository.class);
         TimetableChangeHistoryRepository history = mock(TimetableChangeHistoryRepository.class);
         service = new TimetablePlanningService(timetables, slots, teachers, rooms, resources, schoolClasses,
-                students, requirements, profiles, replacements, history);
+                students, requirements, profiles, absences, replacements, history);
 
         when(slots.findAllWithTimetableByTenantAndStatus(org.mockito.ArgumentMatchers.eq("school-a"), org.mockito.ArgumentMatchers.any())).thenReturn(List.of());
         when(teachers.findScheduleCandidatesByTenant("school-a")).thenReturn(List.of(activeMathTeacher()));
@@ -305,6 +310,70 @@ class TimetablePlanningServiceTest {
     }
 
     @Test
+    void datedCoverRequestLeavesReplacementAssignmentToAdministration() {
+        TimeTableSlot slot = slot(1L, "ROOM-OLD", "TEACHER-OLD",
+                LocalTime.of(9, 0), LocalTime.of(10, 0));
+        TimeTable timetable = timetable(slot);
+        timetable.setStatus(IEnumTimetableStatus.Types.ACTIVE);
+        slot.setTimeTableRef(timetable);
+        when(timetables.findByTenantAndIdWithSlots("school-a", timetable.getId()))
+                .thenReturn(Optional.of(timetable));
+        when(replacements.findByTenantAndTimetableCode("school-a", timetable.getCode()))
+                .thenReturn(List.of());
+        when(replacements.save(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = service.requestReplacement("school-a", timetable.getId(),
+                TimetableReplacementRequestCreateDto.builder()
+                        .slotId(slot.getId())
+                        .replacementDate(LocalDate.now().with(DayOfWeek.MONDAY)
+                                .plusWeeks(1))
+                        .reason("Teacher absence")
+                        .build(), "ADMIN");
+
+        assertNull(result.getNewTeacher());
+        assertNull(result.getNewRoom());
+    }
+
+    @Test
+    void administratorAssignmentIsValidatedAndSavedOnlyOnApproval() {
+        TimeTableSlot slot = slot(1L, "ROOM-OLD", "TEACHER-OLD",
+                LocalTime.of(9, 0), LocalTime.of(10, 0));
+        TimeTable timetable = timetable(slot);
+        timetable.setStatus(IEnumTimetableStatus.Types.ACTIVE);
+        slot.setTimeTableRef(timetable);
+        TimetableReplacementRequest request = new TimetableReplacementRequest();
+        request.setId(42L);
+        request.setTenant("school-a");
+        request.setTimetableCode(timetable.getCode());
+        request.setSlotId(slot.getId());
+        request.setReplacementDate(LocalDate.now().with(DayOfWeek.MONDAY).plusWeeks(1));
+        request.setPreviousTeacher(slot.getTeacher());
+        request.setPreviousRoom(slot.getRoom());
+        request.setReason("Teacher absence");
+        request.setStatus(IEnumTimetableReplacementStatus.Types.PENDING_APPROVAL);
+        when(timetables.findByTenantAndCodeWithSlots("school-a", timetable.getCode()))
+                .thenReturn(Optional.of(timetable));
+        when(timetables.findByTenantAndIdWithSlots("school-a", timetable.getId()))
+                .thenReturn(Optional.of(timetable));
+        when(replacements.findByTenantAndId("school-a", request.getId())).thenReturn(Optional.of(request));
+        when(replacements.save(org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        var result = service.approveReplacement("school-a", request.getId(),
+                TimetableReplacementDecisionDto.builder()
+                        .newTeacherCode("TEACHER-1")
+                        .newRoomCode("ROOM-1")
+                        .build(), "ADMIN");
+
+        assertEquals("TEACHER-1", result.getNewTeacher());
+        assertEquals("ROOM-1", result.getNewRoom());
+        assertEquals(IEnumTimetableReplacementStatus.Types.APPROVED, result.getStatus());
+        assertEquals("TEACHER-OLD", slot.getTeacher());
+        assertEquals("ROOM-OLD", slot.getRoom());
+    }
+
+    @Test
     void recurringSlotsDoNotConflictWhenTheirDateWindowContainsNoMatchingWeekday() {
         TimeTable timetable = timetable(slot(1L, "ROOM-1", "TEACHER-1",
                 LocalTime.of(9, 0), LocalTime.of(10, 0)));
@@ -352,6 +421,27 @@ class TimetablePlanningServiceTest {
         assertFalse(result.isValid());
         assertTrue(result.getConflicts().stream()
                 .anyMatch(conflict -> "CLASS".equals(conflict.getType())));
+    }
+
+    @Test
+    void approvedTeacherAbsenceMakesARecurringSlotInvalid() {
+        LocalDate absentMonday = LocalDate.of(2026, 9, 7);
+        TimeTable timetable = timetable(slot(1L, "ROOM-1", "TEACHER-1",
+                LocalTime.of(9, 0), LocalTime.of(10, 0)));
+        timetable.setStartDate(absentMonday);
+        timetable.setEndDate(absentMonday);
+        when(absences.findApprovedForTeacherBetween("school-a", "TEACHER-1", absentMonday, absentMonday,
+                IEnumTeacherAbsenceStatus.Types.APPROVED))
+                .thenReturn(List.of(TeacherAbsenceRequest.builder()
+                        .dateFrom(absentMonday)
+                        .dateUntil(absentMonday)
+                        .status(IEnumTeacherAbsenceStatus.Types.APPROVED)
+                        .build()));
+
+        TimetableValidationDto result = service.validate("school-a", timetable);
+
+        assertTrue(result.getConflicts().stream()
+                .anyMatch(conflict -> "TEACHER_APPROVED_ABSENCE".equals(conflict.getType())));
     }
 
     private TimeTable timetable(TimeTableSlot... timetableSlots) {

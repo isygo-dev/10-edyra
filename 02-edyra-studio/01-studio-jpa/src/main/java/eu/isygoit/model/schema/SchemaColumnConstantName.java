@@ -715,6 +715,8 @@ public interface SchemaColumnConstantName extends ComSchemaColumnConstantName {
     String C_IMPROVEMENT_ACTION_STATUS = "STATUS";
     String C_SUBJECT_TYPE = "SUBJECT_TYPE";
     String C_SUBJECT_REF = "SUBJECT_REF";
+    String C_LESSON_DATE = "LESSON_DATE";
+    String C_SHARED_WITH_COVER = "SHARED_WITH_COVER";
     String C_FROM_STATUS = "FROM_STATUS";
     String C_TO_STATUS = "TO_STATUS";
     String C_STATUS_COMMENT = "STATUS_COMMENT";

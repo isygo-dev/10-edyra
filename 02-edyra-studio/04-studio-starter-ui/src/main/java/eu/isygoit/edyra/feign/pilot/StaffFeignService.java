@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Profile;
  * Mirrors {@link InstitutionFeignService} for consistency across the studio domain.
  * Exposes the full facade surface: CRUD + Image + File + MultiFile.
  */
-@Profile("dev")
+
 @FeignClient(
         configuration = FeignConfig.class,
         name = "edyra-studio-service",

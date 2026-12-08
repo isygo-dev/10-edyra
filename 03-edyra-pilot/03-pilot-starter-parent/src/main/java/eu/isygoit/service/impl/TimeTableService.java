@@ -79,8 +79,47 @@ public class TimeTableService
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "A timetable must be created as a draft before it can be published.");
         }
+        assignCodeIfEmpty(timetable);
+        synchronizeSlotTimetableCodes(timetable.getSlots(), timetable.getCode());
         archiveSupersededDrafts(tenant, timetable);
         return super.create(tenant, timetable);
+    }
+
+    @Transactional
+    public TimeTable replacePlanDraft(String tenant, TimeTable existing, TimeTable replacement) {
+        if (existing == null || replacement == null || existing.getId() == null
+                || existing.getStatus() != IEnumTimetableStatus.Types.DRAFT
+                || !Objects.equals(existing.getTenant(), tenant)
+                || !Objects.equals(existing.getPlanningRunId(), replacement.getPlanningRunId())
+                || !Objects.equals(existing.getSchoolClass(), replacement.getSchoolClass())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only the matching draft timetable from this planning run can be replaced.");
+        }
+        existing.setName(replacement.getName());
+        existing.setSchoolClass(replacement.getSchoolClass());
+        existing.setPlanningRunId(replacement.getPlanningRunId());
+        existing.setScenarioId(replacement.getScenarioId());
+        existing.setStartDate(replacement.getStartDate());
+        existing.setEndDate(replacement.getEndDate());
+        existing.setQualityJson(replacement.getQualityJson());
+        if (existing.getSlots() == null) {
+            existing.setSlots(new ArrayList<>());
+        } else {
+            existing.getSlots().clear();
+        }
+        synchronizeSlotTimetableCodes(replacement.getSlots(), existing.getCode());
+        existing.getSlots().addAll(replacement.getSlots());
+        return timeTableRepository.save(existing);
+    }
+
+    private void synchronizeSlotTimetableCodes(List<TimeTableSlot> slots, String timetableCode) {
+        if (slots == null || slots.isEmpty()) {
+            return;
+        }
+        if (timetableCode == null || timetableCode.isBlank()) {
+            throw new IllegalStateException("Cannot persist timetable slots without a timetable code.");
+        }
+        slots.forEach(slot -> slot.setTimetable(timetableCode));
     }
 
     private void archiveSupersededDrafts(String tenant, TimeTable timetable) {
@@ -101,7 +140,15 @@ public class TimeTableService
     @Override
     @Transactional
     public List<TimeTable> createBatch(String tenant, List<TimeTable> timetables) {
-        return timetables.stream().map(timetable -> create(tenant, timetable)).toList();
+        timetables.forEach(timetable -> {
+            if (timetable.getStatus() == null) {
+                timetable.setStatus(IEnumTimetableStatus.Types.DRAFT);
+            }
+            assignCodeIfEmpty(timetable);
+            synchronizeSlotTimetableCodes(timetable.getSlots(), timetable.getCode());
+            archiveSupersededDrafts(tenant, timetable);
+        });
+        return super.createBatch(tenant, timetables);
     }
 
     @Override
@@ -144,6 +191,7 @@ public class TimeTableService
         }
 
         prepareDraftSlots(original, timetable);
+        synchronizeSlotTimetableCodes(timetable.getSlots(), original.getCode());
         TimeTable updated = super.update(tenant, timetable);
         if (oldStatus == IEnumTimetableStatus.Types.DRAFT && newStatus == IEnumTimetableStatus.Types.ACTIVE) {
             savePublicationRecord(tenant, updated);

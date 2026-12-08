@@ -1,0 +1,172 @@
+.edyra-studio-dashboard {
+  --studio-dashboard-accent: var(--dashboard-accent, var(--lumo-primary-color));
+  --studio-dashboard-radius: var(--lumo-border-radius-l);
+  min-height: 100%;
+}
+
+.edyra-studio-dashboard .dashboard-grid > * {
+  min-width: 0;
+  animation: studio-dashboard-card-in 0.3s ease-out backwards;
+}
+
+.edyra-studio-dashboard .dashboard-grid > *:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.studio-dashboard-card,
+.studio-teacher-context__card,
+.studio-academic-context {
+  box-sizing: border-box;
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-radius: var(--studio-dashboard-radius, var(--lumo-border-radius-l));
+  background: var(--lumo-base-color);
+  box-shadow: var(--lumo-box-shadow-xs);
+}
+
+.studio-dashboard-card {
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--lumo-space-l);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.studio-dashboard-card:hover {
+  box-shadow: var(--lumo-box-shadow-m);
+  transform: translateY(-1px);
+}
+
+.studio-dashboard-card .dashboard-card__header {
+  padding-block-end: var(--lumo-space-s);
+  border-block-end: 1px solid var(--lumo-contrast-10pct);
+}
+
+.studio-dashboard-card .dashboard-card__header-icon {
+  color: var(--studio-dashboard-accent);
+}
+
+.studio-lesson,
+.studio-event {
+  display: flex;
+  gap: var(--lumo-space-m);
+  align-items: center;
+  min-width: 0;
+  padding-block: var(--lumo-space-s);
+  border-block-end: 1px solid var(--lumo-contrast-5pct);
+}
+
+.studio-lesson:last-child,
+.studio-event:last-child {
+  border-block-end: 0;
+}
+
+.studio-lesson--current {
+  padding-inline-start: var(--lumo-space-s);
+  border-inline-start: 3px solid var(--lumo-success-color);
+  border-radius: var(--lumo-border-radius-s);
+  background: var(--lumo-success-color-10pct);
+}
+
+.studio-lesson--next {
+  padding-inline-start: var(--lumo-space-s);
+  border-inline-start: 3px solid var(--studio-dashboard-accent);
+  border-radius: var(--lumo-border-radius-s);
+  background: var(--lumo-primary-color-10pct);
+}
+
+.studio-lesson--past {
+  color: var(--lumo-secondary-text-color);
+}
+
+.studio-teacher-context__card {
+  gap: var(--lumo-space-m);
+  padding: var(--lumo-space-m) var(--lumo-space-l);
+  border-inline-start: 4px solid var(--studio-dashboard-accent, var(--lumo-primary-color));
+  background: linear-gradient(
+    135deg,
+    var(--lumo-primary-color-10pct) 0%,
+    var(--lumo-base-color) 72%
+  );
+}
+
+.studio-teacher-context__name {
+  margin: 0;
+  color: var(--lumo-header-text-color);
+}
+
+.studio-teacher-context__line {
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+}
+
+.studio-academic-context {
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  border-inline-start: 4px solid var(--studio-dashboard-accent, var(--lumo-primary-color));
+}
+
+.studio-academic-context__selectors {
+  flex-wrap: wrap;
+  gap: var(--lumo-space-m);
+}
+
+.studio-academic-context__selectors > vaadin-select {
+  flex: 1 1 12rem;
+  min-width: min(100%, 10rem);
+}
+
+.studio-academic-context__badges {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--lumo-space-xs);
+  align-items: center;
+  min-height: var(--lumo-size-m);
+}
+
+.studio-academic-context__note {
+  margin-block-start: var(--lumo-space-s);
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  border-inline-start: 3px solid var(--studio-dashboard-accent, var(--lumo-primary-color));
+  border-radius: var(--lumo-border-radius-s);
+  background: var(--lumo-contrast-5pct);
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+  line-height: 1.5;
+}
+
+@keyframes studio-dashboard-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edyra-studio-dashboard .dashboard-grid > * {
+    animation: none;
+    transition: none;
+  }
+
+  .studio-dashboard-card:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .studio-dashboard-card {
+    padding: var(--lumo-space-m);
+  }
+
+  .studio-teacher-context__card {
+    padding: var(--lumo-space-m);
+  }
+
+  .studio-lesson,
+  .studio-event {
+    align-items: flex-start;
+    gap: var(--lumo-space-s);
+  }
+}

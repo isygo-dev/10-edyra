@@ -16,6 +16,9 @@ import eu.isygoit.ui.common.component.Breadcrumbs;
 import eu.isygoit.ui.common.component.CollapsibleNavSection;
 import eu.isygoit.ui.common.component.INavRegistry.NavTarget;
 import eu.isygoit.ui.common.layout.BaseMainLayout;
+import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.ui.edyra.studio.context.AcademicContextBar;
+import eu.isygoit.ui.edyra.studio.context.AcademicContextHolder;
 import eu.isygoit.ui.edyra.studio.nav.EdyraStudioNavRegistry;
 import eu.isygoit.ui.edyra.studio.nav.StudioSection;
 
@@ -39,6 +42,7 @@ public class EdyraStudioMainLayout extends BaseMainLayout implements AfterNaviga
 
     private Breadcrumbs breadcrumbs;
     private Div contentHost;
+    private AcademicContextBar academicContextBar;
 
     // ──────────────────────────────────────────────────────────────────────
     // Registry helpers
@@ -146,9 +150,10 @@ public class EdyraStudioMainLayout extends BaseMainLayout implements AfterNaviga
             breadcrumbs = new Breadcrumbs();
             contentHost = new Div();
             contentHost.addClassName("wams-content-host");
+            academicContextBar = new AcademicContextBar(SpringContextUtil.getBean(AcademicContextHolder.class));
         }
         contentHost.removeAll();
-        contentHost.add(breadcrumbs, view);
+        contentHost.add(breadcrumbs, academicContextBar, view);
         setContent(contentHost);
     }
 

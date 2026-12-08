@@ -30,7 +30,11 @@ import java.time.LocalTime;
                 @UniqueConstraint(name = SchemaUcConstantName.UC_STUDENT_ATTENDANCE_TENANT_CODE,
                         columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_CODE}),
                 @UniqueConstraint(name = SchemaUcConstantName.UC_STUDENT_ATTENDANCE_CODE,
-                        columnNames = SchemaColumnConstantName.C_CODE)
+                        columnNames = SchemaColumnConstantName.C_CODE),
+                @UniqueConstraint(name = SchemaUcConstantName.UC_STUDENT_ATTENDANCE_LESSON_STUDENT,
+                        columnNames = {SchemaColumnConstantName.C_TENANT, SchemaColumnConstantName.C_SCHOOL_CLASS_CODE,
+                                SchemaColumnConstantName.C_SLOT_ID, SchemaColumnConstantName.C_ATTENDANCE_DATE,
+                                SchemaColumnConstantName.C_STUDENT_CODE})
         })
 public class StudentAttendance extends AuditableEntity<Long>
         implements ITenantAssignable, ICodeAssignable, IStatusAssignable<IEnumAttendanceStatus.Types> {
@@ -59,6 +63,9 @@ public class StudentAttendance extends AuditableEntity<Long>
     @Criteria
     @Column(name = SchemaColumnConstantName.C_SCHOOL_CLASS_CODE, length = SchemaConstantSize.CODE)
     private String classCode;
+
+    @Column(name = SchemaColumnConstantName.C_SLOT_ID)
+    private Long slotId;
 
     @Criteria
     @Column(name = SchemaColumnConstantName.C_ATTENDANCE_DATE, nullable = false)

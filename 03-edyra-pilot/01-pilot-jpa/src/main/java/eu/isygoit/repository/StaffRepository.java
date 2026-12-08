@@ -15,6 +15,12 @@ public interface StaffRepository extends JpaPagingAndSortingTenantAndCodeAssigna
     @Query("select s from Staff s where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(s.code) = lower(coalesce(:code, ''))")
     Optional<Staff> findByTenantAndCode(@Param("tenant") String tenant, @Param("code") String code);
 
+    @Query("select s from Staff s where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(s.accountCode) = lower(coalesce(:accountCode, ''))")
+    List<Staff> findAllByTenantAndAccountCode(@Param("tenant") String tenant, @Param("accountCode") String accountCode);
+
+    @Query("select s from Staff s where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(s.email) = lower(coalesce(:email, ''))")
+    List<Staff> findAllByTenantAndEmail(@Param("tenant") String tenant, @Param("email") String email);
+
     @Query("SELECT COUNT(s) FROM Staff s WHERE lower(s.tenant) = lower(coalesce(:tenant, '')) AND s.status = 'ACTIVE'")
     long countActiveStaff(@Param("tenant") String tenant);
 

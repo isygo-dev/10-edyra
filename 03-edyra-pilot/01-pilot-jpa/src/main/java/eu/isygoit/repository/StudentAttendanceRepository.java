@@ -17,6 +17,21 @@ import java.util.List;
 public interface StudentAttendanceRepository
         extends JpaPagingAndSortingTenantAndCodeAssignableRepository<StudentAttendance, Long> {
 
+    @Query("""
+            SELECT a
+            FROM StudentAttendance a
+            WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
+              AND LOWER(a.classCode) = LOWER(CAST(:classCode AS String))
+              AND a.slotId = :slotId
+              AND a.attendanceDate = :date
+            """)
+    List<StudentAttendance> findForLesson(
+            @Param("tenant") String tenant,
+            @Param("classCode") String classCode,
+            @Param("slotId") Long slotId,
+            @Param("date") LocalDate date
+    );
+
     /**
      * Counts attendance records for a tenant within a date range,
      * excluding excused absences.
@@ -86,7 +101,7 @@ public interface StudentAttendanceRepository
                        LOWER(CAST(:classCode AS String))
               )
               AND (
-                    :status IS NULL
+                    CAST(:status AS String) IS NULL
                     OR a.status = :status
               )
               AND a.status IN ('ABSENT', 'LATE', 'EXCUSED')
@@ -99,4 +114,22 @@ public interface StudentAttendanceRepository
             @Param("classCode") String classCode,
             @Param("status") IEnumAttendanceStatus.Types status
     );
+
+    @Query("""
+            SELECT a
+            FROM StudentAttendance a
+            WHERE LOWER(a.tenant) = LOWER(CAST(:tenant AS String))
+              AND LOWER(a.classCode) = LOWER(CAST(:classCode AS String))
+              AND LOWER(a.studentCode) = LOWER(CAST(:studentCode AS String))
+              AND a.attendanceDate BETWEEN :from AND :to
+              AND a.slotId IN :slotIds
+            ORDER BY a.attendanceDate ASC
+            """)
+    List<StudentAttendance> findTeacherStudentHistory(
+            @Param("tenant") String tenant,
+            @Param("classCode") String classCode,
+            @Param("studentCode") String studentCode,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to,
+            @Param("slotIds") List<Long> slotIds);
 }

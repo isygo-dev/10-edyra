@@ -20,6 +20,7 @@ public class StudentAttendanceMinDto extends AuditableIdAssignableDto<Long> {
     private String code;
     private String studentCode;
     private String classCode;
+    private Long slotId;
     private LocalDate attendanceDate;
     private IEnumAttendanceStatus.Types status;
     private LocalTime arrivalTime;

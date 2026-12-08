@@ -135,6 +135,10 @@ final class TimetableConfigurationValidator {
         if (slot == null || slot < 1 || slot > 1440) {
             issues.add(error(GENERAL, "slot.range", value(slot)));
         }
+        Integer maxAssessments = configuration.getMaxDailyAssessments();
+        if (maxAssessments != null && maxAssessments < 1) {
+            issues.add(error(GENERAL, "assessmentLimit.range", value(maxAssessments)));
+        }
     }
 
     private static DayStats validateDay(DaySchedule schedule, Integer slotMinutes, List<Issue> issues) {

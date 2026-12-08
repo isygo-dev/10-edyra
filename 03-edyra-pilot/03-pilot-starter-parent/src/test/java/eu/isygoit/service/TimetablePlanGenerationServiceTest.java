@@ -184,15 +184,37 @@ class TimetablePlanGenerationServiceTest {
     }
 
     @Test
-    void planTimetablesReturnsSchedulesOnlyAfterRunWasApplied() {
+    void planTimetablesReturnsPersistedSchedulesWithoutFetchingThePlanResultAgain() {
         TimeTablePlanRun run = existingRun("2026-2027");
         run.setAppliedAt(Instant.now());
+        run.setStatus("SUCCEEDED");
         when(runRepository.findByTenantAndId("school-a", 1L)).thenReturn(Optional.of(run));
+        eu.isygoit.model.TimeTable timetable = mock(eu.isygoit.model.TimeTable.class);
+        when(timetable.getStatus()).thenReturn(eu.isygoit.enums.IEnumTimetableStatus.Types.DRAFT);
         when(timeTableRepository.findByTenantAndPlanningRunIdWithSlots("school-a", 1L))
-                .thenReturn(List.of());
+                .thenReturn(List.of(timetable));
 
-        assertEquals(List.of(), service.findTimetablesForRun("school-a", 1L));
+        assertEquals(List.of(timetable), service.findTimetablesForRun("school-a", 1L));
         verify(timeTableRepository).findByTenantAndPlanningRunIdWithSlots("school-a", 1L);
+        verifyNoInteractions(planJobFeignService);
+    }
+
+    @Test
+    void restoringExistingDraftsRequiresExplicitReplacementConfirmation() {
+        TimeTablePlanRun run = existingRun("2026-2027");
+        run.setStatus("SUCCEEDED");
+        when(runRepository.findByTenantAndId("school-a", 1L)).thenReturn(Optional.of(run));
+        eu.isygoit.model.TimeTable timetable = mock(eu.isygoit.model.TimeTable.class);
+        when(timetable.getStatus()).thenReturn(eu.isygoit.enums.IEnumTimetableStatus.Types.DRAFT);
+        when(timeTableRepository.findByTenantAndPlanningRunIdWithSlots("school-a", 1L))
+                .thenReturn(List.of(timetable));
+
+        TimetablePlanException exception = assertThrows(TimetablePlanException.class,
+                () -> service.restoreTimetables("school-a", 1L, false));
+
+        assertEquals(HttpStatus.CONFLICT, exception.getHttpStatus());
+        assertEquals("timetable.plan.error.plan.result.confirmReplace", exception.getMsgLocale());
+        verifyNoInteractions(planJobFeignService);
     }
 
     @Test

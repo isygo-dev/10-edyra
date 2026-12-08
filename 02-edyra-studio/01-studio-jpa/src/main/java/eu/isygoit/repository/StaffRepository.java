@@ -17,38 +17,4 @@ public interface StaffRepository extends JpaPagingAndSortingTenantAndCodeAssigna
 
     @Query("SELECT COUNT(s) FROM Staff s WHERE lower(s.tenant) = lower(coalesce(:tenant, '')) AND s.status = 'ACTIVE'")
     long countActiveStaff(@Param("tenant") String tenant);
-
-    @Query("select s.city as city, s.postalCode as postalCode, s.country as country, count(s) as count "
-            + "from Staff s "
-            + "where lower(s.tenant) = lower(coalesce(:tenant, '')) and s.city is not null and trim(s.city) <> '' "
-            + "and s.role <> 'TEACHER' "
-            + "group by s.city, s.postalCode, s.country")
-    List<StaffLocationCountView> findNonTeacherLocationCountsByTenant(@Param("tenant") String tenant);
-
-    @Query("select s from Staff s where lower(s.tenant) = lower(coalesce(:tenant, '')) and s.role = 'TEACHER'")
-    List<Staff> findAllTeacher(@Param("tenant") String tenant);
-
-    @Query("""
-            select s
-            from Staff s
-            where lower(s.tenant) = lower(coalesce(:tenant, ''))
-              and s.role = 'TEACHER'
-              and not exists (
-                  select 1
-                  from Teacher t
-                  where lower(t.tenant) = lower(s.tenant)
-                    and t.staff = s.code
-              )
-            """)
-    List<Staff> findAllTeacherNoltLinked(@Param("tenant") String tenant);
-
-    interface StaffLocationCountView {
-        String getCity();
-
-        String getPostalCode();
-
-        String getCountry();
-
-        long getCount();
-    }
 }

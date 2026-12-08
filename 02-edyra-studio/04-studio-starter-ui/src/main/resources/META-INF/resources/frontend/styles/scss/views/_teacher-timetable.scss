@@ -1,0 +1,309 @@
+.edyra-studio-timetable {
+  --studio-timetable-accent: var(--dashboard-accent, var(--lumo-primary-color));
+  gap: var(--lumo-space-m);
+}
+
+.studio-timetable__toolbar {
+  justify-content: space-between;
+  gap: var(--lumo-space-s);
+  padding: var(--lumo-space-s) 0;
+  border-block-end: 1px solid var(--lumo-contrast-10pct);
+}
+
+.studio-timetable__navigation,
+.studio-timetable__modes {
+  align-items: flex-end;
+}
+
+.studio-timetable__range {
+  align-self: center;
+  color: var(--lumo-header-text-color);
+  font-weight: 600;
+}
+
+.studio-timetable__updated {
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-xs);
+}
+
+.studio-timetable__pending {
+  margin-block: var(--lumo-space-s);
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  border-inline-start: 4px solid var(--lumo-warning-color);
+  border-radius: var(--lumo-border-radius-s);
+  background: var(--lumo-warning-color-10pct);
+  color: var(--lumo-warning-text-color);
+}
+
+.studio-timetable__loading {
+  display: flex;
+  align-items: center;
+  gap: var(--lumo-space-m);
+  min-height: 12rem;
+  padding: var(--lumo-space-l);
+  color: var(--lumo-secondary-text-color);
+}
+
+.studio-timetable__state-host {
+  min-width: 0;
+}
+
+.studio-timetable__week-grid {
+  width: 100%;
+}
+
+.studio-timetable__lesson-chip,
+.studio-timetable__break-chip {
+  gap: 2px;
+}
+
+.studio-timetable__lesson-chip--changed {
+  outline: 2px solid var(--lumo-warning-color);
+  outline-offset: -2px;
+}
+
+.studio-timetable__break-chip {
+  background: var(--lumo-contrast-10pct);
+  border-inline-start-color: var(--lumo-contrast-50pct);
+}
+
+.studio-timetable__pattern,
+.studio-timetable__changed {
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-xxs);
+}
+
+.studio-timetable__changed {
+  color: var(--lumo-warning-text-color);
+  font-weight: 600;
+}
+
+.studio-timetable__cover-badge {
+  align-self: flex-start;
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--lumo-primary-color-10pct);
+  color: var(--lumo-primary-text-color);
+  font-size: var(--lumo-font-size-xxs);
+  font-weight: 600;
+  padding: 2px var(--lumo-space-s);
+}
+
+.studio-timetable__cover-work {
+  min-width: 0;
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-xxs);
+  white-space: normal;
+}
+
+.studio-timetable__agenda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lumo-space-s);
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.studio-timetable__day-tabs {
+  display: flex;
+  gap: var(--lumo-space-xs);
+  overflow-x: auto;
+  padding-block: var(--lumo-space-s);
+}
+
+.studio-timetable__mobile-week {
+  display: none;
+}
+
+.studio-timetable__agenda-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--lumo-space-m);
+  flex-wrap: wrap;
+  min-height: 3.5rem;
+  padding: var(--lumo-space-s) var(--lumo-space-m);
+  border: 1px solid var(--lumo-contrast-10pct);
+  border-inline-start: 4px solid var(--studio-timetable-subject-accent, var(--studio-timetable-accent));
+  border-radius: var(--lumo-border-radius-m);
+  background: var(--studio-timetable-subject-bg, var(--lumo-base-color));
+  text-align: start;
+  white-space: normal;
+}
+
+.studio-timetable__agenda-item:hover {
+  box-shadow: var(--lumo-box-shadow-s);
+}
+
+.studio-timetable__agenda-item--current {
+  outline: 2px solid var(--studio-timetable-accent);
+  outline-offset: 1px;
+}
+
+.studio-timetable__agenda-item--changed {
+  border-block-end: 2px solid var(--lumo-warning-color);
+}
+
+.studio-timetable__agenda-item--break {
+  --studio-timetable-subject-bg: var(--lumo-contrast-5pct);
+  --studio-timetable-subject-accent: var(--lumo-contrast-50pct);
+}
+
+.studio-timetable__agenda-time {
+  flex: 0 0 7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.studio-timetable__agenda-title {
+  font-weight: 600;
+}
+
+.studio-timetable__agenda-item .studio-timetable__cover-work {
+  flex: 1 1 100%;
+}
+
+.studio-timetable__subject--0 {
+  --studio-timetable-subject-bg: #e3f2fd;
+  --studio-timetable-subject-accent: #1976d2;
+}
+
+.studio-timetable__subject--1 {
+  --studio-timetable-subject-bg: #f3e5f5;
+  --studio-timetable-subject-accent: #8e24aa;
+}
+
+.studio-timetable__subject--2 {
+  --studio-timetable-subject-bg: #e8f5e9;
+  --studio-timetable-subject-accent: #2e7d32;
+}
+
+.studio-timetable__subject--3 {
+  --studio-timetable-subject-bg: #fff3e0;
+  --studio-timetable-subject-accent: #ef6c00;
+}
+
+.studio-timetable__subject--4 {
+  --studio-timetable-subject-bg: #fce4ec;
+  --studio-timetable-subject-accent: #c2185b;
+}
+
+.studio-timetable__subject--5 {
+  --studio-timetable-subject-bg: #e0f7fa;
+  --studio-timetable-subject-accent: #00838f;
+}
+
+.studio-timetable__subject--6 {
+  --studio-timetable-subject-bg: #fff8e1;
+  --studio-timetable-subject-accent: #f9a825;
+}
+
+.studio-timetable__subject--7 {
+  --studio-timetable-subject-bg: #ede7f6;
+  --studio-timetable-subject-accent: #5e35b1;
+}
+
+.studio-timetable__detail-label {
+  flex: 0 0 8rem;
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+}
+
+.studio-attendance-dialog__mark {
+  font-weight: 600;
+}
+
+.studio-attendance-dialog__mark--present {
+  background: var(--lumo-success-color-10pct);
+  color: var(--lumo-success-text-color);
+}
+
+.studio-attendance-dialog__mark--absent {
+  background: var(--lumo-error-color-10pct);
+  color: var(--lumo-error-text-color);
+}
+
+.studio-attendance-dialog__mark--late {
+  background: var(--lumo-warning-color-10pct);
+  color: var(--lumo-warning-text-color);
+}
+
+.studio-attendance-dialog__mark--unmarked {
+  background: var(--lumo-contrast-5pct);
+  color: var(--lumo-secondary-text-color);
+}
+
+.studio-attendance-dialog__excused[aria-pressed="true"] {
+  background: var(--lumo-primary-color-10pct);
+  color: var(--lumo-primary-text-color);
+}
+
+.studio-attendance-dialog__clear {
+  min-width: 2rem;
+  padding-inline: var(--lumo-space-xs);
+}
+
+.studio-attendance-dialog__correction-window {
+  color: var(--lumo-secondary-text-color);
+  font-size: var(--lumo-font-size-s);
+}
+
+.studio-attendance-dialog__correction-reason {
+  min-width: 12rem;
+}
+
+.studio-attendance-dialog__arrival-time {
+  width: 9rem;
+}
+
+@media (max-width: 768px) {
+  .studio-timetable__toolbar {
+    align-items: stretch;
+  }
+
+  .studio-timetable__week-grid {
+    display: none;
+  }
+
+  .studio-timetable__mobile-week {
+    display: block;
+  }
+
+  .studio-timetable__agenda-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--lumo-space-xs);
+  }
+
+  .studio-timetable__agenda-time {
+    flex-basis: auto;
+  }
+}
+
+@media print {
+  vaadin-app-layout::part(drawer),
+  vaadin-app-layout::part(navbar),
+  .studio-timetable__toolbar,
+  .studio-timetable__mobile-week,
+  .studio-timetable__page-header {
+    display: none !important;
+  }
+
+  .edyra-studio-timetable {
+    padding: 0 !important;
+  }
+
+  .studio-timetable__week-grid,
+  .studio-timetable__week-grid .timetable-grid-wrapper,
+  .studio-timetable__week-grid .timetable-grid {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+
+  .studio-timetable__week-grid .timetable-grid {
+    display: grid !important;
+  }
+}

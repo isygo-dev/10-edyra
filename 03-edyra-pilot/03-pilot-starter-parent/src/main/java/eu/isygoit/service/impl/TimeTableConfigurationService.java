@@ -176,6 +176,9 @@ public class TimeTableConfigurationService
                 || request.getSlotDurationMinutes() > 1440) {
             throw new BadRequestException("slotDurationMinutes must be between 1 and 1440.");
         }
+        if (request.getMaxDailyAssessments() != null && request.getMaxDailyAssessments() < 1) {
+            throw new BadRequestException("maxDailyAssessments must be at least 1.");
+        }
         String timeZone = requiredText(request.getTimeZone(), "timeZone");
         if (!ZoneId.getAvailableZoneIds().contains(timeZone)) {
             throw new BadRequestException("timeZone must be a valid IANA zone id.");

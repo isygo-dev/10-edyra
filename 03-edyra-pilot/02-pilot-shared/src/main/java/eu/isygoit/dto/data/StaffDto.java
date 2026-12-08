@@ -35,6 +35,11 @@ public class StaffDto extends StaffMinDto {
     private String nationalId;
 
     /**
+     * Platform account code linking the signed-in user to this staff member. Example: {@code "ACC000123"}.
+     */
+    private String accountCode;
+
+    /**
      * Street address. Example: {@code "14 rue des Oliviers"}.
      */
     private String address;

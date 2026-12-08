@@ -185,10 +185,27 @@ class TimetablePlanDiagnosisTest {
 
     @Test
     void applyFailureGivesItsOwnSummary() {
-        String text = diagnosis.applyFailed("duplicate", null, null, MESSAGES);
+        String text = diagnosis.applyFailed("duplicate", null, null, List.of(), MESSAGES);
 
         assertEquals("A lesson came twice.", text);
         assertFalse(text.contains("#"), text);
+    }
+
+    @Test
+    void applyFailureWithContextShowsConcernedEntities() {
+        Map<String, String> bundle = new java.util.HashMap<>(BUNDLE);
+        bundle.put(P + "facts.context.title", "Concerned entities");
+        bundle.put(P + "item.context", "Target: {0}");
+        TimetablePlanDiagnosis.Messages messages = (key, args) -> {
+            String text = bundle.get(key);
+            return text == null ? null : args == null || args.length == 0 ? text : MessageFormat.format(text, args);
+        };
+
+        String text = diagnosis.applyFailed("missingResource", null, null, List.of("Teacher: T1", "Room: R1"), messages);
+
+        assertTrue(text.contains("# Concerned entities"), text);
+        assertTrue(text.contains("- Target: Teacher: T1"), text);
+        assertTrue(text.contains("- Target: Room: R1"), text);
     }
 
     @Test
@@ -331,17 +348,24 @@ class TimetablePlanDiagnosisTest {
     }
 
     @Test
-    void capacityOfACalendarIsTheRecurringTimeMinusTheBreaks() {
-        RecurringWindow week = new RecurringWindow(
-                Set.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY),
-                LocalTime.of(8, 0), LocalTime.of(12, 0), null, null);
-        RecurringWindow lunch = new RecurringWindow(
-                Set.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY),
-                LocalTime.of(10, 0), LocalTime.of(10, 15), null, null);
-        Calendar calendar = new Calendar("c", "c", "UTC", List.of(), List.of(week), List.of(), List.of(lunch));
+    void performanceStatsAreShownWhenMetricsAreAvailable() {
+        Map<String, String> bundle = new java.util.HashMap<>(BUNDLE);
+        bundle.put(P + "facts.performance.title", "Performance");
+        bundle.put(P + "technical.preparation", "Preparation time: {0}");
+        bundle.put(P + "technical.calculation", "Calculation time: {0}");
+        TimetablePlanDiagnosis.Messages messages = (key, args) -> {
+            String text = bundle.get(key);
+            return text == null ? null : args == null || args.length == 0 ? text : MessageFormat.format(text, args);
+        };
 
-        // 3 days x 240 min - 3 breaks x 15 min
-        assertEquals(675, TimetablePlanDiagnosis.minutes(calendar));
-        assertEquals(0, TimetablePlanDiagnosis.minutes(null));
+        Metrics metrics = new Metrics(5000L, 1000L, 4000L, null, 1, null, null, List.of());
+        Relaxation relaxation = new Relaxation("constraint-id", 1, 100, 100.0, true, 1, List.of(), 100.0);
+        SolveResult result = new SolveResult(eu.isygoit.enums.IEnumSolverStatus.Types.FEASIBLE, null, List.of(relaxation), null, metrics);
+
+        String text = diagnosis.relaxed(null, result, messages);
+
+        assertTrue(text.contains("# Performance"), text);
+        assertTrue(text.contains("- Preparation time: 1 s"), text);
+        assertTrue(text.contains("- Calculation time: 4 s"), text);
     }
 }

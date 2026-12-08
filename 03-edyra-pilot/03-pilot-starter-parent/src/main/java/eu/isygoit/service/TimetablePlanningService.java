@@ -40,6 +40,7 @@ public class TimetablePlanningService {
     private final StudentRepository studentRepository;
     private final TeachingRequirementRepository teachingRequirementRepository;
     private final TeacherPlanningProfileRepository teacherPlanningProfileRepository;
+    private final TeacherAbsenceRequestRepository absenceRequestRepository;
     private final TimetableReplacementRequestRepository replacementRepository;
     private final TimetableChangeHistoryRepository historyRepository;
 
@@ -52,6 +53,7 @@ public class TimetablePlanningService {
                                     StudentRepository studentRepository,
                                     TeachingRequirementRepository teachingRequirementRepository,
                                     TeacherPlanningProfileRepository teacherPlanningProfileRepository,
+                                    TeacherAbsenceRequestRepository absenceRequestRepository,
                                     TimetableReplacementRequestRepository replacementRepository,
                                     TimetableChangeHistoryRepository historyRepository) {
         this.timetableRepository = timetableRepository;
@@ -63,6 +65,7 @@ public class TimetablePlanningService {
         this.studentRepository = studentRepository;
         this.teachingRequirementRepository = teachingRequirementRepository;
         this.teacherPlanningProfileRepository = teacherPlanningProfileRepository;
+        this.absenceRequestRepository = absenceRequestRepository;
         this.replacementRepository = replacementRepository;
         this.historyRepository = historyRepository;
     }
@@ -181,28 +184,44 @@ public class TimetablePlanningService {
         TimeTable timetable = timetable(tenant, timetableId);
         TimeTableSlot slot = slot(timetable, request.getSlotId());
         ensureReplaceable(timetable, slot);
-        String teacherCode = hasText(request.getNewTeacherCode())
-                ? request.getNewTeacherCode().trim() : slot.getTeacher();
-        String roomCode = hasText(request.getNewRoomCode())
-                ? request.getNewRoomCode().trim() : slot.getRoom();
-        require(!sameCode(teacherCode, slot.getTeacher()) || !sameCode(roomCode, slot.getRoom()),
-                HttpStatus.BAD_REQUEST, "The proposed replacement does not change the assigned resources.");
+        boolean datedCover = request.getReplacementDate() != null;
+        if (datedCover) {
+            ensureCoverDate(timetable, slot, request.getReplacementDate());
+            boolean alreadyRequested = replacementRepository.findByTenantAndTimetableCode(tenant, timetable.getCode())
+                    .stream()
+                    .anyMatch(existing -> request.getReplacementDate().equals(existing.getReplacementDate())
+                            && slot.getId().equals(existing.getSlotId())
+                            && existing.getStatus() != IEnumTimetableReplacementStatus.Types.REJECTED);
+            require(!alreadyRequested, HttpStatus.CONFLICT,
+                    "A replacement request already exists for this lesson date.");
+        }
 
-        TimetableReplacementCandidateDto candidate = replacementCandidates(tenant, timetableId, slot.getId())
-                .stream()
-                .filter(item -> sameCode(item.getTeacherCode(), teacherCode)
-                        && sameCode(item.getRoomCode(), roomCode))
-                .findFirst()
-                .orElseThrow(() -> conflictStatus("The proposed replacement is not compatible with the timetable."));
+        TimetableReplacementCandidateDto candidate = null;
+        if (!datedCover) {
+            String teacherCode = hasText(request.getNewTeacherCode())
+                    ? request.getNewTeacherCode().trim() : slot.getTeacher();
+            String roomCode = hasText(request.getNewRoomCode())
+                    ? request.getNewRoomCode().trim() : slot.getRoom();
+            require(!sameCode(teacherCode, slot.getTeacher()) || !sameCode(roomCode, slot.getRoom()),
+                    HttpStatus.BAD_REQUEST, "The proposed replacement does not change the assigned resources.");
+            candidate = replacementCandidates(tenant, timetableId, slot.getId())
+                    .stream()
+                    .filter(item -> sameCode(item.getTeacherCode(), teacherCode)
+                            && sameCode(item.getRoomCode(), roomCode))
+                    .findFirst()
+                    .orElseThrow(() -> conflictStatus(
+                            "The proposed replacement is not compatible with the timetable."));
+        }
 
         TimetableReplacementRequest replacement = new TimetableReplacementRequest();
         replacement.setTenant(tenant);
         replacement.setTimetableCode(timetable.getCode());
         replacement.setSlotId(slot.getId());
+        replacement.setReplacementDate(request.getReplacementDate());
         replacement.setPreviousTeacher(slot.getTeacher());
-        replacement.setNewTeacher(candidate.getTeacherCode());
+        replacement.setNewTeacher(candidate == null ? null : candidate.getTeacherCode());
         replacement.setPreviousRoom(slot.getRoom());
-        replacement.setNewRoom(candidate.getRoomCode());
+        replacement.setNewRoom(candidate == null ? null : candidate.getRoomCode());
         replacement.setReason(request.getReason().trim());
         replacement.setStatus(IEnumTimetableReplacementStatus.Types.PENDING_APPROVAL);
         replacement.setRequestedBy(actorName(actor));
@@ -227,41 +246,70 @@ public class TimetablePlanningService {
         TimeTable timetable = timetable(tenant, request.getTimetableCode());
         TimeTableSlot slot = slot(timetable, request.getSlotId());
         ensureReplaceable(timetable, slot);
+        if (request.getReplacementDate() != null) {
+            ensureCoverDate(timetable, slot, request.getReplacementDate());
+        }
         require(sameCode(slot.getTeacher(), request.getPreviousTeacher())
                         && sameCode(slot.getRoom(), request.getPreviousRoom()),
                 HttpStatus.CONFLICT, "The timetable slot changed after this replacement was requested.");
 
-        List<TimetableConflictDto> conflicts = validateProposedSlot(tenant, timetable, slot,
-                request.getNewTeacher(), request.getNewRoom());
+        String newTeacher = request.getNewTeacher();
+        String newRoom = request.getNewRoom();
+        if (request.getReplacementDate() != null) {
+            require(decision != null && hasText(decision.getNewTeacherCode())
+                            && hasText(decision.getNewRoomCode()),
+                    HttpStatus.BAD_REQUEST, "The administrator must assign a replacement teacher and room.");
+            TimetableReplacementCandidateDto candidate = replacementCandidates(tenant, timetable.getId(), slot.getId())
+                    .stream()
+                    .filter(item -> sameCode(item.getTeacherCode(), decision.getNewTeacherCode())
+                            && sameCode(item.getRoomCode(), decision.getNewRoomCode()))
+                    .findFirst()
+                    .orElseThrow(() -> conflictStatus(
+                            "The assigned replacement is not compatible with the timetable."));
+            newTeacher = candidate.getTeacherCode();
+            newRoom = candidate.getRoomCode();
+            require(!sameCode(newTeacher, slot.getTeacher()), HttpStatus.BAD_REQUEST,
+                    "A cover must be assigned to a different teacher.");
+        }
+
+        String assignedTeacherCode = newTeacher;
+        String assignedRoomCode = newRoom;
+        List<TimetableConflictDto> conflicts = validateProposedSlot(
+                tenant, timetable, slot, assignedTeacherCode, assignedRoomCode);
         require(conflicts.isEmpty(), HttpStatus.CONFLICT,
                 "The proposed replacement is no longer compatible with the timetable.");
 
         Teacher teacher = teacherRepository.findScheduleCandidatesByTenant(tenant).stream()
-                .filter(item -> sameCode(item.getCode(), request.getNewTeacher()))
+                .filter(item -> sameCode(item.getCode(), assignedTeacherCode))
                 .findFirst().orElseThrow(() -> notFound("Replacement teacher not found."));
         Room room = roomRepository.findScheduleCandidatesByTenant(tenant).stream()
-                .filter(item -> sameCode(item.getCode(), request.getNewRoom()))
+                .filter(item -> sameCode(item.getCode(), assignedRoomCode))
                 .findFirst().orElseThrow(() -> notFound("Replacement room not found."));
 
-        slot.setTeacher(request.getNewTeacher());
-        slot.setRoom(request.getNewRoom());
-        slot.setOwner(teacherName(teacher));
-        slot.setLocation(room.getName());
-        slotRepository.saveAndFlush(slot);
+        if (request.getReplacementDate() == null) {
+            slot.setTeacher(assignedTeacherCode);
+            slot.setRoom(assignedRoomCode);
+            slot.setOwner(teacherName(teacher));
+            slot.setLocation(room.getName());
+            slotRepository.saveAndFlush(slot);
 
-        TimetableChangeHistory change = new TimetableChangeHistory();
-        change.setTenant(tenant);
-        change.setTimetableCode(timetable.getCode());
-        change.setSlotId(slot.getId());
-        change.setChangeType(IEnumTimetableChangeType.Types.REPLACEMENT_APPROVED);
-        change.setChangedBy(actorName(actor));
-        change.setChangedAt(LocalDateTime.now());
-        change.setPreviousTeacher(request.getPreviousTeacher());
-        change.setNewTeacher(request.getNewTeacher());
-        change.setPreviousRoom(request.getPreviousRoom());
-        change.setNewRoom(request.getNewRoom());
-        change.setDetails(request.getReason());
-        historyRepository.save(change);
+            TimetableChangeHistory change = new TimetableChangeHistory();
+            change.setTenant(tenant);
+            change.setTimetableCode(timetable.getCode());
+            change.setSlotId(slot.getId());
+            change.setChangeType(IEnumTimetableChangeType.Types.REPLACEMENT_APPROVED);
+            change.setChangedBy(actorName(actor));
+            change.setChangedAt(LocalDateTime.now());
+            change.setPreviousTeacher(request.getPreviousTeacher());
+            change.setNewTeacher(assignedTeacherCode);
+            change.setPreviousRoom(request.getPreviousRoom());
+            change.setNewRoom(assignedRoomCode);
+            change.setDetails(request.getReason());
+            historyRepository.save(change);
+        } else {
+            request.setNewTeacher(assignedTeacherCode);
+            request.setNewRoom(assignedRoomCode);
+        }
 
         request.setStatus(IEnumTimetableReplacementStatus.Types.APPROVED);
         review(request, decision, actor);
@@ -379,6 +427,11 @@ public class TimetablePlanningService {
             }
             validateTeacherPlanningProfile(timetable, slot, teacherCode, schoolClass, teacher,
                     profiles, schoolYearClasses, allTenantSlots, conflicts);
+            if (hasApprovedAbsence(tenant, timetable, slot, teacherCode)) {
+                conflicts.add(conflict("TEACHER_APPROVED_ABSENCE", slot.getId(), null, teacherCode,
+                        timetable.getSchoolClass(), null, timetable.getCode(),
+                        "The assigned teacher has an approved absence during this timetable occurrence."));
+            }
         }
         TeachingRequirement requirement = validateTeachingRequirement(tenant, timetable, slot, schoolClass, teacherCode,
                 requirementCache, conflicts);
@@ -896,6 +949,22 @@ public class TimetablePlanningService {
         return offset <= ChronoUnit.DAYS.between(start, end);
     }
 
+    private boolean hasApprovedAbsence(String tenant, TimeTable timetable,
+                                       TimeTableSlot slot, String teacherCode) {
+        if (teacherCode == null || teacherCode.isBlank() || slot.getDayOfWeek() == null) {
+            return false;
+        }
+        LocalDate from = timetable.getStartDate() == null ? LocalDate.now() : timetable.getStartDate();
+        LocalDate to = timetable.getEndDate() == null ? from.plusYears(5) : timetable.getEndDate();
+        if (from.isAfter(to)) {
+            return false;
+        }
+        return absenceRequestRepository.findApprovedForTeacherBetween(tenant, teacherCode, from, to,
+                        IEnumTeacherAbsenceStatus.Types.APPROVED).stream()
+                .anyMatch(request -> hasMatchingOccurrence(timetable, slot,
+                        new TeacherDatedUnavailability(request.getDateFrom(), request.getDateUntil(), null, null)));
+    }
+
     private boolean dateRangesOverlap(TimeTable first, TimeTable second) {
         if (first.getStartDate() == null || second.getStartDate() == null) {
             return true;
@@ -993,6 +1062,18 @@ public class TimetablePlanningService {
                 HttpStatus.CONFLICT, "Only a scheduled slot can be replaced.");
     }
 
+    private void ensureCoverDate(TimeTable timetable, TimeTableSlot slot, LocalDate date) {
+        require(timetable.getStatus() == IEnumTimetableStatus.Types.ACTIVE,
+                HttpStatus.CONFLICT, "A dated cover can only be requested for a published timetable.");
+        require(date != null && !date.isBefore(LocalDate.now()), HttpStatus.BAD_REQUEST,
+                "A cover date cannot be in the past.");
+        require(!TeacherScheduleService.lessonsOn(List.of(slot), date).isEmpty(),
+                HttpStatus.BAD_REQUEST, "The selected slot does not take place on that date.");
+        require(!date.equals(LocalDate.now()) || slot.getEndTime() == null
+                        || !LocalTime.now().isAfter(slot.getEndTime()),
+                HttpStatus.CONFLICT, "The selected lesson has already ended.");
+    }
+
     private TimetableReplacementRequest replacement(String tenant, Long requestId) {
         return replacementRepository.findByTenantAndId(tenant, requestId)
                 .orElseThrow(() -> notFound("Replacement request not found."));
@@ -1074,11 +1155,13 @@ public class TimetablePlanningService {
                 .id(request.getId())
                 .timetableCode(request.getTimetableCode())
                 .slotId(request.getSlotId())
+                .replacementDate(request.getReplacementDate())
                 .previousTeacher(request.getPreviousTeacher())
                 .newTeacher(request.getNewTeacher())
                 .previousRoom(request.getPreviousRoom())
                 .newRoom(request.getNewRoom())
                 .reason(request.getReason())
+                .coverWork(request.getCoverWork())
                 .status(request.getStatus())
                 .requestedBy(request.getRequestedBy())
                 .requestedAt(request.getRequestedAt())

@@ -588,8 +588,7 @@ public class TimetablePlanGenerationService {
     private Prefetched prefetch(String tenant, Long runId) {
         TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId).orElse(null);
         if (run == null || run.getPlanJobId() == null || run.getAppliedAt() != null
-                || isTerminal(run.getStatus()) && !("SUCCEEDED".equals(run.getStatus())
-                && run.getResultStatus() == null)
+                || isTerminal(run.getStatus()) && PlanRunStatus.parse(run.getStatus()) != PlanRunStatus.SUCCEEDED
                 || applyFailures.getOrDefault(new RunKey(tenant, runId), 0) >= MAX_APPLY_ATTEMPTS) {
             return null; // nothing to fetch: the locked step decides (and returns early) on its own
         }
@@ -610,7 +609,7 @@ public class TimetablePlanGenerationService {
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
         if (run.getAppliedAt() != null || (isTerminal(run.getStatus())
-                && !("SUCCEEDED".equals(run.getStatus()) && run.getResultStatus() == null))) {
+                && PlanRunStatus.parse(run.getStatus()) != PlanRunStatus.SUCCEEDED)) {
             return toDto(run);
         }
         RunKey applyKey = new RunKey(tenant, runId);
@@ -729,8 +728,8 @@ public class TimetablePlanGenerationService {
         TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId)
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
-        boolean needsTerminalResult = "SUCCEEDED".equals(run.getStatus())
-                && run.getAppliedAt() == null && run.getResultStatus() == null;
+        boolean needsTerminalResult = PlanRunStatus.parse(run.getStatus()) == PlanRunStatus.SUCCEEDED
+                && run.getAppliedAt() == null;
         if (run.getAppliedAt() != null || (isTerminal(run.getStatus()) && !needsTerminalResult)) {
             lastUiStatusFetch.remove(new RunKey(tenant, runId));
             return toDto(run);
@@ -822,15 +821,87 @@ public class TimetablePlanGenerationService {
         }
     }
 
-    @Transactional(readOnly = true)
     public List<TimeTable> findTimetablesForRun(String tenant, Long runId) {
         TimeTablePlanRun run = runRepository.findByTenantAndId(tenant, runId)
                 .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
                         "Timetable Plan run not found."));
-        if (run.getAppliedAt() == null) {
+        if (!isTerminal(run.getStatus())) {
             return List.of();
         }
-        return timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId);
+        return timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId).stream()
+                .filter(timetable -> timetable.getStatus() == IEnumTimetableStatus.Types.DRAFT)
+                .toList();
+    }
+
+    public List<TimeTable> restoreTimetables(String tenant, Long runId, boolean replaceExisting) {
+        TimeTablePlanRun planRun = runRepository.findByTenantAndId(tenant, runId)
+                .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
+                        "Timetable Plan run not found."));
+        PlanRunStatus status = PlanRunStatus.parse(planRun.getStatus());
+        if (status != PlanRunStatus.SUCCEEDED && status != PlanRunStatus.APPLY_FAILED) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.notReady",
+                    "This planning run has no completed result to restore.");
+        }
+        List<TimeTable> currentDrafts = timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId)
+                .stream().filter(timetable -> timetable.getStatus() == IEnumTimetableStatus.Types.DRAFT).toList();
+        if (!currentDrafts.isEmpty() && !replaceExisting) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.confirmReplace",
+                    "Draft timetables already exist for this run; explicit replacement confirmation is required.");
+        }
+        if (planRun.getPlanJobId() == null) {
+            throw new TimetablePlanException(HttpStatus.GONE, "plan.result.unavailable",
+                    "The historical Plan result is no longer available to restore.");
+        }
+        ResponseEntity<PlanJobDto> response =
+                planJobClientFeignService.getWithIncludes(planRun.getPlanJobId(), "request,result");
+        PlanJobDto job = response == null ? null : response.getBody();
+        if (response == null || !response.getStatusCode().is2xxSuccessful()
+                || job == null || job.getRequest() == null || job.getResult() == null
+                || !Objects.equals(job.getId(), planRun.getPlanJobId())) {
+            throw new TimetablePlanException(HttpStatus.GONE, "plan.result.unavailable",
+                    "The historical Plan result is no longer available to restore.");
+        }
+        if (!usableSolution(job.getResult())) {
+            throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.notUsable",
+                    "The historical Plan result does not contain a complete usable timetable.");
+        }
+
+        java.util.function.Supplier<List<TimeTable>> restore = () -> {
+            TimeTablePlanRun lockedRun = runRepository.lockByTenantAndId(tenant, runId)
+                    .orElseThrow(() -> new TimetablePlanException(HttpStatus.NOT_FOUND, "run.notFound",
+                            "Timetable Plan run not found."));
+            if (!Objects.equals(lockedRun.getPlanJobId(), planRun.getPlanJobId())) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.changed",
+                        "The selected planning run changed while its result was being restored.");
+            }
+            PlanRunStatus lockedStatus = PlanRunStatus.parse(lockedRun.getStatus());
+            if (lockedStatus != PlanRunStatus.SUCCEEDED && lockedStatus != PlanRunStatus.APPLY_FAILED) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.notReady",
+                        "This planning run has no completed result to restore.");
+            }
+            List<TimeTable> lockedDrafts =
+                    timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId).stream()
+                            .filter(timetable -> timetable.getStatus() == IEnumTimetableStatus.Types.DRAFT).toList();
+            if (!lockedDrafts.isEmpty() && !replaceExisting) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.confirmReplace",
+                        "Draft timetables already exist for this run; explicit replacement confirmation is required.");
+            }
+            applyResult(tenant, lockedRun, job, job.getResult());
+            if (lockedRun.getAppliedAt() == null) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.restoreFailed",
+                        "The historical Plan result could not be restored.");
+            }
+            runRepository.save(lockedRun);
+            List<TimeTable> restored = timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, runId)
+                    .stream().filter(timetable -> timetable.getStatus() == IEnumTimetableStatus.Types.DRAFT)
+                    .toList();
+            if (restored.isEmpty()) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.restoreFailed",
+                        "The historical Plan result did not produce any draft timetables.");
+            }
+            return restored;
+        };
+        return transactionTemplate == null ? restore.get() : transactionTemplate.execute(tx -> restore.get());
     }
 
     @Transactional(readOnly = true)
@@ -1102,6 +1173,20 @@ public class TimetablePlanGenerationService {
     }
 
     private void applyResult(String tenant, TimeTablePlanRun run, PlanJobDto job, SolveResult result) {
+        List<TimeTable> existingTimetables =
+                timeTableRepository.findByTenantAndPlanningRunIdWithSlots(tenant, run.getId());
+        Map<String, TimeTable> existingDraftsByClass = new HashMap<>();
+        for (TimeTable existing : existingTimetables) {
+            if (existing.getStatus() != IEnumTimetableStatus.Types.DRAFT
+                    || !StringUtils.hasText(existing.getSchoolClass())) {
+                continue;
+            }
+            String classCode = normalize(existing.getSchoolClass());
+            if (existingDraftsByClass.putIfAbsent(classCode, existing) != null) {
+                throw new TimetablePlanException(HttpStatus.CONFLICT, "plan.result.duplicateDrafts",
+                        "Multiple draft timetables exist for the same class and planning run.");
+            }
+        }
         if (job.getRequest() == null || job.getRequest().meta() == null
                 || job.getRequest().tasks().isEmpty()) {
             run.setStatus("APPLY_FAILED");
@@ -1154,14 +1239,25 @@ public class TimetablePlanGenerationService {
             if (teacherCode == null || roomCode == null || !(classValue instanceof List<?> classCodes)
                     || classCodes.isEmpty()) {
                 run.setStatus("APPLY_FAILED");
-                run.setMessage(applyFailure("missingResource", job, result));
+                List<String> missing = new ArrayList<>();
+                if (teacherCode == null) missing.add("Teacher");
+                if (roomCode == null) missing.add("Room");
+                if (classValue == null) missing.add("Class list");
+                run.setMessage(applyFailure("missingResource", missing, job, result));
                 return;
             }
             Teacher assignedTeacher = teachersByCode.get(normalize(teacherCode));
             Room assignedRoom = roomsByCode.get(normalize(roomCode));
             if (assignedTeacher == null || assignedTeacher.getStaffRef() == null || assignedRoom == null) {
                 run.setStatus("APPLY_FAILED");
-                run.setMessage(applyFailure("missingResource", job, result));
+                List<String> missing = new ArrayList<>();
+                if (assignedTeacher == null || assignedTeacher.getStaffRef() == null) {
+                    missing.add("Teacher: " + teacherCode);
+                }
+                if (assignedRoom == null) {
+                    missing.add("Room: " + roomCode);
+                }
+                run.setMessage(applyFailure("missingResource", missing, job, result));
                 return;
             }
             String teacherName = assignedTeacher.getStaffRef().getFullName();
@@ -1196,7 +1292,7 @@ public class TimetablePlanGenerationService {
                 SchoolClass schoolClass = classesByCode.get(normalize(classCode));
                 if (schoolClass == null) {
                     run.setStatus("APPLY_FAILED");
-                    run.setMessage(applyFailure("outsideYear", job, result));
+                    run.setMessage(applyFailure("outsideYear", List.of("Class: " + classCode), job, result));
                     return;
                 }
 
@@ -1227,11 +1323,15 @@ public class TimetablePlanGenerationService {
         if (slotsByClass.size() != classesByCode.size()
                 || !slotsByClass.keySet().containsAll(classesByCode.keySet())) {
             run.setStatus("APPLY_FAILED");
-            run.setMessage(applyFailure("notEveryClass", job, result));
+            List<String> missing = new ArrayList<>(classesByCode.keySet());
+            missing.removeAll(slotsByClass.keySet());
+            run.setMessage(applyFailure("notEveryClass", missing.stream().map(c -> "Class: " + c).toList(), job, result));
             return;
         }
 
         List<TimeTableSlot> runSlots = slotsByClass.values().stream().flatMap(List::stream).toList();
+        List<TimeTable> toCreate = new ArrayList<>();
+        List<TimeTable> toReplace = new ArrayList<>();
         for (SchoolClass schoolClass : classesByCode.values()) {
             List<TimeTableSlot> classSlots = slotsByClass.get(normalize(schoolClass.getCode()));
             classSlots.sort(Comparator.comparing(TimeTableSlot::getDayOfWeek)
@@ -1249,9 +1349,19 @@ public class TimetablePlanGenerationService {
             timetable.setSlots(classSlots);
             timetable.setQualityJson(TimetableQualityService.analyze(
                     classSlots, result, job.getRequest(), schoolClass.getCode(), runSlots));
-            timeTableService.create(tenant, timetable);
+            TimeTable existing = existingDraftsByClass.get(normalize(schoolClass.getCode()));
+            if (existing == null) {
+                toCreate.add(timetable);
+            } else {
+                // replacePlanDraft must still be called one by one to properly clear/rebuild the collections
+                timeTableService.replacePlanDraft(tenant, existing, timetable);
+            }
+        }
+        if (!toCreate.isEmpty()) {
+            timeTableService.createBatch(tenant, toCreate);
         }
         run.setGeneratedTimetableCount(classesByCode.size());
+        run.setStatus(PlanRunStatus.SUCCEEDED.name());
         run.setAppliedAt(Instant.now());
         run.setMessage(simplifiedRetry(run)
                 ? explain(() -> diagnosis.simplifiedDone(),
@@ -1342,10 +1452,14 @@ public class TimetablePlanGenerationService {
         return UUID.nameUUIDFromBytes(identity.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
     }
 
-    private String applyFailure(String reason, PlanJobDto job, SolveResult result) {
+    private String applyFailure(String reason, List<String> context, PlanJobDto job, SolveResult result) {
         Locale locale = job == null ? LocaleContextHolder.getLocale() : localeOf(job.getRequest());
-        return explain(() -> diagnosis.applyFailed(reason, job, result),
+        return explain(() -> diagnosis.applyFailed(reason, job, result, context),
                 message(locale, "timetable.plan.diagnosis.apply." + reason));
+    }
+
+    private String applyFailure(String reason, PlanJobDto job, SolveResult result) {
+        return applyFailure(reason, List.of(), job, result);
     }
 
     /**

@@ -1,5 +1,6 @@
 package eu.isygoit.repository;
 
+import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.model.Student;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAndCodeAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +14,21 @@ import java.util.Set;
 
 @Repository
 public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssignableRepository<Student, Long> {
+
+    @Query("""
+            select distinct s.id as studentId, s.code as studentCode, s.firstName as firstName,
+                            s.lastName as lastName, s.hasSpecialNeeds as supportFlag
+            from Student s join s.classes c
+            where lower(s.tenant) = lower(coalesce(:tenant, ''))
+              and lower(c.tenant) = lower(coalesce(:tenant, ''))
+              and lower(c.code) = lower(coalesce(:classCode, ''))
+              and s.status = :status
+            order by s.lastName, s.firstName, s.code
+            """)
+    List<TeacherAttendanceStudentView> findAttendanceRoster(
+            @Param("tenant") String tenant,
+            @Param("classCode") String classCode,
+            @Param("status") IEnumStudentStatus.Types status);
 
     /**
      * Active students of the given classes (lower-cased business codes), one row per student and class.
@@ -29,6 +45,24 @@ public interface StudentRepository extends JpaPagingAndSortingTenantAndCodeAssig
             "where lower(s.tenant) = lower(coalesce(:tenant, '')) and lower(s.code) in :codes")
     List<Student> findByTenantAndCodesWithClasses(@Param("tenant") String tenant,
                                                   @Param("codes") Set<String> normalizedCodes);
+
+    @Query("""
+            select distinct s from Student s
+            join s.classes c
+            left join fetch s.parents link
+            left join fetch link.fatherRef
+            left join fetch link.motherRef
+            where lower(s.tenant) = lower(coalesce(:tenant, ''))
+              and lower(c.tenant) = lower(coalesce(:tenant, ''))
+              and lower(c.code) = lower(coalesce(:classCode, ''))
+              and lower(s.code) = lower(coalesce(:studentCode, ''))
+              and s.status = :status
+            """)
+    Optional<Student> findTeacherFileByClassAndCode(
+            @Param("tenant") String tenant,
+            @Param("classCode") String classCode,
+            @Param("studentCode") String studentCode,
+            @Param("status") IEnumStudentStatus.Types status);
 
     /**
      * Address columns of every student of the tenant that has a city, straight from the database (no entities).

@@ -46,6 +46,7 @@ public final class SchoolYearTimetableConfigurationEditor extends VerticalLayout
     private final TextField name = new TextField(I18n.t(KEY + "field.name"));
     private final ComboBox<String> timeZone = new ComboBox<>(I18n.t(KEY + "field.timeZone"));
     private final IntegerField slotDuration = new IntegerField(I18n.t(KEY + "field.slotDuration"));
+    private final IntegerField maxDailyAssessments = new IntegerField(I18n.t(KEY + "field.maxDailyAssessments"));
     private final VerticalLayout days = new VerticalLayout();
     private final VerticalLayout exceptions = new VerticalLayout();
     private final DatePicker exceptionDate = new DatePicker(I18n.t(KEY + "field.date"));
@@ -139,16 +140,21 @@ public final class SchoolYearTimetableConfigurationEditor extends VerticalLayout
         slotDuration.setStep(1);
         slotDuration.setStepButtonsVisible(true);
         slotDuration.setRequiredIndicatorVisible(true);
+        maxDailyAssessments.setMin(1);
+        maxDailyAssessments.setStep(1);
+        maxDailyAssessments.setStepButtonsVisible(true);
         if (readOnly) {
             name.setReadOnly(true);
             timeZone.setReadOnly(true);
             slotDuration.setReadOnly(true);
+            maxDailyAssessments.setReadOnly(true);
         }
         setTooltip(name, "name");
         setTooltip(timeZone, "timeZone");
         setTooltip(slotDuration, "slotDuration");
+        setTooltip(maxDailyAssessments, "maxDailyAssessments");
 
-        Div scope = new Div(name, timeZone, slotDuration);
+        Div scope = new Div(name, timeZone, slotDuration, maxDailyAssessments);
         scope.addClassName("timetable-field-grid");
         add(scope);
 
@@ -263,6 +269,7 @@ public final class SchoolYearTimetableConfigurationEditor extends VerticalLayout
             name.setValue(source.getName() == null ? "" : source.getName());
             timeZone.setValue(source.getTimeZone());
             slotDuration.setValue(source.getSlotDurationMinutes());
+            maxDailyAssessments.setValue(source.getMaxDailyAssessments());
             Map<DayOfWeek, DaySchedule> scheduleByDay = new EnumMap<>(DayOfWeek.class);
             if (source.getDaySchedules() != null) {
                 source.getDaySchedules().stream()
@@ -375,6 +382,7 @@ public final class SchoolYearTimetableConfigurationEditor extends VerticalLayout
         result.setName(name.getValue() == null ? "" : name.getValue().trim());
         result.setTimeZone(timeZone.getValue() == null ? "" : timeZone.getValue().trim());
         result.setSlotDurationMinutes(slotDuration.getValue());
+        result.setMaxDailyAssessments(maxDailyAssessments.getValue());
         result.setSchoolYear(schoolYearCode);
         result.setSite(null);
         result.setDaySchedules(dayEditors.stream().map(DayEditor::toDto).toList());

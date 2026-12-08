@@ -47,6 +47,8 @@ public class EventDetailsViewDialog extends PilotDetailsDialog {
         addFieldToGrid(general, VaadinIcon.CALENDAR_CLOCK, I18n.t("calendar.field.end"), dateTime(dto.getEndTime()));
         addFieldToGrid(general, VaadinIcon.CLOCK, I18n.t("calendar.field.allDay"), yesNo(dto.getAllDay()));
         addFieldToGrid(general, VaadinIcon.MAP_MARKER, I18n.t("calendar.field.location"), dash(dto.getLocation()));
+        addFieldToGrid(general, VaadinIcon.BOOK, I18n.t("calendar.field.classCode"), dash(dto.getClassCode()));
+        addFieldToGrid(general, VaadinIcon.HOME, I18n.t("calendar.field.roomCode"), dash(dto.getRoomCode()));
         addFieldToGrid(general, VaadinIcon.USER_STAR, I18n.t("calendar.field.owner"), dash(dto.getOwner()));
         addFieldToGrid(general, VaadinIcon.CAMERA, I18n.t("calendar.field.videoConferenceUrl"),
                 dash(dto.getVideoConferenceUrl()));

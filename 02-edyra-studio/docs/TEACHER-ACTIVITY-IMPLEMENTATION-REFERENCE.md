@@ -8,6 +8,10 @@
 - `poster/02-EDYRA STUDIO - Navigation.html`
 - `poster/01-EDYRA Education Ecosystem - Overview.html`
 
+> **Review notice (2026-12-04):** see `STUDIO-SPEC-PLAN-REVIEW.md`. Corrections pending validation: Studio Feign
+> clients still target `edyra-studio-service` (a data fork), duplicate FQCNs in `studio-shared`/`pilot-shared`, class
+> councils route already exists, timetable/substitution/incidents are missing, and the implementation order is replaced.
+
 This document turns the target screens and capabilities into an ordered implementation sequence. The specification
 describes a target, not proof that a capability exists or is approved for production. Existing Pilot services and data
 must be checked before adding any Studio model or endpoint.
@@ -77,8 +81,8 @@ ownership review, then compare actual references and contracts before removal.
 The STUDIO UI already declares a dependency on `edyra-pilot-shared`. Confirm that all Pilot-owned screens use those
 canonical contracts rather than duplicate types from `edyra-studio-shared`. The STUDIO navigation registry is
 `04-studio-starter-ui/src/main/java/eu/isygoit/ui/edyra/studio/nav/EdyraStudioNavRegistry.java`. The target navigation
-HTML also proposes `/classes`, while the existing route is `edyra-studio/school-classes`; map every proposed route to
-the actual route instead of adding duplicate pages.
+HTML proposes `/classes`; no existing class route was found in the current UI source, so US-030 now provides that route
+and a `school-classes` compatibility alias without creating duplicate pages.
 
 ### 1.4 API and persistence boundaries
 
@@ -357,12 +361,12 @@ KM/Pilot context.
 **Implementation steps**
 
 1. Reuse Pilot's existing `StudentAttendance` model/service/API and follow-up policy rather than introducing Studio
-   attendance tables. Current generic CRUD records student, optional class, date, status, arrival time, notes, and
-   recorder.
+   attendance tables. Keep correction history and requests in Pilot; Studio is a consumer of Pilot-owned attendance.
 2. Check whether generic CRUD supports an efficient class call. If not, add a class/date scoped bulk operation and
    the corresponding DTO to `edyra-pilot-shared` and implement it in Pilot; access decisions remain owned by KM.
-3. Reuse the roster lookup from Scenario 2 and the KM-provided context. Define duplicate class call, correction, and
-   time-zone/date behavior; Pilot remains responsible for validating attendance data.
+3. Reuse the roster lookup from Scenario 2 and the KM-provided context. Pilot validates each record against the
+   assigned slot and class, writes changes idempotently, and routes out-of-window changes to a pending school-life
+   correction queue.
 4. Make an unmarked student a distinct UI state; an unmarked row is never converted to `ABSENT` by a default or
    timeout. Capture arrival time for `LATE`; keep `EXCUSED` separate from the family-submitted justification and any
    validation decision.
@@ -371,7 +375,10 @@ KM/Pilot context.
    and transitions only after policy approval. Do not silently encode them in `notes`.
 6. Keep repeated-absence/late alerts as contextual prompts for human review; do not add automatic disciplinary or
    educational decisions.
-7. Present an explicit save confirmation and correction/audit trace consistent with Pilot's audit conventions.
+7. Present an explicit save confirmation and per-student change history. Pilot records who/when/old/new/reason and
+   uses `Settings.extraSettings["attendance.correction-window-days"]` (default 7) for the correction window. Pilot
+   settings expose the tenant-level window; late correction requests are approved or rejected in the school-life queue,
+   with the decision actor/time/comment retained and approved changes added to attendance history.
 
 **Acceptance:** attendance changes are auditable, duplicate/late updates have defined behavior, unmarked is distinct
 from absent, family justification is not mistaken for an approved excuse, and attendance follows the established
@@ -518,7 +525,7 @@ aliases only when needed for compatibility.
 |---|---|---|---|
 | Dashboard | `/edyra-studio/dashboard` | Existing dashboard route | Make it teacher-first; summarize work available through KM context and link to source workflows |
 | Calendar | `/edyra-studio/calendar` | Existing route | Show Pilot-owned events/timetable; link to lesson delivery and homework |
-| Classes | `/edyra-studio/classes` | Existing route is `/edyra-studio/school-classes` | Reuse as KM-context-aware, read-only class selection; avoid creating a second class page |
+| Classes | `/edyra-studio/classes` | Added as a read-only class view, with `/edyra-studio/school-classes` compatibility alias | Use Pilot-owned class, roster, timetable and attendance APIs; teacher scope is derived from published timetable slots |
 | Subjects | `/edyra-studio/subjects` | Existing route | Show only subjects available in the teacher's scope |
 | Lesson plans | `/edyra-studio/lesson-plans` | No dedicated route identified in the current route search | Add only after confirming the model gap |
 | Lesson diary/delivered sessions | `/edyra-studio/lesson-diary` (proposed; confirm route) | No dedicated route identified in the current route search | Keep preparation separate from the record of what was actually taught; link to Pilot timetable/calendar |

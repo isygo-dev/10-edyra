@@ -199,6 +199,7 @@ public class TimetablePlanDiagnosis {
         report.summary("infeasible.summary");
         Diagnostics diagnostics = job != null && job.getDiagnostics() != null ? job.getDiagnostics()
                 : result == null ? null : result.diagnostics();
+        report.performance(result == null ? null : result.metrics());
         List<String> fixes = new ArrayList<>();
         Set<String> reasons = new LinkedHashSet<>();
         // A group of resources shared by too many lessons is explained as a whole: its core items (one per resource
@@ -291,6 +292,7 @@ public class TimetablePlanDiagnosis {
             return noSolutionInTime(job, m);
         }
         Report report = new Report(m, job);
+        report.performance(job == null || job.getResult() == null ? null : job.getResult().metrics());
         String reason = job == null ? null : firstText(job.getMessage(), job.getErrorCode());
         report.summary("failed.summary", reason == null ? "-" : reason);
         List<String> technical = new ArrayList<>();
@@ -326,6 +328,7 @@ public class TimetablePlanDiagnosis {
 
     private String noSolutionInTime(PlanJobDto job, Messages m) {
         Report report = new Report(m, job);
+        report.performance(job == null || job.getResult() == null ? null : job.getResult().metrics());
         Integer seconds = job.getRequest() == null ? null : job.getRequest().solverOptions().maxTimeSeconds();
         report.summary("failed.unknown.summary", seconds == null ? "-" : duration(seconds));
         String diagnostic = job.getDiagnostics() == null ? null : job.getDiagnostics().message();
@@ -372,6 +375,7 @@ public class TimetablePlanDiagnosis {
             return null;
         }
         Report report = new Report(m, job);
+        report.performance(result.metrics());
         report.summary("relaxed.summary", result.relaxations().size());
         List<String> lines = new ArrayList<>();
         List<String> fixes = new ArrayList<>();
@@ -391,14 +395,25 @@ public class TimetablePlanDiagnosis {
      *               crossesDay, outsideYear, notEveryClass}
      */
     public String applyFailed(String reason, PlanJobDto job, SolveResult result) {
-        return applyFailed(reason, job, result, current());
+        return applyFailed(reason, job, result, List.of(), current());
+    }
+
+    public String applyFailed(String reason, PlanJobDto job, SolveResult result, List<String> context) {
+        return applyFailed(reason, job, result, context, current());
     }
 
     /* ───────────────────────── capacity check ───────────────────────── */
 
-    String applyFailed(String reason, PlanJobDto job, SolveResult result, Messages m) {
+    String applyFailed(String reason, PlanJobDto job, SolveResult result, List<String> context, Messages m) {
         Report report = new Report(m, job);
         report.summary("apply." + reason);
+        if (context != null && !context.isEmpty()) {
+            List<String> items = new ArrayList<>();
+            for (String item : context) {
+                items.add(report.text("item.context", item));
+            }
+            report.facts("facts.context", items);
+        }
         if (result != null && result.solution() != null) {
             List<String> unassigned = new ArrayList<>();
             for (UnassignedTask task : result.solution().unassignedTasks()) {
@@ -675,6 +690,20 @@ public class TimetablePlanDiagnosis {
 
         void summary(String key, Object... args) {
             out.append(text(key, args)).append('\n');
+        }
+
+        void performance(Metrics metrics) {
+            if (metrics == null) return;
+            List<String> stats = new ArrayList<>();
+            if (metrics.buildMillis() > 0) {
+                stats.add(text("technical.preparation", duration((int) (metrics.buildMillis() / 1000))));
+            }
+            if (metrics.solveMillis() > 0) {
+                stats.add(text("technical.calculation", duration((int) (metrics.solveMillis() / 1000))));
+            }
+            if (!stats.isEmpty()) {
+                facts("facts.performance", stats);
+            }
         }
 
         void facts(String key, List<String> lines) {

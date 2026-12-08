@@ -21,6 +21,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 
 public final class PlanRequestAssembler {
@@ -190,8 +192,18 @@ public final class PlanRequestAssembler {
                 .filter(schoolClass -> schoolClass.getStatus() == IEnumClassStatus.Types.ACTIVE)
                 .sorted(Comparator.comparing(SchoolClass::getCode, String.CASE_INSENSITIVE_ORDER))
                 .toList();
-        List<TeachingRequirement> yearRequirements = requirementRepository
-                .findAllByTenantAndSchoolYear(tenant, year.getCode());
+
+        List<TeachingRequirement> yearRequirements = requirementRepository.findAllByTenantAndSchoolYear(tenant, year.getCode());
+
+        Map<String, TeacherPlanningProfile> profilesByTeacher = indexByCode(profileRepository.findAllWithRulesByTenantAndSchoolYear(tenant, year.getCode()),
+                TeacherPlanningProfile::getTeacher);
+
+        Map<String, Teacher> teachersByCode = indexByCode(teacherRepository.findScheduleCandidatesByTenant(tenant), Teacher::getCode);
+
+        List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant).stream()
+                .filter(room -> room.getStatus() == IEnumRoomStatus.Types.AVAILABLE)
+                .toList();
+
         SchoolPlanningData.Snapshot planningData = schoolPlanningData.load(tenant, yearClasses, yearRequirements);
         List<SchoolClass> classes = yearClasses.stream()
                 .filter(schoolClass -> planningData.levelEnabledByCode()
@@ -210,14 +222,6 @@ public final class PlanRequestAssembler {
             throw badRequest("requirements.none",
                     "No teaching requirements are configured for the selected school year.");
         }
-        Map<String, TeacherPlanningProfile> profilesByTeacher = indexByCode(
-                profileRepository.findAllWithRulesByTenantAndSchoolYear(tenant, year.getCode()),
-                TeacherPlanningProfile::getTeacher);
-        Map<String, Teacher> teachersByCode = indexByCode(
-                teacherRepository.findScheduleCandidatesByTenant(tenant), Teacher::getCode);
-        List<Room> rooms = roomRepository.findScheduleCandidatesByTenant(tenant).stream()
-                .filter(room -> room.getStatus() == IEnumRoomStatus.Types.AVAILABLE)
-                .toList();
 
         LocalDate weekStartDate = year.getStartDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
         Horizon horizon = PlanHorizonBuilder.build(weekStartDate, zone, configuration.getSlotDurationMinutes(),

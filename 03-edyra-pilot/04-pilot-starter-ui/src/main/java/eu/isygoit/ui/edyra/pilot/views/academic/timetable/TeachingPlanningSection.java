@@ -41,6 +41,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 @Slf4j
@@ -165,6 +166,8 @@ public class TeachingPlanningSection extends VerticalLayout {
     private Long planRunId;
     private TimeTablePlanRunDto currentPlanRun;
     private Long resultsRunId;
+    private Long historyRestoreRequestedRunId;
+    private Long planRestoreInFlightRunId;
     private boolean planRefreshInFlight;
     private boolean planResultsLoading;
     private Registration planPollRegistration;
@@ -481,20 +484,27 @@ public class TeachingPlanningSection extends VerticalLayout {
     /**
      * Picks a run of the history back up: its status is fetched from Plan again (and polled while it is running).
      */
-    void resumePlanRun(Long runId) {
-        if (runId == null || !StringUtils.hasText(schoolYear)) {
+    void resumePlanRun(TimeTablePlanRunDto selectedRun) {
+        if (selectedRun == null || selectedRun.getId() == null || !StringUtils.hasText(schoolYear)) {
             return;
         }
+        Long runId = selectedRun.getId();
         stopPlanPolling();
         planRunId = runId;
         currentPlanRun = null;
         resultsRunId = null;
+        historyRestoreRequestedRunId = runId;
+        planRestoreInFlightRunId = null;
         planResultsLoading = false;
         planRefreshInFlight = false;
         planResults.setVisible(false);
         rememberPlanRunInUrl(runId);
         setCalculationInProgress(true);
-        refreshPlan(false);
+        if (isPlanTerminal(selectedRun)) {
+            updatePlanRun(selectedRun);
+        } else {
+            refreshPlan(false);
+        }
     }
 
     public void setSchoolYear(String schoolYear) {
@@ -522,6 +532,8 @@ public class TeachingPlanningSection extends VerticalLayout {
         planRunId = readPlanRunId();
         currentPlanRun = null;
         resultsRunId = null;
+        historyRestoreRequestedRunId = null;
+        planRestoreInFlightRunId = null;
         planRefreshInFlight = false;
         planResultsLoading = false;
         planResults.setVisible(false);
@@ -876,6 +888,14 @@ public class TeachingPlanningSection extends VerticalLayout {
         if (failed && message != null && previousRun != null && !isPlanTerminal(previousRun)) {
             showPlanError(message);
         }
+        if (Objects.equals(historyRestoreRequestedRunId, run.getId()) && terminal) {
+            historyRestoreRequestedRunId = null;
+            PlanRunStatus status = PlanRunStatus.parse(run.getStatus());
+            if (status == PlanRunStatus.SUCCEEDED || status == PlanRunStatus.APPLY_FAILED) {
+                prepareHistoryRestore(run.getId());
+                return;
+            }
+        }
         if (run.getAppliedAt() != null) {
             planResults.setVisible(true);
             loadPlanResults(run.getId());
@@ -888,6 +908,9 @@ public class TeachingPlanningSection extends VerticalLayout {
             if (!Objects.equals(resultsRunId, run.getId())) {
                 planResults.showResults(List.of(), run.getUnplannedTasks());
             }
+        } else if (PlanRunStatus.parse(run.getStatus()) == PlanRunStatus.APPLY_FAILED) {
+            planResults.setVisible(true);
+            loadPlanResults(run.getId());
         } else if (!Objects.equals(resultsRunId, run.getId())) {
             planResults.setVisible(false);
         }
@@ -917,11 +940,121 @@ public class TeachingPlanningSection extends VerticalLayout {
                         return;
                     }
                     resultsRunId = runId;
+                    boolean recoveredApplyFailure = currentPlanRun != null
+                            && Objects.equals(currentPlanRun.getId(), runId)
+                            && PlanRunStatus.parse(currentPlanRun.getStatus()) == PlanRunStatus.APPLY_FAILED;
                     List<eu.isygoit.dto.data.PlanRunUnplannedTaskDto> unplanned = currentPlanRun != null
                             && Objects.equals(currentPlanRun.getId(), runId)
                             ? currentPlanRun.getUnplannedTasks() : List.of();
                     planResults.showResults(timetables, unplanned);
+                    if (recoveredApplyFailure) {
+                        refreshPlan(true);
+                    }
                 }));
+    }
+
+    private void prepareHistoryRestore(Long runId) {
+        UI ui = getUI().orElse(null);
+        if (runId == null || ui == null || Objects.equals(planRestoreInFlightRunId, runId)) {
+            return;
+        }
+        planRestoreInFlightRunId = runId;
+        planResults.setVisible(true);
+        planResults.showLoading();
+        ContextAwareAsync.supplyAsync(() -> timetableService.planTimetables(runId))
+                .whenComplete((existingDrafts, failure) -> ui.access(() -> {
+                    if (!isAttached() || !Objects.equals(planRunId, runId)
+                            || !Objects.equals(planRestoreInFlightRunId, runId)) {
+                        return;
+                    }
+                    if (failure != null) {
+                        failHistoryRestore(runId, failure);
+                        return;
+                    }
+                    List<TimetableDto> drafts = existingDrafts == null ? List.of() : existingDrafts;
+                    if (!drafts.isEmpty()) {
+                        planRestoreInFlightRunId = null;
+                        resultsRunId = runId;
+                        List<PlanRunUnplannedTaskDto> unplanned = currentPlanRun == null
+                                ? List.of() : currentPlanRun.getUnplannedTasks();
+                        planResults.showResults(drafts, unplanned);
+                        confirmHistoryRestoreReplacement(runId);
+                    } else {
+                        submitHistoryRestore(runId, false);
+                    }
+                }));
+    }
+
+    private void confirmHistoryRestoreReplacement(Long runId) {
+        AtomicReference<List<TimetableDto>> restored = new AtomicReference<>(List.of());
+        PinConfirmActionDialog dialog = new PinConfirmActionDialog(
+                new PinConfirmActionDialog.Texts(
+                        I18n.t("timetable.planning.generation.restore.confirm.title"),
+                        I18n.t("timetable.planning.generation.restore.confirm.message"),
+                        I18n.t("timetable.planning.generation.restore.confirm.button"),
+                        I18n.t("timetable.planning.generation.restore.confirm.invalid"),
+                        I18n.t("timetable.planning.generation.restore.confirm.success"),
+                        detail -> I18n.t("timetable.planning.generation.restore.confirm.error", detail)),
+                () -> {
+                    List<TimetableDto> timetables = timetableService.restorePlanTimetables(runId, true);
+                    restored.set(timetables);
+                    return timetables;
+                },
+                () -> {
+                    completeHistoryRestore(runId, restored.get(), false);
+                    refreshPlan(false);
+                },
+                null,
+                "timetable-dialog",
+                true,
+                ButtonVariant.LUMO_ERROR);
+        dialog.open();
+    }
+
+    private void submitHistoryRestore(Long runId, boolean replaceExisting) {
+        UI ui = getUI().orElse(null);
+        if (runId == null || ui == null) {
+            return;
+        }
+        planRestoreInFlightRunId = runId;
+        planResults.showLoading();
+        ContextAwareAsync.supplyAsync(() -> timetableService.restorePlanTimetables(runId, replaceExisting))
+                .whenComplete((restored, failure) -> ui.access(() -> {
+                    if (!isAttached() || !Objects.equals(planRunId, runId)
+                            || !Objects.equals(planRestoreInFlightRunId, runId)) {
+                        return;
+                    }
+                    planRestoreInFlightRunId = null;
+                    if (failure != null) {
+                        failHistoryRestore(runId, failure);
+                        return;
+                    }
+                    completeHistoryRestore(runId, restored, true);
+                    refreshPlan(false);
+                }));
+    }
+
+    private void completeHistoryRestore(Long runId, List<TimetableDto> restored, boolean notify) {
+        planRestoreInFlightRunId = null;
+        resultsRunId = runId;
+        List<PlanRunUnplannedTaskDto> unplanned = currentPlanRun != null
+                && Objects.equals(currentPlanRun.getId(), runId)
+                ? currentPlanRun.getUnplannedTasks() : List.of();
+        List<TimetableDto> timetables = restored == null ? List.of() : restored;
+        planResults.showResults(timetables, unplanned);
+        if (notify) {
+            AppNotifications.success(I18n.t("timetable.planning.generation.restore.success",
+                    timetables.size()));
+        }
+    }
+
+    private void failHistoryRestore(Long runId, Throwable failure) {
+        planRestoreInFlightRunId = null;
+        log.error("Failed to restore timetables for historical Plan run {}", runId, failure);
+        String detail = PlanErrorMessages.detail(failure)
+                .orElse(I18n.t("timetable.planning.generation.restore.error"));
+        planResults.showError(detail);
+        AppNotifications.error(detail);
     }
 
     private String progressDetails(TimeTablePlanRunDto.Progress progress) {

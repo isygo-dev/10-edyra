@@ -22,7 +22,7 @@ VALUES ('1991-09-15', 1991, 36.862500, 10.195600, FALSE,
         150, 1200, 100,
         1, '2026-11-13 08:00:00', '2026-11-13 08:00:00',
         'fr', '#4CAF50', '#2196F3',
-        'SY-2026-2027-T1', 'SY-2026-2027',
+        'I-SY-2026-2027-T1', 'I-SY-2026-2027',
         'dd/MM/yyyy', 'TN_20', '2037', '+216 70 832 468',
         'PRIVATE', 'K12_SCHOOL',
         '+216 70 832 458', '+216 70 832 459', '+216 70 832 458', '+216 48 200 300',
@@ -44,10 +44,10 @@ VALUES ('1991-09-15', 1991, 36.862500, 10.195600, FALSE,
         '/assets/favicon.ico', '/assets/login-bg.jpg', '/assets/logo.png', NULL,
         'Groupe Scolaire La Fontaine est un établissement privé tunisien fondé en 1991, couvrant le préscolaire, le primaire, le collège et le lycée sur deux campus à Ariana (El Menzah 7 et Cité El Ghazela). Il suit le programme national tunisien avec un renforcement des langues et un accent sur l''autonomie et la discipline.',
         'super-tenant', 'super-tenant',
-        '["SCL000001","SCL000002","SCL000003","SCL000004","SCL000005","SCL000006","SCL000007","SCL000008","SCL000009","SCL000010","SCL000011","SCL000012","SCL000013","SCL000014","SCL000015","SCL000016"]'::jsonb);
+        '["I-SCL000001","I-SCL000002","I-SCL000003","I-SCL000004","I-SCL000005","I-SCL000006","I-SCL000007","I-SCL000008","I-SCL000009","I-SCL000010","I-SCL000011","I-SCL000012","I-SCL000013","I-SCL000014","I-SCL000015","I-SCL000016"]'::jsonb);
 
 INSERT INTO "edyra-pilot".t_institution (id, institution_profile, create_date, update_date, code, tenant, image_path,
                                          status, created_by, updated_by)
 VALUES (1, 1, '2026-11-13 08:00:00', '2026-11-13 08:00:00',
-        'INST-LF-001', 'super-tenant', '/assets/logo.png', 'ENABLED',
+        'I-INST-LF-001', 'super-tenant', '/assets/logo.png', 'ENABLED',
         'super-tenant', 'super-tenant');

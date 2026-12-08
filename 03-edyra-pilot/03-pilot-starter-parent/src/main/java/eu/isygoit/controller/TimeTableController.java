@@ -90,6 +90,12 @@ public class TimeTableController
     }
 
     @Override
+    public List<TimetableDto> restorePlanTimetables(@PathVariable("runId") Long runId,
+                                                    @RequestParam("replaceExisting") boolean replaceExisting) {
+        return mapper().listEntityToDto(planGenerationService.restoreTimetables(tenant(), runId, replaceExisting));
+    }
+
+    @Override
     public TimetablePlanComparisonDto comparePlanRuns(Long leftRunId, Long rightRunId) {
         return planGenerationService.compare(tenant(), leftRunId, rightRunId);
     }
