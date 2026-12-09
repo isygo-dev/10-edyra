@@ -145,22 +145,10 @@
 }
 
 .studio-academic-context__selectors {
-  flex-wrap: wrap;
-  gap: var(--lumo-space-m);
-}
-
-.studio-academic-context__selectors > vaadin-select {
-  flex: 1 1 12rem;
-  min-width: min(100%, 10rem);
-}
-
-.studio-academic-context__badges {
-  display: flex;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  gap: var(--lumo-space-xs);
-  align-items: center;
-  min-height: var(--lumo-size-m);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: start;
+  width: 100%;
 }
 
 .studio-academic-context__note {
@@ -249,13 +237,8 @@
 }
 
 // ── School year / period card under the header ───────────────────────────────────────────────────────────────────
-.studio-academic-context__selectors {
-  align-items: center;
-}
-
 .studio-academic-context__group {
   display: flex;
-  flex: 1 1 16rem;
   flex-direction: column;
   gap: var(--lumo-space-xs);
   min-width: 0;
@@ -266,9 +249,17 @@
   }
 
   > vaadin-select {
+    width: 100%;
     margin: 0;
     padding: 0;
   }
+}
+
+.studio-academic-context__status {
+  display: flex;
+  align-items: center;
+  min-height: var(--lumo-size-m);
+  margin-block-start: var(--lumo-space-xs);
 }
 
 .studio-academic-context__label-row {
@@ -291,7 +282,8 @@
 }
 
 .studio-academic-context__refresh {
-  flex: 0 0 auto;
+  justify-self: end;
+  align-self: start;
   margin-inline-start: var(--lumo-space-s);
   padding-inline-start: var(--lumo-space-l);
   border-inline-start: 1px solid var(--lumo-contrast-10pct);
