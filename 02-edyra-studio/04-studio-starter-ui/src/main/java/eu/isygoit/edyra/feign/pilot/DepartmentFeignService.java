@@ -1,4 +1,4 @@
-package eu.isygoit.edyra.feign.studio;
+package eu.isygoit.edyra.feign.pilot;
 
 import eu.isygoit.api.DepartmentFacadeServiceApi;
 import eu.isygoit.config.FeignConfig;

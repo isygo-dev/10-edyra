@@ -24,6 +24,7 @@ import eu.isygoit.dto.data.TeacherClassDto;
 import eu.isygoit.dto.data.TeacherLessonDto;
 import eu.isygoit.dto.data.TeacherStudentAttendanceTrendDto;
 import eu.isygoit.dto.data.TeacherWeekDto;
+import eu.isygoit.edyra.feign.pilot.StudentFacadeFeignService;
 import eu.isygoit.ui.edyra.studio.views.students.dialog.TeacherStudentFileDialog;
 import eu.isygoit.i18n.I18n;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +45,7 @@ public class TeacherClassDetailsDialog extends DetailsViewDialog {
 
     private final TeacherScheduleServiceApi scheduleService;
     private final TeacherAttendanceServiceApi attendanceService;
+    private final StudentFacadeFeignService studentService;
     private final TeacherClassDetailsDto details;
     private final DatePicker weekDate = new DatePicker();
     private final DatePicker periodFrom = new DatePicker();
@@ -59,11 +61,13 @@ public class TeacherClassDetailsDialog extends DetailsViewDialog {
 
     public TeacherClassDetailsDialog(TeacherScheduleServiceApi scheduleService,
                                      TeacherAttendanceServiceApi attendanceService,
+                                     StudentFacadeFeignService studentService,
                                      TeacherClassDetailsDto details) {
         super(I18n.t("edyra.studio.classes.sheet-title",
                 details.getSchoolClass().getName(), details.getSchoolClass().getCode()));
         this.scheduleService = scheduleService;
         this.attendanceService = attendanceService;
+        this.studentService = studentService;
         this.details = details;
         TeacherClassDto schoolClass = details.getSchoolClass();
         StudioDialogLayout.size(this, StudioDialogLayout.WIDTH_L);
@@ -149,7 +153,7 @@ public class TeacherClassDetailsDialog extends DetailsViewDialog {
                     VaadinIcon.USER_CARD.create());
             openFile.addClickListener(event -> new TeacherStudentFileDialog(
                     scheduleService, attendanceService, details.getSchoolClass().getCode(),
-                    student.getCode()).open());
+                    student.getCode(), studentService).open());
             return openFile;
         });
         roster.setItems(details.getStudents() == null ? List.of() : details.getStudents());

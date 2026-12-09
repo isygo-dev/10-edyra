@@ -20,13 +20,13 @@ import eu.isygoit.dto.data.StudentLookupDto;
 import eu.isygoit.dto.data.TeacherClassDetailsDto;
 import eu.isygoit.dto.data.TeacherClassDto;
 import eu.isygoit.dto.data.TeacherClassPageDto;
+import eu.isygoit.edyra.feign.pilot.StudentFacadeFeignService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextResult;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
 import eu.isygoit.ui.edyra.studio.views.common.StudioCalls;
-import eu.isygoit.ui.edyra.studio.views.common.StudioRecordCard;
 import eu.isygoit.ui.edyra.studio.views.students.dialog.TeacherStudentFileDialog;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
@@ -71,6 +71,7 @@ public class TeacherStudentsView extends AbstractPaginatedView<TeacherStudentsVi
     private final TeacherContextHolder contextHolder;
     private final TeacherScheduleServiceApi scheduleService;
     private final TeacherAttendanceServiceApi attendanceService;
+    private final StudentFacadeFeignService studentService;
     private final ComboBox<ClassOption> classPicker = new ComboBox<>();
     /** The students of the selected classes, kept while the user pages and searches; null = to load. */
     private List<StudentRow> loadedRows;
@@ -79,10 +80,12 @@ public class TeacherStudentsView extends AbstractPaginatedView<TeacherStudentsVi
 
     public TeacherStudentsView(TeacherContextHolder contextHolder,
                                TeacherScheduleServiceApi scheduleService,
-                               TeacherAttendanceServiceApi attendanceService) {
+                               TeacherAttendanceServiceApi attendanceService,
+                               StudentFacadeFeignService studentService) {
         this.contextHolder = contextHolder;
         this.scheduleService = scheduleService;
         this.attendanceService = attendanceService;
+        this.studentService = studentService;
 
         classPicker.setLabel(I18n.t("edyra.studio.students.class"));
         classPicker.setItemLabelGenerator(ClassOption::name);
@@ -179,20 +182,15 @@ public class TeacherStudentsView extends AbstractPaginatedView<TeacherStudentsVi
         return card(row);
     }
 
-    private StudioRecordCard card(StudentRow row) {
+    private TeacherStudentCard card(StudentRow row) {
         StudentLookupDto student = row.student();
         Runnable open = () -> open(row);
-        return StudioRecordCard.of(VaadinIcon.USER, fullName(student))
-                .subtitle(student.getCode())
-                .row(VaadinIcon.USERS, I18n.t("edyra.studio.students.class"), row.className())
-                .action(VaadinIcon.USER_CARD, I18n.t("edyra.studio.student-file.open"), open)
-                .onClick(open)
-                .build();
+        return new TeacherStudentCard(this, student, row.className(), studentService, open);
     }
 
     private void open(StudentRow row) {
         new TeacherStudentFileDialog(scheduleService, attendanceService, row.classCode(),
-                row.student().getCode()).open();
+                row.student().getCode(), studentService).open();
     }
 
     /**

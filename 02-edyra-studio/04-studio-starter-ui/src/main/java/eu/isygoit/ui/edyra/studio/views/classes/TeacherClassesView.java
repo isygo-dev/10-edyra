@@ -16,6 +16,7 @@ import eu.isygoit.dto.common.PaginatedResponseDto;
 import eu.isygoit.dto.data.TeacherClassDetailsDto;
 import eu.isygoit.dto.data.TeacherClassDto;
 import eu.isygoit.dto.data.TeacherClassPageDto;
+import eu.isygoit.edyra.feign.pilot.StudentFacadeFeignService;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
@@ -43,6 +44,7 @@ public class TeacherClassesView extends AbstractPaginatedView<TeacherClassDto> {
 
     private final TeacherScheduleServiceApi scheduleService;
     private final TeacherAttendanceServiceApi attendanceService;
+    private final StudentFacadeFeignService studentService;
     private final Span freshness = new Span();
     private String pendingLevel;
     private String pendingSubject;
@@ -50,9 +52,11 @@ public class TeacherClassesView extends AbstractPaginatedView<TeacherClassDto> {
     private String appliedSubject;
 
     public TeacherClassesView(TeacherScheduleServiceApi scheduleService,
-                              TeacherAttendanceServiceApi attendanceService) {
+                              TeacherAttendanceServiceApi attendanceService,
+                              StudentFacadeFeignService studentService) {
         this.scheduleService = scheduleService;
         this.attendanceService = attendanceService;
+        this.studentService = studentService;
         pageSize = PAGE_SIZE;
         initPaginatedView();
         createButton.setVisible(false);
@@ -211,7 +215,8 @@ public class TeacherClassesView extends AbstractPaginatedView<TeacherClassDto> {
                 showLoadError();
                 return;
             }
-            new TeacherClassDetailsDialog(scheduleService, attendanceService, response.getBody()).open();
+            new TeacherClassDetailsDialog(scheduleService, attendanceService, studentService,
+                    response.getBody()).open();
         } catch (RuntimeException exception) {
             log.error("Unable to load teacher class details for {}", item.getCode(), exception);
             showLoadError();

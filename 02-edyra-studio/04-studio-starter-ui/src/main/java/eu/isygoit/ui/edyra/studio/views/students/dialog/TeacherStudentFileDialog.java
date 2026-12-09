@@ -12,26 +12,34 @@ import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
+import com.vaadin.flow.server.StreamResource;
 import com.vaadin.flow.shared.Registration;
 import eu.isygoit.api.TeacherAttendanceServiceApi;
 import eu.isygoit.api.TeacherScheduleServiceApi;
+import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.TeacherAttendanceTrendDto;
 import eu.isygoit.dto.data.TeacherGuardianContactDto;
 import eu.isygoit.dto.data.TeacherStudentAttendanceTrendDto;
 import eu.isygoit.dto.data.TeacherStudentFileDto;
 import eu.isygoit.dto.data.TeacherSubjectAttendanceTrendDto;
+import eu.isygoit.edyra.feign.pilot.StudentFacadeFeignService;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.edyra.studio.views.students.StudentImageSupport;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -42,11 +50,14 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
 
     private final TeacherScheduleServiceApi scheduleService;
     private final TeacherAttendanceServiceApi attendanceService;
+    private final StudentFacadeFeignService studentService;
     private final String classCode;
     private final String studentCode;
     private final DatePicker periodFrom = new DatePicker();
     private final DatePicker periodTo = new DatePicker();
     private final Div studentHeader = new Div();
+    private Image studentPhoto;
+    private Span studentPhotoPlaceholder;
     private final Div tabContent = new Div();
     private final Span freshness = new Span();
     private final Tab overviewTab = new Tab(I18n.t("edyra.studio.student-file.overview"));
@@ -57,13 +68,16 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
     private final Registration selectionRegistration;
     private TeacherStudentFileDto studentFile;
     private boolean notAvailable;
+    private boolean studentPhotoLoadStarted;
 
     public TeacherStudentFileDialog(TeacherScheduleServiceApi scheduleService,
                                     TeacherAttendanceServiceApi attendanceService,
-                                    String classCode, String studentCode) {
+                                    String classCode, String studentCode,
+                                    StudentFacadeFeignService studentService) {
         super(I18n.t("edyra.studio.student-file.title"));
         this.scheduleService = scheduleService;
         this.attendanceService = attendanceService;
+        this.studentService = studentService;
         this.classCode = classCode;
         this.studentCode = studentCode;
 
@@ -86,6 +100,7 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
         tabs.setSelectedTab(overviewTab);
         add(studentHeader, tabs, attendanceControls, freshness, tabContent);
         addDetachListener(event -> selectionRegistration.remove());
+        addAttachListener(event -> loadStudentPhoto(event.getUI()));
         loadStudentFile();
     }
 
@@ -115,15 +130,17 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
 
     private void renderStudentHeader() {
         studentHeader.removeAll();
+        studentPhoto = new Image();
+        studentPhoto.setAlt(fullName(studentFile));
+        studentPhoto.addClassName("studio-student-file__photo");
+        studentPhoto.setVisible(StringUtils.hasText(studentFile.getImagePath()));
         if (StringUtils.hasText(studentFile.getImagePath())) {
-            Image photo = new Image(studentFile.getImagePath(), fullName(studentFile));
-            photo.addClassName("studio-student-file__photo");
-            studentHeader.add(photo);
-        } else {
-            Span placeholder = new Span(initials(fullName(studentFile)));
-            placeholder.addClassName("studio-student-file__photo-placeholder");
-            studentHeader.add(placeholder);
+            studentPhoto.setSrc(studentFile.getImagePath());
         }
+        studentPhotoPlaceholder = new Span(initials(fullName(studentFile)));
+        studentPhotoPlaceholder.addClassName("studio-student-file__photo-placeholder");
+        studentPhotoPlaceholder.setVisible(!StringUtils.hasText(studentFile.getImagePath()));
+        studentHeader.add(studentPhoto, studentPhotoPlaceholder);
         H2 name = new H2(fullName(studentFile));
         name.addClassName("studio-student-file__name");
         Div identity = new Div(name, new Span(studentFile.getStudentCode()));
@@ -134,6 +151,32 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
                     classes.add(new Span(Objects.toString(schoolClass.getName(), schoolClass.getCode()))));
         }
         studentHeader.add(identity, classes);
+    }
+
+    private void loadStudentPhoto(UI ui) {
+        if (studentPhotoLoadStarted || studentFile == null) {
+            return;
+        }
+        studentPhotoLoadStarted = true;
+        ContextAwareAsync.supplyAsync(() -> {
+            try {
+                return StudentImageSupport.download(studentService, studentCode);
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
+        }).whenComplete((bytes, failure) -> ui.access(() -> {
+            if (failure != null) {
+                log.warn("Unable to load image for student {}", studentCode, failure);
+                return;
+            }
+            if (!isAttached() || bytes == null || studentPhoto == null) {
+                return;
+            }
+            studentPhoto.setSrc(new StreamResource("student-photo-" + studentCode,
+                    () -> new ByteArrayInputStream(bytes)));
+            studentPhoto.setVisible(true);
+            studentPhotoPlaceholder.setVisible(false);
+        }));
     }
 
     private void renderSelectedTab() {

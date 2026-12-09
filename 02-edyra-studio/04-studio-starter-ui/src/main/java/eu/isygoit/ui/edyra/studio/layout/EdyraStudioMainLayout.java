@@ -19,6 +19,8 @@ import eu.isygoit.ui.common.component.CollapsibleNavSection;
 import eu.isygoit.ui.common.component.INavRegistry.NavTarget;
 import eu.isygoit.ui.common.layout.BaseMainLayout;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.remote.ims.AccountImageService;
+import eu.isygoit.remote.ims.AccountService;
 import eu.isygoit.api.StaffImageServiceApi;
 import eu.isygoit.ui.edyra.studio.context.AcademicContextBar;
 import eu.isygoit.ui.edyra.studio.context.AcademicContextHolder;
@@ -159,7 +161,9 @@ public class EdyraStudioMainLayout extends BaseMainLayout implements AfterNaviga
             academicContextBar = new AcademicContextBar(SpringContextUtil.getBean(AcademicContextHolder.class));
             TeacherContextPanel teacherContextPanel = new TeacherContextPanel(
                     SpringContextUtil.getBean(TeacherContextHolder.class),
-                    SpringContextUtil.getBean(StaffImageServiceApi.class));
+                    SpringContextUtil.getBean(StaffImageServiceApi.class),
+                    SpringContextUtil.getBean(AccountService.class),
+                    SpringContextUtil.getBean(AccountImageService.class));
             contextRow = new Div();
             contextRow.addClassName("studio-context-row");
             contextRow.add(teacherContextPanel, academicContextBar);

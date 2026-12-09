@@ -1,4 +1,4 @@
-package eu.isygoit.edyra.feign.studio;
+package eu.isygoit.edyra.feign.pilot;
 
 import eu.isygoit.api.StaffFacadeServiceApi;
 import eu.isygoit.config.FeignConfig;
@@ -6,16 +6,16 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.context.annotation.Profile;
 
 /**
- * Feign client for the Staff module of the edyra-studio service.
+ * Feign client for the Staff module of the edyra-pilot service.
  * <p>
- * Mirrors {@link InstitutionFeignService} for consistency across the studio domain.
+ * Mirrors {@link StaffFeignService} for consistency across the pilot domain.
  * Exposes the full facade surface: CRUD + Image + File + MultiFile.
  */
 
 @FeignClient(
         configuration = FeignConfig.class,
-        name = "edyra-studio-service",
-        contextId = "edyra-studio-staff",
+        name = "edyra-pilot-service",
+        contextId = "edyra-pilot-staff",
         path = "/api/v1/private/staff"
 )
 public interface StaffFeignService extends StaffFacadeServiceApi {

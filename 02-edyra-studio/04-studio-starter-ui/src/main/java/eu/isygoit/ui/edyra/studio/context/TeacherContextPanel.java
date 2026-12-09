@@ -17,8 +17,12 @@ import com.vaadin.flow.shared.communication.PushMode;
 import eu.isygoit.api.StaffImageServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.TeacherContextDto;
+import eu.isygoit.dto.response.UserDataResponseDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.remote.ims.AccountImageService;
+import eu.isygoit.remote.ims.AccountService;
 import eu.isygoit.ui.common.component.StateView;
+import feign.FeignException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
@@ -44,12 +48,20 @@ public class TeacherContextPanel extends Div {
 
     private final TeacherContextHolder holder;
     private final StaffImageServiceApi staffImageService;
+    private final AccountService accountService;
+    private final AccountImageService accountImageService;
     private Long cachedPhotoStaffId;
     private byte[] cachedPhotoBytes;
+    private boolean photoLoaded;
 
-    public TeacherContextPanel(TeacherContextHolder holder, StaffImageServiceApi staffImageService) {
+    public TeacherContextPanel(TeacherContextHolder holder,
+                               StaffImageServiceApi staffImageService,
+                               AccountService accountService,
+                               AccountImageService accountImageService) {
         this.holder = holder;
         this.staffImageService = staffImageService;
+        this.accountService = accountService;
+        this.accountImageService = accountImageService;
         setWidthFull();
         addClassName("studio-teacher-context");
         showLoading();
@@ -154,28 +166,20 @@ public class TeacherContextPanel extends Div {
     }
 
     private void loadPhoto(UI ui, Long staffId, String staffCode, Avatar avatar, Image photo) {
-        if (staffId == null) {
-            return;
-        }
-        if (staffId.equals(cachedPhotoStaffId) && cachedPhotoBytes != null) {
+        if (photoLoaded && Objects.equals(staffId, cachedPhotoStaffId) && cachedPhotoBytes != null) {
             showPhoto(staffId, cachedPhotoBytes, avatar, photo);
             return;
         }
         ContextAwareAsync.supplyAsync(() -> {
             try {
-                ResponseEntity<Resource> response = staffImageService.downloadImage(staffId);
-                if (response == null || !response.getStatusCode().is2xxSuccessful()
-                        || response.getBody() == null) {
-                    return null;
-                }
-                byte[] bytes = response.getBody().getContentAsByteArray();
-                return bytes.length == 0 ? null : bytes;
+                byte[] teacherPhoto = staffId == null ? null : loadStaffPhoto(staffId);
+                return teacherPhoto != null ? teacherPhoto : loadConnectedUserPhoto();
             } catch (IOException failure) {
                 throw new UncheckedIOException(failure);
             }
         }).whenComplete((bytes, failure) -> ui.access(() -> {
             if (failure != null) {
-                log.warn("Could not load teacher photo for {}", staffCode, failure);
+                log.warn("Could not load staff photo or connected-user fallback for {}", staffCode, failure);
                 return;
             }
             if (bytes == null) {
@@ -183,8 +187,45 @@ public class TeacherContextPanel extends Div {
             }
             cachedPhotoStaffId = staffId;
             cachedPhotoBytes = bytes;
+            photoLoaded = true;
             showPhoto(staffId, bytes, avatar, photo);
         }));
+    }
+
+    private byte[] loadStaffPhoto(Long staffId) throws IOException {
+        try {
+            return imageBytes(staffImageService.downloadImage(staffId));
+        } catch (FeignException failure) {
+            if (failure.status() == 404) {
+                return null;
+            }
+            throw failure;
+        }
+    }
+
+    private byte[] loadConnectedUserPhoto() throws IOException {
+        ResponseEntity<UserDataResponseDto> userResponse = accountService.connectedUser();
+        if (userResponse == null || !userResponse.getStatusCode().is2xxSuccessful()
+                || userResponse.getBody() == null || userResponse.getBody().getId() == null) {
+            log.warn("Could not resolve the connected user to load a fallback teacher photo");
+            return null;
+        }
+        try {
+            return imageBytes(accountImageService.downloadImage(userResponse.getBody().getId()));
+        } catch (FeignException failure) {
+            if (failure.status() == 404) {
+                return null;
+            }
+            throw failure;
+        }
+    }
+
+    private static byte[] imageBytes(ResponseEntity<Resource> response) throws IOException {
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            return null;
+        }
+        byte[] bytes = response.getBody().getContentAsByteArray();
+        return bytes.length == 0 ? null : bytes;
     }
 
     private static void showPhoto(Long staffId, byte[] bytes, Avatar avatar, Image photo) {
