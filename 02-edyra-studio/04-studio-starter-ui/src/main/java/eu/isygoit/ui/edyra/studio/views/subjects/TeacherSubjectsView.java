@@ -1,6 +1,5 @@
 package eu.isygoit.ui.edyra.studio.views.subjects;
 
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.HasDynamicTitle;
@@ -11,7 +10,6 @@ import eu.isygoit.dto.data.StudioPageDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
-import eu.isygoit.ui.edyra.studio.views.common.StudioRecordCard;
 import eu.isygoit.ui.edyra.studio.views.common.StudioRecordListView;
 import eu.isygoit.ui.edyra.studio.views.common.TeacherTeachingCatalog;
 import eu.isygoit.ui.edyra.studio.views.common.TeacherTeachingCatalog.SubjectRef;
@@ -63,15 +61,8 @@ public class TeacherSubjectsView extends StudioRecordListView<SubjectRef> implem
     }
 
     @Override
-    protected StudioRecordCard card(SubjectRef subject) {
-        return StudioRecordCard.of(VaadinIcon.ABACUS, subject.toString())
-                .subtitle(subject.code())
-                .row(VaadinIcon.USERS, I18n.t("edyra.studio.subjects.classes"), classes(subject))
-                .action(VaadinIcon.EDIT, I18n.t("edyra.studio.nav.lesson-plans"),
-                        () -> UI.getCurrent().navigate("edyra-studio/lesson-plans"))
-                .action(VaadinIcon.TASKS, I18n.t("edyra.studio.nav.assignments"),
-                        () -> UI.getCurrent().navigate("edyra-studio/assignments"))
-                .build();
+    protected TeacherSubjectCard card(SubjectRef subject) {
+        return new TeacherSubjectCard(this, subject);
     }
 
     /**
@@ -94,7 +85,7 @@ public class TeacherSubjectsView extends StudioRecordListView<SubjectRef> implem
         // no creation: the subjects come from PILOT
     }
 
-    private static String classes(SubjectRef subject) {
+    static String classes(SubjectRef subject) {
         return subject.classes().stream().map(Object::toString).collect(Collectors.joining(", "));
     }
 

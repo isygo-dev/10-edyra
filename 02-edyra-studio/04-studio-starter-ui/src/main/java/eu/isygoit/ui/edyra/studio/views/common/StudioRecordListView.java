@@ -88,7 +88,7 @@ public abstract class StudioRecordListView<T> extends AbstractPaginatedView<T> {
     /**
      * The card of one record.
      */
-    protected abstract StudioRecordCard card(T item);
+    protected abstract Component card(T item);
 
     /**
      * Opens the dialog that creates a record; call {@link #reload()} once it saved.
