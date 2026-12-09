@@ -6,17 +6,28 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import com.vaadin.flow.server.StreamResource;
 import com.vaadin.flow.shared.communication.PushMode;
+import eu.isygoit.api.StaffImageServiceApi;
+import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.TeacherContextDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.StateView;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -29,10 +40,16 @@ import java.util.stream.Stream;
  */
 public class TeacherContextPanel extends Div {
 
-    private final TeacherContextHolder holder;
+    private static final Logger log = LoggerFactory.getLogger(TeacherContextPanel.class);
 
-    public TeacherContextPanel(TeacherContextHolder holder) {
+    private final TeacherContextHolder holder;
+    private final StaffImageServiceApi staffImageService;
+    private Long cachedPhotoStaffId;
+    private byte[] cachedPhotoBytes;
+
+    public TeacherContextPanel(TeacherContextHolder holder, StaffImageServiceApi staffImageService) {
         this.holder = holder;
+        this.staffImageService = staffImageService;
         setWidthFull();
         addClassName("studio-teacher-context");
         showLoading();
@@ -55,8 +72,8 @@ public class TeacherContextPanel extends Div {
         removeAll();
         getElement().setAttribute("aria-busy", "false");
         add(switch (result.status()) {
-            case LINKED -> profileCard(result.context(), false);
-            case INACTIVE -> inactive(result.context());
+            case LINKED -> profileCard(ui, result.context(), false);
+            case INACTIVE -> inactive(ui, result.context());
             case NOT_LINKED -> new StateView(StateView.Kind.INFO,
                     "edyra.studio.context.not.linked.title", "edyra.studio.context.not.linked.message");
             case NOT_A_TEACHER -> new StateView(StateView.Kind.INFO,
@@ -79,21 +96,28 @@ public class TeacherContextPanel extends Div {
         add(bar);
     }
 
-    private Component inactive(TeacherContextDto dto) {
+    private Component inactive(UI ui, TeacherContextDto dto) {
         VerticalLayout layout = new VerticalLayout(
                 new StateView(StateView.Kind.WARNING,
                         "edyra.studio.context.inactive.title", "edyra.studio.context.inactive.message"),
-                profileCard(dto, true));
+                profileCard(ui, dto, true));
         layout.setPadding(false);
         return layout;
     }
 
-    private Component profileCard(TeacherContextDto dto, boolean muted) {
+    private Component profileCard(UI ui, TeacherContextDto dto, boolean muted) {
         String fullName = Stream.of(dto.getTitle(), dto.getFirstName(), dto.getLastName())
                 .filter(StringUtils::hasText)
                 .collect(Collectors.joining(" "));
 
         Avatar avatar = new Avatar(fullName);
+        avatar.addClassName("studio-teacher-context__avatar");
+        Image photo = new Image();
+        photo.setAlt(fullName);
+        photo.setVisible(false);
+        photo.addClassName("studio-teacher-context__photo");
+        Div portrait = new Div(avatar, photo);
+        portrait.addClassName("studio-teacher-context__portrait");
 
         H3 name = new H3(fullName);
         name.addClassName("studio-teacher-context__name");
@@ -108,19 +132,66 @@ public class TeacherContextPanel extends Div {
         VerticalLayout text = new VerticalLayout(title);
         text.setPadding(false);
         text.setSpacing(false);
-        profileLine("edyra.studio.context.main.subject", dto.getMainSubject()).ifPresent(text::add);
+        profileLine("edyra.studio.context.main.subject", dto.getMainSubjectName()).ifPresent(text::add);
+        if (dto.getSecondarySubjectNames() != null && !dto.getSecondarySubjectNames().isEmpty()) {
+            profileLine("edyra.studio.context.secondary.subjects",
+                    String.join(", ", dto.getSecondarySubjectNames())).ifPresent(text::add);
+        }
         if (dto.getTeachingLevels() != null && !dto.getTeachingLevels().isEmpty()) {
             profileLine("edyra.studio.context.levels", String.join(", ", dto.getTeachingLevels())).ifPresent(text::add);
         }
 
-        HorizontalLayout card = new HorizontalLayout(avatar, text);
+        HorizontalLayout card = new HorizontalLayout(portrait, text);
         card.setWidthFull();
         card.setAlignItems(FlexComponent.Alignment.CENTER);
         card.addClassName("studio-teacher-context__card");
+        card.expand(text);
         if (muted) {
             card.getStyle().set("opacity", "0.6");
         }
+        loadPhoto(ui, dto.getStaffId(), dto.getStaffCode(), avatar, photo);
         return card;
+    }
+
+    private void loadPhoto(UI ui, Long staffId, String staffCode, Avatar avatar, Image photo) {
+        if (staffId == null) {
+            return;
+        }
+        if (staffId.equals(cachedPhotoStaffId) && cachedPhotoBytes != null) {
+            showPhoto(staffId, cachedPhotoBytes, avatar, photo);
+            return;
+        }
+        ContextAwareAsync.supplyAsync(() -> {
+            try {
+                ResponseEntity<Resource> response = staffImageService.downloadImage(staffId);
+                if (response == null || !response.getStatusCode().is2xxSuccessful()
+                        || response.getBody() == null) {
+                    return null;
+                }
+                byte[] bytes = response.getBody().getContentAsByteArray();
+                return bytes.length == 0 ? null : bytes;
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
+        }).whenComplete((bytes, failure) -> ui.access(() -> {
+            if (failure != null) {
+                log.warn("Could not load teacher photo for {}", staffCode, failure);
+                return;
+            }
+            if (bytes == null) {
+                return;
+            }
+            cachedPhotoStaffId = staffId;
+            cachedPhotoBytes = bytes;
+            showPhoto(staffId, bytes, avatar, photo);
+        }));
+    }
+
+    private static void showPhoto(Long staffId, byte[] bytes, Avatar avatar, Image photo) {
+        photo.setSrc(new StreamResource("teacher-photo-" + staffId,
+                () -> new ByteArrayInputStream(bytes)));
+        photo.setVisible(true);
+        avatar.setVisible(false);
     }
 
     private static java.util.Optional<Component> profileLine(String labelKey, String value) {

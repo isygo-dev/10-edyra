@@ -5,6 +5,7 @@ import eu.isygoit.enums.IEnumTeacherLinkStatus;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.model.SchoolLevel;
 import eu.isygoit.model.Staff;
+import eu.isygoit.model.Subject;
 import eu.isygoit.model.Teacher;
 import eu.isygoit.repository.StaffRepository;
 import eu.isygoit.repository.TeacherRepository;
@@ -64,11 +65,21 @@ public class TeacherContextService {
                         : IEnumTeacherLinkStatus.Types.INACTIVE)
                 .teacherCode(teacher.getCode())
                 .staffCode(person.getCode())
+                .staffId(person.getId())
                 .title(person.getTitle())
                 .firstName(person.getFirstName())
                 .lastName(person.getLastName())
                 .email(person.getEmail())
                 .mainSubject(teacher.getMainSubject())
+                .mainSubjectName(teacher.getMainSubjectRef() == null
+                        ? null : teacher.getMainSubjectRef().getName())
+                .secondarySubjectNames(teacher.getSecondarySubjects() == null
+                        ? List.of()
+                        : teacher.getSecondarySubjects().stream()
+                                .map(Subject::getName)
+                                .filter(name -> name != null && !name.isBlank())
+                                .sorted(String.CASE_INSENSITIVE_ORDER)
+                                .toList())
                 .teachingLevels(teacher.getTeachingLevels().stream()
                         .map(SchoolLevel::getCode)
                         .sorted(Comparator.naturalOrder())

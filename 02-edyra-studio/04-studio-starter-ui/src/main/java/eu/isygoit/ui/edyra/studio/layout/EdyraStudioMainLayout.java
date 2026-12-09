@@ -19,8 +19,11 @@ import eu.isygoit.ui.common.component.CollapsibleNavSection;
 import eu.isygoit.ui.common.component.INavRegistry.NavTarget;
 import eu.isygoit.ui.common.layout.BaseMainLayout;
 import eu.isygoit.ui.common.spring.SpringContextUtil;
+import eu.isygoit.api.StaffImageServiceApi;
 import eu.isygoit.ui.edyra.studio.context.AcademicContextBar;
 import eu.isygoit.ui.edyra.studio.context.AcademicContextHolder;
+import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
+import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
 import eu.isygoit.ui.edyra.studio.nav.EdyraStudioNavRegistry;
 import eu.isygoit.ui.edyra.studio.nav.StudioSection;
 
@@ -45,6 +48,7 @@ public class EdyraStudioMainLayout extends BaseMainLayout implements AfterNaviga
     private Breadcrumbs breadcrumbs;
     private Div contentHost;
     private AcademicContextBar academicContextBar;
+    private Div contextRow;
 
     // ──────────────────────────────────────────────────────────────────────
     // Registry helpers
@@ -153,9 +157,15 @@ public class EdyraStudioMainLayout extends BaseMainLayout implements AfterNaviga
             contentHost = new Div();
             contentHost.addClassName("wams-content-host");
             academicContextBar = new AcademicContextBar(SpringContextUtil.getBean(AcademicContextHolder.class));
+            TeacherContextPanel teacherContextPanel = new TeacherContextPanel(
+                    SpringContextUtil.getBean(TeacherContextHolder.class),
+                    SpringContextUtil.getBean(StaffImageServiceApi.class));
+            contextRow = new Div();
+            contextRow.addClassName("studio-context-row");
+            contextRow.add(teacherContextPanel, academicContextBar);
         }
-        // The bar was left inside the previous view: take it back before that view is dropped.
-        academicContextBar.getElement().removeFromParent();
+        // The context row was left inside the previous view: take it back before that view is dropped.
+        contextRow.getElement().removeFromParent();
         academicContextBar.statusSlot().getElement().removeFromParent();
         contentHost.removeAll();
         contentHost.add(breadcrumbs, view);
@@ -165,20 +175,19 @@ public class EdyraStudioMainLayout extends BaseMainLayout implements AfterNaviga
 
     /**
      * Turns the page header into the banner (icon of the page, see {@link PageHeaderBanner}), adds the "current /
-     * past / upcoming" tag of the selected school year / period on its right, and puts the school year / period
-     * selector right under it (full width, like the header). A page without a standard header gets the selector
-     * on top.
+     * past / upcoming" tag of the selected school year / period on its right, and puts the teacher and academic
+     * context panels side by side under it. A page without a standard header gets the panels on top.
      */
     private void placeAcademicContext(Component view) {
         Element viewElement = view.getElement();
         Element header = PageHeaderBanner.decorate(view, PageHeaderBanner.iconFor(view, registry()));
         if (header != null) {
             header.appendChild(academicContextBar.statusSlot().getElement());
-            viewElement.insertChild(viewElement.indexOfChild(header) + 1, academicContextBar.getElement());
+            viewElement.insertChild(viewElement.indexOfChild(header) + 1, contextRow.getElement());
             return;
         }
         contentHost.getElement().insertChild(contentHost.getElement().indexOfChild(viewElement),
-                academicContextBar.getElement());
+                contextRow.getElement());
     }
 
     @Override

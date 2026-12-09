@@ -5,6 +5,7 @@ import eu.isygoit.enums.IEnumTeacherLinkStatus;
 import eu.isygoit.enums.IEnumTeacherStatus;
 import eu.isygoit.model.SchoolLevel;
 import eu.isygoit.model.Staff;
+import eu.isygoit.model.Subject;
 import eu.isygoit.model.Teacher;
 import eu.isygoit.repository.StaffRepository;
 import eu.isygoit.repository.TeacherRepository;
@@ -53,8 +54,11 @@ class TeacherContextServiceTest {
         assertEquals(IEnumTeacherLinkStatus.Types.LINKED, dto.getStatus());
         assertEquals("TCH000001", dto.getTeacherCode());
         assertEquals("STF000001", dto.getStaffCode());
+        assertEquals(1L, dto.getStaffId());
         assertEquals("Claire", dto.getFirstName());
         assertEquals("MATH", dto.getMainSubject());
+        assertEquals("Mathematics", dto.getMainSubjectName());
+        assertEquals(List.of("Physics"), dto.getSecondarySubjectNames());
         assertEquals(List.of("LVL-3E", "LVL-4E"), dto.getTeachingLevels());
         verify(staffRepository, never()).findAllByTenantAndEmail(any(), any());
     }
@@ -122,6 +126,7 @@ class TeacherContextServiceTest {
 
     private static Staff staff(String code) {
         Staff staff = new Staff();
+        staff.setId(1L);
         staff.setCode(code);
         staff.setFirstName("Claire");
         staff.setLastName("Martin");
@@ -134,11 +139,20 @@ class TeacherContextServiceTest {
         teacher.setCode(code);
         teacher.setStatus(status);
         teacher.setMainSubject("MATH");
+        teacher.setMainSubjectRef(subject("MATH", "Mathematics"));
+        teacher.setSecondarySubjects(Set.of(subject("PHYS", "Physics")));
         Set<SchoolLevel> levels = new LinkedHashSet<>();
         levels.add(level("LVL-4E"));
         levels.add(level("LVL-3E"));
         teacher.setTeachingLevels(levels);
         return teacher;
+    }
+
+    private static Subject subject(String code, String name) {
+        Subject subject = new Subject();
+        subject.setCode(code);
+        subject.setName(name);
+        return subject;
     }
 
     private static SchoolLevel level(String code) {

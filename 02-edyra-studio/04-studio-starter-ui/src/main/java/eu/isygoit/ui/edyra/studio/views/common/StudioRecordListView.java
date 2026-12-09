@@ -16,7 +16,6 @@ import eu.isygoit.dto.data.StudioPageDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
-import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextResult;
 
 import java.util.List;
@@ -188,11 +187,6 @@ public abstract class StudioRecordListView<T> extends AbstractPaginatedView<T> {
     @Override
     protected void openCreateDialog() {
         create();
-    }
-
-    @Override
-    protected Component buildPreToolbarContent() {
-        return new TeacherContextPanel(contextHolder);
     }
 
     @Override

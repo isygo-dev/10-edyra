@@ -51,7 +51,6 @@ import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.time.WeeklyTableGrid;
 import eu.isygoit.ui.common.time.WeeklyTableGridConfig;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
-import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextResult;
 import eu.isygoit.edyra.feign.studio.TeacherCoverLessonPlanFeignService;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
@@ -138,7 +137,7 @@ public class TeacherTimetableView extends VerticalLayout implements HasDynamicTi
         header.addClassName("studio-timetable__page-header");
         retryButton.addClickListener(event -> loadSelectedPeriod());
         buildToolbar();
-        add(header, new TeacherContextPanel(contextHolder), navBar, modeTabs, buildStateHost());
+        add(header, navBar, modeTabs, buildStateHost());
         updateModeButtons();
         updateRangeLabel();
     }

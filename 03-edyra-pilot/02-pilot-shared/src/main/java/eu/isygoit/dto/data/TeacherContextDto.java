@@ -30,6 +30,9 @@ public class TeacherContextDto {
     /** Staff business code of the same person. Example: {@code "STF000034"}. */
     private String staffCode;
 
+    /** Staff record ID, used to retrieve the teacher's photo. */
+    private Long staffId;
+
     private String title;
     private String firstName;
     private String lastName;
@@ -37,6 +40,12 @@ public class TeacherContextDto {
 
     /** Main subject code. */
     private String mainSubject;
+
+    /** Main subject display name. */
+    private String mainSubjectName;
+
+    /** Secondary subject display names. */
+    private List<String> secondarySubjectNames;
 
     /** School level codes the teacher is able to teach. */
     private List<String> teachingLevels;

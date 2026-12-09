@@ -6,7 +6,6 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.RouteScope;
@@ -20,8 +19,6 @@ import eu.isygoit.dto.data.TeacherClassPageDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.filters.FilterBar;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
-import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
-import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
 import eu.isygoit.ui.edyra.studio.views.classes.dialog.TeacherClassDetailsDialog;
 import eu.isygoit.ui.edyra.studio.views.common.StudioGridColumns;
@@ -46,7 +43,6 @@ public class TeacherClassesView extends AbstractPaginatedView<TeacherClassDto> {
 
     private final TeacherScheduleServiceApi scheduleService;
     private final TeacherAttendanceServiceApi attendanceService;
-    private final TeacherContextHolder contextHolder;
     private final Span freshness = new Span();
     private String pendingLevel;
     private String pendingSubject;
@@ -54,11 +50,9 @@ public class TeacherClassesView extends AbstractPaginatedView<TeacherClassDto> {
     private String appliedSubject;
 
     public TeacherClassesView(TeacherScheduleServiceApi scheduleService,
-                              TeacherAttendanceServiceApi attendanceService,
-                              TeacherContextHolder contextHolder) {
+                              TeacherAttendanceServiceApi attendanceService) {
         this.scheduleService = scheduleService;
         this.attendanceService = attendanceService;
-        this.contextHolder = contextHolder;
         pageSize = PAGE_SIZE;
         initPaginatedView();
         createButton.setVisible(false);
@@ -157,11 +151,7 @@ public class TeacherClassesView extends AbstractPaginatedView<TeacherClassDto> {
     @Override
     protected Component buildPreToolbarContent() {
         freshness.addClassName("studio-class-sheet__source");
-        VerticalLayout content = new VerticalLayout(new TeacherContextPanel(contextHolder), freshness);
-        content.setWidthFull();
-        content.setPadding(false);
-        content.setSpacing(false);
-        return content;
+        return freshness;
     }
 
     @Override

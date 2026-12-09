@@ -23,7 +23,6 @@ import eu.isygoit.dto.data.TeacherClassPageDto;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.view.AbstractPaginatedView;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
-import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextResult;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
 import eu.isygoit.ui.edyra.studio.views.common.StudioCalls;
@@ -230,11 +229,6 @@ public class TeacherStudentsView extends AbstractPaginatedView<TeacherStudentsVi
     @Override
     protected void openCreateDialog() {
         throw new UnsupportedOperationException("Students are managed by EDYRA Pilot");
-    }
-
-    @Override
-    protected Component buildPreToolbarContent() {
-        return new TeacherContextPanel(contextHolder);
     }
 
     @Override

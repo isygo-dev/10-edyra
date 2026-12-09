@@ -88,6 +88,40 @@
   );
 }
 
+.studio-context-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--lumo-space-m);
+  align-items: start;
+  width: 100%;
+}
+
+.studio-context-row > * {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+.studio-teacher-context__portrait {
+  position: relative;
+  flex: 0 0 auto;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.studio-teacher-context__avatar,
+.studio-teacher-context__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.studio-teacher-context__photo {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .studio-teacher-context__name {
   margin: 0;
   color: var(--lumo-header-text-color);
@@ -98,7 +132,7 @@
   font-size: var(--lumo-font-size-s);
 }
 
-// Sits right under the page header and looks like it: same width, surface, border and radius.
+// One half of the shared context row under the page header.
 .studio-academic-context {
   box-sizing: border-box;
   width: 100%;

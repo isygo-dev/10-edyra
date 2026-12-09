@@ -34,7 +34,6 @@ import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.time.MonthlyTableGrid;
 import eu.isygoit.ui.common.time.MonthlyTableGridConfig;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
-import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextResult;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
 import eu.isygoit.ui.edyra.studio.views.calendar.dialog.TeacherScheduleConflictDialog;
@@ -107,7 +106,7 @@ public class TeacherCalendarView extends VerticalLayout implements HasDynamicTit
         retryButton.addClickListener(event -> loadSelectedMonth());
         configureAgendaPanel();
         buildToolbar();
-        add(header, new TeacherContextPanel(contextHolder), navBar, buildStateHost());
+        add(header, navBar, buildStateHost());
         updateMonthLabel();
     }
 

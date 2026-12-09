@@ -14,7 +14,6 @@ import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
-import eu.isygoit.ui.edyra.studio.context.TeacherContextPanel;
 import eu.isygoit.ui.edyra.studio.dashboard.TeacherDashboardSection;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,7 +48,6 @@ public class EdyraStudioMainView extends ManagementVerticalView implements HasDy
                 new DashboardShortcutsBar.Shortcut(VaadinIcon.BOOK,
                         I18n.t("edyra.studio.nav.lesson-diary"),
                         () -> UI.getCurrent().navigate("edyra-studio/lesson-diary")))));
-        add(new TeacherContextPanel(teacherContextHolder));
         add(new TeacherDashboardSection(teacherContextHolder, teacherScheduleService));
     }
 
