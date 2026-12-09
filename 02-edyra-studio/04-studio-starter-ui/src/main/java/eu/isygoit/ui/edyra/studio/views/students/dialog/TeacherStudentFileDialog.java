@@ -1,14 +1,11 @@
 package eu.isygoit.ui.edyra.studio.views.students.dialog;
 
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
-import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -23,6 +20,11 @@ import com.vaadin.flow.shared.Registration;
 import eu.isygoit.api.TeacherAttendanceServiceApi;
 import eu.isygoit.api.TeacherScheduleServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
+import eu.isygoit.ui.common.component.BidiLtr;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.dialog.DetailHero;
+import eu.isygoit.ui.common.dialog.TabbedDetailsViewDialog;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 import eu.isygoit.dto.data.TeacherAttendanceTrendDto;
 import eu.isygoit.dto.data.TeacherGuardianContactDto;
 import eu.isygoit.dto.data.TeacherStudentAttendanceTrendDto;
@@ -42,11 +44,13 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Period;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 @Slf4j
-public class TeacherStudentFileDialog extends DetailsViewDialog {
+public class TeacherStudentFileDialog extends TabbedDetailsViewDialog {
 
     private final TeacherScheduleServiceApi scheduleService;
     private final TeacherAttendanceServiceApi attendanceService;
@@ -56,8 +60,9 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
     private final DatePicker periodFrom = new DatePicker();
     private final DatePicker periodTo = new DatePicker();
     private final Div studentHeader = new Div();
-    private Image studentPhoto;
-    private Span studentPhotoPlaceholder;
+    private final Div studentInformation = new Div();
+    private DetailHero studentHero;
+    private final VerticalLayout dialogContent = new VerticalLayout();
     private final Div tabContent = new Div();
     private final Span freshness = new Span();
     private final Tab overviewTab = new Tab(I18n.t("edyra.studio.student-file.overview"));
@@ -81,8 +86,9 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
         this.classCode = classCode;
         this.studentCode = studentCode;
 
-        StudioDialogLayout.size(this, StudioDialogLayout.WIDTH_L);
+        applyWidth(StudioDialogLayout.WIDTH_L);
         studentHeader.addClassName("studio-student-file__header");
+        studentInformation.setWidthFull();
         tabContent.setWidthFull();
         freshness.addClassName("studio-class-sheet__source");
 
@@ -98,7 +104,11 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
 
         selectionRegistration = tabs.addSelectedChangeListener(event -> renderSelectedTab());
         tabs.setSelectedTab(overviewTab);
-        add(studentHeader, tabs, attendanceControls, freshness, tabContent);
+        dialogContent.setPadding(false);
+        dialogContent.setSpacing(true);
+        dialogContent.setWidthFull();
+        dialogContent.add(studentHeader, studentInformation, tabs, attendanceControls, freshness, tabContent);
+        add(dialogContent);
         addDetachListener(event -> selectionRegistration.remove());
         addAttachListener(event -> loadStudentPhoto(event.getUI()));
         loadStudentFile();
@@ -130,27 +140,45 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
 
     private void renderStudentHeader() {
         studentHeader.removeAll();
-        studentPhoto = new Image();
-        studentPhoto.setAlt(fullName(studentFile));
-        studentPhoto.addClassName("studio-student-file__photo");
-        studentPhoto.setVisible(StringUtils.hasText(studentFile.getImagePath()));
-        if (StringUtils.hasText(studentFile.getImagePath())) {
-            studentPhoto.setSrc(studentFile.getImagePath());
+        List<Component> chips = new ArrayList<>();
+        if (StringUtils.hasText(studentFile.getStudentCode())) {
+            chips.add(infoChip(studentFile.getStudentCode()));
         }
-        studentPhotoPlaceholder = new Span(initials(fullName(studentFile)));
-        studentPhotoPlaceholder.addClassName("studio-student-file__photo-placeholder");
-        studentPhotoPlaceholder.setVisible(!StringUtils.hasText(studentFile.getImagePath()));
-        studentHeader.add(studentPhoto, studentPhotoPlaceholder);
-        H2 name = new H2(fullName(studentFile));
-        name.addClassName("studio-student-file__name");
-        Div identity = new Div(name, new Span(studentFile.getStudentCode()));
-        Div classes = new Div();
-        classes.addClassName("studio-student-file__classes");
-        if (studentFile.getClasses() != null) {
-            studentFile.getClasses().forEach(schoolClass ->
-                    classes.add(new Span(Objects.toString(schoolClass.getName(), schoolClass.getCode()))));
+        String className = studentFile.getClasses() == null ? null : studentFile.getClasses().stream()
+                .filter(Objects::nonNull)
+                .filter(schoolClass -> Objects.equals(schoolClass.getCode(), classCode))
+                .map(schoolClass -> Objects.toString(schoolClass.getName(), schoolClass.getCode()))
+                .filter(StringUtils::hasText)
+                .findFirst()
+                .orElse(null);
+        String classLabel = StringUtils.hasText(className) ? className : classCode;
+        if (StringUtils.hasText(classLabel)) {
+            chips.add(infoChip(classLabel));
         }
-        studentHeader.add(identity, classes);
+        studentHero = new DetailHero(null, studentFile.getImagePath(), fullName(studentFile), null,
+                chips.toArray(Component[]::new));
+        studentHeader.add(studentHero);
+        renderStudentInformation();
+    }
+
+    private void renderStudentInformation() {
+        studentInformation.removeAll();
+        Div fields = createDetailGrid();
+        LocalDate birthDate = studentFile.getBirthDate();
+        if (birthDate != null) {
+            addFieldToGrid(fields, VaadinIcon.CALENDAR, I18n.t("edyra.studio.student-file.birth-date"),
+                    BidiLtr.wrap(LocaleAwareDateFormat.format(birthDate)));
+            LocalDate today = LocalDate.now();
+            if (!birthDate.isAfter(today)) {
+                int age = Period.between(birthDate, today).getYears();
+                addFieldToGrid(fields, VaadinIcon.CLOCK, I18n.t("edyra.studio.student-file.age"),
+                        I18n.t("edyra.studio.student-file.age-years", age));
+            }
+        }
+        if (fields.getComponentCount() > 0) {
+            studentInformation.add(createSection(
+                    I18n.t("edyra.studio.student-file.student-info"), fields));
+        }
     }
 
     private void loadStudentPhoto(UI ui) {
@@ -169,14 +197,19 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
                 log.warn("Unable to load image for student {}", studentCode, failure);
                 return;
             }
-            if (!isAttached() || bytes == null || studentPhoto == null) {
+            if (!isAttached() || bytes == null || studentHero == null) {
                 return;
             }
-            studentPhoto.setSrc(new StreamResource("student-photo-" + studentCode,
+            studentHero.setImage(new StreamResource("student-photo-" + studentCode,
                     () -> new ByteArrayInputStream(bytes)));
-            studentPhoto.setVisible(true);
-            studentPhotoPlaceholder.setVisible(false);
         }));
+    }
+
+    private static Span infoChip(String value) {
+        Span chip = new Span(value);
+        chip.addClassName("status-chip");
+        chip.addClassName("status-chip--neutral");
+        return chip;
     }
 
     private void renderSelectedTab() {
@@ -327,14 +360,6 @@ public class TeacherStudentFileDialog extends DetailsViewDialog {
         return String.join(" ", List.of(Objects.toString(student.getFirstName(), ""),
                         Objects.toString(student.getLastName(), "")).stream()
                 .filter(StringUtils::hasText).toList());
-    }
-
-    private static String initials(String fullName) {
-        return List.of(fullName.split("\\s+")).stream()
-                .filter(StringUtils::hasText)
-                .limit(2)
-                .map(name -> name.substring(0, 1).toUpperCase(java.util.Locale.ROOT))
-                .reduce("", String::concat);
     }
 
     private static String sourceWithFreshness(String sourceKey, String updatedKey, LocalDateTime generatedAt) {

@@ -261,6 +261,7 @@ public class TeacherScheduleService {
                     .studentCode(student.getCode())
                     .firstName(student.getFirstName())
                     .lastName(student.getLastName())
+                    .birthDate(student.getBirthDate())
                     .imagePath(student.getImagePath())
                     .teacherAccommodationsFlag(Boolean.TRUE.equals(student.getHasSpecialNeeds()))
                     .classes(visibleClasses)

@@ -210,6 +210,7 @@ class TeacherScheduleServiceTest {
                         .code("STU1")
                         .firstName("Sam")
                         .lastName("Student")
+                        .birthDate(LocalDate.of(2013, 4, 12))
                         .hasSpecialNeeds(true)
                         .parents(List.of(family))
                         .build()));
@@ -220,6 +221,7 @@ class TeacherScheduleServiceTest {
 
         assertEquals("STU1", file.getStudentCode());
         assertEquals("Sam", file.getFirstName());
+        assertEquals(LocalDate.of(2013, 4, 12), file.getBirthDate());
         assertTrue(file.isTeacherAccommodationsFlag());
         assertEquals(List.of("3B"), file.getClasses().stream().map(item -> item.getCode()).toList());
         assertEquals(1, file.getGuardians().size());
