@@ -430,6 +430,10 @@ public final class TimetableQualityService {
             case RESOURCE -> preference.resourceId() != null && assignment.resources().stream()
                     .map(ResourceAssignment::resourceId)
                     .anyMatch(preference.resourceId()::equals);
+            // An avoid preference is satisfied when the resource is NOT assigned to the task.
+            case AVOID_RESOURCE -> preference.resourceId() != null && assignment.resources().stream()
+                    .map(ResourceAssignment::resourceId)
+                    .noneMatch(preference.resourceId()::equals);
             case START -> preference.start() != null && preference.start().equals(assignment.start());
         };
     }
