@@ -219,6 +219,12 @@ final class TimetableGroupCapacity {
             return false;
         }
 
+        /** Duration metrics: lessons carry no breaks, so gross and net loads are the same daily cap in ticks. */
+        private boolean isDurationMetric(String metric) {
+            return "TICKS".equalsIgnoreCase(metric) || "NET_TICKS".equalsIgnoreCase(metric)
+                    || "NET_TICKS_SPLIT".equalsIgnoreCase(metric);
+        }
+
         /**
          * Hard daily load and worked-day limits of a resource: only the limits that always apply are kept.
          */
@@ -236,7 +242,7 @@ final class TimetableGroupCapacity {
                 }
                 if (MAX_LOAD_PER_PERIOD.equals(constraint.type())) {
                     Object metric = constraint.params().get("metric");
-                    if (metric == null || "TICKS".equalsIgnoreCase(String.valueOf(metric))) {
+                    if (metric == null || isDurationMetric(String.valueOf(metric))) {
                         dailyCaps.merge(resourceId, number.longValue() * tickSeconds, Math::min);
                     }
                 } else if (MAX_WORKED_PERIODS.equals(constraint.type())) {

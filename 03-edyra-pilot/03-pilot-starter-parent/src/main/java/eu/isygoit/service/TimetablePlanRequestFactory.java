@@ -8,6 +8,7 @@ import eu.isygoit.model.TeachingRequirement;
 import eu.isygoit.repository.*;
 import eu.isygoit.service.plan.request.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -45,6 +46,15 @@ public class TimetablePlanRequestFactory {
         this.assembler = new PlanRequestAssembler(configurationService, schoolYearRepository, schoolClassRepository,
                 requirementRepository, teacherRepository, profileRepository, roomRepository, localeService,
                 schoolPlanningData);
+    }
+
+    /**
+     * Plan core load metric of the teacher daily limit: TICKS (default, historic), NET_TICKS or NET_TICKS_SPLIT.
+     * Configure with {@code edyra.pilot.plan.teacher-load-metric}.
+     */
+    @Value("${edyra.pilot.plan.teacher-load-metric:TICKS}")
+    public void setTeacherLoadMetric(String teacherLoadMetric) {
+        assembler.setTeacherLoadMetric(teacherLoadMetric);
     }
 
     public TimetablePlanRequestFactory(ITimeTableConfigurationService configurationService,

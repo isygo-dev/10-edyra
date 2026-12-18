@@ -36,6 +36,8 @@ public final class PlanRequestAssembler {
     private final RoomRepository roomRepository;
     private final LabelCatalog labels;
     private final SchoolPlanningData schoolPlanningData;
+    /** Plan core load metric of the teacher daily limit; TICKS keeps the historic behaviour. */
+    private String teacherLoadMetric = "TICKS";
 
     public PlanRequestAssembler(ITimeTableConfigurationService configurationService,
                                 SchoolYearRepository schoolYearRepository,
@@ -55,6 +57,15 @@ public final class PlanRequestAssembler {
         this.roomRepository = roomRepository;
         this.labels = new LabelCatalog(localeService);
         this.schoolPlanningData = schoolPlanningData;
+    }
+
+    /**
+     * Sets the plan core load metric of the teacher daily limit (TICKS, NET_TICKS or NET_TICKS_SPLIT). Lessons carry
+     * no breaks, so all three give the same limit today; the option lets a deployment align with other plan core
+     * clients and be ready when lesson breaks are modelled. Unsupported values mean TICKS.
+     */
+    public void setTeacherLoadMetric(String teacherLoadMetric) {
+        this.teacherLoadMetric = teacherLoadMetric == null ? "TICKS" : teacherLoadMetric;
     }
 
     /**
@@ -232,7 +243,7 @@ public final class PlanRequestAssembler {
         SchoolResourceBuilder.BuiltResources builtResources = SchoolResourceBuilder.build(
                 classes, teachersByCode, profilesByTeacher, rooms, dayPlans, weekStartDate, zone,
                 horizon.tickSeconds(), year,
-                labels, simplified);
+                labels, simplified, teacherLoadMetric);
         List<Calendar> calendars = new ArrayList<>(builtResources.calendars());
         List<Resource> resources = new ArrayList<>(builtResources.resources());
         RequirementPlanBuilder.BuiltRequirements builtRequirements = RequirementPlanBuilder.build(

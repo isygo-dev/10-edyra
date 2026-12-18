@@ -16,7 +16,16 @@ public final class SchoolResourceBuilder {
     private static final String ROOM_RESOURCE = "room:";
     private static final String CLASS_RESOURCE = "class:";
 
+    /** Load metrics a teacher daily limit may use; lessons carry no breaks, so net and gross loads are equal. */
+    private static final java.util.Set<String> LOAD_METRICS = java.util.Set.of("TICKS", "NET_TICKS", "NET_TICKS_SPLIT");
+
     private SchoolResourceBuilder() {
+    }
+
+    /** The configured metric when supported, TICKS (the historic behaviour) otherwise. */
+    static String normalizeLoadMetric(String configured) {
+        String value = configured == null ? "" : configured.trim().toUpperCase(java.util.Locale.ROOT);
+        return LOAD_METRICS.contains(value) ? value : "TICKS";
     }
 
     public static BuiltResources build(List<SchoolClass> classes,
@@ -30,6 +39,26 @@ public final class SchoolResourceBuilder {
                                        SchoolYear year,
                                        LabelCatalog labels,
                                        boolean simplified) {
+        return build(classes, teachersByCode, profilesByTeacher, rooms, dayPlans, weekStartDate, zone, tickSeconds,
+                year, labels, simplified, "TICKS");
+    }
+
+    /**
+     * @param teacherLoadMetric plan core load metric of the teacher daily limit (TICKS, NET_TICKS or
+     *                          NET_TICKS_SPLIT); anything else means TICKS
+     */
+    public static BuiltResources build(List<SchoolClass> classes,
+                                       Map<String, Teacher> teachersByCode,
+                                       Map<String, TeacherPlanningProfile> profilesByTeacher,
+                                       List<Room> rooms,
+                                       Map<DayOfWeek, DayPlan> dayPlans,
+                                       LocalDate weekStartDate,
+                                       ZoneId zone,
+                                       int tickSeconds,
+                                       SchoolYear year,
+                                       LabelCatalog labels,
+                                       boolean simplified,
+                                       String teacherLoadMetric) {
         List<Calendar> calendars = new ArrayList<>();
         List<Resource> resources = new ArrayList<>();
         List<Constraint> constraints = new ArrayList<>();
@@ -90,7 +119,7 @@ public final class SchoolResourceBuilder {
                         null,
                         new ConstraintScope("resource", teacherId),
                         Map.of("period", Map.of("unit", "DAY"),
-                                "metric", "TICKS",
+                                "metric", normalizeLoadMetric(teacherLoadMetric),
                                 "max", minutesToTicks(profile.getMaxDailyMinutes(), tickSeconds)),
                         null,
                         0,
