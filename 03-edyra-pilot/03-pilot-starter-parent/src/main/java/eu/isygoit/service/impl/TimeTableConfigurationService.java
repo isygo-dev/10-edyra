@@ -170,6 +170,11 @@ public class TimeTableConfigurationService
                 && (request.getGenerationLevel() < 1 || request.getGenerationLevel() > 4)) {
             throw new BadRequestException("generationLevel must be between 1 and 4.");
         }
+        if (request.getTeacherLoadMetric() != null && !request.getTeacherLoadMetric().isBlank()
+                && !java.util.Set.of("TICKS", "NET_TICKS", "NET_TICKS_SPLIT").contains(
+                request.getTeacherLoadMetric().trim().toUpperCase(java.util.Locale.ROOT))) {
+            throw new BadRequestException("teacherLoadMetric must be TICKS, NET_TICKS or NET_TICKS_SPLIT.");
+        }
         requiredText(request.getName(), "name");
         if (request.getSlotDurationMinutes() == null
                 || request.getSlotDurationMinutes() < 1

@@ -28,4 +28,18 @@ class TeacherLoadMetricTest {
         assertEquals("TICKS", SchoolResourceBuilder.normalizeLoadMetric("COUNT"));
         assertEquals("TICKS", SchoolResourceBuilder.normalizeLoadMetric("bogus"));
     }
+
+    @Test
+    void theTimetableConfigurationOverridesTheDeploymentDefault() {
+        assertEquals("NET_TICKS", PlanRequestAssembler.resolveTeacherLoadMetric("NET_TICKS", "TICKS"));
+        assertEquals("NET_TICKS_SPLIT", PlanRequestAssembler.resolveTeacherLoadMetric(" net_ticks_split ", "TICKS"));
+    }
+
+    @Test
+    void anEmptyOrUnsupportedConfigurationFallsBackToTheDeploymentDefault() {
+        assertEquals("NET_TICKS", PlanRequestAssembler.resolveTeacherLoadMetric(null, "NET_TICKS"));
+        assertEquals("NET_TICKS", PlanRequestAssembler.resolveTeacherLoadMetric("  ", "NET_TICKS"));
+        assertEquals("TICKS", PlanRequestAssembler.resolveTeacherLoadMetric("bogus", "TICKS"));
+        assertEquals("TICKS", PlanRequestAssembler.resolveTeacherLoadMetric(null, null));
+    }
 }

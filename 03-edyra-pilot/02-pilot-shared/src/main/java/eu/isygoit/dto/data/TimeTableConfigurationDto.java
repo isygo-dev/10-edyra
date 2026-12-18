@@ -38,6 +38,12 @@ public class TimeTableConfigurationDto extends AuditableIdAssignableDto<Long> {
      */
     private Boolean generationReproducible;
 
+    /**
+     * Plan core load metric of the teachers' daily limit: TICKS, NET_TICKS or NET_TICKS_SPLIT; null means the
+     * deployment default (TICKS).
+     */
+    private String teacherLoadMetric;
+
     @Builder.Default
     private List<DaySchedule> daySchedules = new ArrayList<>();
 

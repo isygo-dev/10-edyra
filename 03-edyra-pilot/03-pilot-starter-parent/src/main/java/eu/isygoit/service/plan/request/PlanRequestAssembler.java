@@ -69,6 +69,17 @@ public final class PlanRequestAssembler {
     }
 
     /**
+     * The metric of the teacher daily limit: the timetable configuration when it names a supported one, otherwise the
+     * deployment default, otherwise TICKS (the historic behaviour).
+     */
+    static String resolveTeacherLoadMetric(String configured, String deploymentDefault) {
+        if (configured != null && SchoolResourceBuilder.isSupportedLoadMetric(configured)) {
+            return SchoolResourceBuilder.normalizeLoadMetric(configured);
+        }
+        return SchoolResourceBuilder.normalizeLoadMetric(deploymentDefault);
+    }
+
+    /**
      * What the weekly-template request leaves out, so the pre-check can say so instead of the user discovering it when
      * the post-hoc validation rejects the plan: teachers and rooms with no usable weekly availability are not offered to
      * the solver at all, and dated unavailability (specific dates) cannot be expressed in a one-week horizon.
@@ -243,7 +254,7 @@ public final class PlanRequestAssembler {
         SchoolResourceBuilder.BuiltResources builtResources = SchoolResourceBuilder.build(
                 classes, teachersByCode, profilesByTeacher, rooms, dayPlans, weekStartDate, zone,
                 horizon.tickSeconds(), year,
-                labels, simplified, teacherLoadMetric);
+                labels, simplified, resolveTeacherLoadMetric(configuration.getTeacherLoadMetric(), teacherLoadMetric));
         List<Calendar> calendars = new ArrayList<>(builtResources.calendars());
         List<Resource> resources = new ArrayList<>(builtResources.resources());
         RequirementPlanBuilder.BuiltRequirements builtRequirements = RequirementPlanBuilder.build(

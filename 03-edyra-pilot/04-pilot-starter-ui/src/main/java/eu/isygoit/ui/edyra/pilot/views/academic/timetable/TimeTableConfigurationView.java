@@ -118,6 +118,9 @@ public class TimeTableConfigurationView extends ManagementVerticalView
     private final Paragraph generationTimeBudgetHelp = new Paragraph();
     private final Checkbox generationReproducible =
             new Checkbox(I18n.t("timetable.configuration.generation.reproducible"));
+    // plan core load metric of the teachers' daily limit; empty = deployment default (TICKS)
+    private final ComboBox<String> teacherLoadMetric =
+            new ComboBox<>(I18n.t("timetable.configuration.generation.teacherLoadMetric"));
     private final Checkbox generationUnlimited =
             new Checkbox(I18n.t("timetable.configuration.generation.unlimited"));
     // "what will be sent": the same description is repeated on the run once it is submitted
@@ -459,6 +462,13 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             refreshGenerationSummary();
             onFormChanged();
         });
+        teacherLoadMetric.setItems("TICKS", "NET_TICKS", "NET_TICKS_SPLIT");
+        teacherLoadMetric.setItemLabelGenerator(value -> I18n.t("timetable.configuration.generation.teacherLoadMetric."
+                + value.toLowerCase(java.util.Locale.ROOT)));
+        teacherLoadMetric.setAllowCustomValue(false);
+        teacherLoadMetric.setClearButtonVisible(true);
+        teacherLoadMetric.setPlaceholder(I18n.t("timetable.configuration.generation.teacherLoadMetric.default"));
+        teacherLoadMetric.addValueChangeListener(event -> onFormChanged());
         generationSummary.addClassName("timetable-generation-summary");
         generationSummary.getElement().setAttribute("role", "status");
         generationSummary.getElement().setAttribute("aria-live", "polite");
@@ -470,6 +480,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
                 GenerationHelp.labelWithHelp(generationMaxTimeMinutes, "timetable.generation.help.time"),
                 generationTimeBudgetHelp,
                 GenerationHelp.labelWithHelp(generationReproducible, "timetable.generation.help.reproducible"),
+                GenerationHelp.labelWithHelp(teacherLoadMetric, "timetable.generation.help.teacherLoadMetric"),
                 new H4(I18n.t("timetable.generation.summary.title")), generationSummary);
         content.setPadding(false);
         showGenerationLevel();
@@ -689,6 +700,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             generationLevelSlider.setValue(String.valueOf(configuration.getGenerationLevel() == null
                     ? 2 : configuration.getGenerationLevel()));
             generationReproducible.setValue(Boolean.TRUE.equals(configuration.getGenerationReproducible()));
+            teacherLoadMetric.setValue(configuration.getTeacherLoadMetric());
             showGenerationLevel();
             Map<DayOfWeek, TimeTableConfigurationDto.DaySchedule> schedules = new EnumMap<>(DayOfWeek.class);
             if (configuration.getDaySchedules() != null) {
@@ -765,6 +777,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         }
         request.setGenerationLevel(generationLevel());
         request.setGenerationReproducible(generationReproducible.getValue());
+        request.setTeacherLoadMetric(teacherLoadMetric.getValue());
         request.setDaySchedules(weeklyEditors.stream().map(DayEditor::toDto).toList());
         request.setExceptions(calendarEditors.stream().map(ExceptionEditor::toDto).toList());
         return request;
@@ -774,6 +787,7 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         return dto.getName() + "|" + dto.getTimeZone() + "|" + dto.getSlotDurationMinutes()
                 + "|" + dto.getMaxDailyAssessments()
                 + "|" + dto.getGenerationLevel() + "|" + dto.getGenerationReproducible()
+                + "|" + dto.getTeacherLoadMetric()
                 + "|" + dto.getDaySchedules() + "|" + dto.getExceptions();
     }
 

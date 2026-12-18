@@ -22,6 +22,11 @@ public final class SchoolResourceBuilder {
     private SchoolResourceBuilder() {
     }
 
+    /** True when the value (any case, surrounding spaces ignored) names a supported load metric. */
+    static boolean isSupportedLoadMetric(String value) {
+        return value != null && LOAD_METRICS.contains(value.trim().toUpperCase(java.util.Locale.ROOT));
+    }
+
     /** The configured metric when supported, TICKS (the historic behaviour) otherwise. */
     static String normalizeLoadMetric(String configured) {
         String value = configured == null ? "" : configured.trim().toUpperCase(java.util.Locale.ROOT);

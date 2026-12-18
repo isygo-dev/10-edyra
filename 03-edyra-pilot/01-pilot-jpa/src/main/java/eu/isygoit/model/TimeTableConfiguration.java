@@ -117,6 +117,13 @@ public class TimeTableConfiguration extends AuditableEntity<Long>
     @Column(name = SchemaColumnConstantName.C_GENERATION_REPRODUCIBLE)
     private Boolean generationReproducible;
 
+    /**
+     * Plan core load metric of the teachers' daily limit: TICKS, NET_TICKS or NET_TICKS_SPLIT; empty means the
+     * deployment default (TICKS). Lessons carry no breaks, so the three metrics give the same limit today.
+     */
+    @Column(name = "teacher_load_metric", length = 20)
+    private String teacherLoadMetric;
+
     @Min(1)
     @Column(name = SchemaColumnConstantName.C_MAX_DAILY_ASSESSMENTS)
     private Integer maxDailyAssessments;
