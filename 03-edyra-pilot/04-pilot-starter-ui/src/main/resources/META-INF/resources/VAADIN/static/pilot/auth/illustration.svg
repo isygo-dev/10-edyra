@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <rect width="1600" height="900" fill="#D8EAF9"/>
+    <circle cx="1280" cy="120" r="360" fill="#2F9BE6" opacity="0.12"/>
+    <circle cx="200" cy="820" r="300" fill="#0B5FA5" opacity="0.10"/>
+    <circle cx="800" cy="450" r="330" fill="#FBF6EA" opacity="0.85"/>
+    <circle cx="800" cy="450" r="250" fill="#2F9BE6" opacity="0.10"/>
+    <g transform="translate(512 189) scale(8.9)"><path d="M3 29L60 6 36 41z" fill="#0B5FA5"/><path d="M60 6L47 53 36 41z" fill="#2F9BE6"/><path d="M36 41l-4 13-3-15z" fill="#FF6B6B"/></g>
+    <circle cx="420" cy="230" r="26" fill="#FF6B6B" opacity="0.9"/>
+    <circle cx="1210" cy="690" r="38" fill="#2F9BE6" opacity="0.55"/>
+    <circle cx="1130" cy="250" r="14" fill="#0B5FA5" opacity="0.6"/>
+    <circle cx="470" cy="700" r="18" fill="#0B5FA5" opacity="0.45"/>
+</svg>

@@ -16,7 +16,7 @@ import java.util.List;
  * must never be shared between different UIs or component trees.</p>
  *
  * <p>Place custom images under:
- * {@code src/main/resources/META-INF/resources/icons/}</p>
+ * {@code src/main/resources/META-INF/resources/VAADIN/static/studio/icons/}</p>
  */
 @Route("landing")
 @PermitAll
@@ -34,7 +34,7 @@ public class LandingView extends BaseLandingView {
                 new ModuleInfo(
                         "EDYRA Studio",
                         "edyra-studio",
-                        createModuleImage("icons/edyra-studio.svg", "EDYRA Studio")
+                        createModuleImage("VAADIN/static/studio/icons/icon.svg", "EDYRA Studio")
                 )
 
                 // Example with a Vaadin built-in icon:
