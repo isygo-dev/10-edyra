@@ -3,20 +3,21 @@ package eu.isygoit.ui.edyra.studio;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.HasDynamicTitle;
-import eu.isygoit.ui.common.component.DashboardShortcutsBar;
-import java.util.List;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.router.RouteAlias;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.TeacherScheduleServiceApi;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.DashboardShortcutsBar;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
 import eu.isygoit.ui.edyra.studio.dashboard.TeacherDashboardSection;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
 
 /**
  * Teacher dashboard entry point. Data comes from PILOT through

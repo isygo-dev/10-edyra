@@ -1,7 +1,8 @@
 package eu.isygoit.ui.edyra.studio.views.students.dialog;
 
-import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Anchor;
@@ -10,7 +11,6 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -21,18 +21,14 @@ import com.vaadin.flow.shared.Registration;
 import eu.isygoit.api.TeacherAttendanceServiceApi;
 import eu.isygoit.api.TeacherScheduleServiceApi;
 import eu.isygoit.async.ContextAwareAsync;
+import eu.isygoit.dto.data.*;
+import eu.isygoit.edyra.feign.pilot.StudentFacadeFeignService;
+import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.BidiLtr;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.common.dialog.DetailHero;
 import eu.isygoit.ui.common.dialog.TabbedDetailsViewDialog;
 import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
-import eu.isygoit.dto.data.TeacherAttendanceTrendDto;
-import eu.isygoit.dto.data.TeacherGuardianContactDto;
-import eu.isygoit.dto.data.TeacherStudentAttendanceTrendDto;
-import eu.isygoit.dto.data.TeacherStudentFileDto;
-import eu.isygoit.dto.data.TeacherSubjectAttendanceTrendDto;
-import eu.isygoit.edyra.feign.pilot.StudentFacadeFeignService;
-import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.edyra.studio.views.students.StudentImageSupport;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
@@ -62,7 +58,6 @@ public class TeacherStudentFileDialog extends TabbedDetailsViewDialog {
     private final DatePicker periodTo = new DatePicker();
     private final Div studentHeader = new Div();
     private final Div studentInformation = new Div();
-    private DetailHero studentHero;
     private final VerticalLayout dialogContent = new VerticalLayout();
     private final Div tabContent = new Div();
     private final Span freshness = new Span();
@@ -72,6 +67,7 @@ public class TeacherStudentFileDialog extends TabbedDetailsViewDialog {
     private final Tabs tabs = new Tabs(overviewTab, attendanceTab, guardiansTab);
     private final HorizontalLayout attendanceControls;
     private final Registration selectionRegistration;
+    private DetailHero studentHero;
     private TeacherStudentFileDto studentFile;
     private boolean notAvailable;
     private boolean studentPhotoLoadStarted;
@@ -113,6 +109,34 @@ public class TeacherStudentFileDialog extends TabbedDetailsViewDialog {
         addDetachListener(event -> selectionRegistration.remove());
         addAttachListener(event -> loadStudentPhoto(event.getUI()));
         loadStudentFile();
+    }
+
+    private static Span infoChip(String value) {
+        Span chip = new Span(value);
+        chip.addClassName("status-chip");
+        chip.addClassName("status-chip--neutral");
+        return chip;
+    }
+
+    private static String relationshipLabel(String relationship) {
+        String key = "edyra.studio.student-file.relationship."
+                + (Objects.toString(relationship, "").toLowerCase(java.util.Locale.ROOT));
+        return I18n.t(key);
+    }
+
+    private static String fullName(TeacherStudentFileDto student) {
+        return String.join(" ", List.of(Objects.toString(student.getFirstName(), ""),
+                        Objects.toString(student.getLastName(), "")).stream()
+                .filter(StringUtils::hasText).toList());
+    }
+
+    private static String sourceWithFreshness(String sourceKey, String updatedKey, LocalDateTime generatedAt) {
+        return generatedAt == null ? I18n.t(sourceKey) : I18n.t(updatedKey, generatedAt.toString());
+    }
+
+    private static void notifyError(String message) {
+        Notification notification = Notification.show(message);
+        notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
     }
 
     private void loadStudentFile() {
@@ -204,13 +228,6 @@ public class TeacherStudentFileDialog extends TabbedDetailsViewDialog {
             studentHero.setImage(new StreamResource("student-photo-" + studentCode,
                     () -> new ByteArrayInputStream(bytes)));
         }));
-    }
-
-    private static Span infoChip(String value) {
-        Span chip = new Span(value);
-        chip.addClassName("status-chip");
-        chip.addClassName("status-chip--neutral");
-        return chip;
     }
 
     private void renderSelectedTab() {
@@ -349,26 +366,5 @@ public class TeacherStudentFileDialog extends TabbedDetailsViewDialog {
         studentFile = null;
         studentHeader.removeAll();
         renderSelectedTab();
-    }
-
-    private static String relationshipLabel(String relationship) {
-        String key = "edyra.studio.student-file.relationship."
-                + (Objects.toString(relationship, "").toLowerCase(java.util.Locale.ROOT));
-        return I18n.t(key);
-    }
-
-    private static String fullName(TeacherStudentFileDto student) {
-        return String.join(" ", List.of(Objects.toString(student.getFirstName(), ""),
-                        Objects.toString(student.getLastName(), "")).stream()
-                .filter(StringUtils::hasText).toList());
-    }
-
-    private static String sourceWithFreshness(String sourceKey, String updatedKey, LocalDateTime generatedAt) {
-        return generatedAt == null ? I18n.t(sourceKey) : I18n.t(updatedKey, generatedAt.toString());
-    }
-
-    private static void notifyError(String message) {
-        Notification notification = Notification.show(message);
-        notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
     }
 }

@@ -10,12 +10,16 @@ final class StudioTexts {
     private StudioTexts() {
     }
 
-    /** Trimmed text, or null when blank. */
+    /**
+     * Trimmed text, or null when blank.
+     */
     static String clean(String value) {
         return StringUtils.hasText(value) ? value.trim() : null;
     }
 
-    /** Trimmed text; fails when blank or longer than {@code max}. */
+    /**
+     * Trimmed text; fails when blank or longer than {@code max}.
+     */
     static String required(String value, int max, String field) {
         String cleaned = clean(value);
         if (cleaned == null) {
@@ -24,7 +28,9 @@ final class StudioTexts {
         return limit(cleaned, max, field);
     }
 
-    /** Trimmed text or null; fails when longer than {@code max}. */
+    /**
+     * Trimmed text or null; fails when longer than {@code max}.
+     */
     static String optional(String value, int max, String field) {
         return limit(clean(value), max, field);
     }
@@ -36,7 +42,9 @@ final class StudioTexts {
         return value;
     }
 
-    /** LIKE pattern for a case-insensitive "contains" search, or null when there is nothing to search. */
+    /**
+     * LIKE pattern for a case-insensitive "contains" search, or null when there is nothing to search.
+     */
     static String likePattern(String search) {
         String cleaned = clean(search);
         return cleaned == null ? null

@@ -1,10 +1,6 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.TeacherClassDetailsDto;
-import eu.isygoit.dto.data.TeacherClassDto;
-import eu.isygoit.dto.data.TeacherContextDto;
-import eu.isygoit.dto.data.TeacherDayDto;
-import eu.isygoit.dto.data.TeacherLessonDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTeacherLinkStatus;
 import eu.isygoit.exception.StudioForbiddenException;
 import eu.isygoit.remote.pilot.TeacherContextFeignService;

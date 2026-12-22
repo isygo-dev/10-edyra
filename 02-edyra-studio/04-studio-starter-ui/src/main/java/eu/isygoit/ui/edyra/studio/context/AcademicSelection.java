@@ -15,8 +15,6 @@ import java.time.LocalDate;
  */
 public record AcademicSelection(AcademicYearContextDto year, AcademicPeriodContextDto period) {
 
-    public enum Timing {PAST, CURRENT, FUTURE}
-
     public String yearCode() {
         return year.getCode();
     }
@@ -80,4 +78,6 @@ public record AcademicSelection(AcademicYearContextDto year, AcademicPeriodConte
                 && yearCode().equalsIgnoreCase(other.yearCode())
                 && java.util.Objects.equals(periodCode(), other.periodCode());
     }
+
+    public enum Timing {PAST, CURRENT, FUTURE}
 }

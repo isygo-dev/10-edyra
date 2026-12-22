@@ -12,9 +12,9 @@ import eu.isygoit.enums.IEnumTimeSlotStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.dialog.AbstractEditionDialog;
 
-import java.util.List;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.List;
 
 public class TimetableReplacementRequestDialog extends AbstractEditionDialog {
 

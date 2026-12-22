@@ -7,17 +7,7 @@ import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
 import eu.isygoit.model.schema.SchemaTableConstantName;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.SequenceGenerator;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -91,7 +81,9 @@ public class TeacherAssignment extends AuditableEntity<Long> implements ITenantA
     @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumAssignmentStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumAssignmentStatus.Types status;
 
-    /** The diary entry this homework was set in, if any (a reference only). */
+    /**
+     * The diary entry this homework was set in, if any (a reference only).
+     */
     @Column(name = SchemaColumnConstantName.C_DELIVERY_ID)
     private Long deliveryId;
 

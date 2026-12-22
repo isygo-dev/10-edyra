@@ -1,43 +1,9 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.TeacherContextDto;
-import eu.isygoit.dto.data.StudentLookupDto;
-import eu.isygoit.dto.data.TeacherDayDto;
-import eu.isygoit.dto.data.TeacherEventsDto;
-import eu.isygoit.dto.data.TeacherLessonDto;
-import eu.isygoit.dto.data.TeacherScheduleConflictRequestDto;
-import eu.isygoit.dto.data.TeacherWeekDto;
-import eu.isygoit.enums.IEnumEventCategory;
-import eu.isygoit.enums.IEnumTeacherLinkStatus;
-import eu.isygoit.enums.IEnumRoomStatus;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
-import eu.isygoit.enums.IEnumTimetableStatus;
-import eu.isygoit.enums.IEnumTimetableReplacementStatus;
-import eu.isygoit.enums.IEnumTeacherAbsenceStatus;
-import eu.isygoit.model.CalendarEvent;
-import eu.isygoit.model.SchoolClass;
-import eu.isygoit.model.Room;
-import eu.isygoit.model.Subject;
-import eu.isygoit.model.SchoolYear;
-import eu.isygoit.model.TimeTable;
-import eu.isygoit.model.TimeTableConfiguration;
-import eu.isygoit.model.TimeTableDaySchedule;
-import eu.isygoit.model.TimeTableBreak;
-import eu.isygoit.model.TimeTableSlot;
-import eu.isygoit.model.TeacherAbsenceRequest;
-import eu.isygoit.model.TimetableReplacementRequest;
-import eu.isygoit.model.TimetableChangeHistory;
-import eu.isygoit.repository.CalendarEventRepository;
-import eu.isygoit.repository.TimeTableConfigurationRepository;
-import eu.isygoit.repository.TimeTableDayScheduleRepository;
-import eu.isygoit.repository.TimeTableRepository;
-import eu.isygoit.repository.TimeTableSlotRepository;
-import eu.isygoit.repository.TeacherAbsenceRequestRepository;
-import eu.isygoit.repository.TimetableChangeHistoryRepository;
-import eu.isygoit.repository.RoomRepository;
-import eu.isygoit.repository.SchoolYearRepository;
-import eu.isygoit.repository.StudentRepository;
-import eu.isygoit.repository.TimetableReplacementRequestRepository;
+import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.*;
+import eu.isygoit.model.*;
+import eu.isygoit.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -51,23 +17,18 @@ import java.util.List;
 import java.util.Optional;
 
 import static eu.isygoit.enums.IEnumTimetableChangeType.Types.REPLACEMENT_APPROVED;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.*;
 
 class TeacherScheduleServiceTest {
 
     private static final String TENANT = "SCHOOL";
     private static final String USER = "ACC1";
-    /** A Monday. */
+    /**
+     * A Monday.
+     */
     private static final LocalDate MONDAY = LocalDate.parse("2026-02-09");
 
     @Mock
@@ -98,6 +59,51 @@ class TeacherScheduleServiceTest {
     private StudentRepository studentRepository;
 
     private TeacherScheduleService service;
+
+    private static TimeTable timetable(String code, String classCode, String start, String end) {
+        TimeTable tt = new TimeTable();
+        tt.setCode(code);
+        tt.setSchoolClass(classCode);
+        SchoolClass schoolClass = new SchoolClass();
+        schoolClass.setCode(classCode);
+        schoolClass.setName("Class " + classCode);
+        tt.setSchoolClassRef(schoolClass);
+        tt.setStartDate(start == null ? null : LocalDate.parse(start));
+        tt.setEndDate(end == null ? null : LocalDate.parse(end));
+        tt.setStatus(IEnumTimetableStatus.Types.ACTIVE);
+        return tt;
+    }
+
+    private static TimeTableSlot slot(Long id, TimeTable tt, DayOfWeek day, String start, String end,
+                                      String pattern, String subject) {
+        TimeTableSlot slot = new TimeTableSlot();
+        slot.setId(id);
+        slot.setTimeTableRef(tt);
+        slot.setDayOfWeek(day);
+        slot.setStartTime(LocalTime.parse(start));
+        slot.setEndTime(LocalTime.parse(end));
+        slot.setWeekPattern(pattern);
+        slot.setSubject(subject);
+        Subject subjectRef = new Subject();
+        subjectRef.setCode(subject);
+        subjectRef.setName("MATH".equals(subject) ? "Mathematics" : "Physics");
+        slot.setSubjectRef(subjectRef);
+        slot.setStatus(IEnumTimeSlotStatus.Types.SCHEDULED);
+        return slot;
+    }
+
+    private static TimetableReplacementRequest replacement(String timetableCode, Long slotId, LocalDate date,
+                                                           String previousTeacher, String newTeacher, String newRoom) {
+        TimetableReplacementRequest request = new TimetableReplacementRequest();
+        request.setTimetableCode(timetableCode);
+        request.setSlotId(slotId);
+        request.setReplacementDate(date);
+        request.setPreviousTeacher(previousTeacher);
+        request.setNewTeacher(newTeacher);
+        request.setNewRoom(newRoom);
+        request.setStatus(IEnumTimetableReplacementStatus.Types.APPROVED);
+        return request;
+    }
 
     @BeforeEach
     void setUp() {
@@ -529,6 +535,8 @@ class TeacherScheduleServiceTest {
                 "default span is 7 days");
     }
 
+    // ---------------------------------------------------------------- fixtures
+
     @Test
     void teacherLessonOverlapIsAnOverridableConflict() {
         TimeTable tt = timetable("TT", "3B", "2025-09-01", "2026-06-30");
@@ -624,52 +632,5 @@ class TeacherScheduleServiceTest {
                 "CLASS_EXAM_SAME_DAY".equals(conflict.getCode()) && !conflict.isBlocking()));
         assertTrue(result.getConflicts().stream().anyMatch(conflict ->
                 "DAILY_ASSESSMENT_LIMIT".equals(conflict.getCode()) && !conflict.isBlocking()));
-    }
-
-    // ---------------------------------------------------------------- fixtures
-
-    private static TimeTable timetable(String code, String classCode, String start, String end) {
-        TimeTable tt = new TimeTable();
-        tt.setCode(code);
-        tt.setSchoolClass(classCode);
-        SchoolClass schoolClass = new SchoolClass();
-        schoolClass.setCode(classCode);
-        schoolClass.setName("Class " + classCode);
-        tt.setSchoolClassRef(schoolClass);
-        tt.setStartDate(start == null ? null : LocalDate.parse(start));
-        tt.setEndDate(end == null ? null : LocalDate.parse(end));
-        tt.setStatus(IEnumTimetableStatus.Types.ACTIVE);
-        return tt;
-    }
-
-    private static TimeTableSlot slot(Long id, TimeTable tt, DayOfWeek day, String start, String end,
-                                      String pattern, String subject) {
-        TimeTableSlot slot = new TimeTableSlot();
-        slot.setId(id);
-        slot.setTimeTableRef(tt);
-        slot.setDayOfWeek(day);
-        slot.setStartTime(LocalTime.parse(start));
-        slot.setEndTime(LocalTime.parse(end));
-        slot.setWeekPattern(pattern);
-        slot.setSubject(subject);
-        Subject subjectRef = new Subject();
-        subjectRef.setCode(subject);
-        subjectRef.setName("MATH".equals(subject) ? "Mathematics" : "Physics");
-        slot.setSubjectRef(subjectRef);
-        slot.setStatus(IEnumTimeSlotStatus.Types.SCHEDULED);
-        return slot;
-    }
-
-    private static TimetableReplacementRequest replacement(String timetableCode, Long slotId, LocalDate date,
-                                                           String previousTeacher, String newTeacher, String newRoom) {
-        TimetableReplacementRequest request = new TimetableReplacementRequest();
-        request.setTimetableCode(timetableCode);
-        request.setSlotId(slotId);
-        request.setReplacementDate(date);
-        request.setPreviousTeacher(previousTeacher);
-        request.setNewTeacher(newTeacher);
-        request.setNewRoom(newRoom);
-        request.setStatus(IEnumTimetableReplacementStatus.Types.APPROVED);
-        return request;
     }
 }

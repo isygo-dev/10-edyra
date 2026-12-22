@@ -7,8 +7,8 @@ import com.vaadin.flow.component.orderedlayout.FlexLayout;
 import com.vaadin.flow.shared.Registration;
 import com.vaadin.flow.shared.communication.PushMode;
 import eu.isygoit.api.TeacherScheduleServiceApi;
-import eu.isygoit.ui.edyra.studio.context.TeacherContextResult;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
+import eu.isygoit.ui.edyra.studio.context.TeacherContextResult;
 
 /**
  * The cards of the teacher dashboard. They only appear once the signed-in user is known to be a linked, active teacher

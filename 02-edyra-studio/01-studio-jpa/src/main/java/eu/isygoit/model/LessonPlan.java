@@ -6,17 +6,7 @@ import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
 import eu.isygoit.model.schema.SchemaTableConstantName;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.SequenceGenerator;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -69,7 +59,9 @@ public class LessonPlan extends AuditableEntity<Long> implements ITenantAssignab
     @Column(name = SchemaColumnConstantName.C_SEQUENCE_TEXT, length = 4000)
     private String sequence;
 
-    /** The steps of the lesson, in order (their own table, saved and deleted with the plan). */
+    /**
+     * The steps of the lesson, in order (their own table, saved and deleted with the plan).
+     */
     @jakarta.persistence.ElementCollection
     @jakarta.persistence.CollectionTable(name = SchemaTableConstantName.T_LESSON_PLAN_STEP,
             joinColumns = @jakarta.persistence.JoinColumn(name = SchemaColumnConstantName.C_PLAN_ID))
@@ -91,7 +83,9 @@ public class LessonPlan extends AuditableEntity<Long> implements ITenantAssignab
     @Column(name = SchemaColumnConstantName.C_STATUS, length = IEnumLessonPlanStatus.STR_ENUM_SIZE, nullable = false)
     private IEnumLessonPlanStatus.Types status;
 
-    /** The plan this one was duplicated from, kept for traceability only. */
+    /**
+     * The plan this one was duplicated from, kept for traceability only.
+     */
     @Column(name = SchemaColumnConstantName.C_SOURCE_PLAN_ID, updatable = false)
     private Long sourcePlanId;
 

@@ -178,17 +178,10 @@ public final class PilotGridColumns {
      * One row action: an icon button with a tooltip.
      */
     public record RowAction<T>(VaadinIcon icon, String tooltip, Consumer<T> handler, boolean danger,
-                            java.util.function.Predicate<T> visible) {
+                               java.util.function.Predicate<T> visible) {
 
         public RowAction(VaadinIcon icon, String tooltip, Consumer<T> handler, boolean danger) {
             this(icon, tooltip, handler, danger, row -> true);
-        }
-
-        /**
-         * The same action, shown only on the rows that match.
-         */
-        public RowAction<T> when(java.util.function.Predicate<T> visible) {
-            return new RowAction<>(icon, tooltip, handler, danger, visible);
         }
 
         public static <T> RowAction<T> of(VaadinIcon icon, String tooltip, Consumer<T> handler) {
@@ -197,6 +190,13 @@ public final class PilotGridColumns {
 
         public static <T> RowAction<T> danger(VaadinIcon icon, String tooltip, Consumer<T> handler) {
             return new RowAction<>(icon, tooltip, handler, true);
+        }
+
+        /**
+         * The same action, shown only on the rows that match.
+         */
+        public RowAction<T> when(java.util.function.Predicate<T> visible) {
+            return new RowAction<>(icon, tooltip, handler, danger, visible);
         }
     }
 }

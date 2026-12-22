@@ -4,7 +4,9 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.Route;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
 
-/** Placeholder for {@code edyra-studio/reports} until its stories are implemented. */
+/**
+ * Placeholder for {@code edyra-studio/reports} until its stories are implemented.
+ */
 @Route(value = "edyra-studio/reports", layout = EdyraStudioMainLayout.class)
 public class ReportsPlannedView extends StudioPlannedView {
 

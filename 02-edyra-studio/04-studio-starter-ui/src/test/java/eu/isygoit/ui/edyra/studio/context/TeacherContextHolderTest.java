@@ -14,11 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class TeacherContextHolderTest {
 
@@ -26,6 +22,10 @@ class TeacherContextHolderTest {
     private ResponseEntity<TeacherContextDto> answer;
     private RuntimeException failure;
     private TeacherContextHolder holder;
+
+    private static ResponseEntity<TeacherContextDto> ok(IEnumTeacherLinkStatus.Types status) {
+        return ResponseEntity.ok(TeacherContextDto.builder().status(status).teacherCode("TCH000001").build());
+    }
 
     @BeforeEach
     void setUp() {
@@ -129,9 +129,5 @@ class TeacherContextHolderTest {
             assertEquals(pilot.name(), result.status().name());
             assertEquals(pilot == IEnumTeacherLinkStatus.Types.LINKED, result.isLinked());
         }
-    }
-
-    private static ResponseEntity<TeacherContextDto> ok(IEnumTeacherLinkStatus.Types status) {
-        return ResponseEntity.ok(TeacherContextDto.builder().status(status).teacherCode("TCH000001").build());
     }
 }

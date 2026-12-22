@@ -7,7 +7,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import eu.isygoit.ui.common.dialog.NoActionDialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -22,6 +21,7 @@ import eu.isygoit.dto.data.TeacherScheduleConflictRequestDto;
 import eu.isygoit.dto.data.TeacherScheduleConflictResultDto;
 import eu.isygoit.enums.IEnumEventCategory;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.NoActionDialog;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;

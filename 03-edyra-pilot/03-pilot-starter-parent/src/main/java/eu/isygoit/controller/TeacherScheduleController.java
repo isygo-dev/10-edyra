@@ -3,25 +3,15 @@ package eu.isygoit.controller;
 import eu.isygoit.api.TeacherScheduleServiceApi;
 import eu.isygoit.com.rest.controller.constants.CtrlConstants;
 import eu.isygoit.com.rest.controller.impl.ControllerUtils;
-import eu.isygoit.dto.data.TeacherDayDto;
-import eu.isygoit.dto.data.TeacherCoverRosterDto;
-import eu.isygoit.dto.data.TeacherEventsDto;
-import eu.isygoit.dto.data.TeacherLessonDto;
-import eu.isygoit.dto.data.TeacherScheduleConflictOptionsDto;
-import eu.isygoit.dto.data.TeacherScheduleConflictRequestDto;
-import eu.isygoit.dto.data.TeacherScheduleConflictResultDto;
-import eu.isygoit.dto.data.TeacherWeekDto;
-import eu.isygoit.dto.data.TeacherClassPageDto;
-import eu.isygoit.dto.data.TeacherClassDetailsDto;
-import eu.isygoit.dto.data.TeacherStudentFileDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.service.TeacherScheduleService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -36,6 +26,10 @@ public class TeacherScheduleController extends ControllerUtils implements Teache
     @Autowired
     public TeacherScheduleController(TeacherScheduleService teacherScheduleService) {
         this.teacherScheduleService = teacherScheduleService;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     @Override
@@ -220,9 +214,5 @@ public class TeacherScheduleController extends ControllerUtils implements Teache
             log.error(CtrlConstants.ERROR_API_EXCEPTION, e);
             return getBackExceptionResponse(e);
         }
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
     }
 }

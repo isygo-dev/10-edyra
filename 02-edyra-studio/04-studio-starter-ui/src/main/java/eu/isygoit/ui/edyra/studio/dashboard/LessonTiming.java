@@ -11,13 +11,21 @@ import java.util.List;
  * the one to prepare next.
  */
 enum LessonTiming {
-    /** Already finished. */
+    /**
+     * Already finished.
+     */
     PAST,
-    /** In progress now. */
+    /**
+     * In progress now.
+     */
     CURRENT,
-    /** The first lesson still to come (only when none is in progress or it is the first after the current one). */
+    /**
+     * The first lesson still to come (only when none is in progress or it is the first after the current one).
+     */
     NEXT,
-    /** Later today, after the next one. */
+    /**
+     * Later today, after the next one.
+     */
     LATER;
 
     /**

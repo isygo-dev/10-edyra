@@ -18,12 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class AcademicContextHolderTest {
 
@@ -31,6 +26,37 @@ class AcademicContextHolderTest {
     private AcademicContextDto answer;
     private RuntimeException failure;
     private AcademicContextHolder holder;
+
+    private static AcademicContextDto context(String defaultPeriod) {
+        return AcademicContextDto.builder()
+                .today(LocalDate.parse("2026-02-10"))
+                .years(List.of(
+                        year("SY2025", "School year 2025", "2025-09-01", "2026-06-30",
+                                period("T1", "2025-09-01", "2025-12-19", IEnumAcademicPeriodStatus.Types.CLOSED),
+                                period("T2", "2026-01-05", "2026-03-27", IEnumAcademicPeriodStatus.Types.OPEN),
+                                period("T3", "2026-04-13", "2026-06-30", IEnumAcademicPeriodStatus.Types.PLANNED)),
+                        year("SY2024", "School year 2024", "2024-09-01", "2025-06-30",
+                                period("P1", "2024-09-01", "2024-12-20", IEnumAcademicPeriodStatus.Types.CLOSED),
+                                period("P3", "2025-04-14", "2025-06-30", IEnumAcademicPeriodStatus.Types.CLOSED))))
+                .defaultYearCode("SY2025")
+                .defaultPeriodCode(defaultPeriod)
+                .defaultReason(IEnumAcademicDefaultReason.Types.CURRENT)
+                .build();
+    }
+
+    private static AcademicYearContextDto year(String code, String name, String start, String end,
+                                               AcademicPeriodContextDto... periods) {
+        return AcademicYearContextDto.builder().code(code).name(name)
+                .startDate(LocalDate.parse(start)).endDate(LocalDate.parse(end))
+                .status(IEnumSchoolYearStatus.Type.OPEN).periods(List.of(periods)).build();
+    }
+
+    private static AcademicPeriodContextDto period(String code, String start, String end,
+                                                   IEnumAcademicPeriodStatus.Types status) {
+        return AcademicPeriodContextDto.builder().code(code).name(code)
+                .type(IEnumAcademicPeriodType.Types.TRIMESTER)
+                .startDate(LocalDate.parse(start)).endDate(LocalDate.parse(end)).status(status).build();
+    }
 
     @BeforeEach
     void setUp() {
@@ -140,6 +166,8 @@ class AcademicContextHolderTest {
         assertThrows(IllegalStateException.class, () -> holder.select("SY2025", "T1"));
     }
 
+    // ---------------------------------------------------------------- fixtures
+
     @Test
     void refreshKeepsTheTeachersChoiceWhenItStillExists() {
         holder.load().join();
@@ -175,38 +203,5 @@ class AcademicContextHolderTest {
         holder.select("SY2025", "T3");
         assertEquals(AcademicSelection.Timing.FUTURE, holder.selection().timing(today));
         assertFalse(holder.selection().isClosed());
-    }
-
-    // ---------------------------------------------------------------- fixtures
-
-    private static AcademicContextDto context(String defaultPeriod) {
-        return AcademicContextDto.builder()
-                .today(LocalDate.parse("2026-02-10"))
-                .years(List.of(
-                        year("SY2025", "School year 2025", "2025-09-01", "2026-06-30",
-                                period("T1", "2025-09-01", "2025-12-19", IEnumAcademicPeriodStatus.Types.CLOSED),
-                                period("T2", "2026-01-05", "2026-03-27", IEnumAcademicPeriodStatus.Types.OPEN),
-                                period("T3", "2026-04-13", "2026-06-30", IEnumAcademicPeriodStatus.Types.PLANNED)),
-                        year("SY2024", "School year 2024", "2024-09-01", "2025-06-30",
-                                period("P1", "2024-09-01", "2024-12-20", IEnumAcademicPeriodStatus.Types.CLOSED),
-                                period("P3", "2025-04-14", "2025-06-30", IEnumAcademicPeriodStatus.Types.CLOSED))))
-                .defaultYearCode("SY2025")
-                .defaultPeriodCode(defaultPeriod)
-                .defaultReason(IEnumAcademicDefaultReason.Types.CURRENT)
-                .build();
-    }
-
-    private static AcademicYearContextDto year(String code, String name, String start, String end,
-                                               AcademicPeriodContextDto... periods) {
-        return AcademicYearContextDto.builder().code(code).name(name)
-                .startDate(LocalDate.parse(start)).endDate(LocalDate.parse(end))
-                .status(IEnumSchoolYearStatus.Type.OPEN).periods(List.of(periods)).build();
-    }
-
-    private static AcademicPeriodContextDto period(String code, String start, String end,
-                                                   IEnumAcademicPeriodStatus.Types status) {
-        return AcademicPeriodContextDto.builder().code(code).name(code)
-                .type(IEnumAcademicPeriodType.Types.TRIMESTER)
-                .startDate(LocalDate.parse(start)).endDate(LocalDate.parse(end)).status(status).build();
     }
 }

@@ -1,24 +1,10 @@
 package eu.isygoit.api;
 
-import eu.isygoit.dto.data.TeacherDayDto;
-import eu.isygoit.dto.data.TeacherCoverRosterDto;
-import eu.isygoit.dto.data.TeacherLessonDto;
-import eu.isygoit.dto.data.TeacherEventsDto;
-import eu.isygoit.dto.data.TeacherScheduleConflictOptionsDto;
-import eu.isygoit.dto.data.TeacherScheduleConflictRequestDto;
-import eu.isygoit.dto.data.TeacherScheduleConflictResultDto;
-import eu.isygoit.dto.data.TeacherWeekDto;
-import eu.isygoit.dto.data.TeacherClassPageDto;
-import eu.isygoit.dto.data.TeacherClassDetailsDto;
-import eu.isygoit.dto.data.TeacherStudentFileDto;
+import eu.isygoit.dto.data.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 

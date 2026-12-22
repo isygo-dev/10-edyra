@@ -2,11 +2,7 @@ package eu.isygoit.ui.edyra.pilot.views.academic.timetable.dialog;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.ui.common.dialog.NoActionDialog;
-import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
 import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -16,6 +12,8 @@ import eu.isygoit.api.TeacherAbsenceServiceApi;
 import eu.isygoit.dto.data.TeacherAbsenceDecisionDto;
 import eu.isygoit.dto.data.TeacherAbsenceRequestDto;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.dialog.NoActionDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -37,6 +35,10 @@ public class TeacherAbsenceReviewDialog extends NoActionDialog {
         build();
         load();
         open();
+    }
+
+    private static String safe(String value) {
+        return value == null || value.isBlank() ? "-" : value;
     }
 
     private void build() {
@@ -123,10 +125,6 @@ public class TeacherAbsenceReviewDialog extends NoActionDialog {
             log.error("Unable to review teacher absence request {}", selected.getId(), exception);
             notify(I18n.t("teacher.absence.error"), true);
         }
-    }
-
-    private static String safe(String value) {
-        return value == null || value.isBlank() ? "-" : value;
     }
 
     private void notify(String message, boolean error) {

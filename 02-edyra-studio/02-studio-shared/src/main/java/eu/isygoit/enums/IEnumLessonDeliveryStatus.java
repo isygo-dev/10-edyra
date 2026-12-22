@@ -5,7 +5,9 @@ package eu.isygoit.enums;
  */
 public interface IEnumLessonDeliveryStatus {
 
-    /** Maximum length of the enum name stored in the database. */
+    /**
+     * Maximum length of the enum name stored in the database.
+     */
     int STR_ENUM_SIZE = 16;
 
     enum Types implements IEnum {

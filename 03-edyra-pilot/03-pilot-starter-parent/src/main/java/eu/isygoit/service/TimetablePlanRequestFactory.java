@@ -48,15 +48,6 @@ public class TimetablePlanRequestFactory {
                 schoolPlanningData);
     }
 
-    /**
-     * Plan core load metric of the teacher daily limit: TICKS (default, historic), NET_TICKS or NET_TICKS_SPLIT.
-     * Configure with {@code edyra.pilot.plan.teacher-load-metric}.
-     */
-    @Value("${edyra.pilot.plan.teacher-load-metric:TICKS}")
-    public void setTeacherLoadMetric(String teacherLoadMetric) {
-        assembler.setTeacherLoadMetric(teacherLoadMetric);
-    }
-
     public TimetablePlanRequestFactory(ITimeTableConfigurationService configurationService,
                                        SchoolYearRepository schoolYearRepository,
                                        SchoolClassRepository schoolClassRepository,
@@ -104,6 +95,15 @@ public class TimetablePlanRequestFactory {
 
     static String profileName(int generationLevel) {
         return PlanGenerationPolicy.profileName(generationLevel);
+    }
+
+    /**
+     * Plan core load metric of the teacher daily limit: TICKS (default, historic), NET_TICKS or NET_TICKS_SPLIT.
+     * Configure with {@code edyra.pilot.plan.teacher-load-metric}.
+     */
+    @Value("${edyra.pilot.plan.teacher-load-metric:TICKS}")
+    public void setTeacherLoadMetric(String teacherLoadMetric) {
+        assembler.setTeacherLoadMetric(teacherLoadMetric);
     }
 
     public PlanningRequest create(String tenant, TimeTablePlanGenerationRequestDto input) {

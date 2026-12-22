@@ -41,6 +41,16 @@ class TodayLessonsCard extends AsyncCardPanel<TeacherDayDto> {
         addClassNames("dashboard-card", "studio-dashboard-card", "studio-dashboard-card--lessons");
     }
 
+    private static String label(String name, String code) {
+        return StringUtils.hasText(name) ? name : code;
+    }
+
+    private static Span badge(String labelKey, String variant) {
+        Span badge = new Span(I18n.t(labelKey));
+        badge.getElement().getThemeList().add("badge " + variant);
+        return badge;
+    }
+
     @Override
     protected TeacherDayDto fetch() {
         ResponseEntity<TeacherDayDto> response = scheduleService.getMyDay(LocalDate.now());
@@ -133,16 +143,6 @@ class TodayLessonsCard extends AsyncCardPanel<TeacherDayDto> {
             row.add(unconfirmed);
         }
         return row;
-    }
-
-    private static String label(String name, String code) {
-        return StringUtils.hasText(name) ? name : code;
-    }
-
-    private static Span badge(String labelKey, String variant) {
-        Span badge = new Span(I18n.t(labelKey));
-        badge.getElement().getThemeList().add("badge " + variant);
-        return badge;
     }
 
 }

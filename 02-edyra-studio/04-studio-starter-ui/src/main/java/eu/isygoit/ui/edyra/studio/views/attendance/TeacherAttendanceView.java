@@ -70,6 +70,29 @@ public class TeacherAttendanceView extends AbstractPaginatedView<TeacherLessonDt
         createButton.setVisible(false); // the lessons come from the published timetable
     }
 
+    private static String time(TeacherLessonDto lesson) {
+        return lesson.getStartTime() == null || lesson.getEndTime() == null ? ""
+                : lesson.getStartTime().format(HOUR) + " – " + lesson.getEndTime().format(HOUR);
+    }
+
+    private static String where(TeacherLessonDto lesson) {
+        return Stream.of(label(lesson.getClassName(), lesson.getClassCode()),
+                        label(lesson.getRoomName(), lesson.getRoomCode()))
+                .filter(StringUtils::hasText).collect(Collectors.joining(" · "));
+    }
+
+    private static String label(String name, String code) {
+        return StringUtils.hasText(name) ? name : code;
+    }
+
+    private static String normalize(String text) {
+        if (text == null) {
+            return "";
+        }
+        return Normalizer.normalize(text.trim(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+    }
+
     @Override
     protected PaginatedResponseDto<TeacherLessonDto> fetchPage(int page, int size) {
         TeacherContextResult context = contextHolder.current();
@@ -135,29 +158,6 @@ public class TeacherAttendanceView extends AbstractPaginatedView<TeacherLessonDt
     private void trends(TeacherLessonDto lesson) {
         new TeacherAttendanceTrendDialog(attendanceService, lesson.getClassCode(), lesson.getClassName(),
                 LocalDate.now());
-    }
-
-    private static String time(TeacherLessonDto lesson) {
-        return lesson.getStartTime() == null || lesson.getEndTime() == null ? ""
-                : lesson.getStartTime().format(HOUR) + " – " + lesson.getEndTime().format(HOUR);
-    }
-
-    private static String where(TeacherLessonDto lesson) {
-        return Stream.of(label(lesson.getClassName(), lesson.getClassCode()),
-                        label(lesson.getRoomName(), lesson.getRoomCode()))
-                .filter(StringUtils::hasText).collect(Collectors.joining(" · "));
-    }
-
-    private static String label(String name, String code) {
-        return StringUtils.hasText(name) ? name : code;
-    }
-
-    private static String normalize(String text) {
-        if (text == null) {
-            return "";
-        }
-        return Normalizer.normalize(text.trim(), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     @Override

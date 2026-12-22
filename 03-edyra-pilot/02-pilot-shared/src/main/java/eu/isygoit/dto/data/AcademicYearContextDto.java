@@ -23,6 +23,8 @@ public class AcademicYearContextDto {
     private LocalDate startDate;
     private LocalDate endDate;
     private IEnumSchoolYearStatus.Type status;
-    /** Periods of this year that subdivide it (full-year periods are not listed: "whole year" is the year itself). */
+    /**
+     * Periods of this year that subdivide it (full-year periods are not listed: "whole year" is the year itself).
+     */
     private List<AcademicPeriodContextDto> periods;
 }

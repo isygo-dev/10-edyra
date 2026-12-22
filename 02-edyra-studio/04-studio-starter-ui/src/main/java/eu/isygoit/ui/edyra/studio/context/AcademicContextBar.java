@@ -34,10 +34,6 @@ import java.util.List;
  */
 public class AcademicContextBar extends Div {
 
-    /** Period choice: {@code code == null} is "whole year". */
-    private record PeriodOption(String code, String label) {
-    }
-
     private final AcademicContextHolder holder;
     private final Select<AcademicYearContextDto> yearSelect = new Select<>();
     private final Select<PeriodOption> periodSelect = new Select<>();
@@ -49,12 +45,40 @@ public class AcademicContextBar extends Div {
     private boolean selectorsInitialized;
     private Div selectors;
     private Registration selectionRegistration;
-
     public AcademicContextBar(AcademicContextHolder holder) {
         this.holder = holder;
         setWidthFull();
         addClassName("studio-academic-context");
         showLoading();
+    }
+
+    /**
+     * A selector under its small upper-case label with an icon.
+     */
+    private static Div group(VaadinIcon icon, String labelKey, Select<?> select, Div status) {
+        Span label = new Span(I18n.t(labelKey));
+        label.addClassName("studio-academic-context__label");
+        Div head = new Div(icon.create(), label);
+        head.addClassName("studio-academic-context__label-row");
+        Div group = new Div(head, select, status);
+        group.addClassName("studio-academic-context__group");
+        return group;
+    }
+
+    private static List<PeriodOption> periodOptions(AcademicYearContextDto year) {
+        List<PeriodOption> options = new ArrayList<>();
+        options.add(new PeriodOption(null, I18n.t("edyra.studio.academic.period.whole")));
+        if (year.getPeriods() != null) {
+            for (AcademicPeriodContextDto p : year.getPeriods()) {
+                options.add(new PeriodOption(p.getCode(), p.getName() == null || p.getName().isBlank() ? p.getCode() : p.getName()));
+            }
+        }
+        return options;
+    }
+
+    private static boolean isProposedDefault(AcademicSelection selection, AcademicContextDto dto) {
+        return selection.yearCode().equalsIgnoreCase(dto.getDefaultYearCode())
+                && java.util.Objects.equals(selection.periodCode(), dto.getDefaultPeriodCode());
     }
 
     @Override
@@ -153,19 +177,6 @@ public class AcademicContextBar extends Div {
     }
 
     /**
-     * A selector under its small upper-case label with an icon.
-     */
-    private static Div group(VaadinIcon icon, String labelKey, Select<?> select, Div status) {
-        Span label = new Span(I18n.t(labelKey));
-        label.addClassName("studio-academic-context__label");
-        Div head = new Div(icon.create(), label);
-        head.addClassName("studio-academic-context__label-row");
-        Div group = new Div(head, select, status);
-        group.addClassName("studio-academic-context__group");
-        return group;
-    }
-
-    /**
      * The "current / past / upcoming" tag of the selection, meant for the page header; empty until a selection is
      * known.
      */
@@ -193,17 +204,6 @@ public class AcademicContextBar extends Div {
             updating = false;
         }
         renderStatusesAndNote(selection, result.context());
-    }
-
-    private static List<PeriodOption> periodOptions(AcademicYearContextDto year) {
-        List<PeriodOption> options = new ArrayList<>();
-        options.add(new PeriodOption(null, I18n.t("edyra.studio.academic.period.whole")));
-        if (year.getPeriods() != null) {
-            for (AcademicPeriodContextDto p : year.getPeriods()) {
-                options.add(new PeriodOption(p.getCode(), p.getName() == null || p.getName().isBlank() ? p.getCode() : p.getName()));
-            }
-        }
-        return options;
     }
 
     private void renderStatusesAndNote(AcademicSelection selection, AcademicContextDto dto) {
@@ -257,9 +257,10 @@ public class AcademicContextBar extends Div {
         note.setVisible(!lines.isEmpty());
     }
 
-    private static boolean isProposedDefault(AcademicSelection selection, AcademicContextDto dto) {
-        return selection.yearCode().equalsIgnoreCase(dto.getDefaultYearCode())
-                && java.util.Objects.equals(selection.periodCode(), dto.getDefaultPeriodCode());
+    /**
+     * Period choice: {@code code == null} is "whole year".
+     */
+    private record PeriodOption(String code, String label) {
     }
 
 }

@@ -59,8 +59,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
     private final VerticalLayout closedDateEmptyState = emptyState(
             "room.closed.dates.empty", "room.closed.dates.empty.hint");
     private RoomAvailabilityPeriodDto editingPeriod;
-    private RoomClosedDateDto editingClosedDate;    private final Button savePeriod = new Button(I18n.t("room.availability.period.add"),
-            event -> savePeriod());
+    private RoomClosedDateDto editingClosedDate;
     AvailabilityClosuresDialog(List<RoomAvailabilityPeriodDto> availabilityPeriods,
                                List<RoomClosedDateDto> closedDates,
                                BiConsumer<List<RoomAvailabilityPeriodDto>, List<RoomClosedDateDto>> onSave) {
@@ -92,7 +91,8 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         addContent(content);
         refreshPeriodGrid();
         refreshClosedDateGrid();
-    }
+    }    private final Button savePeriod = new Button(I18n.t("room.availability.period.add"),
+            event -> savePeriod());
 
     private Component createHero() {
         Icon icon = VaadinIcon.CALENDAR.create();
@@ -164,8 +164,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
                 I18n.t("room.closed.dates.section.summary"), VaadinIcon.LIST);
         section.add(closedDateEmptyState, closedDateGrid);
         return section;
-    }    private final Button cancelPeriodEdit = new Button(I18n.t("common.cancel"),
-            event -> clearPeriodEditor());
+    }
 
     private void configureAvailabilityEditor() {
         day.setItems(DayOfWeek.values());
@@ -216,7 +215,8 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         editor.setSpacing(true);
         editor.setWidthFull();
         return editor;
-    }
+    }    private final Button cancelPeriodEdit = new Button(I18n.t("common.cancel"),
+            event -> clearPeriodEditor());
 
     private Component periodActions(RoomAvailabilityPeriodDto period) {
         Button edit = new Button(VaadinIcon.EDIT.create(), event -> editPeriod(period));
@@ -384,8 +384,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         saveClosedDate.setIcon(VaadinIcon.CHECK.create());
         cancelClosedDateEdit.setVisible(true);
         clearError(closedDateError);
-    }    private final Button saveClosedDate = new Button(I18n.t("room.closed.date.add"),
-            event -> saveClosedDate());
+    }
 
     private void removeClosedDate(RoomClosedDateDto date) {
         dates.remove(date);
@@ -409,7 +408,8 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         closedDateGrid.setItems(List.copyOf(dates));
         closedDateGrid.setVisible(!dates.isEmpty());
         closedDateEmptyState.setVisible(dates.isEmpty());
-    }
+    }    private final Button saveClosedDate = new Button(I18n.t("room.closed.date.add"),
+            event -> saveClosedDate());
 
     @Override
     protected boolean onOk() {
@@ -479,8 +479,7 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
 
     private void styleGridAction(Button button) {
         button.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
-    }    private final Button cancelClosedDateEdit = new Button(I18n.t("common.cancel"),
-            event -> clearClosedDateEditor());
+    }
 
     private void showError(Span error, String message) {
         error.setText(message);
@@ -501,7 +500,8 @@ final class AvailabilityClosuresDialog extends AbstractEditionDialog {
         return periodSchoolYear.getListDataView().getItems()
                 .filter(year -> code != null && code.equalsIgnoreCase(year.getCode()))
                 .findFirst().orElse(null);
-    }
+    }    private final Button cancelClosedDateEdit = new Button(I18n.t("common.cancel"),
+            event -> clearClosedDateEditor());
 
 
 

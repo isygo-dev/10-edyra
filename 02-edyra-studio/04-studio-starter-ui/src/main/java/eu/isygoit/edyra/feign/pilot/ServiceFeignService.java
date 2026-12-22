@@ -3,7 +3,6 @@ package eu.isygoit.edyra.feign.pilot;
 import eu.isygoit.api.ServiceFacadeServiceApi;
 import eu.isygoit.config.FeignConfig;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.context.annotation.Profile;
 
 /**
  * Feign client for the Service module of the edyra-pilot service (Pilot-owned data, consumed through edyra-pilot-shared).

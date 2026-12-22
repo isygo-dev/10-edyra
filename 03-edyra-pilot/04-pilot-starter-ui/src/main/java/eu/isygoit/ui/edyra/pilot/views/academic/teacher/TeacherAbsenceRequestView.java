@@ -1,24 +1,15 @@
 package eu.isygoit.ui.edyra.pilot.views.academic.teacher;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.grid.Grid;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
-import com.vaadin.flow.component.html.H3;
-import com.vaadin.flow.component.html.H4;
-import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.VaadinIcon;
-import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
-import eu.isygoit.ui.common.component.PageHeader;
-import eu.isygoit.ui.common.dialog.DialogLayout;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
-import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -37,8 +28,13 @@ import eu.isygoit.dto.data.TeacherAbsenceRequestDto;
 import eu.isygoit.enums.IEnumTeacherAbsenceCategory;
 import eu.isygoit.enums.IEnumTeacherAbsenceStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.component.PageHeader;
+import eu.isygoit.ui.common.dialog.DialogLayout;
 import eu.isygoit.ui.common.view.ManagementVerticalView;
 import eu.isygoit.ui.edyra.pilot.layout.EdyraPilotMainLayout;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotEnumTag;
+import eu.isygoit.ui.edyra.pilot.views.common.PilotGridColumns;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -75,6 +71,28 @@ public class TeacherAbsenceRequestView extends ManagementVerticalView implements
         addClassName("administration-view");
         buildView();
         loadMine();
+    }
+
+    /**
+     * A card of the page, like the panels of the list pages, with a section title.
+     */
+    private static VerticalLayout panel(String titleKey, VaadinIcon icon, Component... content) {
+        H3 title = new H3(icon.create(), new Span(I18n.t(titleKey)));
+        title.addClassName("wams-section-title");
+        VerticalLayout panel = new VerticalLayout(title);
+        panel.add(content);
+        panel.setPadding(false);
+        panel.setSpacing(true);
+        panel.setWidthFull();
+        panel.addClassName("admin-panel");
+        return panel;
+    }
+
+    private static void styleGrid(Grid<?> grid) {
+        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_NO_BORDER);
+        grid.setAllRowsVisible(true);
+        grid.setWidthFull();
+        grid.addClassName("management-grid");
     }
 
     @Override
@@ -146,28 +164,6 @@ public class TeacherAbsenceRequestView extends ManagementVerticalView implements
                 panel("teacher.absence.new-request", VaadinIcon.CALENDAR_USER, fields, actions),
                 previewPanel,
                 panel("teacher.absence.my-requests", VaadinIcon.LIST, requestsEmpty, requestGrid));
-    }
-
-    /**
-     * A card of the page, like the panels of the list pages, with a section title.
-     */
-    private static VerticalLayout panel(String titleKey, VaadinIcon icon, Component... content) {
-        H3 title = new H3(icon.create(), new Span(I18n.t(titleKey)));
-        title.addClassName("wams-section-title");
-        VerticalLayout panel = new VerticalLayout(title);
-        panel.add(content);
-        panel.setPadding(false);
-        panel.setSpacing(true);
-        panel.setWidthFull();
-        panel.addClassName("admin-panel");
-        return panel;
-    }
-
-    private static void styleGrid(Grid<?> grid) {
-        grid.addThemeVariants(GridVariant.LUMO_ROW_STRIPES, GridVariant.LUMO_NO_BORDER);
-        grid.setAllRowsVisible(true);
-        grid.setWidthFull();
-        grid.addClassName("management-grid");
     }
 
     private void loadPreview() {

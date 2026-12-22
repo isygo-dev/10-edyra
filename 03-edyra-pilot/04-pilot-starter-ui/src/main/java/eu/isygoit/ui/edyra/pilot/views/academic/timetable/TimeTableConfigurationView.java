@@ -8,12 +8,7 @@ import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
-import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H4;
-import eu.isygoit.enums.PlanGenerationLevel;
-import com.vaadin.flow.component.html.Input;
-import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.*;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -27,11 +22,8 @@ import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
 import eu.isygoit.api.*;
-import eu.isygoit.dto.data.InstitutionProfileDto;
-import eu.isygoit.dto.data.SchoolSiteMinDto;
-import eu.isygoit.dto.data.SchoolYearMinDto;
-import eu.isygoit.dto.data.TimeTableConfigurationDto;
-import eu.isygoit.dto.data.TimeTablePlanRunDto;
+import eu.isygoit.dto.data.*;
+import eu.isygoit.enums.PlanGenerationLevel;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.PageHeader;
 import eu.isygoit.ui.common.notification.AppNotifications;
@@ -254,6 +246,10 @@ public class TimeTableConfigurationView extends ManagementVerticalView
 
     // ------------------------------------------------------------------ loading
 
+    private static int toMinutes(int seconds) {
+        return Math.max(1, Math.min(60, (int) Math.ceil(seconds / 60.0)));
+    }
+
     @Override
     public String getPageTitle() {
         return I18n.t("timetable.configuration.title");
@@ -300,6 +296,8 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         return bar;
     }
 
+    // ------------------------------------------------------------------ exceptions
+
     private Component buildErrorFooter() {
         footerErrorPanel.addClassName("timetable-error-footer");
         footerErrorPanel.getElement().setAttribute("role", "alert");
@@ -316,8 +314,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
         footerErrorPanel.add(heading, footerErrorMessage);
         return footerErrorPanel;
     }
-
-    // ------------------------------------------------------------------ exceptions
 
     private void buildScopeFields() {
         schoolYearField.setReadOnly(true);
@@ -548,10 +544,6 @@ public class TimeTableConfigurationView extends ManagementVerticalView
             rendering = false;
         }
         refreshDerived();
-    }
-
-    private static int toMinutes(int seconds) {
-        return Math.max(1, Math.min(60, (int) Math.ceil(seconds / 60.0)));
     }
 
     /**

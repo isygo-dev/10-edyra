@@ -62,6 +62,28 @@ public class TeacherClassesView extends AbstractPaginatedView<TeacherClassDto> {
         createButton.setVisible(false);
     }
 
+    private static String sourceWithFreshness(LocalDateTime generatedAt) {
+        return generatedAt == null
+                ? I18n.t("edyra.studio.classes.source-pilot-classes")
+                : I18n.t("edyra.studio.classes.source-pilot-classes-updated", generatedAt.toString());
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static String valueOrDash(String value) {
+        return Objects.toString(blankToNull(value), "-");
+    }
+
+    static String subjectsOf(TeacherClassDto item) {
+        return item.getSubjects() == null ? "" : item.getSubjects().stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(subject -> !subject.isEmpty())
+                .collect(Collectors.joining(", "));
+    }
+
     @Override
     protected PaginatedResponseDto<TeacherClassDto> fetchPage(int page, int size) {
         freshness.setText("");
@@ -226,27 +248,5 @@ public class TeacherClassesView extends AbstractPaginatedView<TeacherClassDto> {
     private void showLoadError() {
         Notification notification = Notification.show(I18n.t("edyra.studio.classes.load-failed"));
         notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-    }
-
-    private static String sourceWithFreshness(LocalDateTime generatedAt) {
-        return generatedAt == null
-                ? I18n.t("edyra.studio.classes.source-pilot-classes")
-                : I18n.t("edyra.studio.classes.source-pilot-classes-updated", generatedAt.toString());
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private static String valueOrDash(String value) {
-        return Objects.toString(blankToNull(value), "-");
-    }
-
-    static String subjectsOf(TeacherClassDto item) {
-        return item.getSubjects() == null ? "" : item.getSubjects().stream()
-                .filter(Objects::nonNull)
-                .map(String::trim)
-                .filter(subject -> !subject.isEmpty())
-                .collect(Collectors.joining(", "));
     }
 }

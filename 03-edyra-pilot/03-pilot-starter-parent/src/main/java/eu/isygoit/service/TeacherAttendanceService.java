@@ -1,36 +1,11 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.TeacherAttendanceEntryDto;
-import eu.isygoit.dto.data.TeacherAttendanceFollowUpCreateDto;
-import eu.isygoit.dto.data.TeacherAttendanceCorrectionDecisionDto;
-import eu.isygoit.dto.data.TeacherAttendanceChangeDto;
-import eu.isygoit.dto.data.TeacherAttendanceCorrectionRequestDto;
-import eu.isygoit.dto.data.TeacherAttendanceRosterDto;
-import eu.isygoit.dto.data.TeacherAttendanceSaveRequestDto;
-import eu.isygoit.dto.data.TeacherAttendanceStudentDto;
-import eu.isygoit.dto.data.TeacherAttendanceTrendDto;
-import eu.isygoit.dto.data.TeacherStudentAttendanceTrendDto;
-import eu.isygoit.dto.data.TeacherSubjectAttendanceTrendDto;
-import eu.isygoit.dto.data.TeacherDayDto;
-import eu.isygoit.dto.data.TeacherLessonDto;
-import eu.isygoit.dto.data.RepeatedAttendanceAlertDto;
-import eu.isygoit.dto.data.WellbeingFollowUpCreateDto;
-import eu.isygoit.dto.data.WellbeingFollowUpDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumAttendanceStatus;
-import eu.isygoit.enums.IEnumWellbeingFollowUpType;
 import eu.isygoit.enums.IEnumStudentStatus;
-import eu.isygoit.model.Settings;
-import eu.isygoit.model.Student;
-import eu.isygoit.model.StudentAttendance;
-import eu.isygoit.model.StudentAttendanceChangeHistory;
-import eu.isygoit.model.StudentAttendanceCorrectionRequest;
-import eu.isygoit.repository.SettingsRepository;
-import eu.isygoit.repository.StudentAttendanceChangeHistoryRepository;
-import eu.isygoit.repository.StudentAttendanceCorrectionRequestRepository;
-import eu.isygoit.repository.StudentAttendanceRepository;
-import eu.isygoit.repository.StudentRepository;
-import eu.isygoit.repository.TimeTableSlotRepository;
-import eu.isygoit.repository.TeacherAttendanceStudentView;
+import eu.isygoit.enums.IEnumWellbeingFollowUpType;
+import eu.isygoit.model.*;
+import eu.isygoit.repository.*;
 import eu.isygoit.service.impl.StudentAttendanceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -42,16 +17,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.*;
 import java.util.function.Function;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -74,6 +41,188 @@ public class TeacherAttendanceService {
     private final TimeTableSlotRepository slotRepository;
     private final StudentWellbeingFollowUpService followUpService;
 
+    private static TeacherAttendanceStudentDto attendanceStudent(TeacherAttendanceStudentView student) {
+        return TeacherAttendanceStudentDto.builder()
+                .studentId(student.getStudentId())
+                .studentCode(student.getStudentCode())
+                .firstName(student.getFirstName())
+                .lastName(student.getLastName())
+                .supportFlag(Boolean.TRUE.equals(student.getSupportFlag()))
+                .build();
+    }
+
+    private static void validateEntries(List<TeacherAttendanceStudentDto> students,
+                                        List<TeacherAttendanceEntryDto> entries,
+                                        TeacherLessonDto lesson) {
+        Set<String> rosterCodes = new HashSet<>();
+        for (TeacherAttendanceStudentDto student : students) {
+            if (StringUtils.hasText(student.getStudentCode())) {
+                rosterCodes.add(normalize(student.getStudentCode()));
+            }
+        }
+        if (entries.size() != rosterCodes.size()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The class roster changed. Reload attendance before saving.");
+        }
+        Set<String> submittedCodes = new HashSet<>();
+        for (TeacherAttendanceEntryDto entry : entries) {
+            if (entry == null || !StringUtils.hasText(entry.getStudentCode())) {
+                throw badRequest("Every attendance entry must identify a student.");
+            }
+            if (entry.getReason() != null && entry.getReason().trim().length() > 500) {
+                throw badRequest("Attendance correction reasons cannot exceed 500 characters.");
+            }
+            String studentCode = normalize(entry.getStudentCode());
+            if (!rosterCodes.contains(studentCode) || !submittedCodes.add(studentCode)) {
+                throw badRequest("Attendance entries must contain each current class student exactly once.");
+            }
+            validateArrivalTime(lesson, entry);
+        }
+    }
+
+    private static void validateArrivalTime(TeacherLessonDto lesson, TeacherAttendanceEntryDto entry) {
+        LocalTime arrivalTime = entry.getArrivalTime();
+        if (entry.getStatus() != IEnumAttendanceStatus.Types.LATE) {
+            if (arrivalTime != null) {
+                throw badRequest("Arrival time can only be recorded for a late student.");
+            }
+            return;
+        }
+        if (arrivalTime == null) {
+            throw badRequest("Arrival time is required for a late student.");
+        }
+        LocalTime lessonStart = lesson.getStartTime();
+        LocalTime lessonEnd = lesson.getEndTime();
+        if (lessonStart == null || lessonEnd == null || !lessonStart.isBefore(lessonEnd)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The selected lesson does not have valid start and end times.");
+        }
+        if (arrivalTime.isBefore(lessonStart) || arrivalTime.isAfter(lessonEnd)) {
+            throw badRequest("Arrival time must fall within the selected lesson.");
+        }
+    }
+
+    private static StudentAttendanceChangeHistory changeHistory(
+            String tenant, String user, TeacherLessonDto lesson, LocalDate date, String studentCode,
+            IEnumAttendanceStatus.Types fromStatus, IEnumAttendanceStatus.Types toStatus,
+            LocalTime fromArrivalTime, LocalTime toArrivalTime, String reason) {
+        return StudentAttendanceChangeHistory.builder()
+                .tenant(tenant)
+                .studentCode(studentCode)
+                .classCode(lesson.getClassCode())
+                .slotId(lesson.getSlotId())
+                .attendanceDate(date)
+                .fromStatus(fromStatus)
+                .toStatus(toStatus)
+                .fromArrivalTime(fromArrivalTime)
+                .toArrivalTime(toArrivalTime)
+                .changedBy(user)
+                .changedAt(LocalDateTime.now())
+                .reason(normalizeReason(reason))
+                .build();
+    }
+
+    private static StudentAttendanceChangeHistory changeHistory(
+            String tenant, String user, String classCode, Long slotId, LocalDate date, String studentCode,
+            IEnumAttendanceStatus.Types fromStatus, IEnumAttendanceStatus.Types toStatus,
+            LocalTime fromArrivalTime, LocalTime toArrivalTime, String reason) {
+        return StudentAttendanceChangeHistory.builder()
+                .tenant(tenant)
+                .studentCode(studentCode)
+                .classCode(classCode)
+                .slotId(slotId)
+                .attendanceDate(date)
+                .fromStatus(fromStatus)
+                .toStatus(toStatus)
+                .fromArrivalTime(fromArrivalTime)
+                .toArrivalTime(toArrivalTime)
+                .changedBy(user)
+                .changedAt(LocalDateTime.now())
+                .reason(normalizeReason(reason))
+                .build();
+    }
+
+    private static String normalizeReason(String reason) {
+        return StringUtils.hasText(reason) ? reason.trim() : null;
+    }
+
+    private static TeacherAttendanceChangeDto toChangeDto(StudentAttendanceChangeHistory change) {
+        return TeacherAttendanceChangeDto.builder()
+                .fromStatus(change.getFromStatus())
+                .toStatus(change.getToStatus())
+                .fromArrivalTime(change.getFromArrivalTime())
+                .toArrivalTime(change.getToArrivalTime())
+                .changedBy(change.getChangedBy())
+                .changedAt(change.getChangedAt())
+                .reason(change.getReason())
+                .build();
+    }
+
+    private static TeacherAttendanceCorrectionRequestDto toCorrectionRequestDto(
+            StudentAttendanceCorrectionRequest request) {
+        return TeacherAttendanceCorrectionRequestDto.builder()
+                .id(request.getId())
+                .studentCode(request.getStudentCode())
+                .classCode(request.getClassCode())
+                .slotId(request.getSlotId())
+                .attendanceDate(request.getAttendanceDate())
+                .fromStatus(request.getFromStatus())
+                .toStatus(request.getToStatus())
+                .fromArrivalTime(request.getFromArrivalTime())
+                .toArrivalTime(request.getToArrivalTime())
+                .requestState(request.getRequestState())
+                .requestedBy(request.getRequestedBy())
+                .requestedAt(request.getRequestedAt())
+                .reason(request.getReason())
+                .reviewedBy(request.getReviewedBy())
+                .reviewedAt(request.getReviewedAt())
+                .reviewReason(request.getReviewReason())
+                .build();
+    }
+
+    private static LocalDateTime recordedAt(StudentAttendance attendance) {
+        return attendance.getUpdateDate() == null ? attendance.getCreateDate() : attendance.getUpdateDate();
+    }
+
+    private static String normalize(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String firstText(String first, String fallback) {
+        return StringUtils.hasText(first) ? first : (StringUtils.hasText(fallback) ? fallback : null);
+    }
+
+    private static boolean sameCode(String first, String second) {
+        return first != null && second != null && first.trim().equalsIgnoreCase(second.trim());
+    }
+
+    private static void increment(TrendStudent student, IEnumAttendanceStatus.Types status) {
+        switch (status) {
+            case PRESENT -> student.presentCount++;
+            case ABSENT -> student.absenceCount++;
+            case LATE -> student.lateCount++;
+            case EXCUSED -> student.excusedCount++;
+            default -> {
+            }
+        }
+    }
+
+    private static void increment(TeacherSubjectAttendanceTrendDto subject,
+                                  IEnumAttendanceStatus.Types status) {
+        switch (status) {
+            case PRESENT -> subject.setPresentCount(subject.getPresentCount() + 1);
+            case ABSENT -> subject.setAbsenceCount(subject.getAbsenceCount() + 1);
+            case LATE -> subject.setLateCount(subject.getLateCount() + 1);
+            case EXCUSED -> subject.setExcusedCount(subject.getExcusedCount() + 1);
+            default -> {
+            }
+        }
+    }
+
+    private static ResponseStatusException badRequest(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+
     @Transactional(readOnly = true)
     public TeacherAttendanceRosterDto get(String tenant, String user, Long slotId, LocalDate date) {
         TeacherLessonDto lesson = lessonForTeacher(tenant, user, slotId, date);
@@ -85,7 +234,7 @@ public class TeacherAttendanceService {
 
     @Transactional(readOnly = true)
     public TeacherAttendanceTrendDto trends(String tenant, String user, String classCode,
-                                             LocalDate from, LocalDate to) {
+                                            LocalDate from, LocalDate to) {
         if (from == null || to == null || to.isBefore(from) || from.isBefore(to.minusDays(365))) {
             throw badRequest("A valid attendance trend period of up to 366 days is required.");
         }
@@ -120,8 +269,8 @@ public class TeacherAttendanceService {
         Map<Long, eu.isygoit.model.TimeTableSlot> slots = slotIds.isEmpty()
                 ? Map.of()
                 : slotRepository.findWithSubjectsByTenantAndIds(tenant, slotIds).stream()
-                        .collect(java.util.stream.Collectors.toMap(
-                                eu.isygoit.model.TimeTableSlot::getId, Function.identity()));
+                .collect(java.util.stream.Collectors.toMap(
+                        eu.isygoit.model.TimeTableSlot::getId, Function.identity()));
 
         for (StudentAttendance record : records) {
             TrendStudent student = students.computeIfAbsent(normalize(record.getStudentCode()),
@@ -168,7 +317,7 @@ public class TeacherAttendanceService {
 
     @Transactional(readOnly = true)
     public TeacherAttendanceTrendDto studentTrends(String tenant, String user, String classCode,
-                                                    String studentCode, LocalDate from, LocalDate to) {
+                                                   String studentCode, LocalDate from, LocalDate to) {
         if (from == null || to == null || to.isBefore(from) || from.isBefore(to.minusDays(365))) {
             throw badRequest("A valid attendance trend period of up to 366 days is required.");
         }
@@ -438,72 +587,11 @@ public class TeacherAttendanceService {
                 .toList();
     }
 
-    private static TeacherAttendanceStudentDto attendanceStudent(TeacherAttendanceStudentView student) {
-        return TeacherAttendanceStudentDto.builder()
-                .studentId(student.getStudentId())
-                .studentCode(student.getStudentCode())
-                .firstName(student.getFirstName())
-                .lastName(student.getLastName())
-                .supportFlag(Boolean.TRUE.equals(student.getSupportFlag()))
-                .build();
-    }
-
-    private static void validateEntries(List<TeacherAttendanceStudentDto> students,
-                                        List<TeacherAttendanceEntryDto> entries,
-                                        TeacherLessonDto lesson) {
-        Set<String> rosterCodes = new HashSet<>();
-        for (TeacherAttendanceStudentDto student : students) {
-            if (StringUtils.hasText(student.getStudentCode())) {
-                rosterCodes.add(normalize(student.getStudentCode()));
-            }
-        }
-        if (entries.size() != rosterCodes.size()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "The class roster changed. Reload attendance before saving.");
-        }
-        Set<String> submittedCodes = new HashSet<>();
-        for (TeacherAttendanceEntryDto entry : entries) {
-            if (entry == null || !StringUtils.hasText(entry.getStudentCode())) {
-                throw badRequest("Every attendance entry must identify a student.");
-            }
-            if (entry.getReason() != null && entry.getReason().trim().length() > 500) {
-                throw badRequest("Attendance correction reasons cannot exceed 500 characters.");
-            }
-            String studentCode = normalize(entry.getStudentCode());
-            if (!rosterCodes.contains(studentCode) || !submittedCodes.add(studentCode)) {
-                throw badRequest("Attendance entries must contain each current class student exactly once.");
-            }
-            validateArrivalTime(lesson, entry);
-        }
-    }
-
-    private static void validateArrivalTime(TeacherLessonDto lesson, TeacherAttendanceEntryDto entry) {
-        LocalTime arrivalTime = entry.getArrivalTime();
-        if (entry.getStatus() != IEnumAttendanceStatus.Types.LATE) {
-            if (arrivalTime != null) {
-                throw badRequest("Arrival time can only be recorded for a late student.");
-            }
-            return;
-        }
-        if (arrivalTime == null) {
-            throw badRequest("Arrival time is required for a late student.");
-        }
-        LocalTime lessonStart = lesson.getStartTime();
-        LocalTime lessonEnd = lesson.getEndTime();
-        if (lessonStart == null || lessonEnd == null || !lessonStart.isBefore(lessonEnd)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "The selected lesson does not have valid start and end times.");
-        }
-        if (arrivalTime.isBefore(lessonStart) || arrivalTime.isAfter(lessonEnd)) {
-            throw badRequest("Arrival time must fall within the selected lesson.");
-        }
-    }
-
     private TeacherAttendanceRosterDto roster(String tenant, TeacherLessonDto lesson, LocalDate date,
-                                               List<TeacherAttendanceStudentDto> students,
-                                               List<StudentAttendance> attendance,
-                                               String user, int correctionWindowDays,
-                                               List<TeacherAttendanceCorrectionRequestDto> requestsSubmitted) {
+                                              List<TeacherAttendanceStudentDto> students,
+                                              List<StudentAttendance> attendance,
+                                              String user, int correctionWindowDays,
+                                              List<TeacherAttendanceCorrectionRequestDto> requestsSubmitted) {
         Map<String, StudentAttendance> byStudent = new HashMap<>();
         for (StudentAttendance item : attendance) {
             byStudent.put(normalize(item.getStudentCode()), item);
@@ -575,46 +663,6 @@ public class TeacherAttendanceService {
         return request;
     }
 
-    private static StudentAttendanceChangeHistory changeHistory(
-            String tenant, String user, TeacherLessonDto lesson, LocalDate date, String studentCode,
-            IEnumAttendanceStatus.Types fromStatus, IEnumAttendanceStatus.Types toStatus,
-            LocalTime fromArrivalTime, LocalTime toArrivalTime, String reason) {
-        return StudentAttendanceChangeHistory.builder()
-                .tenant(tenant)
-                .studentCode(studentCode)
-                .classCode(lesson.getClassCode())
-                .slotId(lesson.getSlotId())
-                .attendanceDate(date)
-                .fromStatus(fromStatus)
-                .toStatus(toStatus)
-                .fromArrivalTime(fromArrivalTime)
-                .toArrivalTime(toArrivalTime)
-                .changedBy(user)
-                .changedAt(LocalDateTime.now())
-                .reason(normalizeReason(reason))
-                .build();
-    }
-
-    private static StudentAttendanceChangeHistory changeHistory(
-            String tenant, String user, String classCode, Long slotId, LocalDate date, String studentCode,
-            IEnumAttendanceStatus.Types fromStatus, IEnumAttendanceStatus.Types toStatus,
-            LocalTime fromArrivalTime, LocalTime toArrivalTime, String reason) {
-        return StudentAttendanceChangeHistory.builder()
-                .tenant(tenant)
-                .studentCode(studentCode)
-                .classCode(classCode)
-                .slotId(slotId)
-                .attendanceDate(date)
-                .fromStatus(fromStatus)
-                .toStatus(toStatus)
-                .fromArrivalTime(fromArrivalTime)
-                .toArrivalTime(toArrivalTime)
-                .changedBy(user)
-                .changedAt(LocalDateTime.now())
-                .reason(normalizeReason(reason))
-                .build();
-    }
-
     private int correctionWindowDays(String tenant) {
         String configured = settingsRepository.findByTenantIgnoreCase(tenant).stream().findFirst()
                 .map(Settings::getExtraSettings)
@@ -634,92 +682,15 @@ public class TeacherAttendanceService {
         }
     }
 
-    private static String normalizeReason(String reason) {
-        return StringUtils.hasText(reason) ? reason.trim() : null;
-    }
-
-    private static TeacherAttendanceChangeDto toChangeDto(StudentAttendanceChangeHistory change) {
-        return TeacherAttendanceChangeDto.builder()
-                .fromStatus(change.getFromStatus())
-                .toStatus(change.getToStatus())
-                .fromArrivalTime(change.getFromArrivalTime())
-                .toArrivalTime(change.getToArrivalTime())
-                .changedBy(change.getChangedBy())
-                .changedAt(change.getChangedAt())
-                .reason(change.getReason())
-                .build();
-    }
-
-    private static TeacherAttendanceCorrectionRequestDto toCorrectionRequestDto(
-            StudentAttendanceCorrectionRequest request) {
-        return TeacherAttendanceCorrectionRequestDto.builder()
-                .id(request.getId())
-                .studentCode(request.getStudentCode())
-                .classCode(request.getClassCode())
-                .slotId(request.getSlotId())
-                .attendanceDate(request.getAttendanceDate())
-                .fromStatus(request.getFromStatus())
-                .toStatus(request.getToStatus())
-                .fromArrivalTime(request.getFromArrivalTime())
-                .toArrivalTime(request.getToArrivalTime())
-                .requestState(request.getRequestState())
-                .requestedBy(request.getRequestedBy())
-                .requestedAt(request.getRequestedAt())
-                .reason(request.getReason())
-                .reviewedBy(request.getReviewedBy())
-                .reviewedAt(request.getReviewedAt())
-                .reviewReason(request.getReviewReason())
-                .build();
-    }
-
-    private static LocalDateTime recordedAt(StudentAttendance attendance) {
-        return attendance.getUpdateDate() == null ? attendance.getCreateDate() : attendance.getUpdateDate();
-    }
-
-    private static String normalize(String value) {
-        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private static String firstText(String first, String fallback) {
-        return StringUtils.hasText(first) ? first : (StringUtils.hasText(fallback) ? fallback : null);
-    }
-
-    private static boolean sameCode(String first, String second) {
-        return first != null && second != null && first.trim().equalsIgnoreCase(second.trim());
-    }
-
-    private static void increment(TrendStudent student, IEnumAttendanceStatus.Types status) {
-        switch (status) {
-            case PRESENT -> student.presentCount++;
-            case ABSENT -> student.absenceCount++;
-            case LATE -> student.lateCount++;
-            case EXCUSED -> student.excusedCount++;
-            default -> {
-            }
-        }
-    }
-
-    private static void increment(TeacherSubjectAttendanceTrendDto subject,
-                                  IEnumAttendanceStatus.Types status) {
-        switch (status) {
-            case PRESENT -> subject.setPresentCount(subject.getPresentCount() + 1);
-            case ABSENT -> subject.setAbsenceCount(subject.getAbsenceCount() + 1);
-            case LATE -> subject.setLateCount(subject.getLateCount() + 1);
-            case EXCUSED -> subject.setExcusedCount(subject.getExcusedCount() + 1);
-            default -> {
-            }
-        }
-    }
-
     private static final class TrendStudent {
         private final String studentCode;
         private final String firstName;
         private final String lastName;
+        private final Map<String, TeacherSubjectAttendanceTrendDto> subjects = new HashMap<>();
         private int presentCount;
         private int absenceCount;
         private int lateCount;
         private int excusedCount;
-        private final Map<String, TeacherSubjectAttendanceTrendDto> subjects = new HashMap<>();
 
         private TrendStudent(String studentCode, String firstName, String lastName) {
             this.studentCode = studentCode;
@@ -745,9 +716,5 @@ public class TeacherAttendanceService {
                     .subjects(subjectSummaries)
                     .build();
         }
-    }
-
-    private static ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 }

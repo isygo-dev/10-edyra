@@ -11,14 +11,10 @@ import eu.isygoit.dto.data.TeacherLessonPlanDto;
 import eu.isygoit.edyra.feign.studio.TeacherLessonPlanFeignService;
 import eu.isygoit.enums.IEnumLessonPlanStatus;
 import eu.isygoit.i18n.I18n;
-import eu.isygoit.ui.edyra.studio.views.common.StudioRecordCard;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
-import eu.isygoit.ui.edyra.studio.views.common.StudioCalls;
-import eu.isygoit.ui.edyra.studio.views.common.StudioEnumTag;
-import eu.isygoit.ui.edyra.studio.views.common.StudioRecordListView;
-import eu.isygoit.ui.edyra.studio.views.common.TeacherTeachingCatalog;
+import eu.isygoit.ui.edyra.studio.views.common.*;
 import jakarta.annotation.security.PermitAll;
 import org.springframework.util.StringUtils;
 

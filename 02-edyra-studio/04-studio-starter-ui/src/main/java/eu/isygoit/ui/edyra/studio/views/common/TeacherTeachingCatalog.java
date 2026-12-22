@@ -10,14 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeMap;
+import java.util.*;
 
 /**
  * What the signed-in teacher teaches: the classes, and the subjects with the classes they are taught in. It is read
@@ -31,23 +24,14 @@ public class TeacherTeachingCatalog {
 
     private final TeacherScheduleServiceApi scheduleService;
 
-    /**
-     * A class of the teacher.
-     */
-    public record ClassRef(String code, String name) {
-        @Override
-        public String toString() {
-            return StringUtils.hasText(name) ? name : code;
-        }
-    }
-
-    /**
-     * A subject of the teacher, with the classes it is taught in.
-     */
-    public record SubjectRef(String code, String name, List<ClassRef> classes) {
-        @Override
-        public String toString() {
-            return StringUtils.hasText(name) ? name : code;
+    private static void collect(Map<String, String> names, Map<String, Set<ClassRef>> classesBySubject,
+                                TeacherLessonDto lesson) {
+        String code = lesson.getSubjectCode();
+        names.putIfAbsent(code, StringUtils.hasText(lesson.getSubjectName()) ? lesson.getSubjectName() : code);
+        Set<ClassRef> classes = classesBySubject.computeIfAbsent(code, key -> new LinkedHashSet<>());
+        if (StringUtils.hasText(lesson.getClassCode())) {
+            classes.add(new ClassRef(lesson.getClassCode(),
+                    StringUtils.hasText(lesson.getClassName()) ? lesson.getClassName() : lesson.getClassCode()));
         }
     }
 
@@ -89,14 +73,23 @@ public class TeacherTeachingCatalog {
         return subjects;
     }
 
-    private static void collect(Map<String, String> names, Map<String, Set<ClassRef>> classesBySubject,
-                                TeacherLessonDto lesson) {
-        String code = lesson.getSubjectCode();
-        names.putIfAbsent(code, StringUtils.hasText(lesson.getSubjectName()) ? lesson.getSubjectName() : code);
-        Set<ClassRef> classes = classesBySubject.computeIfAbsent(code, key -> new LinkedHashSet<>());
-        if (StringUtils.hasText(lesson.getClassCode())) {
-            classes.add(new ClassRef(lesson.getClassCode(),
-                    StringUtils.hasText(lesson.getClassName()) ? lesson.getClassName() : lesson.getClassCode()));
+    /**
+     * A class of the teacher.
+     */
+    public record ClassRef(String code, String name) {
+        @Override
+        public String toString() {
+            return StringUtils.hasText(name) ? name : code;
+        }
+    }
+
+    /**
+     * A subject of the teacher, with the classes it is taught in.
+     */
+    public record SubjectRef(String code, String name, List<ClassRef> classes) {
+        @Override
+        public String toString() {
+            return StringUtils.hasText(name) ? name : code;
         }
     }
 }

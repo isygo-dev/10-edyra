@@ -3,7 +3,6 @@ package eu.isygoit.edyra.feign.pilot;
 import eu.isygoit.api.TeacherContextServiceApi;
 import eu.isygoit.config.FeignConfig;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.context.annotation.Profile;
 
 /**
  * Feign client for the teacher context of the edyra-pilot service (Pilot-owned data, consumed through

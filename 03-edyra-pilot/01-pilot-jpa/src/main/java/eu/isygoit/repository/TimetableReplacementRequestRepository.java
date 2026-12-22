@@ -1,15 +1,15 @@
 package eu.isygoit.repository;
 
-import eu.isygoit.model.TimetableReplacementRequest;
 import eu.isygoit.enums.IEnumTimetableReplacementStatus;
+import eu.isygoit.model.TimetableReplacementRequest;
 import eu.isygoit.repository.tenancy.JpaPagingAndSortingTenantAssignableRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
-import java.time.LocalDate;
 
 @Repository
 public interface TimetableReplacementRequestRepository

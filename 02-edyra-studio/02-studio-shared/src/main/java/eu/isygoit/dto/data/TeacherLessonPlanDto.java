@@ -24,9 +24,13 @@ public class TeacherLessonPlanDto {
     private String subjectName;
     private String levelCode;
     private String objectives;
-    /** Free-text notes about the sequence (kept for plans written before steps existed). */
+    /**
+     * Free-text notes about the sequence (kept for plans written before steps existed).
+     */
     private String sequence;
-    /** The steps of the lesson, in order; never null. */
+    /**
+     * The steps of the lesson, in order; never null.
+     */
     private java.util.List<TeacherLessonPlanStepDto> steps;
     private String materials;
     private String differentiation;

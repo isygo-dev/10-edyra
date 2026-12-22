@@ -7,6 +7,7 @@ import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.contextmenu.ContextMenu;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
@@ -23,12 +24,7 @@ import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.spring.annotation.RouteScope;
 import com.vaadin.flow.spring.annotation.SpringComponent;
-import eu.isygoit.api.RoomServiceApi;
-import eu.isygoit.api.SchoolClassServiceApi;
-import eu.isygoit.api.SchoolYearServiceApi;
-import eu.isygoit.api.TeacherServiceApi;
-import eu.isygoit.api.TeacherAbsenceServiceApi;
-import eu.isygoit.api.TimeTableServiceApi;
+import eu.isygoit.api.*;
 import eu.isygoit.async.ContextAwareAsync;
 import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumSchoolYearStatus;
@@ -48,16 +44,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.util.UriUtils;
 
-import com.vaadin.flow.component.contextmenu.ContextMenu;
-
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.time.ZoneId;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
-import java.time.DayOfWeek;
-import java.time.Duration;
-import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -118,16 +107,14 @@ import java.util.stream.Collectors;
 @PermitAll
 public class TimetableView extends ManagementVerticalView implements HasDynamicTitle {
 
+    private static final DateTimeFormatter PUBLISHED_FORMAT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.systemDefault());
     private final TimeTableServiceApi timetableService;
     private final SchoolClassServiceApi schoolClassServiceApi;
     private final SchoolYearServiceApi schoolYearServiceApi;
     private final TeacherServiceApi teacherServiceApi;
     private final TeacherAbsenceServiceApi teacherAbsenceService;
     private final RoomServiceApi roomServiceApi;
-    private Map<String, String> teacherNames = Map.of();
-    private Map<String, String> roomNames = Map.of();
-    private boolean resourceNamesLoaded;
-
     // ─── Layout ────────────────────────────────────────────────────
     private final Div gridContainer = new Div();
     private final ProgressBar loadingBar = new ProgressBar();
@@ -168,20 +155,20 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             I18n.t("timetable.view.download"), new Icon(VaadinIcon.DOWNLOAD));
     private final Button newVersionButton = new Button(
             I18n.t("timetable.view.new.version"), new Icon(VaadinIcon.PLUS));
-    private int pendingReplacements;
-    private Instant lastPublishedAt;
-    private static final DateTimeFormatter PUBLISHED_FORMAT =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.systemDefault());
     private final Button previousVersionButton = new Button(new Icon(VaadinIcon.ANGLE_LEFT));
     private final Button nextVersionButton = new Button(new Icon(VaadinIcon.ANGLE_RIGHT));
     private final HorizontalLayout primaryActionsBar = new HorizontalLayout();
+    private Map<String, String> teacherNames = Map.of();
+    private Map<String, String> roomNames = Map.of();
+    private boolean resourceNamesLoaded;
+    private int pendingReplacements;
+    private Instant lastPublishedAt;
     // ─── State ─────────────────────────────────────────────────────
     private WeeklyTableGrid<TimetableSlotDto> timetableGrid;
     private TimetableAgendaView agendaView;
     private TimetableDto currentTimetable;
     private List<SchoolYearMinDto> allSchoolYears = new ArrayList<>();
-    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::reloadFromFilters);
-    private List<SchoolClassMinDto> allClasses = new ArrayList<>();
+    private List<SchoolClassMinDto> allClasses = new ArrayList<>();    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::reloadFromFilters);
     private String requestedSchoolYear;
     @Autowired
     public TimetableView(TimeTableServiceApi timetableService,
@@ -344,6 +331,85 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         return value instanceof Number number ? Long.toString(number.longValue()) : "0";
     }
 
+    private static String firstNonBlank(String preferred, String fallback) {
+        return preferred != null && !preferred.isBlank() ? preferred : Objects.toString(fallback, "");
+    }
+
+    private static String joinNonBlank(String... values) {
+        StringJoiner joined = new StringJoiner(" · ");
+        for (String value : values) {
+            if (value != null && !value.isBlank()) {
+                joined.add(value);
+            }
+        }
+        return joined.toString();
+    }
+
+    private static String resourceKey(String code) {
+        return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static boolean sameResource(String value, String code) {
+        return value != null && code != null && value.trim().equalsIgnoreCase(code.trim());
+    }
+
+    private static String csvCell(Object value) {
+        if (value == null) return "";
+        return "\"" + value.toString().replace("\"", "\"\"") + "\"";
+    }
+
+    /**
+     * Pairs of slots on the same day that overlap and share a teacher or a room.
+     */
+    private static int countConflicts(List<TimetableSlotDto> slots) {
+        int count = 0;
+        for (int i = 0; i < slots.size(); i++) {
+            TimetableSlotDto a = slots.get(i);
+            if (a.getDayOfWeek() == null || a.getStartTime() == null || a.getEndTime() == null) continue;
+            for (int j = i + 1; j < slots.size(); j++) {
+                TimetableSlotDto b = slots.get(j);
+                if (a.getDayOfWeek() != b.getDayOfWeek()
+                        || b.getStartTime() == null || b.getEndTime() == null) continue;
+                boolean overlap = a.getStartTime().isBefore(b.getEndTime())
+                        && b.getStartTime().isBefore(a.getEndTime());
+                boolean sameOwner = a.getOwner() != null && !a.getOwner().isBlank()
+                        && a.getOwner().equals(b.getOwner());
+                boolean sameRoom = a.getLocation() != null && !a.getLocation().isBlank()
+                        && a.getLocation().equals(b.getLocation());
+                if (overlap && (sameOwner || sameRoom)) count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Field with an icon + text label above the combo (design: icon-labelled filters).
+     */
+    private static Div labelled(VaadinIcon icon, String labelKey, ComboBox<?> combo) {
+        Icon i = icon.create();
+        Span text = new Span(I18n.t(labelKey));
+        Div label = new Div(i, text);
+        label.addClassName("timetable-toolbar__field-label");
+        combo.setWidthFull();
+        Div field = new Div(label, combo);
+        field.addClassName("timetable-toolbar__field");
+        return field;
+    }
+
+    private static Div kpiTile(VaadinIcon icon, String label, String value) {
+        Icon i = icon.create();
+        i.addClassName("timetable-kpi__icon");
+        Span labelSpan = new Span(label);
+        labelSpan.addClassName("timetable-kpi__label");
+        Span valueSpan = new Span(value);
+        valueSpan.addClassName("timetable-kpi__value");
+        Div text = new Div(labelSpan, valueSpan);
+        text.addClassName("timetable-kpi__text");
+        Div tile = new Div(i, text);
+        tile.addClassName("timetable-kpi");
+        return tile;
+    }
+
     /**
      * True when the currently loaded version may be modified.
      */
@@ -371,6 +437,18 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 && currentTimetable.getStatus() == IEnumTimetableStatus.Types.ACTIVE
                 && isEditable(currentTimetable);
     }
+
+    /* ==================================================================
+     * Editability — status AND period.
+     *
+     * A version is editable iff:
+     *   1) status ∈ { ACTIVE, DRAFT }               (not CLOSED / ARCHIVED)
+     *   2) endDate == null  OR  endDate >= today    (period not ended)
+     *
+     * Rationale: even an ACTIVE/DRAFT version becomes frozen once its
+     * period has elapsed. We never modify a timetable whose window has
+     * already passed.
+     * ================================================================== */
 
     private WeeklyTableGridConfig<TimetableSlotDto> buildConfig() {
         return WeeklyTableGridConfig.<TimetableSlotDto>builder()
@@ -427,20 +505,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                     }
                 })
                 .build();
-    }
-
-    private static String firstNonBlank(String preferred, String fallback) {
-        return preferred != null && !preferred.isBlank() ? preferred : Objects.toString(fallback, "");
-    }
-
-    private static String joinNonBlank(String... values) {
-        StringJoiner joined = new StringJoiner(" · ");
-        for (String value : values) {
-            if (value != null && !value.isBlank()) {
-                joined.add(value);
-            }
-        }
-        return joined.toString();
     }
 
     private void resolveResourceNames(TimetableDto timetable) {
@@ -504,26 +568,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
             AppNotifications.warning(I18n.t("timetable.view.resourceNames.unavailable"));
         }
     }
-
-    private static String resourceKey(String code) {
-        return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
-    }
-
-    private static boolean sameResource(String value, String code) {
-        return value != null && code != null && value.trim().equalsIgnoreCase(code.trim());
-    }
-
-    /* ==================================================================
-     * Editability — status AND period.
-     *
-     * A version is editable iff:
-     *   1) status ∈ { ACTIVE, DRAFT }               (not CLOSED / ARCHIVED)
-     *   2) endDate == null  OR  endDate >= today    (period not ended)
-     *
-     * Rationale: even an ACTIVE/DRAFT version becomes frozen once its
-     * period has elapsed. We never modify a timetable whose window has
-     * already passed.
-     * ================================================================== */
 
     private Component buildToolbar() {
         // ─── School year selector ───────────────────────────────────
@@ -931,7 +975,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         }
     }
 
-    /** Rebuilds the workload summary strip shown below the page header. */
+    /**
+     * Rebuilds the workload summary strip shown below the page header.
+     */
     private void updateSummary() {
         summaryBar.removeAll();
         TimetableDto tt = currentTimetable;
@@ -1027,7 +1073,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 tt.getSlots() != null ? tt.getSlots() : List.of());
     }
 
-    /** Builds the timetable PDF and shows it in a viewer dialog with a print button. */
+    /**
+     * Builds the timetable PDF and shows it in a viewer dialog with a print button.
+     */
     private void openPrintPreview() {
         TimetableDto tt = currentTimetable;
         if (tt == null) return;
@@ -1039,7 +1087,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         }
     }
 
-    /** Downloads the current timetable as PDF or CSV (client-side blob download). */
+    /**
+     * Downloads the current timetable as PDF or CSV (client-side blob download).
+     */
     private void downloadAs(boolean pdf) {
         TimetableDto tt = currentTimetable;
         if (tt == null) return;
@@ -1078,34 +1128,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         }
     }
 
-    private static String csvCell(Object value) {
-        if (value == null) return "";
-        return "\"" + value.toString().replace("\"", "\"\"") + "\"";
-    }
-
-    /** Pairs of slots on the same day that overlap and share a teacher or a room. */
-    private static int countConflicts(List<TimetableSlotDto> slots) {
-        int count = 0;
-        for (int i = 0; i < slots.size(); i++) {
-            TimetableSlotDto a = slots.get(i);
-            if (a.getDayOfWeek() == null || a.getStartTime() == null || a.getEndTime() == null) continue;
-            for (int j = i + 1; j < slots.size(); j++) {
-                TimetableSlotDto b = slots.get(j);
-                if (a.getDayOfWeek() != b.getDayOfWeek()
-                        || b.getStartTime() == null || b.getEndTime() == null) continue;
-                boolean overlap = a.getStartTime().isBefore(b.getEndTime())
-                        && b.getStartTime().isBefore(a.getEndTime());
-                boolean sameOwner = a.getOwner() != null && !a.getOwner().isBlank()
-                        && a.getOwner().equals(b.getOwner());
-                boolean sameRoom = a.getLocation() != null && !a.getLocation().isBlank()
-                        && a.getLocation().equals(b.getLocation());
-                if (overlap && (sameOwner || sameRoom)) count++;
-            }
-        }
-        return count;
-    }
-
-    /** Pending replacement requests + latest publication date (best effort). */
+    /**
+     * Pending replacement requests + latest publication date (best effort).
+     */
     private void loadExtras(TimetableDto tt) {
         pendingReplacements = 0;
         lastPublishedAt = null;
@@ -1174,33 +1199,9 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         }
     }
 
-    /** Field with an icon + text label above the combo (design: icon-labelled filters). */
-    private static Div labelled(VaadinIcon icon, String labelKey, ComboBox<?> combo) {
-        Icon i = icon.create();
-        Span text = new Span(I18n.t(labelKey));
-        Div label = new Div(i, text);
-        label.addClassName("timetable-toolbar__field-label");
-        combo.setWidthFull();
-        Div field = new Div(label, combo);
-        field.addClassName("timetable-toolbar__field");
-        return field;
-    }
-
-    private static Div kpiTile(VaadinIcon icon, String label, String value) {
-        Icon i = icon.create();
-        i.addClassName("timetable-kpi__icon");
-        Span labelSpan = new Span(label);
-        labelSpan.addClassName("timetable-kpi__label");
-        Span valueSpan = new Span(value);
-        valueSpan.addClassName("timetable-kpi__value");
-        Div text = new Div(labelSpan, valueSpan);
-        text.addClassName("timetable-kpi__text");
-        Div tile = new Div(i, text);
-        tile.addClassName("timetable-kpi");
-        return tile;
-    }
-
-    /** Selects the previous (-1) / next (+1) entry of the version combo, if any. */
+    /**
+     * Selects the previous (-1) / next (+1) entry of the version combo, if any.
+     */
     private void shiftVersion(int delta) {
         TimetableMinDto selected = versionCombo.getValue();
         if (selected == null) return;
@@ -1220,10 +1221,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         }
     }
 
-    /* ==================================================================
-     * Grid configuration
-     * ================================================================== */
-
     public void showLoading(boolean show) {
         loadingBar.setVisible(show);
         gridContainer.setClassName("is-loading", show);
@@ -1241,6 +1238,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         previousVersionButton.setEnabled(!show);
         nextVersionButton.setEnabled(!show);
     }
+
+    /* ==================================================================
+     * Grid configuration
+     * ================================================================== */
 
     private void openPublicationHistoryDialog() {
         if (currentTimetable == null || currentTimetable.getId() == null) {
@@ -1290,16 +1291,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 }));
     }
 
-    /* ==================================================================
-     * Toolbar — selectors (school year + class + version) on the left,
-     *           actions on the right.
-     *           Same layout contract as ResourcesView's toolbar:
-     *           filters play the role of the search area.
-     *
-     * Cascade: school year → class → version.
-     * Actions: refresh | add slot | publish (DRAFT only) | close (ACTIVE only).
-     * ================================================================== */
-
     public void addSlot(Long timetableId, TimetableSlotDto slot) {
         var getResp = timetableService.findById(timetableId);
         TimetableDto tt = getResp.getBody();
@@ -1314,6 +1305,16 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         timetableService.update(timetableId, tt);
     }
+
+    /* ==================================================================
+     * Toolbar — selectors (school year + class + version) on the left,
+     *           actions on the right.
+     *           Same layout contract as ResourcesView's toolbar:
+     *           filters play the role of the search area.
+     *
+     * Cascade: school year → class → version.
+     * Actions: refresh | add slot | publish (DRAFT only) | close (ACTIVE only).
+     * ================================================================== */
 
     public void updateSlot(Long timetableId, TimetableSlotDto slot) {
         var getResp = timetableService.findById(timetableId);
@@ -1361,10 +1362,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         }
     }
 
-    /* ==================================================================
-     * Data loading — cascade
-     * ================================================================== */
-
     public void removeSlot(Long timetableId, Long slotId) {
         var getResp = timetableService.findById(timetableId);
         TimetableDto tt = getResp.getBody();
@@ -1377,6 +1374,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
 
         timetableService.update(timetableId, tt);
     }
+
+    /* ==================================================================
+     * Data loading — cascade
+     * ================================================================== */
 
     public void openCreateSlotDialog() {
         if (!isCurrentEditable()) {
@@ -1396,13 +1397,17 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 this::refreshCurrentTimetable).open();
     }
 
-    /** Keeps the desktop grid and the mobile agenda in sync. */
+    /**
+     * Keeps the desktop grid and the mobile agenda in sync.
+     */
     private void setGridItems(List<TimetableSlotDto> slots, boolean editable) {
         timetableGrid.setItems(slots, editable);
         agendaView.setItems(slots, editable);
     }
 
-    /** Agenda "add" action: proposes the end of the day's last session (08:00 on an empty day). */
+    /**
+     * Agenda "add" action: proposes the end of the day's last session (08:00 on an empty day).
+     */
     private void openCreateSlotForDay(DayOfWeek day) {
         LocalTime start = currentTimetable == null || currentTimetable.getSlots() == null ? null
                 : currentTimetable.getSlots().stream()
@@ -1452,15 +1457,15 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 this::refreshCurrentTimetable).open();
     }
 
-    /* ==================================================================
-     * Write helpers — update the parent timetable DTO
-     * ================================================================== */
-
     public void refreshCurrentTimetable() {
         if (currentTimetable != null && classCombo.getValue() != null) {
             loadVersionsForClass(classCombo.getValue());
         }
     }
+
+    /* ==================================================================
+     * Write helpers — update the parent timetable DTO
+     * ================================================================== */
 
     /**
      * Small helper shown when an action was attempted on a non-editable
@@ -1546,10 +1551,6 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         }
     }
 
-    /* ==================================================================
-     * Actions — all gated by the status/period rules
-     * ================================================================== */
-
     /**
      * Feedback shown when {@code Publier} was clicked on a version that is
      * not currently publishable (already ACTIVE, CLOSED, ARCHIVED, or expired).
@@ -1568,6 +1569,10 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
         Notification.show(message, 3000, Notification.Position.BOTTOM_END)
                 .addThemeVariants(NotificationVariant.LUMO_WARNING);
     }
+
+    /* ==================================================================
+     * Actions — all gated by the status/period rules
+     * ================================================================== */
 
     private void openCloseVersionDialog() {
         if (!isCurrentClosable()) {
@@ -1728,6 +1733,8 @@ public class TimetableView extends ManagementVerticalView implements HasDynamicT
                 .getQueryParameters().getSingleParameter("schoolYear").orElse(null);
         loadSchoolYears();
     }
+
+
 
 
 

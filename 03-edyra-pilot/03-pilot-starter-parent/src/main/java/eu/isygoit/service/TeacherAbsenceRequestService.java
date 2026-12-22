@@ -4,11 +4,7 @@ import eu.isygoit.dto.data.TeacherAbsenceLessonDto;
 import eu.isygoit.dto.data.TeacherAbsencePreviewDto;
 import eu.isygoit.dto.data.TeacherAbsenceRequestCreateDto;
 import eu.isygoit.dto.data.TeacherAbsenceRequestDto;
-import eu.isygoit.enums.IEnumTeacherAbsenceStatus;
-import eu.isygoit.enums.IEnumTeacherLinkStatus;
-import eu.isygoit.enums.IEnumTimeSlotStatus;
-import eu.isygoit.enums.IEnumTimetableReplacementStatus;
-import eu.isygoit.enums.IEnumTimetableStatus;
+import eu.isygoit.enums.*;
 import eu.isygoit.model.TeacherAbsenceRequest;
 import eu.isygoit.model.TimeTableSlot;
 import eu.isygoit.model.TimetableReplacementRequest;
@@ -41,6 +37,45 @@ public class TeacherAbsenceRequestService {
     private final TimeTableSlotRepository slotRepository;
     private final TeacherAbsenceRequestRepository absenceRepository;
     private final TimetableReplacementRequestRepository replacementRepository;
+
+    private static void validateRange(LocalDate from, LocalDate until) {
+        if (from == null || until == null || until.isBefore(from)) {
+            throw badRequest("A valid absence date range is required.");
+        }
+        if (from.isBefore(LocalDate.now())) {
+            throw badRequest("Absence requests cannot start in the past.");
+        }
+        if (ChronoUnit.DAYS.between(from, until) >= MAX_RANGE_DAYS) {
+            throw badRequest("An absence request cannot span more than 366 calendar days.");
+        }
+    }
+
+    private static boolean overlaps(LocalDate firstFrom, LocalDate firstUntil,
+                                    LocalDate secondFrom, LocalDate secondUntil) {
+        return !firstFrom.isAfter(secondUntil) && !secondFrom.isAfter(firstUntil);
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    private static boolean sameCode(String first, String second) {
+        return first != null && second != null && first.equalsIgnoreCase(second);
+    }
+
+    private static void requirePending(TeacherAbsenceRequest request) {
+        if (request.getStatus() != IEnumTeacherAbsenceStatus.Types.PENDING_APPROVAL) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only a pending absence request can be reviewed or cancelled.");
+        }
+    }
+
+    private static ResponseStatusException badRequest(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
 
     @Transactional(readOnly = true)
     public TeacherAbsencePreviewDto preview(String tenant, String user, LocalDate from, LocalDate until) {
@@ -141,7 +176,7 @@ public class TeacherAbsenceRequestService {
     }
 
     private List<TeacherAbsenceLessonDto> affectedLessons(String tenant, String teacherCode,
-                                                           LocalDate from, LocalDate until) {
+                                                          LocalDate from, LocalDate until) {
         List<TimeTableSlot> slots = slotRepository.findForTeacher(tenant, teacherCode,
                 IEnumTimetableStatus.Types.ACTIVE, IEnumTimeSlotStatus.Types.SCHEDULED);
         List<TeacherAbsenceLessonDto> result = new ArrayList<>();
@@ -225,44 +260,5 @@ public class TeacherAbsenceRequestService {
         return absenceRepository.findByTenantAndId(tenant, requestId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Absence request was not found."));
-    }
-
-    private static void validateRange(LocalDate from, LocalDate until) {
-        if (from == null || until == null || until.isBefore(from)) {
-            throw badRequest("A valid absence date range is required.");
-        }
-        if (from.isBefore(LocalDate.now())) {
-            throw badRequest("Absence requests cannot start in the past.");
-        }
-        if (ChronoUnit.DAYS.between(from, until) >= MAX_RANGE_DAYS) {
-            throw badRequest("An absence request cannot span more than 366 calendar days.");
-        }
-    }
-
-    private static boolean overlaps(LocalDate firstFrom, LocalDate firstUntil,
-                                    LocalDate secondFrom, LocalDate secondUntil) {
-        return !firstFrom.isAfter(secondUntil) && !secondFrom.isAfter(firstUntil);
-    }
-
-    private static String trimToNull(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return value.trim();
-    }
-
-    private static boolean sameCode(String first, String second) {
-        return first != null && second != null && first.equalsIgnoreCase(second);
-    }
-
-    private static void requirePending(TeacherAbsenceRequest request) {
-        if (request.getStatus() != IEnumTeacherAbsenceStatus.Types.PENDING_APPROVAL) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Only a pending absence request can be reviewed or cancelled.");
-        }
-    }
-
-    private static ResponseStatusException badRequest(String message) {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
     }
 }

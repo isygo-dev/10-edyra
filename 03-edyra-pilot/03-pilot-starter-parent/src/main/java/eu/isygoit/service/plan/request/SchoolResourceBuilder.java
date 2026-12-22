@@ -16,18 +16,24 @@ public final class SchoolResourceBuilder {
     private static final String ROOM_RESOURCE = "room:";
     private static final String CLASS_RESOURCE = "class:";
 
-    /** Load metrics a teacher daily limit may use; lessons carry no breaks, so net and gross loads are equal. */
+    /**
+     * Load metrics a teacher daily limit may use; lessons carry no breaks, so net and gross loads are equal.
+     */
     private static final java.util.Set<String> LOAD_METRICS = java.util.Set.of("TICKS", "NET_TICKS", "NET_TICKS_SPLIT");
 
     private SchoolResourceBuilder() {
     }
 
-    /** True when the value (any case, surrounding spaces ignored) names a supported load metric. */
+    /**
+     * True when the value (any case, surrounding spaces ignored) names a supported load metric.
+     */
     static boolean isSupportedLoadMetric(String value) {
         return value != null && LOAD_METRICS.contains(value.trim().toUpperCase(java.util.Locale.ROOT));
     }
 
-    /** The configured metric when supported, TICKS (the historic behaviour) otherwise. */
+    /**
+     * The configured metric when supported, TICKS (the historic behaviour) otherwise.
+     */
     static String normalizeLoadMetric(String configured) {
         String value = configured == null ? "" : configured.trim().toUpperCase(java.util.Locale.ROOT);
         return LOAD_METRICS.contains(value) ? value : "TICKS";

@@ -23,15 +23,11 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class TeacherAbsenceRequestServiceTest {
 
@@ -42,6 +38,20 @@ class TeacherAbsenceRequestServiceTest {
     private TeacherAbsenceRequestRepository absenceRepository;
     private TimetableReplacementRequestRepository replacementRepository;
     private TeacherAbsenceRequestService service;
+
+    private static TeacherAbsenceRequest pendingRequest(LocalDate date) {
+        return TeacherAbsenceRequest.builder()
+                .id(1L)
+                .tenant(TENANT)
+                .teacherCode("TCH-1")
+                .dateFrom(date)
+                .dateUntil(date)
+                .category(IEnumTeacherAbsenceCategory.Types.TRAINING)
+                .status(IEnumTeacherAbsenceStatus.Types.PENDING_APPROVAL)
+                .requestedBy(USER)
+                .requestedAt(LocalDateTime.now())
+                .build();
+    }
 
     @BeforeEach
     void setUp() {
@@ -150,19 +160,5 @@ class TeacherAbsenceRequestServiceTest {
         assertEquals("Use the assigned exercise.", replacement.getValue().getCoverWork());
         assertEquals("Cover requested for approved teacher unavailability.", replacement.getValue().getReason());
         assertEquals("TCH-1", slot.getTeacher());
-    }
-
-    private static TeacherAbsenceRequest pendingRequest(LocalDate date) {
-        return TeacherAbsenceRequest.builder()
-                .id(1L)
-                .tenant(TENANT)
-                .teacherCode("TCH-1")
-                .dateFrom(date)
-                .dateUntil(date)
-                .category(IEnumTeacherAbsenceCategory.Types.TRAINING)
-                .status(IEnumTeacherAbsenceStatus.Types.PENDING_APPROVAL)
-                .requestedBy(USER)
-                .requestedAt(LocalDateTime.now())
-                .build();
     }
 }

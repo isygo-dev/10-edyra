@@ -79,6 +79,26 @@ public abstract class StudioRecordListView<T> extends AbstractPaginatedView<T> {
     }
 
     /**
+     * Shows a short success message.
+     */
+    protected static void notifySuccess(String message) {
+        Notification.show(message, 3000, Notification.Position.BOTTOM_END)
+                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
+    }
+
+    /**
+     * Shows a failure message for a call made from a card action.
+     */
+    protected static void notifyFailure(Throwable failure) {
+        Notification.show(StudioCalls.userMessage(failure), 5000, Notification.Position.BOTTOM_END)
+                .addThemeVariants(NotificationVariant.LUMO_ERROR);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    /**
      * Fetches one page of the records matching the filters (blank search and null status mean no filter). Blocking.
      * Throw to signal a failure.
      */
@@ -118,21 +138,7 @@ public abstract class StudioRecordListView<T> extends AbstractPaginatedView<T> {
         createButton.setVisible(false);
     }
 
-    /**
-     * Shows a short success message.
-     */
-    protected static void notifySuccess(String message) {
-        Notification.show(message, 3000, Notification.Position.BOTTOM_END)
-                .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
-    }
-
-    /**
-     * Shows a failure message for a call made from a card action.
-     */
-    protected static void notifyFailure(Throwable failure) {
-        Notification.show(StudioCalls.userMessage(failure), 5000, Notification.Position.BOTTOM_END)
-                .addThemeVariants(NotificationVariant.LUMO_ERROR);
-    }
+    // ── AbstractPaginatedView contract ────────────────────────────────────────
 
     /**
      * Fetches the current page again with the current filters.
@@ -140,8 +146,6 @@ public abstract class StudioRecordListView<T> extends AbstractPaginatedView<T> {
     protected final void reload() {
         refresh();
     }
-
-    // ── AbstractPaginatedView contract ────────────────────────────────────────
 
     @Override
     protected PaginatedResponseDto<T> fetchPage(int page, int size) {
@@ -239,12 +243,12 @@ public abstract class StudioRecordListView<T> extends AbstractPaginatedView<T> {
         return emptyMessageKey;
     }
 
+    // ── teacher context ───────────────────────────────────────────────────────
+
     @Override
     protected VaadinIcon getEmptyIcon() {
         return emptyIcon;
     }
-
-    // ── teacher context ───────────────────────────────────────────────────────
 
     @Override
     protected void onAttach(AttachEvent event) {
@@ -271,9 +275,5 @@ public abstract class StudioRecordListView<T> extends AbstractPaginatedView<T> {
             contextRegistration = null;
         }
         super.onDetach(event);
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 }

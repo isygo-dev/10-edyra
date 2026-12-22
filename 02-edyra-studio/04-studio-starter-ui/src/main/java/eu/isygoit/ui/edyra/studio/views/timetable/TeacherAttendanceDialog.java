@@ -1,9 +1,6 @@
 package eu.isygoit.ui.edyra.studio.views.timetable;
 
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.ui.common.dialog.BaseActionDialog;
-import eu.isygoit.ui.common.dialog.NoActionDialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -11,31 +8,26 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.timepicker.TimePicker;
-import eu.isygoit.api.TeacherAttendanceServiceApi;
 import eu.isygoit.api.StudentFacadeServiceApi;
-import eu.isygoit.dto.data.TeacherAttendanceChangeDto;
-import eu.isygoit.dto.data.TeacherAttendanceCorrectionRequestDto;
-import eu.isygoit.dto.data.TeacherAttendanceEntryDto;
-import eu.isygoit.dto.data.TeacherAttendanceRosterDto;
-import eu.isygoit.dto.data.TeacherAttendanceSaveRequestDto;
-import eu.isygoit.dto.data.TeacherAttendanceStudentDto;
-import eu.isygoit.dto.data.TeacherLessonDto;
+import eu.isygoit.api.TeacherAttendanceServiceApi;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
+import eu.isygoit.ui.common.dialog.BaseActionDialog;
+import eu.isygoit.ui.common.dialog.NoActionDialog;
 import eu.isygoit.ui.edyra.studio.views.common.StudioGridColumns;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,8 +58,8 @@ public final class TeacherAttendanceDialog extends BaseActionDialog {
     private String failureMessage = "";
 
     public TeacherAttendanceDialog(TeacherAttendanceServiceApi attendanceService,
-                            StudentFacadeServiceApi studentService,
-                            TeacherLessonDto lesson, LocalDate date) {
+                                   StudentFacadeServiceApi studentService,
+                                   TeacherLessonDto lesson, LocalDate date) {
         super(I18n.t("edyra.studio.attendance.title"));
         this.attendanceService = attendanceService;
         this.studentService = studentService;
@@ -133,6 +125,38 @@ public final class TeacherAttendanceDialog extends BaseActionDialog {
         addContent(lessonTitle, lessonDate, correctionWindowInfo, actions, grid);
         load();
         open();
+    }
+
+    private static String studentKey(TeacherAttendanceStudentDto student) {
+        return Objects.toString(student.getStudentCode(), "");
+    }
+
+    private static IEnumAttendanceStatus.Types nextStatus(IEnumAttendanceStatus.Types status) {
+        if (status == IEnumAttendanceStatus.Types.PRESENT) {
+            return IEnumAttendanceStatus.Types.ABSENT;
+        }
+        if (status == IEnumAttendanceStatus.Types.ABSENT) {
+            return IEnumAttendanceStatus.Types.LATE;
+        }
+        return IEnumAttendanceStatus.Types.PRESENT;
+    }
+
+    private static String statusKey(IEnumAttendanceStatus.Types status) {
+        return status == null ? "unmarked" : status.name().toLowerCase();
+    }
+
+    private static String statusLabel(IEnumAttendanceStatus.Types status) {
+        return I18n.t("edyra.studio.attendance.status." + statusKey(status));
+    }
+
+    private static String ariaChecked(IEnumAttendanceStatus.Types status) {
+        if (status == IEnumAttendanceStatus.Types.PRESENT) {
+            return "true";
+        }
+        if (status == IEnumAttendanceStatus.Types.LATE) {
+            return "mixed";
+        }
+        return "false";
     }
 
     private HorizontalLayout statusControls(TeacherAttendanceStudentDto student) {
@@ -260,10 +284,6 @@ public final class TeacherAttendanceDialog extends BaseActionDialog {
         return changed && (previouslyRecorded || outsideWindow);
     }
 
-    private static String studentKey(TeacherAttendanceStudentDto student) {
-        return Objects.toString(student.getStudentCode(), "");
-    }
-
     private void setStatus(TeacherAttendanceStudentDto student, IEnumAttendanceStatus.Types status) {
         student.setStatus(status);
         student.setArrivalTime(status == IEnumAttendanceStatus.Types.LATE
@@ -271,34 +291,6 @@ public final class TeacherAttendanceDialog extends BaseActionDialog {
                 : null);
         grid.getDataProvider().refreshAll();
         updateSummary();
-    }
-
-    private static IEnumAttendanceStatus.Types nextStatus(IEnumAttendanceStatus.Types status) {
-        if (status == IEnumAttendanceStatus.Types.PRESENT) {
-            return IEnumAttendanceStatus.Types.ABSENT;
-        }
-        if (status == IEnumAttendanceStatus.Types.ABSENT) {
-            return IEnumAttendanceStatus.Types.LATE;
-        }
-        return IEnumAttendanceStatus.Types.PRESENT;
-    }
-
-    private static String statusKey(IEnumAttendanceStatus.Types status) {
-        return status == null ? "unmarked" : status.name().toLowerCase();
-    }
-
-    private static String statusLabel(IEnumAttendanceStatus.Types status) {
-        return I18n.t("edyra.studio.attendance.status." + statusKey(status));
-    }
-
-    private static String ariaChecked(IEnumAttendanceStatus.Types status) {
-        if (status == IEnumAttendanceStatus.Types.PRESENT) {
-            return "true";
-        }
-        if (status == IEnumAttendanceStatus.Types.LATE) {
-            return "mixed";
-        }
-        return "false";
     }
 
     private LocalTime defaultArrivalTime() {
@@ -365,7 +357,7 @@ public final class TeacherAttendanceDialog extends BaseActionDialog {
                 String recordedBy = response.getBody().isSavedByCurrentUser()
                         ? I18n.t("edyra.studio.attendance.you")
                         : Objects.toString(response.getBody().getRecordedBy(),
-                                I18n.t("edyra.studio.attendance.unknown-user"));
+                        I18n.t("edyra.studio.attendance.unknown-user"));
                 summary.setText(I18n.t("edyra.studio.attendance.saved-before",
                         savedAt, recordedBy, response.getBody().getMarkedCount(), students.size()));
             }

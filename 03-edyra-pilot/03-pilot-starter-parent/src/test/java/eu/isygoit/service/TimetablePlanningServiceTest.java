@@ -1,8 +1,8 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.TimetableValidationDto;
-import eu.isygoit.dto.data.TimetableReplacementRequestCreateDto;
 import eu.isygoit.dto.data.TimetableReplacementDecisionDto;
+import eu.isygoit.dto.data.TimetableReplacementRequestCreateDto;
+import eu.isygoit.dto.data.TimetableValidationDto;
 import eu.isygoit.enums.*;
 import eu.isygoit.model.*;
 import eu.isygoit.repository.*;

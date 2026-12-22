@@ -176,7 +176,8 @@ public class TeachingPlanningSection extends VerticalLayout {
     private TimetableAccordionSection planningAccordion;
     private Button activeGenerationButton;
     private Consumer<String> errorReporter = AppNotifications::error;
-    private Consumer<TimeTablePlanRunDto> runSelectionHandler = ignored -> { };
+    private Consumer<TimeTablePlanRunDto> runSelectionHandler = ignored -> {
+    };
 
     public TeachingPlanningSection(TeachingGroupServiceApi groupService,
                                    TeachingRequirementServiceApi requirementService,
@@ -481,6 +482,15 @@ public class TeachingPlanningSection extends VerticalLayout {
         return run.getAppliedAt() != null || PlanRunStatus.isTerminal(run.getStatus());
     }
 
+    private static boolean isForceRequired(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof feign.FeignException feign && feign.status() == 409) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Picks a run of the history back up: its status is fetched from Plan again (and polled while it is running).
      */
@@ -781,15 +791,6 @@ public class TeachingPlanningSection extends VerticalLayout {
                 true,
                 com.vaadin.flow.component.button.ButtonVariant.LUMO_ERROR);
         dialog.open();
-    }
-
-    private static boolean isForceRequired(Throwable failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof feign.FeignException feign && feign.status() == 409) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private void refreshPlan() {

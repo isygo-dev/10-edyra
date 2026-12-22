@@ -36,6 +36,10 @@ public class TeacherContextService {
     private final StaffRepository staffRepository;
     private final TeacherRepository teacherRepository;
 
+    private static TeacherContextDto status(IEnumTeacherLinkStatus.Types status) {
+        return TeacherContextDto.builder().status(status).build();
+    }
+
     @Transactional(readOnly = true)
     public TeacherContextDto resolve(String tenant, String user) {
         List<Staff> staff = staffRepository.findAllByTenantAndAccountCode(tenant, user);
@@ -76,18 +80,14 @@ public class TeacherContextService {
                 .secondarySubjectNames(teacher.getSecondarySubjects() == null
                         ? List.of()
                         : teacher.getSecondarySubjects().stream()
-                                .map(Subject::getName)
-                                .filter(name -> name != null && !name.isBlank())
-                                .sorted(String.CASE_INSENSITIVE_ORDER)
-                                .toList())
+                        .map(Subject::getName)
+                        .filter(name -> name != null && !name.isBlank())
+                        .sorted(String.CASE_INSENSITIVE_ORDER)
+                        .toList())
                 .teachingLevels(teacher.getTeachingLevels().stream()
                         .map(SchoolLevel::getCode)
                         .sorted(Comparator.naturalOrder())
                         .toList())
                 .build();
-    }
-
-    private static TeacherContextDto status(IEnumTeacherLinkStatus.Types status) {
-        return TeacherContextDto.builder().status(status).build();
     }
 }

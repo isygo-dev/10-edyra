@@ -15,10 +15,6 @@ import eu.isygoit.enums.IEnumTeacherLinkStatus;
  */
 public record TeacherContextResult(Status status, TeacherContextDto context, String reference) {
 
-    public enum Status {
-        LINKED, INACTIVE, NOT_LINKED, NOT_A_TEACHER, AMBIGUOUS, UNAVAILABLE
-    }
-
     public static TeacherContextResult of(TeacherContextDto dto) {
         if (dto == null || dto.getStatus() == null) {
             return unavailable("empty-answer");
@@ -30,13 +26,6 @@ public record TeacherContextResult(Status status, TeacherContextDto context, Str
         return new TeacherContextResult(Status.UNAVAILABLE, null, reference);
     }
 
-    /**
-     * True when teacher workflows can be used (the only case where scope data may be loaded).
-     */
-    public boolean isLinked() {
-        return status == Status.LINKED;
-    }
-
     private static Status map(IEnumTeacherLinkStatus.Types pilotStatus) {
         return switch (pilotStatus) {
             case LINKED -> Status.LINKED;
@@ -45,5 +34,16 @@ public record TeacherContextResult(Status status, TeacherContextDto context, Str
             case NOT_A_TEACHER -> Status.NOT_A_TEACHER;
             case AMBIGUOUS -> Status.AMBIGUOUS;
         };
+    }
+
+    /**
+     * True when teacher workflows can be used (the only case where scope data may be loaded).
+     */
+    public boolean isLinked() {
+        return status == Status.LINKED;
+    }
+
+    public enum Status {
+        LINKED, INACTIVE, NOT_LINKED, NOT_A_TEACHER, AMBIGUOUS, UNAVAILABLE
     }
 }

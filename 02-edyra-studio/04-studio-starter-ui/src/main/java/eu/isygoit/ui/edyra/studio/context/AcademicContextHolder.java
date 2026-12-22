@@ -48,6 +48,49 @@ public class AcademicContextHolder {
     }
 
     /**
+     * The period of {@code year} to propose on {@code today}: containing it, else upcoming, else last past, else
+     * {@code null} (whole year).
+     */
+    public static AcademicPeriodContextDto defaultPeriodOf(AcademicYearContextDto year, LocalDate today) {
+        List<AcademicPeriodContextDto> periods = year.getPeriods() == null ? List.of() : year.getPeriods();
+        return periods.stream()
+                .filter(p -> !today.isBefore(p.getStartDate()) && !today.isAfter(p.getEndDate()))
+                .max(Comparator.comparing(AcademicPeriodContextDto::getStartDate))
+                .or(() -> periods.stream()
+                        .filter(p -> p.getStartDate().isAfter(today))
+                        .min(Comparator.comparing(AcademicPeriodContextDto::getStartDate)))
+                .or(() -> periods.stream()
+                        .filter(p -> p.getEndDate().isBefore(today))
+                        .max(Comparator.comparing(AcademicPeriodContextDto::getEndDate)))
+                .orElse(null);
+    }
+
+    private static AcademicYearContextDto findYear(AcademicContextDto dto, String yearCode) {
+        if (yearCode == null) {
+            return null;
+        }
+        return dto.getYears().stream()
+                .filter(y -> yearCode.equalsIgnoreCase(y.getCode()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static AcademicSelection resolve(AcademicContextDto dto, String yearCode, String periodCode) {
+        AcademicYearContextDto year = findYear(dto, yearCode);
+        if (year == null) {
+            return null;
+        }
+        if (periodCode == null) {
+            return new AcademicSelection(year, null);
+        }
+        return (year.getPeriods() == null ? List.<AcademicPeriodContextDto>of() : year.getPeriods()).stream()
+                .filter(p -> periodCode.equalsIgnoreCase(p.getCode()))
+                .findFirst()
+                .map(p -> new AcademicSelection(year, p))
+                .orElse(null);
+    }
+
+    /**
      * The cached answer, or a fresh one when none is cached. The remote call runs off the UI thread with the caller's
      * request context propagated. On the first successful load the selection becomes PILOT's default.
      */
@@ -98,6 +141,8 @@ public class AcademicContextHolder {
         change(next);
     }
 
+    // ------------------------------------------------------------------ internals
+
     /**
      * Chooses a year and lets the context pick its period: the one that contains today, else the next to start,
      * else the last one, else the whole year.
@@ -111,32 +156,12 @@ public class AcademicContextHolder {
     }
 
     /**
-     * The period of {@code year} to propose on {@code today}: containing it, else upcoming, else last past, else
-     * {@code null} (whole year).
-     */
-    public static AcademicPeriodContextDto defaultPeriodOf(AcademicYearContextDto year, LocalDate today) {
-        List<AcademicPeriodContextDto> periods = year.getPeriods() == null ? List.of() : year.getPeriods();
-        return periods.stream()
-                .filter(p -> !today.isBefore(p.getStartDate()) && !today.isAfter(p.getEndDate()))
-                .max(Comparator.comparing(AcademicPeriodContextDto::getStartDate))
-                .or(() -> periods.stream()
-                        .filter(p -> p.getStartDate().isAfter(today))
-                        .min(Comparator.comparing(AcademicPeriodContextDto::getStartDate)))
-                .or(() -> periods.stream()
-                        .filter(p -> p.getEndDate().isBefore(today))
-                        .max(Comparator.comparing(AcademicPeriodContextDto::getEndDate)))
-                .orElse(null);
-    }
-
-    /**
      * Registers a listener called whenever the selection changes (including the first one set by a load).
      */
     public Registration addSelectionListener(Consumer<AcademicSelection> listener) {
         listeners.add(listener);
         return () -> listeners.remove(listener);
     }
-
-    // ------------------------------------------------------------------ internals
 
     private CompletableFuture<AcademicContextResult> fetch() {
         return ContextAwareAsync.supplyAsync(academicContextService::getAcademicContext)
@@ -191,31 +216,6 @@ public class AcademicContextHolder {
             throw new IllegalStateException("The academic context is not loaded");
         }
         return result.context();
-    }
-
-    private static AcademicYearContextDto findYear(AcademicContextDto dto, String yearCode) {
-        if (yearCode == null) {
-            return null;
-        }
-        return dto.getYears().stream()
-                .filter(y -> yearCode.equalsIgnoreCase(y.getCode()))
-                .findFirst()
-                .orElse(null);
-    }
-
-    private static AcademicSelection resolve(AcademicContextDto dto, String yearCode, String periodCode) {
-        AcademicYearContextDto year = findYear(dto, yearCode);
-        if (year == null) {
-            return null;
-        }
-        if (periodCode == null) {
-            return new AcademicSelection(year, null);
-        }
-        return (year.getPeriods() == null ? List.<AcademicPeriodContextDto>of() : year.getPeriods()).stream()
-                .filter(p -> periodCode.equalsIgnoreCase(p.getCode()))
-                .findFirst()
-                .map(p -> new AcademicSelection(year, p))
-                .orElse(null);
     }
 
     private AcademicContextResult toResult(ResponseEntity<AcademicContextDto> response) {

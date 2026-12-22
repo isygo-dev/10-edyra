@@ -41,6 +41,10 @@ public class TeacherSubjectsView extends StudioRecordListView<SubjectRef> implem
         hideCreateButton(); // the subjects come from PILOT: nothing to create here
     }
 
+    static String classes(SubjectRef subject) {
+        return subject.classes().stream().map(Object::toString).collect(Collectors.joining(", "));
+    }
+
     @Override
     protected StudioPageDto<SubjectRef> fetch(String search, String status, int page, int size) {
         String needle = search == null ? null : search.toLowerCase(Locale.ROOT);
@@ -83,10 +87,6 @@ public class TeacherSubjectsView extends StudioRecordListView<SubjectRef> implem
     @Override
     protected void create() {
         // no creation: the subjects come from PILOT
-    }
-
-    static String classes(SubjectRef subject) {
-        return subject.classes().stream().map(Object::toString).collect(Collectors.joining(", "));
     }
 
     @Override

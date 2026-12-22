@@ -17,11 +17,11 @@ final class PlanGenerationSummary {
     }
 
     /**
-     * @param level            chosen level
-     * @param customSeconds    search time typed by the school (null: the level's default)
-     * @param unlimited        no time limit chosen
-     * @param planMaxSeconds   longest search Plan accepts (null when not known)
-     * @param reproducible     reproducible search chosen
+     * @param level          chosen level
+     * @param customSeconds  search time typed by the school (null: the level's default)
+     * @param unlimited      no time limit chosen
+     * @param planMaxSeconds longest search Plan accepts (null when not known)
+     * @param reproducible   reproducible search chosen
      */
     static List<String> lines(PlanGenerationLevel level, Integer customSeconds, boolean unlimited,
                               Integer planMaxSeconds, boolean reproducible) {

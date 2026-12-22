@@ -91,6 +91,19 @@ class LessonPlanDialog extends StudioActionDialog {
         addContent(form);
     }
 
+    private static void area(TextArea area, int max, int rows) {
+        area.setMaxLength(max);
+        area.setWidthFull();
+        area.setMinHeight(rows * 1.6 + "rem");
+        area.setValueChangeMode(com.vaadin.flow.data.value.ValueChangeMode.EAGER);
+        area.setHelperText("0 / " + max);
+        area.addValueChangeListener(event -> area.setHelperText(event.getValue().length() + " / " + max));
+    }
+
+    private static String nz(String value) {
+        return value == null ? "" : value;
+    }
+
     private List<SubjectRef> subjects(TeacherTeachingCatalog catalog) {
         List<SubjectRef> items = new ArrayList<>();
         try {
@@ -103,19 +116,6 @@ class LessonPlanDialog extends StudioActionDialog {
             items.add(new SubjectRef(existing.getSubjectCode(), existing.getSubjectName(), List.of()));
         }
         return items;
-    }
-
-    private static void area(TextArea area, int max, int rows) {
-        area.setMaxLength(max);
-        area.setWidthFull();
-        area.setMinHeight(rows * 1.6 + "rem");
-        area.setValueChangeMode(com.vaadin.flow.data.value.ValueChangeMode.EAGER);
-        area.setHelperText("0 / " + max);
-        area.addValueChangeListener(event -> area.setHelperText(event.getValue().length() + " / " + max));
-    }
-
-    private static String nz(String value) {
-        return value == null ? "" : value;
     }
 
     @Override

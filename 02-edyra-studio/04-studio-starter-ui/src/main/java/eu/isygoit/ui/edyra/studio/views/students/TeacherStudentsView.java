@@ -34,11 +34,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 
 import java.text.Normalizer;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -56,28 +52,17 @@ import java.util.stream.Stream;
 public class TeacherStudentsView extends AbstractPaginatedView<TeacherStudentsView.StudentRow>
         implements HasDynamicTitle {
 
-    /**
-     * One entry of the class picker; {@code code == null} means every class of the teacher.
-     */
-    private record ClassOption(String code, String name) {
-    }
-
-    /**
-     * One student of one class.
-     */
-    record StudentRow(String classCode, String className, StudentLookupDto student) {
-    }
-
     private final TeacherContextHolder contextHolder;
     private final TeacherScheduleServiceApi scheduleService;
     private final TeacherAttendanceServiceApi attendanceService;
     private final StudentFacadeFeignService studentService;
     private final ComboBox<ClassOption> classPicker = new ComboBox<>();
-    /** The students of the selected classes, kept while the user pages and searches; null = to load. */
+    /**
+     * The students of the selected classes, kept while the user pages and searches; null = to load.
+     */
     private List<StudentRow> loadedRows;
     private Registration contextRegistration;
     private boolean fetchedOnce;
-
     public TeacherStudentsView(TeacherContextHolder contextHolder,
                                TeacherScheduleServiceApi scheduleService,
                                TeacherAttendanceServiceApi attendanceService,
@@ -99,6 +84,19 @@ public class TeacherStudentsView extends AbstractPaginatedView<TeacherStudentsVi
         });
         initPaginatedView();
         createButton.setVisible(false); // students belong to PILOT: nothing to create here
+    }
+
+    private static String fullName(StudentLookupDto student) {
+        return Stream.of(student.getFirstName(), student.getLastName())
+                .filter(StringUtils::hasText).collect(Collectors.joining(" "));
+    }
+
+    private static String normalize(String text) {
+        if (text == null) {
+            return "";
+        }
+        return Normalizer.normalize(text.trim(), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     // ── data ──────────────────────────────────────────────────────────────────
@@ -314,16 +312,15 @@ public class TeacherStudentsView extends AbstractPaginatedView<TeacherStudentsVi
         super.onDetach(event);
     }
 
-    private static String fullName(StudentLookupDto student) {
-        return Stream.of(student.getFirstName(), student.getLastName())
-                .filter(StringUtils::hasText).collect(Collectors.joining(" "));
+    /**
+     * One entry of the class picker; {@code code == null} means every class of the teacher.
+     */
+    private record ClassOption(String code, String name) {
     }
 
-    private static String normalize(String text) {
-        if (text == null) {
-            return "";
-        }
-        return Normalizer.normalize(text.trim(), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+    /**
+     * One student of one class.
+     */
+    record StudentRow(String classCode, String className, StudentLookupDto student) {
     }
 }

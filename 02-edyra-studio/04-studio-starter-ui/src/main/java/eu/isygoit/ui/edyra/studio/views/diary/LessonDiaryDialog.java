@@ -31,16 +31,8 @@ import java.util.List;
  */
 class LessonDiaryDialog extends StudioActionDialog {
 
-    /**
-     * The lesson the entry is about.
-     */
-    record Target(Long slotId, LocalDate date, String subjectCode, String label) {
-    }
-
     private final TeacherLessonDiaryFeignService service;
     private final Target target;
-    /** The stored entry; replaced by the saved one so a retry after a failed publish sends the right version. */
-    private TeacherLessonDeliveryDto existing;
     private final ComboBox<TeacherLessonPlanDto> plan = new ComboBox<>(I18n.t("edyra.studio.diary.field.plan"));
     private final TextArea content = new TextArea(I18n.t("edyra.studio.diary.field.content"));
     private final ComboBox<IEnumObjectivesReached.Types> reached =
@@ -49,7 +41,10 @@ class LessonDiaryDialog extends StudioActionDialog {
     private final TextArea resources = new TextArea(I18n.t("edyra.studio.diary.field.resources"));
     private final TextArea remarks = new TextArea(I18n.t("edyra.studio.diary.field.remarks"));
     private final Checkbox publish = new Checkbox(I18n.t("edyra.studio.diary.field.publish"));
-
+    /**
+     * The stored entry; replaced by the saved one so a retry after a failed publish sends the right version.
+     */
+    private TeacherLessonDeliveryDto existing;
     LessonDiaryDialog(TeacherLessonDiaryFeignService service, TeacherLessonPlanFeignService planService,
                       Target target, TeacherLessonDeliveryDto existing, Runnable onSaved) {
         super(I18n.t("edyra.studio.diary.dialog.title", target.label(), LocaleAwareDateFormat.format(target.date())),
@@ -110,6 +105,19 @@ class LessonDiaryDialog extends StudioActionDialog {
         }
     }
 
+    private static void area(TextArea area, int max, int rows) {
+        area.setMaxLength(max);
+        area.setWidthFull();
+        area.setMinHeight(rows * 1.6 + "rem");
+        area.setValueChangeMode(com.vaadin.flow.data.value.ValueChangeMode.EAGER);
+        area.setHelperText("0 / " + max);
+        area.addValueChangeListener(event -> area.setHelperText(event.getValue().length() + " / " + max));
+    }
+
+    private static String nz(String value) {
+        return value == null ? "" : value;
+    }
+
     private void loadPlans(TeacherLessonPlanFeignService planService) {
         try {
             StudioPageDto<TeacherLessonPlanDto> page = StudioCalls.body(
@@ -126,19 +134,6 @@ class LessonDiaryDialog extends StudioActionDialog {
             plan.setEnabled(false);
             plan.setHelperText(I18n.t("edyra.studio.diary.field.plan.unavailable"));
         }
-    }
-
-    private static void area(TextArea area, int max, int rows) {
-        area.setMaxLength(max);
-        area.setWidthFull();
-        area.setMinHeight(rows * 1.6 + "rem");
-        area.setValueChangeMode(com.vaadin.flow.data.value.ValueChangeMode.EAGER);
-        area.setHelperText("0 / " + max);
-        area.addValueChangeListener(event -> area.setHelperText(event.getValue().length() + " / " + max));
-    }
-
-    private static String nz(String value) {
-        return value == null ? "" : value;
     }
 
     @Override
@@ -176,5 +171,11 @@ class LessonDiaryDialog extends StudioActionDialog {
             append(StudioCalls.userMessage(failure));
             return false;
         }
+    }
+
+    /**
+     * The lesson the entry is about.
+     */
+    record Target(Long slotId, LocalDate date, String subjectCode, String label) {
     }
 }

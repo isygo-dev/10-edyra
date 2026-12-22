@@ -41,13 +41,6 @@ public class AcademicContextService {
     private final SchoolYearRepository schoolYearRepository;
     private final AcademicPeriodRepository academicPeriodRepository;
 
-    @Transactional(readOnly = true)
-    public AcademicContextDto getAcademicContext(String tenant, LocalDate today) {
-        List<SchoolYear> years = schoolYearRepository.findAllByTenant(tenant);
-        List<AcademicPeriod> periods = academicPeriodRepository.findAllByTenant(tenant);
-        return build(years, periods, today);
-    }
-
     static AcademicContextDto build(List<SchoolYear> years, List<AcademicPeriod> periods, LocalDate today) {
         Map<String, List<AcademicPeriod>> periodsByYear = periods.stream()
                 .filter(p -> p.getType() != IEnumAcademicPeriodType.Types.YEAR)
@@ -112,7 +105,9 @@ public class AcademicContextService {
                 .build();
     }
 
-    /** Keeps the casing of the year code as listed, so the selector can match it exactly. */
+    /**
+     * Keeps the casing of the year code as listed, so the selector can match it exactly.
+     */
     private static String codeOfYear(List<AcademicYearContextDto> years, String yearCode) {
         return years.stream()
                 .map(AcademicYearContextDto::getCode)
@@ -144,6 +139,13 @@ public class AcademicContextService {
         return past == null
                 ? new Pick<>(null, IEnumAcademicDefaultReason.Types.NONE)
                 : new Pick<>(past, IEnumAcademicDefaultReason.Types.LAST_PAST);
+    }
+
+    @Transactional(readOnly = true)
+    public AcademicContextDto getAcademicContext(String tenant, LocalDate today) {
+        List<SchoolYear> years = schoolYearRepository.findAllByTenant(tenant);
+        List<AcademicPeriod> periods = academicPeriodRepository.findAllByTenant(tenant);
+        return build(years, periods, today);
     }
 
     private record Pick<T>(T item, IEnumAcademicDefaultReason.Types reason) {

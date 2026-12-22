@@ -55,6 +55,13 @@ class LessonPlanStepsEditor extends Div {
     }
 
     /**
+     * The steps as typed, in order. Titles are trimmed; call {@link #firstInvalid()} first.
+     */
+    List<TeacherLessonPlanStepDto> getSteps() {
+        return rows.stream().map(StepRow::toDto).toList();
+    }
+
+    /**
      * Replaces the steps shown.
      */
     void setSteps(List<TeacherLessonPlanStepDto> steps) {
@@ -63,13 +70,6 @@ class LessonPlanStepsEditor extends Div {
             steps.forEach(step -> rows.add(new StepRow(step)));
         }
         refresh();
-    }
-
-    /**
-     * The steps as typed, in order. Titles are trimmed; call {@link #firstInvalid()} first.
-     */
-    List<TeacherLessonPlanStepDto> getSteps() {
-        return rows.stream().map(StepRow::toDto).toList();
     }
 
     /**
@@ -215,6 +215,14 @@ class LessonPlanStepsEditor extends Div {
             layout.add(top, description);
         }
 
+        private static Button iconButton(VaadinIcon icon, String labelKey) {
+            Button button = new Button(icon.create());
+            button.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_SMALL);
+            button.setTooltipText(I18n.t(labelKey));
+            button.getElement().setAttribute("aria-label", I18n.t(labelKey));
+            return button;
+        }
+
         TeacherLessonPlanStepDto toDto() {
             return TeacherLessonPlanStepDto.builder()
                     .title(title.getValue() == null ? null : title.getValue().trim())
@@ -222,14 +230,6 @@ class LessonPlanStepsEditor extends Div {
                     .minutes(minutes.getValue())
                     .description(description.getValue())
                     .build();
-        }
-
-        private static Button iconButton(VaadinIcon icon, String labelKey) {
-            Button button = new Button(icon.create());
-            button.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_SMALL);
-            button.setTooltipText(I18n.t(labelKey));
-            button.getElement().setAttribute("aria-label", I18n.t(labelKey));
-            return button;
         }
     }
 }

@@ -21,6 +21,19 @@ public class TeacherSubjectCard extends BaseCodeAssignableCard<TeacherSubjectsVi
         initCard();
     }
 
+    private static HorizontalLayout iconRow(VaadinIcon rowIcon, String text) {
+        HorizontalLayout layout = new HorizontalLayout();
+        layout.setAlignItems(FlexComponent.Alignment.CENTER);
+        layout.setSpacing(true);
+        layout.addClassName("meta-row");
+        Icon icon = rowIcon.create();
+        Span value = new Span(text);
+        value.addClassName("card__row-value");
+        layout.add(icon, value);
+        layout.expand(value);
+        return layout;
+    }
+
     @Override
     protected String cardCssClassName() {
         return "card";
@@ -63,18 +76,5 @@ public class TeacherSubjectCard extends BaseCodeAssignableCard<TeacherSubjectsVi
     @Override
     protected String codeOf(SubjectRef subject) {
         return subject.code();
-    }
-
-    private static HorizontalLayout iconRow(VaadinIcon rowIcon, String text) {
-        HorizontalLayout layout = new HorizontalLayout();
-        layout.setAlignItems(FlexComponent.Alignment.CENTER);
-        layout.setSpacing(true);
-        layout.addClassName("meta-row");
-        Icon icon = rowIcon.create();
-        Span value = new Span(text);
-        value.addClassName("card__row-value");
-        layout.add(icon, value);
-        layout.expand(value);
-        return layout;
     }
 }

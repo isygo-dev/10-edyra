@@ -176,6 +176,20 @@ public class TimetablePlanDiagnosis {
         return null;
     }
 
+    /**
+     * Same format as the generation screen ("45 s", "10 min", "1 h 30 min"), so the message repeats the announced time.
+     */
+    static String duration(int seconds) {
+        if (seconds < 60) {
+            return seconds + " s";
+        }
+        int minutes = Math.round(seconds / 60f);
+        if (minutes < 60) {
+            return minutes + " min";
+        }
+        return minutes % 60 == 0 ? minutes / 60 + " h" : minutes / 60 + " h " + minutes % 60 + " min";
+    }
+
     private Messages current() {
         Locale locale = LocaleContextHolder.getLocale();
         return (key, args) -> {
@@ -272,6 +286,8 @@ public class TimetablePlanDiagnosis {
         return simplifiedDone(current());
     }
 
+    /* ───────────────────────── group capacity ───────────────────────── */
+
     String simplifiedDone(Messages m) {
         Report report = new Report(m, null);
         report.summary("simplified.done");
@@ -281,11 +297,13 @@ public class TimetablePlanDiagnosis {
         return report.build();
     }
 
-    /* ───────────────────────── group capacity ───────────────────────── */
-
     String retried(Messages m) {
         return new Report(m, null).text("retry.notice");
     }
+
+    /**
+     * The solver stopped (time limit) without any timetable and without proof that none exists.
+     */
 
     String failed(PlanJobDto job, Messages m) {
         if (job != null && "SOLVER_UNKNOWN".equals(job.getErrorCode())) {
@@ -307,23 +325,6 @@ public class TimetablePlanDiagnosis {
         report.addFix(fixes, "fix.failed");
         report.fixes(fixes);
         return report.build();
-    }
-
-    /**
-     * The solver stopped (time limit) without any timetable and without proof that none exists.
-     */
-    /**
-     * Same format as the generation screen ("45 s", "10 min", "1 h 30 min"), so the message repeats the announced time.
-     */
-    static String duration(int seconds) {
-        if (seconds < 60) {
-            return seconds + " s";
-        }
-        int minutes = Math.round(seconds / 60f);
-        if (minutes < 60) {
-            return minutes + " min";
-        }
-        return minutes % 60 == 0 ? minutes / 60 + " h" : minutes / 60 + " h " + minutes % 60 + " min";
     }
 
     private String noSolutionInTime(PlanJobDto job, Messages m) {

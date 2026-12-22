@@ -20,12 +20,6 @@ import java.util.List;
  */
 public final class StudioRecordCard extends BaseCard<Component, Void> {
 
-    private record Row(VaadinIcon icon, String text) {
-    }
-
-    private record Action(VaadinIcon icon, String tooltip, Runnable run, boolean danger) {
-    }
-
     private final VaadinIcon icon;
     private final String title;
     private final String subtitle;
@@ -33,7 +27,6 @@ public final class StudioRecordCard extends BaseCard<Component, Void> {
     private final List<Span> tags;
     private final List<Row> rows;
     private final List<Action> actions;
-
     private StudioRecordCard(Builder builder) {
         super(null, null);
         this.icon = builder.icon;
@@ -55,6 +48,19 @@ public final class StudioRecordCard extends BaseCard<Component, Void> {
 
     public static Builder of(VaadinIcon icon, String title) {
         return new Builder(icon, title);
+    }
+
+    private static HorizontalLayout iconRow(Row row) {
+        HorizontalLayout layout = new HorizontalLayout();
+        layout.setAlignItems(FlexComponent.Alignment.CENTER);
+        layout.setSpacing(true);
+        layout.addClassName("meta-row");
+        Icon rowIcon = row.icon().create();
+        Span text = new Span(row.text());
+        text.addClassName("card__row-value");
+        layout.add(rowIcon, text);
+        layout.expand(text);
+        return layout;
     }
 
     @Override
@@ -117,17 +123,10 @@ public final class StudioRecordCard extends BaseCard<Component, Void> {
         return layout;
     }
 
-    private static HorizontalLayout iconRow(Row row) {
-        HorizontalLayout layout = new HorizontalLayout();
-        layout.setAlignItems(FlexComponent.Alignment.CENTER);
-        layout.setSpacing(true);
-        layout.addClassName("meta-row");
-        Icon rowIcon = row.icon().create();
-        Span text = new Span(row.text());
-        text.addClassName("card__row-value");
-        layout.add(rowIcon, text);
-        layout.expand(text);
-        return layout;
+    private record Row(VaadinIcon icon, String text) {
+    }
+
+    private record Action(VaadinIcon icon, String tooltip, Runnable run, boolean danger) {
     }
 
     /**
@@ -137,11 +136,11 @@ public final class StudioRecordCard extends BaseCard<Component, Void> {
 
         private final VaadinIcon icon;
         private final String title;
-        private String subtitle;
-        private Span status;
         private final List<Span> tags = new ArrayList<>();
         private final List<Row> rows = new ArrayList<>();
         private final List<Action> actions = new ArrayList<>();
+        private String subtitle;
+        private Span status;
         private Runnable onClick;
 
         private Builder(VaadinIcon icon, String title) {

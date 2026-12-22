@@ -25,6 +25,10 @@ public class TeacherCoverLessonPlanController extends ControllerUtils implements
         this.planService = planService;
     }
 
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
     @Override
     public ResponseEntity<TeacherCoverLessonPlanDto> getMyPlan(Long slotId, LocalDate date) {
         try {
@@ -63,9 +67,5 @@ public class TeacherCoverLessonPlanController extends ControllerUtils implements
 
     private String tenant() {
         return requestContextService().getCurrentContext().getSenderTenant();
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
     }
 }

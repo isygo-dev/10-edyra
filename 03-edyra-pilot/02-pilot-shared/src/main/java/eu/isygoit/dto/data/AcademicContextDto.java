@@ -21,9 +21,13 @@ import java.util.List;
 @AllArgsConstructor
 public class AcademicContextDto {
 
-    /** The date the default was computed for (server date). */
+    /**
+     * The date the default was computed for (server date).
+     */
     private LocalDate today;
-    /** Most recent year first. */
+    /**
+     * Most recent year first.
+     */
     private List<AcademicYearContextDto> years;
     private String defaultYearCode;
     private String defaultPeriodCode;

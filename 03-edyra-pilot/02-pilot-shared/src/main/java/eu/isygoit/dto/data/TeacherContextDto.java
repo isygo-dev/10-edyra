@@ -21,16 +21,24 @@ import java.util.List;
 @AllArgsConstructor
 public class TeacherContextDto {
 
-    /** Outcome of the resolution. All other fields are only filled when {@code LINKED} or {@code INACTIVE}. */
+    /**
+     * Outcome of the resolution. All other fields are only filled when {@code LINKED} or {@code INACTIVE}.
+     */
     private IEnumTeacherLinkStatus.Types status;
 
-    /** Teacher business code. Example: {@code "TCH000012"}. */
+    /**
+     * Teacher business code. Example: {@code "TCH000012"}.
+     */
     private String teacherCode;
 
-    /** Staff business code of the same person. Example: {@code "STF000034"}. */
+    /**
+     * Staff business code of the same person. Example: {@code "STF000034"}.
+     */
     private String staffCode;
 
-    /** Staff record ID, used to retrieve the teacher's photo. */
+    /**
+     * Staff record ID, used to retrieve the teacher's photo.
+     */
     private Long staffId;
 
     private String title;
@@ -38,15 +46,23 @@ public class TeacherContextDto {
     private String lastName;
     private String email;
 
-    /** Main subject code. */
+    /**
+     * Main subject code.
+     */
     private String mainSubject;
 
-    /** Main subject display name. */
+    /**
+     * Main subject display name.
+     */
     private String mainSubjectName;
 
-    /** Secondary subject display names. */
+    /**
+     * Secondary subject display names.
+     */
     private List<String> secondarySubjectNames;
 
-    /** School level codes the teacher is able to teach. */
+    /**
+     * School level codes the teacher is able to teach.
+     */
     private List<String> teachingLevels;
 }

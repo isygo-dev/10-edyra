@@ -17,7 +17,9 @@ import java.time.LocalTime;
 @AllArgsConstructor
 public class TeacherLessonDto {
 
-    /** Timetable slot id: the stable reference for attendance, diary and plan. */
+    /**
+     * Timetable slot id: the stable reference for attendance, diary and plan.
+     */
     private Long slotId;
     private String timetableCode;
     private String classCode;
@@ -28,7 +30,9 @@ public class TeacherLessonDto {
     private String roomName;
     private LocalTime startTime;
     private LocalTime endTime;
-    /** {@code DEFAULT}, {@code A} or {@code B}. */
+    /**
+     * {@code DEFAULT}, {@code A} or {@code B}.
+     */
     private String weekPattern;
     /**
      * False when the slot belongs to week A or B but the timetable has no start date to tell which week it is: the

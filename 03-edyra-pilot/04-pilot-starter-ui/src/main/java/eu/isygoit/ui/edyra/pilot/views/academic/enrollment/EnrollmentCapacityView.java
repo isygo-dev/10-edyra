@@ -105,7 +105,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
         cardsContainer.addClassName("cards-grid");
         section.add(heading, cardsContainer, display.grid());
         return section;
-    }    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
+    }
 
     private HorizontalLayout buildToolbar() {
         schoolYearCombo.setLabel(I18n.t("enrollment.capacity.school.year"));
@@ -139,7 +139,7 @@ public class EnrollmentCapacityView extends ManagementVerticalView implements Ha
         toolbar.addClassName("enrollment-capacity-toolbar");
         toolbar.addClassName("administration-toolbar");
         return toolbar;
-    }
+    }    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadReport);
 
     private boolean configureLevelGrid(Grid<EnrollmentCapacityReportDto.LevelCapacity> grid) {
         grid.addColumn(EnrollmentCapacityReportDto.LevelCapacity::getName)

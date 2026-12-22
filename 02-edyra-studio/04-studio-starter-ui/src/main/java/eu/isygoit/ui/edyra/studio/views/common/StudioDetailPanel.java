@@ -18,12 +18,6 @@ import java.util.List;
  */
 public class StudioDetailPanel extends DetailsViewDialog {
 
-    /**
-     * A quick action shown as a button; the dialog closes before it runs.
-     */
-    public record Action(VaadinIcon icon, String label, Runnable run) {
-    }
-
     private StudioDetailPanel(String title, String headline, String subline, List<Span> badges,
                               Div fields, List<Action> actions) {
         super(title);
@@ -68,16 +62,19 @@ public class StudioDetailPanel extends DetailsViewDialog {
         return new Builder(title);
     }
 
+    /**
+     * A quick action shown as a button; the dialog closes before it runs.
+     */
+    public record Action(VaadinIcon icon, String label, Runnable run) {
+    }
+
     public static final class Builder {
         private final String title;
-        private String headline = "";
-        private String subline;
         private final List<Span> badges = new java.util.ArrayList<>();
         private final List<Field> fields = new java.util.ArrayList<>();
         private final List<Action> actions = new java.util.ArrayList<>();
-
-        private record Field(VaadinIcon icon, String label, String value) {
-        }
+        private String headline = "";
+        private String subline;
 
         private Builder(String title) {
             this.title = title;
@@ -117,6 +114,9 @@ public class StudioDetailPanel extends DetailsViewDialog {
             // fields go through the dialog's own helper so they look exactly like every other details dialog
             fields.forEach(f -> holder[0].addFieldToGrid(grid, f.icon(), f.label(), f.value(), false));
             return holder[0];
+        }
+
+        private record Field(VaadinIcon icon, String label, String value) {
         }
     }
 }

@@ -38,6 +38,40 @@ public class TeacherAssignmentService {
     private final LessonDeliveryRepository deliveryRepository;
     private final TeacherScope scope;
 
+    private static IEnumAssignmentStatus.Types parseStatus(String status) {
+        String cleaned = StudioTexts.clean(status);
+        if (cleaned == null) {
+            return null;
+        }
+        try {
+            return IEnumAssignmentStatus.Types.valueOf(cleaned.toUpperCase());
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("Unknown status: " + cleaned);
+        }
+    }
+
+    static TeacherAssignmentDto toDto(TeacherAssignment assignment) {
+        return TeacherAssignmentDto.builder()
+                .id(assignment.getId())
+                .title(assignment.getTitle())
+                .instructions(assignment.getInstructions())
+                .type(assignment.getType())
+                .classCode(assignment.getClassCode())
+                .className(assignment.getClassName())
+                .subjectCode(assignment.getSubjectCode())
+                .subjectName(assignment.getSubjectName())
+                .assignedDate(assignment.getAssignedDate())
+                .dueDate(assignment.getDueDate())
+                .estimatedMinutes(assignment.getEstimatedMinutes())
+                .status(assignment.getStatus())
+                .deliveryId(assignment.getDeliveryId())
+                .publishedAt(assignment.getPublishedAt())
+                .previousDueDate(assignment.getPreviousDueDate())
+                .cancellationReason(assignment.getCancellationReason())
+                .version(assignment.getVersion())
+                .build();
+    }
+
     @Transactional(readOnly = true)
     public StudioPageDto<TeacherAssignmentDto> find(String tenant, String search, String status, String classCode,
                                                     int page, int size) {
@@ -197,39 +231,5 @@ public class TeacherAssignmentService {
                     .orElseThrow(() -> new IllegalArgumentException("Unknown diary entry."));
         }
         assignment.setDeliveryId(request.getDeliveryId());
-    }
-
-    private static IEnumAssignmentStatus.Types parseStatus(String status) {
-        String cleaned = StudioTexts.clean(status);
-        if (cleaned == null) {
-            return null;
-        }
-        try {
-            return IEnumAssignmentStatus.Types.valueOf(cleaned.toUpperCase());
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("Unknown status: " + cleaned);
-        }
-    }
-
-    static TeacherAssignmentDto toDto(TeacherAssignment assignment) {
-        return TeacherAssignmentDto.builder()
-                .id(assignment.getId())
-                .title(assignment.getTitle())
-                .instructions(assignment.getInstructions())
-                .type(assignment.getType())
-                .classCode(assignment.getClassCode())
-                .className(assignment.getClassName())
-                .subjectCode(assignment.getSubjectCode())
-                .subjectName(assignment.getSubjectName())
-                .assignedDate(assignment.getAssignedDate())
-                .dueDate(assignment.getDueDate())
-                .estimatedMinutes(assignment.getEstimatedMinutes())
-                .status(assignment.getStatus())
-                .deliveryId(assignment.getDeliveryId())
-                .publishedAt(assignment.getPublishedAt())
-                .previousDueDate(assignment.getPreviousDueDate())
-                .cancellationReason(assignment.getCancellationReason())
-                .version(assignment.getVersion())
-                .build();
     }
 }

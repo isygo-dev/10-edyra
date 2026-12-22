@@ -61,13 +61,13 @@ public class TimetablePlanGenerationService {
     private final ObjectMapper objectMapper;
     private final LocaleService localeService;
     private final PlanPrecheck planPrecheck;
-    private volatile long planMaxCheckedAt;
-    private volatile int planMaxSeconds = PlanGenerationPolicy.MAX_TIME_LIMIT_SECONDS;
     private final Map<RunKey, Long> lastUiStatusFetch = new ConcurrentHashMap<>();
     /**
      * Consecutive failed attempts to apply a Plan result, per run (bounds the refresh retry loop).
      */
     private final Map<RunKey, Integer> applyFailures = new ConcurrentHashMap<>();
+    private volatile long planMaxCheckedAt;
+    private volatile int planMaxSeconds = PlanGenerationPolicy.MAX_TIME_LIMIT_SECONDS;
     /**
      * Short transaction around the apply step of {@link #refresh}; null (tests) runs it without one.
      */
@@ -166,6 +166,28 @@ public class TimetablePlanGenerationService {
         return list == null ? 0 : list.size();
     }
 
+    /**
+     * Keeps on the run what was really submitted (the values of the Plan request, not the ones typed), so the
+     * messages shown afterwards repeat the announced parameters.
+     */
+    private static void recordParameters(TimeTablePlanRun run, PlanningRequest request, String profile,
+                                         boolean unlimited) {
+        var options = request == null ? null : request.solverOptions();
+        run.setMaxTimeSeconds(options == null ? null : options.maxTimeSeconds());
+        run.setReproducible(options == null ? null : options.deterministic());
+        run.setUnlimitedTime(unlimited);
+        run.setGenerationLevel(eu.isygoit.enums.PlanGenerationLevel.ofProfileName(profile).level());
+    }
+
+    private static TimetablePlanException forceRequired(Long runId) {
+        return new TimetablePlanException(HttpStatus.CONFLICT, "run.cancel.forceRequired",
+                "Plan is already computing run " + runId + ": it can only be stopped with a forced cancellation.");
+    }
+
+    private static boolean isConflict(RuntimeException failure) {
+        return failure instanceof feign.FeignException feign && feign.status() == 409;
+    }
+
     @Autowired(required = false)
     void setTransactionManager(org.springframework.transaction.PlatformTransactionManager transactionManager) {
         this.transactionTemplate = transactionManager == null
@@ -233,19 +255,6 @@ public class TimetablePlanGenerationService {
         planMaxSeconds = seconds;
         planMaxCheckedAt = now;
         return seconds;
-    }
-
-    /**
-     * Keeps on the run what was really submitted (the values of the Plan request, not the ones typed), so the
-     * messages shown afterwards repeat the announced parameters.
-     */
-    private static void recordParameters(TimeTablePlanRun run, PlanningRequest request, String profile,
-                                         boolean unlimited) {
-        var options = request == null ? null : request.solverOptions();
-        run.setMaxTimeSeconds(options == null ? null : options.maxTimeSeconds());
-        run.setReproducible(options == null ? null : options.deterministic());
-        run.setUnlimitedTime(unlimited);
-        run.setGenerationLevel(eu.isygoit.enums.PlanGenerationLevel.ofProfileName(profile).level());
     }
 
     /**
@@ -395,15 +404,6 @@ public class TimetablePlanGenerationService {
         lastUiStatusFetch.remove(key);
         applyFailures.remove(key);
         return toDto(runRepository.save(run));
-    }
-
-    private static TimetablePlanException forceRequired(Long runId) {
-        return new TimetablePlanException(HttpStatus.CONFLICT, "run.cancel.forceRequired",
-                "Plan is already computing run " + runId + ": it can only be stopped with a forced cancellation.");
-    }
-
-    private static boolean isConflict(RuntimeException failure) {
-        return failure instanceof feign.FeignException feign && feign.status() == 409;
     }
 
     /**

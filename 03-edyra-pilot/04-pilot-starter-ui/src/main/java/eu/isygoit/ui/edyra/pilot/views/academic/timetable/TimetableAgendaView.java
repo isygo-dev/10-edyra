@@ -12,7 +12,9 @@ import eu.isygoit.i18n.I18n;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.*;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -58,6 +60,22 @@ final class TimetableAgendaView extends Div {
         add(dayTabs, dayContent);
     }
 
+    private static void addMeta(Div body, VaadinIcon icon, String text) {
+        if (text == null || text.isBlank()) return;
+        Icon i = icon.create();
+        Span meta = new Span(i, new Span(text));
+        meta.addClassName("timetable-agenda__meta");
+        body.add(meta);
+    }
+
+    private static String fmt(LocalTime t) {
+        return t != null ? t.toString() : "";
+    }
+
+    private static String firstNonBlank(String preferred, String fallback) {
+        return preferred != null && !preferred.isBlank() ? preferred : Objects.toString(fallback, "");
+    }
+
     void setItems(List<TimetableSlotDto> items, boolean editable) {
         this.slots = items != null ? items : List.of();
         this.editable = editable;
@@ -67,7 +85,9 @@ final class TimetableAgendaView extends Div {
         render();
     }
 
-    /** Today if it is a displayed day, otherwise the first day that has sessions. */
+    /**
+     * Today if it is a displayed day, otherwise the first day that has sessions.
+     */
     private DayOfWeek defaultDay() {
         DayOfWeek today = LocalDate.now().getDayOfWeek();
         if (days.contains(today)) return today;
@@ -200,21 +220,5 @@ final class TimetableAgendaView extends Div {
             }
         }
         return card;
-    }
-
-    private static void addMeta(Div body, VaadinIcon icon, String text) {
-        if (text == null || text.isBlank()) return;
-        Icon i = icon.create();
-        Span meta = new Span(i, new Span(text));
-        meta.addClassName("timetable-agenda__meta");
-        body.add(meta);
-    }
-
-    private static String fmt(LocalTime t) {
-        return t != null ? t.toString() : "";
-    }
-
-    private static String firstNonBlank(String preferred, String fallback) {
-        return preferred != null && !preferred.isBlank() ? preferred : Objects.toString(fallback, "");
     }
 }

@@ -1,9 +1,9 @@
 package eu.isygoit.ui.edyra.studio.views.diary;
 
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H3;
-import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Route;
@@ -20,24 +20,15 @@ import eu.isygoit.edyra.feign.studio.TeacherLessonPlanFeignService;
 import eu.isygoit.enums.IEnumLessonDeliveryStatus;
 import eu.isygoit.i18n.I18n;
 import eu.isygoit.ui.common.component.LocaleAwareDateFormat;
-import eu.isygoit.ui.edyra.studio.views.common.StudioRecordCard;
 import eu.isygoit.ui.edyra.studio.context.TeacherContextHolder;
 import eu.isygoit.ui.edyra.studio.layout.EdyraStudioMainLayout;
-import eu.isygoit.ui.edyra.studio.views.common.StudioCalls;
-import eu.isygoit.ui.edyra.studio.views.common.StudioEnumTag;
-import eu.isygoit.ui.edyra.studio.views.common.StudioReasonDialog;
-import eu.isygoit.ui.edyra.studio.views.common.StudioRecordListView;
+import eu.isygoit.ui.edyra.studio.views.common.*;
 import jakarta.annotation.security.PermitAll;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -63,14 +54,6 @@ public class TeacherLessonDiaryView extends StudioRecordListView<TeacherLessonDe
     private final TeacherScheduleServiceApi scheduleService;
     private final AtomicLong pendingSequence = new AtomicLong();
     private List<PendingLesson> pending = List.of();
-
-    private record PendingLesson(LocalDate date, TeacherLessonDto lesson) {
-        LessonDiaryDialog.Target target() {
-            String label = Stream.of(lesson.getSubjectName(), lesson.getClassName())
-                    .filter(StringUtils::hasText).collect(Collectors.joining(" · "));
-            return new LessonDiaryDialog.Target(lesson.getSlotId(), date, lesson.getSubjectCode(), label);
-        }
-    }
 
     public TeacherLessonDiaryView(TeacherContextHolder contextHolder, TeacherLessonDiaryFeignService service,
                                   TeacherLessonPlanFeignService planService,
@@ -266,5 +249,13 @@ public class TeacherLessonDiaryView extends StudioRecordListView<TeacherLessonDe
     @Override
     public String getPageTitle() {
         return I18n.t("edyra.studio.nav.lesson-diary");
+    }
+
+    private record PendingLesson(LocalDate date, TeacherLessonDto lesson) {
+        LessonDiaryDialog.Target target() {
+            String label = Stream.of(lesson.getSubjectName(), lesson.getClassName())
+                    .filter(StringUtils::hasText).collect(Collectors.joining(" · "));
+            return new LessonDiaryDialog.Target(lesson.getSlotId(), date, lesson.getSubjectCode(), label);
+        }
     }
 }

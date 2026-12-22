@@ -7,18 +7,7 @@ import eu.isygoit.model.jakarta.AuditableEntity;
 import eu.isygoit.model.schema.SchemaColumnConstantName;
 import eu.isygoit.model.schema.SchemaConstantSize;
 import eu.isygoit.model.schema.SchemaTableConstantName;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.SequenceGenerator;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -78,7 +67,9 @@ public class LessonDelivery extends AuditableEntity<Long> implements ITenantAssi
     @Column(name = SchemaColumnConstantName.C_SUBJECT_NAME, length = SchemaConstantSize.S_NAME)
     private String subjectName;
 
-    /** The lesson plan this lesson was prepared with, if any. */
+    /**
+     * The lesson plan this lesson was prepared with, if any.
+     */
     @Column(name = SchemaColumnConstantName.C_PLAN_ID)
     private Long planId;
 
@@ -106,7 +97,9 @@ public class LessonDelivery extends AuditableEntity<Long> implements ITenantAssi
             nullable = false)
     private IEnumLessonDeliveryStatus.Types status;
 
-    /** Number of edits made after the entry was published. */
+    /**
+     * Number of edits made after the entry was published.
+     */
     @ColumnDefault("0")
     @Column(name = SchemaColumnConstantName.C_REVISION, nullable = false)
     private int revision;

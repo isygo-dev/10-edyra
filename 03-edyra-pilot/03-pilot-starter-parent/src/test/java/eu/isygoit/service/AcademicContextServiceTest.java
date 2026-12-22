@@ -22,6 +22,31 @@ class AcademicContextServiceTest {
             period("T2", "SY2025", "2026-01-05", "2026-03-27", IEnumAcademicPeriodType.Types.TRIMESTER),
             period("T3", "SY2025", "2026-04-13", "2026-06-30", IEnumAcademicPeriodType.Types.TRIMESTER));
 
+    private static SchoolYear year(String code, String start, String end) {
+        SchoolYear year = new SchoolYear();
+        year.setCode(code);
+        year.setName(code);
+        year.setStartDate(date(start));
+        year.setEndDate(date(end));
+        return year;
+    }
+
+    private static AcademicPeriod period(String code, String yearCode, String start, String end,
+                                         IEnumAcademicPeriodType.Types type) {
+        AcademicPeriod period = new AcademicPeriod();
+        period.setCode(code);
+        period.setName(code);
+        period.setSchoolYear(yearCode);
+        period.setType(type);
+        period.setStartDate(start == null ? null : date(start));
+        period.setEndDate(end == null ? null : date(end));
+        return period;
+    }
+
+    private static LocalDate date(String iso) {
+        return LocalDate.parse(iso);
+    }
+
     @Test
     void periodContainingTodayIsCurrent() {
         AcademicContextDto dto = AcademicContextService.build(List.of(Y2425, Y2526), TERMS, date("2026-02-10"));
@@ -98,30 +123,5 @@ class AcademicContextServiceTest {
         assertEquals(IEnumAcademicDefaultReason.Types.NONE, dto.getDefaultReason());
         assertNull(dto.getDefaultYearCode());
         assertEquals(0, dto.getYears().size());
-    }
-
-    private static SchoolYear year(String code, String start, String end) {
-        SchoolYear year = new SchoolYear();
-        year.setCode(code);
-        year.setName(code);
-        year.setStartDate(date(start));
-        year.setEndDate(date(end));
-        return year;
-    }
-
-    private static AcademicPeriod period(String code, String yearCode, String start, String end,
-                                         IEnumAcademicPeriodType.Types type) {
-        AcademicPeriod period = new AcademicPeriod();
-        period.setCode(code);
-        period.setName(code);
-        period.setSchoolYear(yearCode);
-        period.setType(type);
-        period.setStartDate(start == null ? null : date(start));
-        period.setEndDate(end == null ? null : date(end));
-        return period;
-    }
-
-    private static LocalDate date(String iso) {
-        return LocalDate.parse(iso);
     }
 }

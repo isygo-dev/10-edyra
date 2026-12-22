@@ -21,9 +21,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class TeacherContextServiceTest {
 
@@ -36,6 +34,43 @@ class TeacherContextServiceTest {
     private TeacherRepository teacherRepository;
 
     private TeacherContextService service;
+
+    private static Staff staff(String code) {
+        Staff staff = new Staff();
+        staff.setId(1L);
+        staff.setCode(code);
+        staff.setFirstName("Claire");
+        staff.setLastName("Martin");
+        staff.setEmail("claire@school.test");
+        return staff;
+    }
+
+    private static Teacher teacher(String code, IEnumTeacherStatus.Types status) {
+        Teacher teacher = new Teacher();
+        teacher.setCode(code);
+        teacher.setStatus(status);
+        teacher.setMainSubject("MATH");
+        teacher.setMainSubjectRef(subject("MATH", "Mathematics"));
+        teacher.setSecondarySubjects(Set.of(subject("PHYS", "Physics")));
+        Set<SchoolLevel> levels = new LinkedHashSet<>();
+        levels.add(level("LVL-4E"));
+        levels.add(level("LVL-3E"));
+        teacher.setTeachingLevels(levels);
+        return teacher;
+    }
+
+    private static Subject subject(String code, String name) {
+        Subject subject = new Subject();
+        subject.setCode(code);
+        subject.setName(name);
+        return subject;
+    }
+
+    private static SchoolLevel level(String code) {
+        SchoolLevel level = new SchoolLevel();
+        level.setCode(code);
+        return level;
+    }
 
     @BeforeEach
     void setUp() {
@@ -122,42 +157,5 @@ class TeacherContextServiceTest {
 
         assertEquals(IEnumTeacherLinkStatus.Types.INACTIVE, dto.getStatus());
         assertEquals("TCH000001", dto.getTeacherCode());
-    }
-
-    private static Staff staff(String code) {
-        Staff staff = new Staff();
-        staff.setId(1L);
-        staff.setCode(code);
-        staff.setFirstName("Claire");
-        staff.setLastName("Martin");
-        staff.setEmail("claire@school.test");
-        return staff;
-    }
-
-    private static Teacher teacher(String code, IEnumTeacherStatus.Types status) {
-        Teacher teacher = new Teacher();
-        teacher.setCode(code);
-        teacher.setStatus(status);
-        teacher.setMainSubject("MATH");
-        teacher.setMainSubjectRef(subject("MATH", "Mathematics"));
-        teacher.setSecondarySubjects(Set.of(subject("PHYS", "Physics")));
-        Set<SchoolLevel> levels = new LinkedHashSet<>();
-        levels.add(level("LVL-4E"));
-        levels.add(level("LVL-3E"));
-        teacher.setTeachingLevels(levels);
-        return teacher;
-    }
-
-    private static Subject subject(String code, String name) {
-        Subject subject = new Subject();
-        subject.setCode(code);
-        subject.setName(name);
-        return subject;
-    }
-
-    private static SchoolLevel level(String code) {
-        SchoolLevel level = new SchoolLevel();
-        level.setCode(code);
-        return level;
     }
 }

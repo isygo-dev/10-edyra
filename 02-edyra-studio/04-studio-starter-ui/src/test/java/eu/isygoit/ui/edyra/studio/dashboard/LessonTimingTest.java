@@ -13,6 +13,10 @@ class LessonTimingTest {
     private static final List<TeacherLessonDto> DAY = List.of(
             lesson("08:00", "09:00"), lesson("09:00", "10:00"), lesson("10:15", "11:15"), lesson("14:00", "15:00"));
 
+    private static TeacherLessonDto lesson(String start, String end) {
+        return TeacherLessonDto.builder().startTime(LocalTime.parse(start)).endTime(LocalTime.parse(end)).build();
+    }
+
     @Test
     void beforeTheFirstLessonTheFirstIsNext() {
         assertEquals(List.of(LessonTiming.NEXT, LessonTiming.LATER, LessonTiming.LATER, LessonTiming.LATER),
@@ -46,9 +50,5 @@ class LessonTimingTest {
     @Test
     void noLessonsGivesNoTimings() {
         assertEquals(List.of(), LessonTiming.classify(List.of(), LocalTime.parse("10:00")));
-    }
-
-    private static TeacherLessonDto lesson(String start, String end) {
-        return TeacherLessonDto.builder().startTime(LocalTime.parse(start)).endTime(LocalTime.parse(end)).build();
     }
 }

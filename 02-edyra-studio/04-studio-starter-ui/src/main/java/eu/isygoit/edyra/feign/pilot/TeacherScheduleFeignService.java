@@ -3,7 +3,6 @@ package eu.isygoit.edyra.feign.pilot;
 import eu.isygoit.api.TeacherScheduleServiceApi;
 import eu.isygoit.config.FeignConfig;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.context.annotation.Profile;
 
 /**
  * Feign client for the signed-in teacher's agenda (lessons of the day, own events) of the edyra-pilot service.

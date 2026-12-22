@@ -32,8 +32,6 @@ import java.util.List;
 class AssignmentDialog extends StudioActionDialog {
 
     private final TeacherAssignmentFeignService service;
-    /** The stored assignment; replaced by the saved one so a retry after a failed publish sends the right version. */
-    private TeacherAssignmentDto existing;
     private final TextField title = new TextField(I18n.t("edyra.studio.assignments.field.title"));
     private final ComboBox<IEnumAssignmentType.Types> type =
             new ComboBox<>(I18n.t("edyra.studio.assignments.field.type"));
@@ -43,6 +41,10 @@ class AssignmentDialog extends StudioActionDialog {
     private final DateTimePicker due = new DateTimePicker(I18n.t("edyra.studio.assignments.field.due"));
     private final IntegerField minutes = new IntegerField(I18n.t("edyra.studio.assignments.field.minutes"));
     private final Checkbox publish = new Checkbox(I18n.t("edyra.studio.assignments.field.publish"));
+    /**
+     * The stored assignment; replaced by the saved one so a retry after a failed publish sends the right version.
+     */
+    private TeacherAssignmentDto existing;
 
     AssignmentDialog(TeacherAssignmentFeignService service, TeacherTeachingCatalog catalog,
                      TeacherAssignmentDto existing, Runnable onSaved) {

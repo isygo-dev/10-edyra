@@ -42,6 +42,43 @@ public class TeacherLessonDiaryService {
     private final LessonPlanRepository planRepository;
     private final TeacherScope scope;
 
+    private static IEnumLessonDeliveryStatus.Types parseStatus(String status) {
+        String cleaned = StudioTexts.clean(status);
+        if (cleaned == null) {
+            return null;
+        }
+        try {
+            return IEnumLessonDeliveryStatus.Types.valueOf(cleaned.toUpperCase());
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("Unknown status: " + cleaned);
+        }
+    }
+
+    static TeacherLessonDeliveryDto toDto(LessonDelivery entry) {
+        return TeacherLessonDeliveryDto.builder()
+                .id(entry.getId())
+                .slotId(entry.getSlotId())
+                .lessonDate(entry.getLessonDate())
+                .classCode(entry.getClassCode())
+                .className(entry.getClassName())
+                .subjectCode(entry.getSubjectCode())
+                .subjectName(entry.getSubjectName())
+                .planId(entry.getPlanId())
+                .planTitle(entry.getPlanTitle())
+                .contentCovered(entry.getContentCovered())
+                .objectivesReached(entry.getObjectivesReached())
+                .adaptations(entry.getAdaptations())
+                .resources(entry.getResources())
+                .remarks(entry.getRemarks())
+                .status(entry.getStatus())
+                .revision(entry.getRevision())
+                .publishedAt(entry.getPublishedAt())
+                .lastEditedAt(entry.getLastEditedAt())
+                .withdrawalReason(entry.getWithdrawalReason())
+                .version(entry.getVersion())
+                .build();
+    }
+
     @Transactional(readOnly = true)
     public StudioPageDto<TeacherLessonDeliveryDto> find(String tenant, LocalDate from, LocalDate to, String status,
                                                         String classCode, int page, int size) {
@@ -183,42 +220,5 @@ public class TeacherLessonDiaryService {
         String teacher = scope.requireTeacherCode();
         return repository.findOwned(tenant, teacher, id)
                 .orElseThrow(() -> new NoSuchElementException("Diary entry not found."));
-    }
-
-    private static IEnumLessonDeliveryStatus.Types parseStatus(String status) {
-        String cleaned = StudioTexts.clean(status);
-        if (cleaned == null) {
-            return null;
-        }
-        try {
-            return IEnumLessonDeliveryStatus.Types.valueOf(cleaned.toUpperCase());
-        } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("Unknown status: " + cleaned);
-        }
-    }
-
-    static TeacherLessonDeliveryDto toDto(LessonDelivery entry) {
-        return TeacherLessonDeliveryDto.builder()
-                .id(entry.getId())
-                .slotId(entry.getSlotId())
-                .lessonDate(entry.getLessonDate())
-                .classCode(entry.getClassCode())
-                .className(entry.getClassName())
-                .subjectCode(entry.getSubjectCode())
-                .subjectName(entry.getSubjectName())
-                .planId(entry.getPlanId())
-                .planTitle(entry.getPlanTitle())
-                .contentCovered(entry.getContentCovered())
-                .objectivesReached(entry.getObjectivesReached())
-                .adaptations(entry.getAdaptations())
-                .resources(entry.getResources())
-                .remarks(entry.getRemarks())
-                .status(entry.getStatus())
-                .revision(entry.getRevision())
-                .publishedAt(entry.getPublishedAt())
-                .lastEditedAt(entry.getLastEditedAt())
-                .withdrawalReason(entry.getWithdrawalReason())
-                .version(entry.getVersion())
-                .build();
     }
 }

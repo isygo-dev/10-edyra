@@ -23,6 +23,8 @@ public class AcademicPeriodContextDto {
     private IEnumAcademicPeriodType.Types type;
     private LocalDate startDate;
     private LocalDate endDate;
-    /** {@code CLOSED} means results of this period are locked: screens must be read-only. */
+    /**
+     * {@code CLOSED} means results of this period are locked: screens must be read-only.
+     */
     private IEnumAcademicPeriodStatus.Types status;
 }

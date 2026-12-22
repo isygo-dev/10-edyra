@@ -4,7 +4,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.datepicker.DatePicker;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -86,8 +85,8 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     private MonthlyView monthlyView;
     private WeeklyView weeklyView;
     private DailyView dailyView;
-    private LocalDate currentDate;    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
-    private CalendarViewMode currentMode = CalendarViewMode.MONTH;
+    private LocalDate currentDate;
+    private CalendarViewMode currentMode = CalendarViewMode.MONTH;    private final FloatingRefreshButton refreshFab = new FloatingRefreshButton(this::loadView);
     @Autowired
     public CalendarView(CalendarEventFacadeServiceApi calendarService,
                         StaffServiceApi staffService,
@@ -301,10 +300,6 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
         loadView();
     }
 
-    /* ================================================================== */
-    /*  Header card                                                       */
-    /* ================================================================== */
-
     public void openCreateEventDialog(LocalDate date) {
         new CreateEventDialog(calendarService,
                 date != null ? date : currentDate,
@@ -315,7 +310,7 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     }
 
     /* ================================================================== */
-    /*  Navigation bar                                                    */
+    /*  Header card                                                       */
     /* ================================================================== */
 
     public void openUpdateDialog(CalendarEventDto event) {
@@ -328,13 +323,17 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     }
 
     /* ================================================================== */
-    /*  Views + loading                                                   */
+    /*  Navigation bar                                                    */
     /* ================================================================== */
 
     @Override
     public String getPageTitle() {
         return I18n.t("calendar.view.title");
     }
+
+    /* ================================================================== */
+    /*  Views + loading                                                   */
+    /* ================================================================== */
 
     @Override
     public void afterNavigation(AfterNavigationEvent event) {
@@ -361,6 +360,8 @@ public class CalendarView extends ManagementVerticalView implements HasDynamicTi
     public enum CalendarViewMode {
         MONTH, WEEK, DAY
     }
+
+
 
 
 

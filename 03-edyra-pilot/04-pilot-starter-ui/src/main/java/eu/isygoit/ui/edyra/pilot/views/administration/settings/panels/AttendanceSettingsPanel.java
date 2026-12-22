@@ -20,6 +20,26 @@ public class AttendanceSettingsPanel extends BaseSettingsPanel {
         super(settings);
     }
 
+    private static Integer readCorrectionWindowDays(SettingsDto settings) {
+        Map<String, String> extraSettings = settings.getExtraSettings();
+        String value = extraSettings == null ? null : extraSettings.get(CORRECTION_WINDOW_SETTING);
+        if (value == null || value.isBlank()) {
+            return DEFAULT_CORRECTION_WINDOW_DAYS;
+        }
+        try {
+            return Integer.valueOf(value.trim());
+        } catch (NumberFormatException exception) {
+            throw new IllegalStateException("Invalid attendance correction window setting.", exception);
+        }
+    }
+
+    private static void writeCorrectionWindowDays(SettingsDto settings, Integer days) {
+        Map<String, String> extraSettings = settings.getExtraSettings() == null
+                ? new HashMap<>() : new HashMap<>(settings.getExtraSettings());
+        extraSettings.put(CORRECTION_WINDOW_SETTING, String.valueOf(days));
+        settings.setExtraSettings(extraSettings);
+    }
+
     @Override
     protected VaadinIcon getSectionIcon() {
         return VaadinIcon.CLIPBOARD_CHECK;
@@ -49,25 +69,5 @@ public class AttendanceSettingsPanel extends BaseSettingsPanel {
                         I18n.t("settings.attendance.correction-window-range"), 0, 3650))
                 .bind(AttendanceSettingsPanel::readCorrectionWindowDays,
                         AttendanceSettingsPanel::writeCorrectionWindowDays);
-    }
-
-    private static Integer readCorrectionWindowDays(SettingsDto settings) {
-        Map<String, String> extraSettings = settings.getExtraSettings();
-        String value = extraSettings == null ? null : extraSettings.get(CORRECTION_WINDOW_SETTING);
-        if (value == null || value.isBlank()) {
-            return DEFAULT_CORRECTION_WINDOW_DAYS;
-        }
-        try {
-            return Integer.valueOf(value.trim());
-        } catch (NumberFormatException exception) {
-            throw new IllegalStateException("Invalid attendance correction window setting.", exception);
-        }
-    }
-
-    private static void writeCorrectionWindowDays(SettingsDto settings, Integer days) {
-        Map<String, String> extraSettings = settings.getExtraSettings() == null
-                ? new HashMap<>() : new HashMap<>(settings.getExtraSettings());
-        extraSettings.put(CORRECTION_WINDOW_SETTING, String.valueOf(days));
-        settings.setExtraSettings(extraSettings);
     }
 }

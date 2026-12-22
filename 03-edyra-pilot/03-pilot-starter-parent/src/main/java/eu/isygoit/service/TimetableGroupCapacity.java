@@ -219,7 +219,9 @@ final class TimetableGroupCapacity {
             return false;
         }
 
-        /** Duration metrics: lessons carry no breaks, so gross and net loads are the same daily cap in ticks. */
+        /**
+         * Duration metrics: lessons carry no breaks, so gross and net loads are the same daily cap in ticks.
+         */
         private boolean isDurationMetric(String metric) {
             return "TICKS".equalsIgnoreCase(metric) || "NET_TICKS".equalsIgnoreCase(metric)
                     || "NET_TICKS_SPLIT".equalsIgnoreCase(metric);

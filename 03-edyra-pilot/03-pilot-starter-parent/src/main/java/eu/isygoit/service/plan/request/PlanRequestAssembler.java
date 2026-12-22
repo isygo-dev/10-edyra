@@ -21,8 +21,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 
 public final class PlanRequestAssembler {
@@ -36,7 +34,9 @@ public final class PlanRequestAssembler {
     private final RoomRepository roomRepository;
     private final LabelCatalog labels;
     private final SchoolPlanningData schoolPlanningData;
-    /** Plan core load metric of the teacher daily limit; TICKS keeps the historic behaviour. */
+    /**
+     * Plan core load metric of the teacher daily limit; TICKS keeps the historic behaviour.
+     */
     private String teacherLoadMetric = "TICKS";
 
     public PlanRequestAssembler(ITimeTableConfigurationService configurationService,
@@ -57,15 +57,6 @@ public final class PlanRequestAssembler {
         this.roomRepository = roomRepository;
         this.labels = new LabelCatalog(localeService);
         this.schoolPlanningData = schoolPlanningData;
-    }
-
-    /**
-     * Sets the plan core load metric of the teacher daily limit (TICKS, NET_TICKS or NET_TICKS_SPLIT). Lessons carry
-     * no breaks, so all three give the same limit today; the option lets a deployment align with other plan core
-     * clients and be ready when lesson breaks are modelled. Unsupported values mean TICKS.
-     */
-    public void setTeacherLoadMetric(String teacherLoadMetric) {
-        this.teacherLoadMetric = teacherLoadMetric == null ? "TICKS" : teacherLoadMetric;
     }
 
     /**
@@ -155,6 +146,15 @@ public final class PlanRequestAssembler {
 
     private static String normalize(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Sets the plan core load metric of the teacher daily limit (TICKS, NET_TICKS or NET_TICKS_SPLIT). Lessons carry
+     * no breaks, so all three give the same limit today; the option lets a deployment align with other plan core
+     * clients and be ready when lesson breaks are modelled. Unsupported values mean TICKS.
+     */
+    public void setTeacherLoadMetric(String teacherLoadMetric) {
+        this.teacherLoadMetric = teacherLoadMetric == null ? "TICKS" : teacherLoadMetric;
     }
 
     public AssembledRequest create(

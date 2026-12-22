@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.pilot.views.schoollife.attendance;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import eu.isygoit.ui.common.dialog.NoActionDialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -14,6 +13,7 @@ import eu.isygoit.dto.data.TeacherAttendanceCorrectionDecisionDto;
 import eu.isygoit.dto.data.TeacherAttendanceCorrectionRequestDto;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.NoActionDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -36,6 +36,15 @@ public class TeacherAttendanceCorrectionReviewDialog extends NoActionDialog {
         build();
         load();
         open();
+    }
+
+    private static String status(IEnumAttendanceStatus.Types status, java.time.LocalTime arrivalTime) {
+        if (status == null) {
+            return I18n.t("attendance.correction.review.unmarked");
+        }
+        String label = I18n.t("attendance.status." + status.name());
+        return status == IEnumAttendanceStatus.Types.LATE && arrivalTime != null
+                ? label + " (" + arrivalTime + ")" : label;
     }
 
     private void build() {
@@ -121,15 +130,6 @@ public class TeacherAttendanceCorrectionReviewDialog extends NoActionDialog {
             log.error("Unable to review attendance correction request {}", selected.getId(), exception);
             notify(I18n.t("attendance.correction.review.error"), true);
         }
-    }
-
-    private static String status(IEnumAttendanceStatus.Types status, java.time.LocalTime arrivalTime) {
-        if (status == null) {
-            return I18n.t("attendance.correction.review.unmarked");
-        }
-        String label = I18n.t("attendance.status." + status.name());
-        return status == IEnumAttendanceStatus.Types.LATE && arrivalTime != null
-                ? label + " (" + arrivalTime + ")" : label;
     }
 
     private void notify(String message, boolean error) {

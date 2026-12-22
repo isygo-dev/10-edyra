@@ -1,15 +1,11 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.TeacherContextDto;
-import eu.isygoit.dto.data.TeacherCoverLessonPlanDto;
-import eu.isygoit.dto.data.TeacherCoverLessonPlanUpdateDto;
-import eu.isygoit.dto.data.TeacherDayDto;
-import eu.isygoit.dto.data.TeacherLessonDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumTeacherLinkStatus;
 import eu.isygoit.model.CoverLessonPlan;
-import eu.isygoit.repository.CoverLessonPlanRepository;
 import eu.isygoit.remote.pilot.TeacherContextFeignService;
 import eu.isygoit.remote.pilot.TeacherScheduleFeignService;
+import eu.isygoit.repository.CoverLessonPlanRepository;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +23,30 @@ public class TeacherCoverLessonPlanService {
     private final CoverLessonPlanRepository repository;
     private final TeacherContextFeignService teacherContextService;
     private final TeacherScheduleFeignService scheduleService;
+
+    private static TeacherCoverLessonPlanDto emptyPlan(Long slotId, LocalDate date) {
+        return TeacherCoverLessonPlanDto.builder()
+                .slotId(slotId)
+                .date(date)
+                .available(false)
+                .sharedWithCover(false)
+                .build();
+    }
+
+    private static TeacherCoverLessonPlanDto toDto(CoverLessonPlan plan, boolean available) {
+        return TeacherCoverLessonPlanDto.builder()
+                .slotId(plan.getSlotId())
+                .date(plan.getLessonDate())
+                .title(plan.getTitle())
+                .content(plan.getContent())
+                .sharedWithCover(plan.isSharedWithCover())
+                .available(available)
+                .build();
+    }
+
+    private static boolean sameCode(String first, String second) {
+        return first != null && second != null && first.trim().equalsIgnoreCase(second.trim());
+    }
 
     @Transactional(readOnly = true)
     public Optional<TeacherCoverLessonPlanDto> getMyPlan(String tenant, Long slotId, LocalDate date) {
@@ -112,29 +132,5 @@ public class TeacherCoverLessonPlanService {
         } catch (FeignException.NotFound exception) {
             return false;
         }
-    }
-
-    private static TeacherCoverLessonPlanDto emptyPlan(Long slotId, LocalDate date) {
-        return TeacherCoverLessonPlanDto.builder()
-                .slotId(slotId)
-                .date(date)
-                .available(false)
-                .sharedWithCover(false)
-                .build();
-    }
-
-    private static TeacherCoverLessonPlanDto toDto(CoverLessonPlan plan, boolean available) {
-        return TeacherCoverLessonPlanDto.builder()
-                .slotId(plan.getSlotId())
-                .date(plan.getLessonDate())
-                .title(plan.getTitle())
-                .content(plan.getContent())
-                .sharedWithCover(plan.isSharedWithCover())
-                .available(available)
-                .build();
-    }
-
-    private static boolean sameCode(String first, String second) {
-        return first != null && second != null && first.trim().equalsIgnoreCase(second.trim());
     }
 }

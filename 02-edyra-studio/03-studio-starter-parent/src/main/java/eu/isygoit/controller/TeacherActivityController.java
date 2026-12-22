@@ -26,15 +26,15 @@ import java.util.NoSuchElementException;
 @Slf4j
 abstract class TeacherActivityController extends ControllerUtils {
 
+    protected static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
     /**
      * Tenant of the current request, or null when there is no request context.
      */
     protected String tenant() {
         return requestContextService().getCurrentContext().getSenderTenant();
-    }
-
-    protected static boolean isBlank(String value) {
-        return value == null || value.isBlank();
     }
 
     protected <T> ResponseEntity<T> unauthorized() {

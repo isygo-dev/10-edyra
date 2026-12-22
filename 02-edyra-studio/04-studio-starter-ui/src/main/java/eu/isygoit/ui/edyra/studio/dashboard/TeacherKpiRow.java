@@ -46,6 +46,31 @@ class TeacherKpiRow extends StatCardGrid {
         addClassName("studio-kpi-row");
     }
 
+    private static String nextLessonLabel(List<TeacherLessonDto> day) {
+        List<LessonTiming> timings = LessonTiming.classify(day, LocalTime.now());
+        for (int i = 0; i < day.size(); i++) {
+            if (timings.get(i) == LessonTiming.CURRENT) {
+                return I18n.t("edyra.studio.dashboard.kpi.in-progress");
+            }
+        }
+        for (int i = 0; i < day.size(); i++) {
+            if (timings.get(i) == LessonTiming.NEXT) {
+                return day.get(i).getStartTime().format(HOUR);
+            }
+        }
+        return UNAVAILABLE;
+    }
+
+    private static void setAvailable(StatCard card, String value) {
+        card.getElement().removeAttribute("title");
+        card.setValue(value);
+    }
+
+    private static void unavailable(StatCard card) {
+        card.getElement().setAttribute("title", I18n.t("edyra.studio.dashboard.kpi.unavailable"));
+        card.setValue(UNAVAILABLE);
+    }
+
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
@@ -96,30 +121,5 @@ class TeacherKpiRow extends StatCardGrid {
             throw new IllegalStateException("Teacher events response was empty or unsuccessful");
         }
         return response.getBody();
-    }
-
-    private static String nextLessonLabel(List<TeacherLessonDto> day) {
-        List<LessonTiming> timings = LessonTiming.classify(day, LocalTime.now());
-        for (int i = 0; i < day.size(); i++) {
-            if (timings.get(i) == LessonTiming.CURRENT) {
-                return I18n.t("edyra.studio.dashboard.kpi.in-progress");
-            }
-        }
-        for (int i = 0; i < day.size(); i++) {
-            if (timings.get(i) == LessonTiming.NEXT) {
-                return day.get(i).getStartTime().format(HOUR);
-            }
-        }
-        return UNAVAILABLE;
-    }
-
-    private static void setAvailable(StatCard card, String value) {
-        card.getElement().removeAttribute("title");
-        card.setValue(value);
-    }
-
-    private static void unavailable(StatCard card) {
-        card.getElement().setAttribute("title", I18n.t("edyra.studio.dashboard.kpi.unavailable"));
-        card.setValue(UNAVAILABLE);
     }
 }

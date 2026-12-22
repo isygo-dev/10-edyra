@@ -8,13 +8,21 @@ public interface IEnumAcademicDefaultReason {
     int STR_ENUM_SIZE = 9; // "LAST_PAST" length
 
     enum Types implements IEnum {
-        /** The period (or year) contains today. */
+        /**
+         * The period (or year) contains today.
+         */
         CURRENT("CURRENT"),
-        /** Nothing contains today (holidays, gap between periods): the next one to start. */
+        /**
+         * Nothing contains today (holidays, gap between periods): the next one to start.
+         */
         UPCOMING("UPCOMING"),
-        /** Nothing is current or upcoming: the most recent one that ended. */
+        /**
+         * Nothing is current or upcoming: the most recent one that ended.
+         */
         LAST_PAST("LAST_PAST"),
-        /** The school has no usable year or period configured. */
+        /**
+         * The school has no usable year or period configured.
+         */
         NONE("NONE");
 
         private final String meaning;

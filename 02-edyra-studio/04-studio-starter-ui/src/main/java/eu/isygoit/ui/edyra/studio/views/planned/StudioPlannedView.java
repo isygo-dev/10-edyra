@@ -21,24 +21,7 @@ import eu.isygoit.ui.common.view.ManagementVerticalView;
  */
 public abstract class StudioPlannedView extends ManagementVerticalView {
 
-    /**
-     * Who owns the records the page works on (STUDIO persists them, PILOT is read or written through its API).
-     */
-    public enum Owner {
-        STUDIO("edyra.studio.planned.owner.studio", VaadinIcon.DATABASE),
-        PILOT("edyra.studio.planned.owner.pilot", VaadinIcon.CONNECT);
-
-        private final String labelKey;
-        private final VaadinIcon icon;
-
-        Owner(String labelKey, VaadinIcon icon) {
-            this.labelKey = labelKey;
-            this.icon = icon;
-        }
-    }
-
     private static final int SCOPE_LINES = 3;
-
     private final String id;
 
     /**
@@ -57,6 +40,18 @@ public abstract class StudioPlannedView extends ManagementVerticalView {
 
         add(new PageHeader("edyra.studio.nav." + id, "edyra.studio.planned." + id + ".subtitle"));
         add(buildCard(icon, owner, release, stories));
+    }
+
+    private static Div fact(VaadinIcon icon, String label, String value) {
+        Icon i = icon.create();
+        i.addClassName("studio-planned__fact-icon");
+        Span l = new Span(label);
+        l.addClassName("studio-planned__fact-label");
+        Span v = new Span(value);
+        v.addClassName("studio-planned__fact-value");
+        Div fact = new Div(i, new Div(l, v));
+        fact.addClassName("studio-planned__fact");
+        return fact;
     }
 
     private Div buildCard(VaadinIcon icon, Owner owner, int release, String[] stories) {
@@ -101,20 +96,24 @@ public abstract class StudioPlannedView extends ManagementVerticalView {
         return card;
     }
 
-    private static Div fact(VaadinIcon icon, String label, String value) {
-        Icon i = icon.create();
-        i.addClassName("studio-planned__fact-icon");
-        Span l = new Span(label);
-        l.addClassName("studio-planned__fact-label");
-        Span v = new Span(value);
-        v.addClassName("studio-planned__fact-value");
-        Div fact = new Div(i, new Div(l, v));
-        fact.addClassName("studio-planned__fact");
-        return fact;
-    }
-
     @Override
     public String getPageTitle() {
         return I18n.t("edyra.studio.nav." + id);
+    }
+
+    /**
+     * Who owns the records the page works on (STUDIO persists them, PILOT is read or written through its API).
+     */
+    public enum Owner {
+        STUDIO("edyra.studio.planned.owner.studio", VaadinIcon.DATABASE),
+        PILOT("edyra.studio.planned.owner.pilot", VaadinIcon.CONNECT);
+
+        private final String labelKey;
+        private final VaadinIcon icon;
+
+        Owner(String labelKey, VaadinIcon icon) {
+            this.labelKey = labelKey;
+            this.icon = icon;
+        }
     }
 }

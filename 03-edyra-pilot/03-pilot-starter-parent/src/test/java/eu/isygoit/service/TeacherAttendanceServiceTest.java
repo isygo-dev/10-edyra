@@ -1,26 +1,12 @@
 package eu.isygoit.service;
 
-import eu.isygoit.dto.data.TeacherAttendanceEntryDto;
-import eu.isygoit.dto.data.TeacherAttendanceCorrectionDecisionDto;
-import eu.isygoit.dto.data.RepeatedAttendanceAlertDto;
-import eu.isygoit.dto.data.TeacherAttendanceFollowUpCreateDto;
-import eu.isygoit.dto.data.TeacherAttendanceTrendDto;
-import eu.isygoit.dto.data.TeacherStudentAttendanceTrendDto;
-import eu.isygoit.dto.data.TeacherAttendanceSaveRequestDto;
-import eu.isygoit.dto.data.TeacherDayDto;
-import eu.isygoit.dto.data.TeacherLessonDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.enums.IEnumAttendanceStatus;
 import eu.isygoit.enums.IEnumStudentStatus;
 import eu.isygoit.model.StudentAttendance;
 import eu.isygoit.model.StudentAttendanceChangeHistory;
 import eu.isygoit.model.StudentAttendanceCorrectionRequest;
-import eu.isygoit.repository.SettingsRepository;
-import eu.isygoit.repository.StudentAttendanceChangeHistoryRepository;
-import eu.isygoit.repository.StudentAttendanceCorrectionRequestRepository;
-import eu.isygoit.repository.StudentAttendanceRepository;
-import eu.isygoit.repository.StudentRepository;
-import eu.isygoit.repository.TimeTableSlotRepository;
-import eu.isygoit.repository.TeacherAttendanceStudentView;
+import eu.isygoit.repository.*;
 import eu.isygoit.service.impl.StudentAttendanceService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,16 +21,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 class TeacherAttendanceServiceTest {
 
@@ -63,6 +43,67 @@ class TeacherAttendanceServiceTest {
     private TimeTableSlotRepository slotRepository;
     private StudentWellbeingFollowUpService followUpService;
     private TeacherAttendanceService service;
+
+    private static TeacherLessonDto lesson() {
+        return TeacherLessonDto.builder()
+                .slotId(SLOT_ID)
+                .classCode("CLS-3B")
+                .className("Class 3B")
+                .subjectName("Mathematics")
+                .startTime(LocalTime.of(8, 0))
+                .endTime(LocalTime.of(9, 0))
+                .build();
+    }
+
+    private static StudentAttendanceCorrectionRequest pendingCorrection() {
+        return StudentAttendanceCorrectionRequest.builder()
+                .id(42L)
+                .tenant(TENANT)
+                .studentCode("STU-1")
+                .classCode("CLS-3B")
+                .slotId(SLOT_ID)
+                .attendanceDate(DATE)
+                .fromStatus(IEnumAttendanceStatus.Types.PRESENT)
+                .toStatus(IEnumAttendanceStatus.Types.ABSENT)
+                .requestState("PENDING")
+                .requestedBy(USER)
+                .requestedAt(LocalDateTime.now())
+                .reason("Attendance entry correction")
+                .build();
+    }
+
+    private static TeacherAttendanceEntryDto entry(String studentCode, IEnumAttendanceStatus.Types status) {
+        return entry(studentCode, status, null);
+    }
+
+    private static TeacherAttendanceEntryDto entry(String studentCode, IEnumAttendanceStatus.Types status,
+                                                   LocalTime arrivalTime) {
+        return TeacherAttendanceEntryDto.builder()
+                .studentCode(studentCode)
+                .status(status)
+                .arrivalTime(arrivalTime)
+                .build();
+    }
+
+    private static TeacherAttendanceStudentView rosterStudent(
+            Long id, String code, String firstName, String lastName, boolean supportFlag) {
+        TeacherAttendanceStudentView student = mock(TeacherAttendanceStudentView.class);
+        when(student.getStudentId()).thenReturn(id);
+        when(student.getStudentCode()).thenReturn(code);
+        when(student.getFirstName()).thenReturn(firstName);
+        when(student.getLastName()).thenReturn(lastName);
+        when(student.getSupportFlag()).thenReturn(supportFlag);
+        return student;
+    }
+
+    private static StudentAttendance attendance(String studentCode, IEnumAttendanceStatus.Types status) {
+        return StudentAttendance.builder()
+                .studentCode(studentCode)
+                .classCode("CLS-3B")
+                .attendanceDate(DATE)
+                .status(status)
+                .build();
+    }
 
     @BeforeEach
     void setUp() {
@@ -165,15 +206,15 @@ class TeacherAttendanceServiceTest {
         when(attendanceRepository.findTeacherStudentHistory(
                 TENANT, "CLS-3B", "STU-1", from, DATE, List.of(SLOT_ID)))
                 .thenReturn(List.of(StudentAttendance.builder()
-                        .studentCode("STU-1")
-                        .slotId(SLOT_ID)
-                        .status(IEnumAttendanceStatus.Types.PRESENT)
-                        .build(),
+                                .studentCode("STU-1")
+                                .slotId(SLOT_ID)
+                                .status(IEnumAttendanceStatus.Types.PRESENT)
+                                .build(),
                         StudentAttendance.builder()
-                        .studentCode("STU-1")
-                        .slotId(SLOT_ID)
-                        .status(IEnumAttendanceStatus.Types.ABSENT)
-                        .build()));
+                                .studentCode("STU-1")
+                                .slotId(SLOT_ID)
+                                .status(IEnumAttendanceStatus.Types.ABSENT)
+                                .build()));
 
         TeacherAttendanceTrendDto trends = service.studentTrends(
                 TENANT, USER, "CLS-3B", "STU-1", from, DATE);
@@ -496,66 +537,5 @@ class TeacherAttendanceServiceTest {
                 () -> service.get(TENANT, USER, SLOT_ID, DATE));
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
-    }
-
-    private static TeacherLessonDto lesson() {
-        return TeacherLessonDto.builder()
-                .slotId(SLOT_ID)
-                .classCode("CLS-3B")
-                .className("Class 3B")
-                .subjectName("Mathematics")
-                .startTime(LocalTime.of(8, 0))
-                .endTime(LocalTime.of(9, 0))
-                .build();
-    }
-
-    private static StudentAttendanceCorrectionRequest pendingCorrection() {
-        return StudentAttendanceCorrectionRequest.builder()
-                .id(42L)
-                .tenant(TENANT)
-                .studentCode("STU-1")
-                .classCode("CLS-3B")
-                .slotId(SLOT_ID)
-                .attendanceDate(DATE)
-                .fromStatus(IEnumAttendanceStatus.Types.PRESENT)
-                .toStatus(IEnumAttendanceStatus.Types.ABSENT)
-                .requestState("PENDING")
-                .requestedBy(USER)
-                .requestedAt(LocalDateTime.now())
-                .reason("Attendance entry correction")
-                .build();
-    }
-
-    private static TeacherAttendanceEntryDto entry(String studentCode, IEnumAttendanceStatus.Types status) {
-        return entry(studentCode, status, null);
-    }
-
-    private static TeacherAttendanceEntryDto entry(String studentCode, IEnumAttendanceStatus.Types status,
-                                                   LocalTime arrivalTime) {
-        return TeacherAttendanceEntryDto.builder()
-                .studentCode(studentCode)
-                .status(status)
-                .arrivalTime(arrivalTime)
-                .build();
-    }
-
-    private static TeacherAttendanceStudentView rosterStudent(
-            Long id, String code, String firstName, String lastName, boolean supportFlag) {
-        TeacherAttendanceStudentView student = mock(TeacherAttendanceStudentView.class);
-        when(student.getStudentId()).thenReturn(id);
-        when(student.getStudentCode()).thenReturn(code);
-        when(student.getFirstName()).thenReturn(firstName);
-        when(student.getLastName()).thenReturn(lastName);
-        when(student.getSupportFlag()).thenReturn(supportFlag);
-        return student;
-    }
-
-    private static StudentAttendance attendance(String studentCode, IEnumAttendanceStatus.Types status) {
-        return StudentAttendance.builder()
-                .studentCode(studentCode)
-                .classCode("CLS-3B")
-                .attendanceDate(DATE)
-                .status(status)
-                .build();
     }
 }

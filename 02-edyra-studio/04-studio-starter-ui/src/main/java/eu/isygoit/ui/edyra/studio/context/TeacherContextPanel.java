@@ -67,6 +67,31 @@ public class TeacherContextPanel extends Div {
         showLoading();
     }
 
+    private static byte[] imageBytes(ResponseEntity<Resource> response) throws IOException {
+        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            return null;
+        }
+        byte[] bytes = response.getBody().getContentAsByteArray();
+        return bytes.length == 0 ? null : bytes;
+    }
+
+    private static void showPhoto(Long staffId, byte[] bytes, Avatar avatar, Image photo) {
+        photo.setSrc(new StreamResource("teacher-photo-" + staffId,
+                () -> new ByteArrayInputStream(bytes)));
+        photo.setVisible(true);
+        avatar.setVisible(false);
+    }
+
+    private static java.util.Optional<Component> profileLine(String labelKey, String value) {
+        if (!StringUtils.hasText(value) || Objects.isNull(labelKey)) {
+            return java.util.Optional.empty();
+        }
+        Span line = new Span(I18n.t(labelKey) + ": " + value);
+        line.addClassName("studio-teacher-context__line");
+        line.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        return java.util.Optional.of(line);
+    }
+
     @Override
     protected void onAttach(AttachEvent event) {
         super.onAttach(event);
@@ -218,30 +243,5 @@ public class TeacherContextPanel extends Div {
             }
             throw failure;
         }
-    }
-
-    private static byte[] imageBytes(ResponseEntity<Resource> response) throws IOException {
-        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
-            return null;
-        }
-        byte[] bytes = response.getBody().getContentAsByteArray();
-        return bytes.length == 0 ? null : bytes;
-    }
-
-    private static void showPhoto(Long staffId, byte[] bytes, Avatar avatar, Image photo) {
-        photo.setSrc(new StreamResource("teacher-photo-" + staffId,
-                () -> new ByteArrayInputStream(bytes)));
-        photo.setVisible(true);
-        avatar.setVisible(false);
-    }
-
-    private static java.util.Optional<Component> profileLine(String labelKey, String value) {
-        if (!StringUtils.hasText(value) || Objects.isNull(labelKey)) {
-            return java.util.Optional.empty();
-        }
-        Span line = new Span(I18n.t(labelKey) + ": " + value);
-        line.addClassName("studio-teacher-context__line");
-        line.getStyle().set("color", "var(--lumo-secondary-text-color)");
-        return java.util.Optional.of(line);
     }
 }

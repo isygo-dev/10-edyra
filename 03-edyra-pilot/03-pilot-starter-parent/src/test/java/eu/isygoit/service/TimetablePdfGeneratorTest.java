@@ -3,11 +3,7 @@ package eu.isygoit.service;
 import com.itextpdf.text.PageSize;
 import com.itextpdf.text.pdf.PdfReader;
 import com.itextpdf.text.pdf.parser.PdfTextExtractor;
-import eu.isygoit.model.Room;
-import eu.isygoit.model.Staff;
-import eu.isygoit.model.TimeTable;
-import eu.isygoit.model.TimeTableSlot;
-import eu.isygoit.model.Teacher;
+import eu.isygoit.model.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
 

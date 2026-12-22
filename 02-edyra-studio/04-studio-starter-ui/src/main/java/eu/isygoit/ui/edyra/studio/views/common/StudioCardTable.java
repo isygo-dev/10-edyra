@@ -36,7 +36,7 @@ public final class StudioCardTable<T> {
     private boolean supported;
     private boolean tableMode;
     private Runnable onModeChange = () -> {
-    };    private final PagerBar pager = new PagerBar(this::goToPage);
+    };
     /**
      * @param cardsContainer the container the panel fills with cards
      * @param modeKey        unique key of the panel, to remember its mode
@@ -49,7 +49,7 @@ public final class StudioCardTable<T> {
         });
         this.modeSwitch.setVisible(false);
         this.grid.setVisible(false);
-    }
+    }    private final PagerBar pager = new PagerBar(this::goToPage);
 
     private static Component findByClass(Component root, String cssClass) {
         if (root.getElement().getClassList().contains(cssClass)) {

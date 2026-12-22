@@ -2,7 +2,6 @@ package eu.isygoit.ui.edyra.studio.views.classes.dialog;
 
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import eu.isygoit.ui.common.dialog.DetailsViewDialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
@@ -11,22 +10,17 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.shared.Registration;
 import eu.isygoit.api.TeacherAttendanceServiceApi;
 import eu.isygoit.api.TeacherScheduleServiceApi;
-import eu.isygoit.dto.data.StudentLookupDto;
-import eu.isygoit.dto.data.TeacherAttendanceTrendDto;
-import eu.isygoit.dto.data.TeacherClassDetailsDto;
-import eu.isygoit.dto.data.TeacherClassDto;
-import eu.isygoit.dto.data.TeacherLessonDto;
-import eu.isygoit.dto.data.TeacherStudentAttendanceTrendDto;
-import eu.isygoit.dto.data.TeacherWeekDto;
+import eu.isygoit.dto.data.*;
 import eu.isygoit.edyra.feign.pilot.StudentFacadeFeignService;
-import eu.isygoit.ui.edyra.studio.views.students.dialog.TeacherStudentFileDialog;
 import eu.isygoit.i18n.I18n;
+import eu.isygoit.ui.common.dialog.DetailsViewDialog;
+import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
+import eu.isygoit.ui.edyra.studio.views.students.dialog.TeacherStudentFileDialog;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 
@@ -36,7 +30,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
-import eu.isygoit.ui.edyra.studio.views.common.StudioDialogLayout;
 
 @Slf4j
 public class TeacherClassDetailsDialog extends DetailsViewDialog {
@@ -121,6 +114,26 @@ public class TeacherClassDetailsDialog extends DetailsViewDialog {
         return hero;
     }
 
+    private static void notifyError(String message) {
+        Notification notification = Notification.show(message);
+        notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
+    }
+
+    private static String formatDate(LocalDate date) {
+        return date == null ? "" : date.toString();
+    }
+
+    private static String sourceWithFreshness(String sourceKey, String updatedKey, LocalDateTime generatedAt) {
+        return generatedAt == null ? I18n.t(sourceKey) : I18n.t(updatedKey, generatedAt.toString());
+    }
+
+    private static String formatLessonTime(TeacherLessonDto lesson) {
+        if (lesson.getStartTime() == null || lesson.getEndTime() == null) {
+            return "";
+        }
+        return TIME.format(lesson.getStartTime()) + "–" + TIME.format(lesson.getEndTime());
+    }
+
     private void renderSelectedTab() {
         weekDate.setVisible(tabs.getSelectedTab() == timetableTab);
         periodFrom.setVisible(tabs.getSelectedTab() == attendanceTab);
@@ -142,7 +155,7 @@ public class TeacherClassDetailsDialog extends DetailsViewDialog {
         Grid<StudentLookupDto> roster = new Grid<>();
         roster.addColumn(student -> String.join(" ",
                         List.of(Objects.toString(student.getFirstName(), ""),
-                                Objects.toString(student.getLastName(), "")).stream()
+                                        Objects.toString(student.getLastName(), "")).stream()
                                 .filter(org.springframework.util.StringUtils::hasText).toList()))
                 .setHeader(I18n.t("edyra.studio.classes.student-name"))
                 .setFlexGrow(2);
@@ -219,7 +232,7 @@ public class TeacherClassDetailsDialog extends DetailsViewDialog {
             Grid<TeacherStudentAttendanceTrendDto> attendance = new Grid<>();
             attendance.addColumn(student -> String.join(" ",
                             List.of(Objects.toString(student.getFirstName(), ""),
-                                    Objects.toString(student.getLastName(), "")).stream()
+                                            Objects.toString(student.getLastName(), "")).stream()
                                     .filter(org.springframework.util.StringUtils::hasText).toList()))
                     .setHeader(I18n.t("edyra.studio.classes.student-name"))
                     .setFlexGrow(2);
@@ -251,26 +264,6 @@ public class TeacherClassDetailsDialog extends DetailsViewDialog {
                     exception);
             notifyError(I18n.t("edyra.studio.classes.load-failed"));
         }
-    }
-
-    private static void notifyError(String message) {
-        Notification notification = Notification.show(message);
-        notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
-    }
-
-    private static String formatDate(LocalDate date) {
-        return date == null ? "" : date.toString();
-    }
-
-    private static String sourceWithFreshness(String sourceKey, String updatedKey, LocalDateTime generatedAt) {
-        return generatedAt == null ? I18n.t(sourceKey) : I18n.t(updatedKey, generatedAt.toString());
-    }
-
-    private static String formatLessonTime(TeacherLessonDto lesson) {
-        if (lesson.getStartTime() == null || lesson.getEndTime() == null) {
-            return "";
-        }
-        return TIME.format(lesson.getStartTime()) + "–" + TIME.format(lesson.getEndTime());
     }
 
     private record LessonRow(LocalDate date, TeacherLessonDto lesson) {

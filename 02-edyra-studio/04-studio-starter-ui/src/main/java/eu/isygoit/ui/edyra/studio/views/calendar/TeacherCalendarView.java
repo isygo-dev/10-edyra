@@ -7,7 +7,6 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.datepicker.DatePicker;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -44,18 +43,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.StringUtils;
 
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.time.YearMonth;
+import java.time.*;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Slf4j
@@ -76,7 +66,6 @@ public class TeacherCalendarView extends VerticalLayout implements HasDynamicTit
     private final Button conflictCheckButton = new Button();
     private final Button retryButton = new Button();
     private final ComboBox<String> categoryFilter = new ComboBox<>();
-    private StudioNavBar navBar;
     private final Span updatedLabel = new Span();
     private final Span selectedDayLabel = new Span();
     private final Div stateHost = new Div();
@@ -84,7 +73,7 @@ public class TeacherCalendarView extends VerticalLayout implements HasDynamicTit
     private final HorizontalLayout calendarContent = new HorizontalLayout();
     private final VerticalLayout agendaPanel = new VerticalLayout();
     private final MonthlyTableGrid<TeacherCalendarSlot> monthGrid;
-
+    private StudioNavBar navBar;
     private LocalDate selectedDate = LocalDate.now();
     private List<TeacherEventDto> events = List.of();
     private Registration contextRegistration;
@@ -108,6 +97,54 @@ public class TeacherCalendarView extends VerticalLayout implements HasDynamicTit
         buildToolbar();
         add(header, navBar, buildStateHost());
         updateMonthLabel();
+    }
+
+    private static String categoryLabel(IEnumEventCategory.Types category) {
+        return I18n.t("calendar.category." + (category == null ? "OTHER" : category.name()));
+    }
+
+    private static String categoryClass(IEnumEventCategory.Types category) {
+        return "studio-calendar__category--"
+                + (category == null ? "other" : category.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static String categoryColor(IEnumEventCategory.Types category) {
+        if (category == null) {
+            return "#eef2f7";
+        }
+        return switch (category) {
+            case MEETING -> "#e4efff";
+            case EXAM -> "#fff1d6";
+            case PROJECT -> "#eee9ff";
+            case SCHOOL_EVENT -> "#e4f6e9";
+            case PARENT_MEETING -> "#fde8f1";
+            case FIELD_TRIP -> "#e1f4f3";
+            case CLASS_COUNCIL -> "#e2f2fa";
+            case OTHER -> "#eef2f7";
+        };
+    }
+
+    private static String eventTimeLabel(TeacherEventDto event) {
+        if (event.isAllDay()) {
+            return I18n.t("edyra.studio.calendar.all-day");
+        }
+        if (event.getStartTime() == null) {
+            return "";
+        }
+        String start = event.getStartTime().toLocalTime().format(HOUR);
+        return event.getEndTime() == null ? start
+                : start + " – " + event.getEndTime().toLocalTime().format(HOUR);
+    }
+
+    private static String eventDateLabel(TeacherEventDto event) {
+        if (event.getStartTime() == null) {
+            return "";
+        }
+        String start = LocaleAwareDateFormat.format(event.getStartTime().toLocalDate());
+        if (event.getEndTime() == null || event.getEndTime().toLocalDate().equals(event.getStartTime().toLocalDate())) {
+            return start;
+        }
+        return start + " – " + LocaleAwareDateFormat.format(event.getEndTime().toLocalDate());
     }
 
     private void buildToolbar() {
@@ -467,54 +504,6 @@ public class TeacherCalendarView extends VerticalLayout implements HasDynamicTit
     private String categoryFilterLabel(String value) {
         return ALL_CATEGORIES.equals(value) ? I18n.t("edyra.studio.calendar.all-categories")
                 : categoryLabel(IEnumEventCategory.Types.valueOf(value));
-    }
-
-    private static String categoryLabel(IEnumEventCategory.Types category) {
-        return I18n.t("calendar.category." + (category == null ? "OTHER" : category.name()));
-    }
-
-    private static String categoryClass(IEnumEventCategory.Types category) {
-        return "studio-calendar__category--"
-                + (category == null ? "other" : category.name().toLowerCase(Locale.ROOT));
-    }
-
-    private static String categoryColor(IEnumEventCategory.Types category) {
-        if (category == null) {
-            return "#eef2f7";
-        }
-        return switch (category) {
-            case MEETING -> "#e4efff";
-            case EXAM -> "#fff1d6";
-            case PROJECT -> "#eee9ff";
-            case SCHOOL_EVENT -> "#e4f6e9";
-            case PARENT_MEETING -> "#fde8f1";
-            case FIELD_TRIP -> "#e1f4f3";
-            case CLASS_COUNCIL -> "#e2f2fa";
-            case OTHER -> "#eef2f7";
-        };
-    }
-
-    private static String eventTimeLabel(TeacherEventDto event) {
-        if (event.isAllDay()) {
-            return I18n.t("edyra.studio.calendar.all-day");
-        }
-        if (event.getStartTime() == null) {
-            return "";
-        }
-        String start = event.getStartTime().toLocalTime().format(HOUR);
-        return event.getEndTime() == null ? start
-                : start + " – " + event.getEndTime().toLocalTime().format(HOUR);
-    }
-
-    private static String eventDateLabel(TeacherEventDto event) {
-        if (event.getStartTime() == null) {
-            return "";
-        }
-        String start = LocaleAwareDateFormat.format(event.getStartTime().toLocalDate());
-        if (event.getEndTime() == null || event.getEndTime().toLocalDate().equals(event.getStartTime().toLocalDate())) {
-            return start;
-        }
-        return start + " – " + LocaleAwareDateFormat.format(event.getEndTime().toLocalDate());
     }
 
     @Override
