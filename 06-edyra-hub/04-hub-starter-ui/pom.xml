@@ -1,7 +1,7 @@
 <project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
-    <version>EDYRA-1.0.261228-T0840</version>
+    <version>EDYRA-1.0.261228-SNAPSHOT</version>
 
     <groupId>eu.isygo-it.services</groupId>
     <artifactId>edyra-hub-starter-ui</artifactId>
@@ -13,7 +13,7 @@
     <parent>
         <groupId>eu.isygo-it.services</groupId>
         <artifactId>service-stack-parent</artifactId>
-        <version>WS-1.0.261228-T0840</version>
+        <version>WS-1.0.261228-SNAPSHOT</version>
     </parent>
 
     <dependencyManagement>
@@ -21,7 +21,7 @@
             <dependency>
                 <groupId>eu.isygo-it.services</groupId>
                 <artifactId>edyra-root</artifactId>
-                <version>EDYRA-1.0.261228-T0840</version>
+                <version>EDYRA-1.0.261228-SNAPSHOT</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -74,7 +74,7 @@
         <dependency>
             <groupId>eu.isygo-it.services</groupId>
             <artifactId>wams-starter-ui</artifactId>
-            <version>WC-1.0.261228-T0840</version>
+            <version>WC-1.0.261228-SNAPSHOT</version>
         </dependency>
 
         <dependency>
@@ -85,7 +85,7 @@
         <dependency>
             <groupId>eu.isygo-it.services</groupId>
             <artifactId>edyra-hub-shared</artifactId>
-            <version>EDYRA-1.0.261228-T0840</version>
+            <version>EDYRA-1.0.261228-SNAPSHOT</version>
         </dependency>
 
         <dependency>
@@ -117,9 +117,9 @@
 
     <distributionManagement>
         <repository>
-            <id>isygo-it-github-02</id>
+            <id>isygo-it-github-10-edyra</id>
             <name>GitHub isygo-it Apache Maven Packages</name>
-            <url>https://maven.pkg.github.com/isygo-dev/02-wams-core</url>
+            <url>https://maven.pkg.github.com/isygo-dev/10-edyra</url>
             <snapshots>
                 <enabled>true</enabled>
             </snapshots>
